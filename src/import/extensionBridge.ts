@@ -22,7 +22,8 @@ export function applySync(state: PlannerState, payload: SyncPayload, date: ISODa
       // score of the new answers: change in correct answers over change in answered
       const before = ((prev.correctPct ?? 0) / 100) * prev.seen;
       const after = ((row.correctPct ?? 0) / 100) * row.seen;
-      const pct = row.correctPct != null && prev.correctPct != null ? Math.max(0, Math.min(100, ((after - before) / answered) * 100)) : undefined;
+      const pct =
+        row.correctPct != null && prev.correctPct != null ? Math.max(0, Math.min(100, ((after - before) / answered) * 100)) : undefined;
       const isSub = 'subtopic' in ref;
       logs.push({
         id: uid('x'),
@@ -37,11 +38,22 @@ export function applySync(state: PlannerState, payload: SyncPayload, date: ISODa
         source: 'extension',
       });
     }
-    stats[row.id] = { total: row.total, seen: row.seen, correctPct: row.correctPct, wrongOpen: row.wrongOpen, updatedAt: payload.capturedAt };
+    stats[row.id] = {
+      total: row.total,
+      seen: row.seen,
+      correctPct: row.correctPct,
+      wrongOpen: row.wrongOpen,
+      updatedAt: payload.capturedAt,
+    };
   }
-  const exams = payload.exams?.length ? [...state.exams.filter((e) => !payload.exams!.some((x) => x.id === e.id)), ...payload.exams] : state.exams;
+  const exams = payload.exams?.length
+    ? [...state.exams.filter((e) => !payload.exams!.some((x) => x.id === e.id)), ...payload.exams]
+    : state.exams;
   const timetable = payload.timetable?.length
-    ? [...state.timetable.filter((e) => e.source !== bank || !payload.timetable!.some((x) => x.date === e.date)), ...payload.timetable.map((e) => ({ ...e, source: bank }))]
+    ? [
+        ...state.timetable.filter((e) => e.source !== bank || !payload.timetable!.some((x) => x.date === e.date)),
+        ...payload.timetable.map((e) => ({ ...e, source: bank })),
+      ]
     : state.timetable;
   return {
     ...state,

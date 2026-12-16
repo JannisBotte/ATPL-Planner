@@ -39,6 +39,8 @@ export function isSyncPayload(v: unknown): v is SyncPayload {
     v.schema === SYNC_SCHEMA &&
     (v.source === 'atplq' || v.source === 'freetas') &&
     typeof v.capturedAt === 'string' &&
-    (v.stats === undefined || (Array.isArray(v.stats) && v.stats.every((r) => isObj(r) && typeof r.id === 'string' && typeof r.total === 'number' && typeof r.seen === 'number')))
+    (v.stats === undefined ||
+      (Array.isArray(v.stats) &&
+        v.stats.every((r) => isObj(r) && typeof r.id === 'string' && typeof r.total === 'number' && typeof r.seen === 'number')))
   );
 }

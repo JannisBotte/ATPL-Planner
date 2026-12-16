@@ -16,20 +16,33 @@ export default function DayPage() {
   const from = forecastFrom(s);
   const ahead = isISODate(date) && date >= from ? daysBetween(from, date) + 1 : 0;
   const fc = useForecast(Math.min(ahead, 120));
-  if (!isISODate(date)) return <main><p>Unknown date.</p></main>;
+  if (!isISODate(date))
+    return (
+      <main>
+        <p>Unknown date.</p>
+      </main>
+    );
   const plan = s.plans[date] ?? (ahead && ahead <= 120 ? fc[fc.length - 1].plan : planDay(date, s));
   const rest = s.settings.restDays.includes(date);
   return (
     <main>
       <Hero>
-        <Link to="/calendar" style={{ color: '#fff' }}>← Calendar</Link>
+        <Link to="/calendar" style={{ color: '#fff' }}>
+          ← Calendar
+        </Link>
         <h1 style={{ marginTop: 8 }}>{fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h1>
         <p className="lede">
           {PHASE_LABEL[plan.phase]} · {DAY_LABEL[plan.dayType]}
           {!s.plans[date] && date > today() ? ' · forecast, adapts to your results until that day' : ''}
         </p>
         <p className="lede">
-          <Link style={{ color: '#fff' }} to={`/day/${addDays(date, -1)}`}>‹ previous day</Link> · <Link style={{ color: '#fff' }} to={`/day/${addDays(date, 1)}`}>next day ›</Link>
+          <Link style={{ color: '#fff' }} to={`/day/${addDays(date, -1)}`}>
+            ‹ previous day
+          </Link>{' '}
+          ·{' '}
+          <Link style={{ color: '#fff' }} to={`/day/${addDays(date, 1)}`}>
+            next day ›
+          </Link>
         </p>
       </Hero>
       <PlanView plan={plan} date={date} canSave={date <= today()} />

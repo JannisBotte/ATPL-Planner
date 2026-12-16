@@ -41,7 +41,9 @@ export default function TaskCard({ task, index, date, log, canSave }: Props) {
 
   return (
     <li className={`task m-${task.mode}${log ? ' done' : ''}`}>
-      <span className="num" aria-hidden="true">{log ? '✓' : index + 1}</span>
+      <span className="num" aria-hidden="true">
+        {log ? '✓' : index + 1}
+      </span>
       <div>
         <span className="tag bank">{BANK_LABEL[task.bank]}</span>
         <span className="tag">{MODE_LABEL[task.mode]}</span>
@@ -68,11 +70,27 @@ export default function TaskCard({ task, index, date, log, canSave }: Props) {
           </label>
           <label>
             Result %
-            <input type="number" inputMode="numeric" min={0} max={100} value={pct} placeholder="%" onChange={(e) => setPct(e.target.value)} />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={100}
+              value={pct}
+              placeholder="%"
+              onChange={(e) => setPct(e.target.value)}
+            />
           </label>
           <label>
             Minutes
-            <input type="number" inputMode="numeric" min={1} max={600} value={min} placeholder="opt." onChange={(e) => setMin(e.target.value)} />
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={600}
+              value={min}
+              placeholder="opt."
+              onChange={(e) => setMin(e.target.value)}
+            />
           </label>
           <button className={log ? '' : 'pri'} type="submit">
             {log ? 'Update result' : 'Save result'}

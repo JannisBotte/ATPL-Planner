@@ -9,7 +9,9 @@
     "build:extension": "node extension/build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "check": "prettier --check . && tsc --noEmit && vitest run && vite build && node extension/build.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -23,6 +25,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"

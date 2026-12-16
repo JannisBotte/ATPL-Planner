@@ -28,9 +28,17 @@ export const saveGistConfig = (c: GistConfig | null) => (c ? localStorage.setIte
 async function call(cfg: GistConfig, path: string, init: RequestInit = {}) {
   const r = await fetch(API + path, {
     ...init,
-    headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+      ...(init.headers ?? {}),
+    },
   });
-  if (!r.ok) throw new Error(r.status === 401 ? 'GitHub refused the token: check that it is valid and has the "gist" scope.' : `GitHub answered ${r.status}.`);
+  if (!r.ok)
+    throw new Error(
+      r.status === 401 ? 'GitHub refused the token: check that it is valid and has the "gist" scope.' : `GitHub answered ${r.status}.`,
+    );
   return r.json();
 }
 
@@ -40,7 +48,10 @@ async function ensureGist(cfg: GistConfig, state: PlannerState): Promise<GistCon
   const list: { id: string; files: Record<string, unknown> }[] = await call(cfg, '?per_page=100');
   const found = list.find((g) => g.files[FILE]);
   if (found) return { ...cfg, gistId: found.id };
-  const created = await call(cfg, '', { method: 'POST', body: JSON.stringify({ description: 'ATPL Planner data', public: false, files: { [FILE]: { content: exportState(state) } } }) });
+  const created = await call(cfg, '', {
+    method: 'POST',
+    body: JSON.stringify({ description: 'ATPL Planner data', public: false, files: { [FILE]: { content: exportState(state) } } }),
+  });
   return { ...cfg, gistId: created.id };
 }
 

@@ -20,7 +20,8 @@ export function stepOf(m: Pick<TopicModel, 'practices'>): number {
       step = p.pct != null && p.pct >= SAFE_MARK ? 1 : 0;
       continue;
     }
-    step = p.pct == null ? Math.min(step + 1, L) : p.pct < PASS_MARK ? 0 : p.pct >= SAFE_MARK ? Math.min(step + 2, L) : Math.min(step + 1, L);
+    step =
+      p.pct == null ? Math.min(step + 1, L) : p.pct < PASS_MARK ? 0 : p.pct >= SAFE_MARK ? Math.min(step + 2, L) : Math.min(step + 1, L);
   }
   return step;
 }

@@ -68,11 +68,7 @@ export function minutesAvailable(date: ISODate, state: PlannerState, info = phas
 
 /** The next exam (PT or LBA) on or after a date that includes the subject. */
 export function nextExamFor(state: PlannerState, code: SubjectCode, date: ISODate): Exam | null {
-  return (
-    state.exams
-      .filter((e) => e.endDate >= date && e.subjects.includes(code))
-      .sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null
-  );
+  return state.exams.filter((e) => e.endDate >= date && e.subjects.includes(code)).sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
 }
 
 /** Subject status on a date: an explicit status, or "in class" from its first lesson in the timetable. */

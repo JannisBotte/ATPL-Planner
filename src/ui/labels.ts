@@ -22,4 +22,10 @@ export const PHASE_LABEL: Record<Phase, string> = {
   after: 'Done',
 };
 export const DAY_LABEL: Record<DayType, string> = { school: 'school day', off: 'day off', study: 'study day' };
-export const LESSON_LABEL: Record<LessonKind, string> = { class: 'Class', selfStudy: 'Self-study', free: 'Free', holiday: 'Holiday', other: 'Other' };
+export const LESSON_LABEL: Record<LessonKind, string> = {
+  class: 'Class',
+  selfStudy: 'Self-study',
+  free: 'Free',
+  holiday: 'Holiday',
+  other: 'Other',
+};

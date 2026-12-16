@@ -71,13 +71,21 @@ export const useStore = create<Store>()(
       removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
       upsertEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
       removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
-      addLog: (l) => set((s) => ({ logs: [...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)), { ...l, id: uid('l') }], ...stamp() })),
+      addLog: (l) =>
+        set((s) => ({
+          logs: [...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)), { ...l, id: uid('l') }],
+          ...stamp(),
+        })),
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
       toggleRestDay: (d) =>
         set((s) => {
           const on = s.settings.restDays.includes(d);
           const { [d]: _p, ...plans } = s.plans;
-          return { settings: { ...s.settings, restDays: on ? s.settings.restDays.filter((x) => x !== d) : [...s.settings.restDays, d] }, plans: d >= today() ? plans : s.plans, ...stamp() };
+          return {
+            settings: { ...s.settings, restDays: on ? s.settings.restDays.filter((x) => x !== d) : [...s.settings.restDays, d] },
+            plans: d >= today() ? plans : s.plans,
+            ...stamp(),
+          };
         }),
       applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
       replaceAll: (state) => set({ ...state }),

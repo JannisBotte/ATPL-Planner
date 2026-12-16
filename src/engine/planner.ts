@@ -11,7 +11,8 @@ import { dayTypeOf, lbaExams, lbaWindow, minutesAvailable, mockStart, nextExamFo
 import { dueOn, reviewSize, type DueReview } from './review';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
-const weakFactor = (score: number | null) => (score == null ? 1.15 : score < 70 ? 1.8 : score < PASS_MARK ? 1.6 : score < SAFE_MARK ? 1.25 : score < 92 ? 1 : 0.75);
+const weakFactor = (score: number | null) =>
+  score == null ? 1.15 : score < 70 ? 1.8 : score < PASS_MARK ? 1.6 : score < SAFE_MARK ? 1.25 : score < 92 ? 1 : 0.75;
 
 /** Measured speed: minutes needed relative to exam time per question, from saved ATPLQ sets with minutes. */
 export function measuredSpeed(state: PlannerState): { factor: number; sets: number } | null {
@@ -25,7 +26,8 @@ export function measuredSpeed(state: PlannerState): { factor: number; sets: numb
   return { factor: Math.max(0.4, Math.min(3, rs[Math.floor(rs.length / 2)])), sets: rs.length };
 }
 
-export const speedFactor = (state: PlannerState) => (state.settings.useMeasuredSpeed && measuredSpeed(state)?.factor) || state.settings.speed || 1;
+export const speedFactor = (state: PlannerState) =>
+  (state.settings.useMeasuredSpeed && measuredSpeed(state)?.factor) || state.settings.speed || 1;
 export const minutesPerQuestion = (state: PlannerState, code: SubjectCode) => examMinutesPerQuestion(code) * speedFactor(state);
 
 /** Topics open for unseen questions on a date. */
@@ -69,7 +71,9 @@ function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes
   if (t.questions < 5) return null;
   const minutes = t.minutes ?? Math.round(t.questions * minutesPerQuestion(ctx.state, t.subject));
   // the same set twice (a second pass on the same topic) becomes one bigger set
-  const same = ctx.tasks.find((x) => x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && x.mode !== 'mock' && x.topics.join() === t.topics.join());
+  const same = ctx.tasks.find(
+    (x) => x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && x.mode !== 'mock' && x.topics.join() === t.topics.join(),
+  );
   if (same) {
     same.questions += t.questions;
     same.minutes += minutes;
@@ -78,7 +82,12 @@ function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes
     ctx.budget -= minutes;
     return same;
   }
-  const task: Task = { ...t, minutes, id: `t${ctx.tasks.length + 1}`, steps: stepsFor({ ...t, minutes }, ctx.state.settings, wrongEstimate) };
+  const task: Task = {
+    ...t,
+    minutes,
+    id: `t${ctx.tasks.length + 1}`,
+    steps: stepsFor({ ...t, minutes }, ctx.state.settings, wrongEstimate),
+  };
   ctx.tasks.push(task);
   ctx.budget -= minutes;
   return task;
@@ -104,7 +113,10 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
       if (!avail.has(t.id) && !m.lastPractice) continue;
       const d = dueOn(m, lesson, date);
       if (!d) continue;
-      const prio = (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen, 40) / 8) * Math.sqrt(t.weight / s.examQuestions) * weakFactor(m.score);
+      const prio =
+        (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen, 40) / 8) *
+        Math.sqrt(t.weight / s.examQuestions) *
+        weakFactor(m.score);
       due.push({ ...d, m, prio });
     }
   }
@@ -139,7 +151,12 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
         mode: g.mode,
         topics: g.items.map((x) => x.m.id),
         questions: n,
-        reason: (g.mode === 'afterLesson' ? 'The day after a lesson is the best moment to fix it. ' : 'Spaced repetition: each review comes a little later while you stay above 75 %. ') + why.join('; ') + '.',
+        reason:
+          (g.mode === 'afterLesson'
+            ? 'The day after a lesson is the best moment to fix it. '
+            : 'Spaced repetition: each review comes a little later while you stay above 75 %. ') +
+          why.join('; ') +
+          '.',
       },
       wrong,
     );
@@ -175,7 +192,8 @@ function topicOrder(model: Model, topics: string[]): string[] {
   return topics
     .filter((t) => unseenLeft(model.topics[t]) >= 3)
     .sort((a, b) => {
-      const A = model.topics[a], B = model.topics[b];
+      const A = model.topics[a],
+        B = model.topics[b];
       const sa = (1 - coverageOf(A)) ** 2 * (A.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(A.score));
       const sb = (1 - coverageOf(B)) ** 2 * (B.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(B.score));
       return sb - sa || topicById(b)!.topic.weight - topicById(a)!.topic.weight;
@@ -285,7 +303,14 @@ function ptPrepDay(ctx: Ctx) {
   const spent = before - ctx.budget;
   if (ft - spent >= 15 && pt.subjects.length) {
     const c = [...pt.subjects].sort((a, b) => (ctx.freetas.subjects[a].score ?? 101) - (ctx.freetas.subjects[b].score ?? 101))[0];
-    addTask(ctx, { bank: 'freetas', subject: c, mode: 'mixed', topics: [], questions: qForMinutes(ctx, c, ft - spent), reason: `Practise ${SUBJECT[c].short} for ${pt.name}.` });
+    addTask(ctx, {
+      bank: 'freetas',
+      subject: c,
+      mode: 'mixed',
+      topics: [],
+      questions: qForMinutes(ctx, c, ft - spent),
+      reason: `Practise ${SUBJECT[c].short} for ${pt.name}.`,
+    });
   }
   if (ctx.budget >= 20) {
     reviewsFor(ctx, ctx.budget * 0.6);
@@ -304,17 +329,35 @@ function mockDay(ctx: Ctx) {
   const from = addDays(w.start, -state.settings.last100Days);
   if (date >= from) {
     const done = new Set(state.logs.filter((l) => l.mode === 'last100' && l.date >= from && l.date < date).map((l) => l.subject));
-    const todo = SUBJECTS.map((s) => s.code).filter((c) => !done.has(c)).sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
+    const todo = SUBJECTS.map((s) => s.code)
+      .filter((c) => !done.has(c))
+      .sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
     const k = Math.ceil(todo.length / Math.max(1, daysBetween(date, w.start)));
-    for (const c of todo.slice(0, k)) addTask(ctx, { bank: 'atplq', subject: c, mode: 'last100', topics: [], questions: 100, reason: `Final check before the LBA (${SUBJECT[c].short} on ${examDayOf(c) === '9999' ? 'an LBA day' : fmtDate(examDayOf(c))}): the questions that came up most recently.` });
+    for (const c of todo.slice(0, k))
+      addTask(ctx, {
+        bank: 'atplq',
+        subject: c,
+        mode: 'last100',
+        topics: [],
+        questions: 100,
+        reason: `Final check before the LBA (${SUBJECT[c].short} on ${examDayOf(c) === '9999' ? 'an LBA day' : fmtDate(examDayOf(c))}): the questions that came up most recently.`,
+      });
   }
   // mock exams: subjects with no or weak mocks first, never the same subject two days in a row
   const need = (c: SubjectCode) => {
-    const ms = ctx.atplq.subjects[c].mocks, last = ms.at(-1)?.pct;
-    return (ms.length ? 0 : 4) + (last != null && last < SAFE_MARK ? 2 : 0) + (ms.length < 2 ? 1 : 0) + (1 - ctx.atplq.subjects[c].seen / Math.max(1, ctx.atplq.subjects[c].total));
+    const ms = ctx.atplq.subjects[c].mocks,
+      last = ms.at(-1)?.pct;
+    return (
+      (ms.length ? 0 : 4) +
+      (last != null && last < SAFE_MARK ? 2 : 0) +
+      (ms.length < 2 ? 1 : 0) +
+      (1 - ctx.atplq.subjects[c].seen / Math.max(1, ctx.atplq.subjects[c].total))
+    );
   };
   const recent = (c: SubjectCode) => ctx.atplq.subjects[c].mocks.some((m) => daysBetween(m.date, date) <= 2);
-  const pool = SUBJECTS.map((s) => s.code).filter((c) => !recent(c)).sort((a, b) => need(b) - need(a));
+  const pool = SUBJECTS.map((s) => s.code)
+    .filter((c) => !recent(c))
+    .sort((a, b) => need(b) - need(a));
   let mockMin = 0;
   const total = ctx.budget;
   for (const c of pool) {
@@ -322,18 +365,46 @@ function mockDay(ctx: Ctx) {
     const s = SUBJECT[c];
     if (mockMin + s.examMinutes > total * 0.6) continue;
     const ms = ctx.atplq.subjects[c].mocks;
-    addTask(ctx, { bank: 'atplq', subject: c, mode: 'mock', topics: [], questions: s.examQuestions, minutes: s.examMinutes, reason: ms.length ? `Last mock ${Math.round(ms.at(-1)!.pct)} %${ms.at(-1)!.pct < SAFE_MARK ? ', under your 85 % target' : ''}.` : 'No mock exam in this subject yet.' });
+    addTask(ctx, {
+      bank: 'atplq',
+      subject: c,
+      mode: 'mock',
+      topics: [],
+      questions: s.examQuestions,
+      minutes: s.examMinutes,
+      reason: ms.length
+        ? `Last mock ${Math.round(ms.at(-1)!.pct)} %${ms.at(-1)!.pct < SAFE_MARK ? ', under your 85 % target' : ''}.`
+        : 'No mock exam in this subject yet.',
+    });
     mockMin += s.examMinutes;
   }
   // after the mocks: wrong answers in the weakest of today's subjects, then unseen where coverage is lowest
   const todays = [...new Set(ctx.tasks.map((t) => t.subject))];
-  const w2 = (todays.length ? todays : SUBJECTS.map((s) => s.code)).sort((a, b) => (ctx.atplq.subjects[a].score ?? 101) - (ctx.atplq.subjects[b].score ?? 101))[0];
-  if (ctx.budget >= 15 && w2) addTask(ctx, { bank: 'atplq', subject: w2, mode: 'wrong', topics: [], questions: Math.min(30, qForMinutes(ctx, w2, ctx.budget * 0.5)), reason: 'Wrong answers of your weakest subject today, while the mock is fresh.' });
+  const w2 = (todays.length ? todays : SUBJECTS.map((s) => s.code)).sort(
+    (a, b) => (ctx.atplq.subjects[a].score ?? 101) - (ctx.atplq.subjects[b].score ?? 101),
+  )[0];
+  if (ctx.budget >= 15 && w2)
+    addTask(ctx, {
+      bank: 'atplq',
+      subject: w2,
+      mode: 'wrong',
+      topics: [],
+      questions: Math.min(30, qForMinutes(ctx, w2, ctx.budget * 0.5)),
+      reason: 'Wrong answers of your weakest subject today, while the mock is fresh.',
+    });
   if (ctx.budget >= 15) unseenFor(ctx, ctx.budget);
 }
 
 function lbaDay(ctx: Ctx, next: SubjectCode[], label: string) {
-  for (const c of next) addTask(ctx, { bank: 'atplq', subject: c, mode: 'wrong', topics: [], questions: 15, reason: `${label}: light touch only, then stop and sleep.` });
+  for (const c of next)
+    addTask(ctx, {
+      bank: 'atplq',
+      subject: c,
+      mode: 'wrong',
+      topics: [],
+      questions: 15,
+      reason: `${label}: light touch only, then stop and sleep.`,
+    });
 }
 
 /* ---------- entry points ---------- */
@@ -352,7 +423,15 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     budget: minutes,
     daysCache: new Map(),
   };
-  const plan = (): DayPlan => ({ date, phase: info.phase, dayType, minutesAvailable: minutes, tasks: ctx.tasks, notes: ctx.notes, createdAt: new Date().toISOString() });
+  const plan = (): DayPlan => ({
+    date,
+    phase: info.phase,
+    dayType,
+    minutesAvailable: minutes,
+    tasks: ctx.tasks,
+    notes: ctx.notes,
+    createdAt: new Date().toISOString(),
+  });
 
   if (state.settings.restDays.includes(date)) {
     ctx.notes.push('Rest day. Due reviews move to the next days.');
@@ -369,7 +448,9 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       ctx.notes.push(`${info.exam!.name} today. No practice planned. Good luck.`);
       return plan();
     case 'lba': {
-      const tomorrow = lbaExams(state).filter((e) => e.date === addDays(date, 1)).flatMap((e) => e.subjects);
+      const tomorrow = lbaExams(state)
+        .filter((e) => e.date === addDays(date, 1))
+        .flatMap((e) => e.subjects);
       ctx.notes.push(`LBA exam day ${info.examDay}. Read every question to the end; flag and come back instead of getting stuck.`);
       if (tomorrow.length) lbaDay(ctx, tomorrow, 'Tonight, for tomorrow');
       return plan();
@@ -405,7 +486,18 @@ export function simulateLogs(plan: DayPlan, state: PlannerState, extra: ResultLo
     const scores = t.topics.map((id) => m.topics[id]?.score).filter((v): v is number => v != null);
     const base = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 78;
     const pct = t.mode === 'review' || t.mode === 'afterLesson' || t.mode === 'wrong' ? Math.min(88, base + 8) : base;
-    return { id: `sim-${plan.date}-${t.id}`, date: plan.date, bank: t.bank, subject: t.subject, topics: t.topics, subtopics: t.subtopics, mode: t.mode, questions: t.questions, pct, source: 'manual' };
+    return {
+      id: `sim-${plan.date}-${t.id}`,
+      date: plan.date,
+      bank: t.bank,
+      subject: t.subject,
+      topics: t.topics,
+      subtopics: t.subtopics,
+      mode: t.mode,
+      questions: t.questions,
+      pct,
+      source: 'manual',
+    };
   });
 }
 

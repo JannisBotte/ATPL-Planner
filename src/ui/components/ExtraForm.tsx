@@ -19,7 +19,16 @@ export default function ExtraForm({ date }: { date: ISODate }) {
     e.preventDefault();
     const q = Math.round(+n || 0);
     if (q < 1) return setMsg('Enter how many questions you did.');
-    addLog({ date, bank, subject, topics: topic ? [topic] : [], mode, questions: q, pct: pct === '' ? undefined : Math.max(0, Math.min(100, +pct)), source: 'manual' });
+    addLog({
+      date,
+      bank,
+      subject,
+      topics: topic ? [topic] : [],
+      mode,
+      questions: q,
+      pct: pct === '' ? undefined : Math.max(0, Math.min(100, +pct)),
+      source: 'manual',
+    });
     setMsg(`Saved: ${q} questions in ${SUBJECT[subject].short}.`);
     setPct('');
   };
@@ -35,15 +44,25 @@ export default function ExtraForm({ date }: { date: ISODate }) {
           Bank
           <select value={bank} onChange={(e) => setBank(e.target.value as Bank)}>
             {Object.entries(BANK_LABEL).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
+              <option key={k} value={k}>
+                {l}
+              </option>
             ))}
           </select>
         </label>
         <label className="f">
           Subject
-          <select value={subject} onChange={(e) => { setSubject(e.target.value as SubjectCode); setTopic(''); }}>
+          <select
+            value={subject}
+            onChange={(e) => {
+              setSubject(e.target.value as SubjectCode);
+              setTopic('');
+            }}
+          >
             {SUBJECTS.map((s) => (
-              <option key={s.code} value={s.code}>{s.short} · {s.name}</option>
+              <option key={s.code} value={s.code}>
+                {s.short} · {s.name}
+              </option>
             ))}
           </select>
         </label>
@@ -52,7 +71,9 @@ export default function ExtraForm({ date }: { date: ISODate }) {
           <select value={topic} onChange={(e) => setTopic(e.target.value)}>
             <option value="">All topics</option>
             {SUBJECT[subject].topics.map((t) => (
-              <option key={t.id} value={t.id}>{t.id} {t.title}</option>
+              <option key={t.id} value={t.id}>
+                {t.id} {t.title}
+              </option>
             ))}
           </select>
         </label>
@@ -60,7 +81,9 @@ export default function ExtraForm({ date }: { date: ISODate }) {
           Type
           <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
             {Object.entries(MODE_LABEL).map(([k, l]) => (
-              <option key={k} value={k}>{l}</option>
+              <option key={k} value={k}>
+                {l}
+              </option>
             ))}
           </select>
         </label>
@@ -74,8 +97,12 @@ export default function ExtraForm({ date }: { date: ISODate }) {
         </label>
       </div>
       <div className="row" style={{ marginTop: 12 }}>
-        <button className="pri" type="submit">Save</button>
-        <span className="sm mut" role="status">{msg}</span>
+        <button className="pri" type="submit">
+          Save
+        </button>
+        <span className="sm mut" role="status">
+          {msg}
+        </span>
       </div>
     </form>
   );

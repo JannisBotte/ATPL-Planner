@@ -18,11 +18,15 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
       {lessons.length > 0 && (
         <p className="note">
           <b>At school:</b>{' '}
-          {lessons.map((e) => `${LESSON_LABEL[e.kind]}${e.subject ? ' ' + SUBJECT[e.subject].short : ''}${e.title ? ' (' + e.title + ')' : ''}`).join(' · ')}
+          {lessons
+            .map((e) => `${LESSON_LABEL[e.kind]}${e.subject ? ' ' + SUBJECT[e.subject].short : ''}${e.title ? ' (' + e.title + ')' : ''}`)
+            .join(' · ')}
         </p>
       )}
       {plan.notes.map((n, i) => (
-        <p key={i} className="note">{n}</p>
+        <p key={i} className="note">
+          {n}
+        </p>
       ))}
       {plan.tasks.length > 0 && (
         <>
@@ -34,7 +38,14 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
           </div>
           <ol className="tasks">
             {plan.tasks.map((t, i) => (
-              <TaskCard key={t.id + date} task={t} index={i} date={date} canSave={canSave} log={logs.find((l) => l.date === date && l.taskId === t.id)} />
+              <TaskCard
+                key={t.id + date}
+                task={t}
+                index={i}
+                date={date}
+                canSave={canSave}
+                log={logs.find((l) => l.date === date && l.taskId === t.id)}
+              />
             ))}
           </ol>
         </>

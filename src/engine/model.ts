@@ -107,10 +107,26 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
   for (const s of SUBJECTS)
     for (const t of s.topics) {
       const subTotal = subtopicTotals(state, t.id, bank);
-      const m: TopicModel = { id: t.id, subject: s.code, total: topicTotal(state, t.id, bank), seen: 0, subTotal, subSeen: {}, practices: [], lastPractice: null, wrongOpen: 0, score: null };
+      const m: TopicModel = {
+        id: t.id,
+        subject: s.code,
+        total: topicTotal(state, t.id, bank),
+        seen: 0,
+        subTotal,
+        subSeen: {},
+        practices: [],
+        lastPractice: null,
+        wrongOpen: 0,
+        score: null,
+      };
       // a bank snapshot is the starting point; logs after it add on top
       for (const st of t.subtopics) if (stats[st.id]) m.subSeen[st.id] = stats[st.id].seen;
-      if (!t.subtopics.some((st) => stats[st.id]) && stats[t.id]) addCoverage(m, t.subtopics.map((x) => x.id), stats[t.id].seen);
+      if (!t.subtopics.some((st) => stats[st.id]) && stats[t.id])
+        addCoverage(
+          m,
+          t.subtopics.map((x) => x.id),
+          stats[t.id].seen,
+        );
       topics[t.id] = m;
     }
   const snapDate = (topicId: string) => {
@@ -160,10 +176,13 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
 
   for (const m of Object.values(topics)) {
     for (const id of Object.keys(m.subSeen)) m.subSeen[id] = Math.min(m.subSeen[id], m.subTotal[id] ?? 0);
-    m.seen = Math.min(m.total, Object.values(m.subSeen).reduce((a, b) => a + b, 0));
+    m.seen = Math.min(
+      m.total,
+      Object.values(m.subSeen).reduce((a, b) => a + b, 0),
+    );
     const scored = m.practices.filter((p) => p.pct != null).slice(-3);
     const st = stats[m.id];
-    m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : st?.correctPct ?? null;
+    m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : (st?.correctPct ?? null);
     if (st?.wrongOpen != null) m.wrongOpen = Math.max(m.wrongOpen, st.wrongOpen);
     m.wrongOpen = Math.round(m.wrongOpen);
   }
@@ -172,7 +191,12 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
     SUBJECTS.map((s) => {
       const ts = s.topics.map((t) => topics[t.id]);
       const scored = all.filter((l) => l.subject === s.code && l.pct != null && l.mode !== 'wrong').slice(-3);
-      const lp = ts.map((t) => t.lastPractice).filter(Boolean).sort().at(-1) ?? null;
+      const lp =
+        ts
+          .map((t) => t.lastPractice)
+          .filter(Boolean)
+          .sort()
+          .at(-1) ?? null;
       return [
         s.code,
         {

@@ -54,11 +54,17 @@ export default function Today() {
           {hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}
           {s.settings.name ? `, ${s.settings.name}` : ''} · {fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}
         </p>
-        <h1>{w ? (daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : PHASE_LABEL[info.phase]) : 'Your ATPL plan'}</h1>
+        <h1>
+          {w ? (daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : PHASE_LABEL[info.phase]) : 'Your ATPL plan'}
+        </h1>
         <p className="lede">
           {plan.tasks.length ? (
             <>
-              Today: <b>{total} questions in {plan.tasks.length} sets</b>, about {fmtMinutes(plan.tasks.reduce((a, x) => a + x.minutes, 0))} ({PHASE_LABEL[plan.phase]}, {DAY_LABEL[plan.dayType]}).
+              Today:{' '}
+              <b>
+                {total} questions in {plan.tasks.length} sets
+              </b>
+              , about {fmtMinutes(plan.tasks.reduce((a, x) => a + x.minutes, 0))} ({PHASE_LABEL[plan.phase]}, {DAY_LABEL[plan.dayType]}).
             </>
           ) : (
             PHASE_LABEL[plan.phase]

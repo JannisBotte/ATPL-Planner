@@ -26,7 +26,17 @@ function fixture(over: (s: PlannerState) => void = () => {}): PlannerState {
   return s;
 }
 
-const log = (p: Partial<ResultLog>): ResultLog => ({ id: Math.random().toString(36), date: D0, bank: 'atplq', subject: '050', topics: ['050-09'], mode: 'unseen', questions: 20, source: 'manual', ...p });
+const log = (p: Partial<ResultLog>): ResultLog => ({
+  id: Math.random().toString(36),
+  date: D0,
+  bank: 'atplq',
+  subject: '050',
+  topics: ['050-09'],
+  mode: 'unseen',
+  questions: 20,
+  source: 'manual',
+  ...p,
+});
 
 describe('phases and capacity', () => {
   it('finds course, PT prep, PT, mock weeks, eve and LBA days', () => {
@@ -130,7 +140,8 @@ describe('daily plan', () => {
     const s = fixture((x) => {
       x.subjectStatus = { '031': 'finished' };
       x.timetable = [];
-      for (const t of SUBJECT['031'].topics.slice(0, -1)) x.logs.push(log({ subject: '031', topics: [t.id], questions: 30, date: '2026-12-20', pct: 90 }));
+      for (const t of SUBJECT['031'].topics.slice(0, -1))
+        x.logs.push(log({ subject: '031', topics: [t.id], questions: 30, date: '2026-12-20', pct: 90 }));
     });
     const plan = planDay(D0, s);
     const first = plan.tasks.find((t) => t.mode === 'unseen');

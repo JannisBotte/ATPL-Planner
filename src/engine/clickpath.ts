@@ -30,7 +30,12 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
   const filters = `Filters: ${[settings.atplqCountry, settings.atplqFilter].filter(Boolean).join(' + ')}`;
   switch (task.mode) {
     case 'mock':
-      return [open, filters, `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`, 'Aim for 85 % or more: 75 % passes, the rest is your margin'];
+      return [
+        open,
+        filters,
+        `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`,
+        'Aim for 85 % or more: 75 % passes, the rest is your margin',
+      ];
     case 'last100':
       return [open, filters, 'Last real exam questions › last 100', 'Timed like the exam; note every wrong one: they come back tomorrow'];
     case 'wrong':
@@ -49,6 +54,12 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
       ];
     }
     default:
-      return [open, where, filters, 'My progress: Previously unseen questions', `${task.questions} questions, then read the explanation of every wrong one`];
+      return [
+        open,
+        where,
+        filters,
+        'My progress: Previously unseen questions',
+        `${task.questions} questions, then read the explanation of every wrong one`,
+      ];
   }
 }

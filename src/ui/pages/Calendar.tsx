@@ -28,23 +28,38 @@ export default function Calendar() {
     const q = f ? f.plan.tasks.reduce((a, x) => a + x.questions, 0) : 0;
     const body = (
       <>
-        <span className="dn">{+d.slice(8)}{d.endsWith('-01') || d === start ? <span className="sm mut"> {fmtDate(d, { month: 'short' })}</span> : null}</span>
-        {exams.map((e) => <span key={e.id} className="ex">{e.name}</span>)}
+        <span className="dn">
+          {+d.slice(8)}
+          {d.endsWith('-01') || d === start ? <span className="sm mut"> {fmtDate(d, { month: 'short' })}</span> : null}
+        </span>
+        {exams.map((e) => (
+          <span key={e.id} className="ex">
+            {e.name}
+          </span>
+        ))}
         {rest ? <span className="q mut">Rest day</span> : f && q > 0 && <span className="q">{q} Q</span>}
         {f && !rest && (
           <span className="stack">
-            {f.plan.tasks.map((x) => <i key={x.id} className={`m-${x.mode}`} style={{ flex: x.questions }} />)}
+            {f.plan.tasks.map((x) => (
+              <i key={x.id} className={`m-${x.mode}`} style={{ flex: x.questions }} />
+            ))}
           </span>
         )}
-        {lessons.length > 0 && <span className="ev">{lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}</span>}
+        {lessons.length > 0 && (
+          <span className="ev">{lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}</span>
+        )}
       </>
     );
     const cls = `cell ph-${f?.plan.phase ?? ''}${d === t ? ' today' : ''}${!f ? ' dim' : ''}${rest ? ' rest' : ''}`;
     cells.push(
       restMode && d >= t ? (
-        <button key={d} className={cls} aria-pressed={rest} onClick={() => toggleRest(d)}>{body}</button>
+        <button key={d} className={cls} aria-pressed={rest} onClick={() => toggleRest(d)}>
+          {body}
+        </button>
       ) : (
-        <Link key={d} className={cls} to={`/day/${d}`}>{body}</Link>
+        <Link key={d} className={cls} to={`/day/${d}`}>
+          {body}
+        </Link>
       ),
     );
   }
@@ -58,7 +73,10 @@ export default function Calendar() {
         <div className="shd">
           <div className="key">
             {(['afterLesson', 'review', 'unseen', 'wrong', 'mock'] as const).map((m) => (
-              <span key={m} className={`m-${m}`}><i />{MODE_LABEL[m]}</span>
+              <span key={m} className={`m-${m}`}>
+                <i />
+                {MODE_LABEL[m]}
+              </span>
             ))}
           </div>
           <div className="row">
@@ -74,7 +92,11 @@ export default function Calendar() {
         </div>
         {restMode && <p className="note">Tap the days you want off. Reviews move to the days around them.</p>}
         <div className="cal">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => <div key={w} className="wd">{w}</div>)}
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+            <div key={w} className="wd">
+              {w}
+            </div>
+          ))}
           {cells}
         </div>
       </section>

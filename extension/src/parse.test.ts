@@ -10,8 +10,19 @@ describe('reading bank pages', () => {
   });
 
   it('reads seen of total and the percentage from a row', () => {
-    expect(parseRowText('050-09-01 Icing   40 / 115   82 %')).toEqual({ subject: '050', id: '050-09-01', seen: 40, total: 115, correctPct: 82 });
-    expect(parseRowText('050-09 Flight hazards: 12 of 300 answered')).toMatchObject({ id: '050-09', seen: 12, total: 300, correctPct: undefined });
+    expect(parseRowText('050-09-01 Icing   40 / 115   82 %')).toEqual({
+      subject: '050',
+      id: '050-09-01',
+      seen: 40,
+      total: 115,
+      correctPct: 82,
+    });
+    expect(parseRowText('050-09 Flight hazards: 12 of 300 answered')).toMatchObject({
+      id: '050-09',
+      seen: 12,
+      total: 300,
+      correctPct: undefined,
+    });
     expect(parseRowText('050-09 no numbers')).toBeNull();
   });
 
