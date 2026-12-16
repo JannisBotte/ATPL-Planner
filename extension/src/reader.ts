@@ -6,7 +6,8 @@
  * New figures go to the pending payload; a structure outline (no values) is kept for the popup.
  *
  * While the tab stays open, also in the background, it keeps going: it looks at the page again every
- * minute and when you come back to it, and every 10 minutes it loads again the addresses whose data
+ * minute and when you come back to it, and every 5 minutes (and when you come back after a minute or
+ * more, or press "Update now") it loads again the addresses whose data
  * held your figures (only plain same-site GETs the site made itself, with the browser's cookies; at most
  * five; an address that fails twice is dropped). That can be switched off in the extension's window.
  */
@@ -19,7 +20,9 @@ import { noteVisit, queue } from './storage';
 
 const NET_TYPE = 'atpl-planner/net';
 const RESCAN = 60_000;
-const REFRESH = 10 * 60_000;
+const REFRESH = 5 * 60_000;
+/** Coming back to the tab loads again if the last load is older than this. */
+const ON_RETURN = 60_000;
 const MAX_REPLAY = 5;
 const COUNT = /(\d{1,5})\s*(?:\/|of|von)\s*(\d{1,5})/i;
 const PCT = /(\d{1,3}(?:[.,]\d+)?)\s*%/;
@@ -90,15 +93,19 @@ export function startReader(source: Bank) {
     const text = document.body?.innerText ?? '';
     const dom = new Map<string, StatRow>();
     for (const r of [...statsFromText(text), ...parseStats(document)]) dom.set(r.id, r);
-    // what's on screen is newest; the app's data fills the rest
+    // the screen and the app's data can lag behind each other: counts only grow, so the larger one is newer
     const rows = new Map(net);
-    for (const [k, r] of dom) rows.set(k, r);
+    for (const [k, r] of dom) {
+      const n = rows.get(k);
+      if (!n || r.seen > n.seen || (r.seen === n.seen && r.total === n.total)) rows.set(k, { ...n, ...r });
+    }
     void noteVisit(source, {
       page: location.pathname,
       netRows: net.size,
       domRows: dom.size,
       shapes,
       lines: sampleLines(text),
+      again: [...replay.keys()],
     });
     const stats = [...rows.values()];
     if (!stats.length) return;
@@ -129,9 +136,11 @@ export function startReader(source: Bank) {
     soon();
   });
 
-  const refresh = async () => {
+  let lastLoad = Date.now();
+  const refresh = async (asked = false) => {
     const { refresh: on } = await chrome.storage.local.get('refresh');
-    if (on === false) return;
+    if (on === false && !asked) return;
+    lastLoad = Date.now();
     for (const [path, fails] of replay) {
       try {
         const r = await fetch(path, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' });
@@ -151,6 +160,17 @@ export function startReader(source: Bank) {
   window.setInterval(run, RESCAN);
   window.setInterval(() => void refresh(), REFRESH);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') soon();
+    if (document.visibilityState !== 'visible') return;
+    soon();
+    if (Date.now() - lastLoad > ON_RETURN) void refresh();
+  });
+  // "Update now" in the planner or the extension's window
+  chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+    if (msg?.kind !== 'refresh-now') return;
+    void refresh(true).then(() => {
+      run();
+      reply({ ok: true, loaded: replay.size });
+    });
+    return true;
   });
 }

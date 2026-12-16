@@ -22,6 +22,12 @@ window.addEventListener('message', (ev) => {
     void send();
   }
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending();
+  if (ev.data.type === MESSAGE_TYPE + '/refresh') {
+    chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number }) => {
+      void chrome.runtime.lastError;
+      window.postMessage({ type: MESSAGE_TYPE + '/refresh-reply', tabs: r?.tabs ?? 0 }, location.origin);
+    });
+  }
   if (ev.data.type === FETCH_TYPE) {
     const req = ev.data as FetchRequest;
     chrome.runtime.sendMessage({ kind: 'fetch-calendar', url: req.url }, (r?: { ok: boolean; text?: string; error?: string }) => {

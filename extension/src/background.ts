@@ -5,6 +5,25 @@
  */
 const MAX = 3_000_000;
 
+/** Open ATPLQ and FreeTAS tabs (the reader runs there). */
+const BANK_TABS = ['https://app.atplquestions.com/*', 'https://*.atplquestions.com/*', 'https://freetas.ai.studio/*'];
+
+/**
+ * "Update now": asks the reader in every open bank tab to look again and load its addresses again.
+ * Replies with the number of tabs that answered.
+ */
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.kind !== 'refresh-banks' || sender.id !== chrome.runtime.id) return;
+  (async () => {
+    const tabs = await chrome.tabs.query({ url: BANK_TABS });
+    const answers = await Promise.all(
+      tabs.map((t) => (t.id == null ? null : chrome.tabs.sendMessage(t.id, { kind: 'refresh-now' }).catch(() => null))),
+    );
+    reply({ ok: true, tabs: answers.filter(Boolean).length });
+  })();
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.kind !== 'fetch-calendar' || typeof msg.url !== 'string' || sender.id !== chrome.runtime.id) return;
   (async () => {

@@ -1229,3 +1229,19 @@ fieldset.choice label.chk {
 fieldset.choice input {
   margin-top: 4px;
 }
+.bankline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.bankline .icon {
+  color: var(--brand);
+}
+.bankline button {
+  min-height: 32px;
+}
