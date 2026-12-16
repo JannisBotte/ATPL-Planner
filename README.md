@@ -15,6 +15,8 @@ Everything runs in the browser. Data stays in `localStorage`; a private GitHub g
 
 Live at `https://jannisbotte.github.io/ATPL-Planner/` once GitHub Pages is on (Settings → Pages → Source: **GitHub Actions**). The site deploys from `main`.
 
+The **Guide** page in the app explains setup, the daily routine, installing the browser extension (download on the Guide page) and sync with iPad/iPhone.
+
 ## Develop
 
 ```bash

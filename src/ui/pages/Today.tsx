@@ -23,6 +23,9 @@ function Onboarding() {
   return (
     <section className="card">
       <h2>Set up your planner</h2>
+      <p className="sm mut">
+        New here? The <Link to="/guide">guide</Link> explains every step, the browser extension and sync with your iPad.
+      </p>
       <ol>
         {steps.map((x) => (
           <li key={x.to} className={x.done ? 'mut' : ''}>

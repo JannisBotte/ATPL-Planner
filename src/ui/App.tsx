@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore';
 import Calendar from './pages/Calendar';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
+import Guide from './pages/Guide';
 import SettingsPage from './pages/Settings';
 import Subjects from './pages/Subjects';
 import Timetable from './pages/Timetable';
@@ -17,6 +18,7 @@ const LINKS: [string, string][] = [
   ['/exams', 'Exams'],
   ['/timetable', 'Timetable'],
   ['/settings', 'Settings'],
+  ['/guide', 'Guide'],
 ];
 
 /** Listens for data from the browser extension (see extension/src/planner.ts). */
@@ -64,6 +66,7 @@ export default function App() {
         <Route path="/exams" element={<Exams />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/guide" element={<Guide />} />
       </Routes>
     </HashRouter>
   );
