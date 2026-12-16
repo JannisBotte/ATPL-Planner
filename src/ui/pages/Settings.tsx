@@ -260,6 +260,10 @@ export default function SettingsPage() {
           The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next
           time you open it on the same browser. No password leaves your browser. <Link to="/guide#extension">How to install it</Link>
         </p>
+        <label className="chk">
+          <input type="checkbox" checked={st.askBeforeSync !== false} onChange={(e) => set({ askBeforeSync: e.target.checked })} />
+          Ask before new results are added (otherwise they are added straight away)
+        </label>
         <ul className="sm">
           {(['atplq', 'freetas'] as const).map((b) => (
             <li key={b}>

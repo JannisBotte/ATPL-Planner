@@ -3,6 +3,7 @@ import Hero from '../components/Hero';
 import Icon, { type IconName } from '../components/Icon';
 
 const ITEMS: [string, IconName, string, string][] = [
+  ['/history', 'history', 'History', 'Every result with time, topic and score'],
   ['/exams', 'exams', 'Exams', 'Progress tests and LBA exam days'],
   ['/settings', 'settings', 'Settings', 'Study time, ATPLQ filters, sync between devices, backup'],
   ['/guide', 'guide', 'Guide', 'How the planner works, step by step'],

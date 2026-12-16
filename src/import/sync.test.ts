@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { exportState, importState } from './jsonBackup';
-import { applySync } from './extensionBridge';
+import { acceptAll, acceptSync, applySync, proposeSync } from './extensionBridge';
+import type { DayPlan, PlannerState } from '../domain/types';
 import { mergeStates } from '../sync/merge';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 
@@ -33,6 +34,125 @@ describe('extension bridge', () => {
       '2027-01-05',
     );
     expect(Object.keys(bad.bankStats.atplq)).toHaveLength(0);
+  });
+});
+
+describe('confirming new results', () => {
+  const D = '2027-01-05';
+  const withPlan = (s: PlannerState): PlannerState => {
+    const plan: DayPlan = {
+      date: D,
+      phase: 'course',
+      dayType: 'study',
+      minutesAvailable: 120,
+      notes: [],
+      createdAt: '',
+      tasks: [
+        { id: 't1', bank: 'atplq', subject: '050', mode: 'review', topics: ['050-09'], questions: 30, minutes: 40, reason: '', steps: [] },
+        { id: 't2', bank: 'atplq', subject: '050', mode: 'preview', topics: ['050-10'], questions: 10, minutes: 10, reason: '', steps: [] },
+      ],
+    };
+    return { ...s, plans: { [D]: plan } };
+  };
+  const read = (at: string, rows: [string, number, number, number?][]): SyncPayload => ({
+    schema: SYNC_SCHEMA,
+    source: 'atplq',
+    capturedAt: at,
+    stats: rows.map(([id, total, seen, correctPct]) => ({ subject: '050', id, total, seen, correctPct })),
+  });
+
+  it('a first read is a baseline without results', () => {
+    const p = proposeSync(
+      defaultState(),
+      [
+        read('2027-01-04T10:00:00Z', [
+          ['050-09-01', 100, 40, 80],
+          ['050-09-02', 50, 10],
+        ]),
+      ],
+      D,
+    )!;
+    expect(p.rows).toEqual([]);
+    expect(p.baseline).toEqual([{ bank: 'atplq', topics: 2, seen: 50 }]);
+    const s = acceptSync(defaultState(), p, acceptAll(p));
+    expect(s.logs).toEqual([]);
+    expect(s.bankStats.atplq['050-09-01'].seen).toBe(40);
+  });
+
+  it('suggests new answers with their score and the set of today they belong to', () => {
+    const base = withPlan(
+      applySync(
+        defaultState(),
+        read('2027-01-04T10:00:00Z', [
+          ['050-09-01', 100, 40, 80],
+          ['050-09-02', 50, 10, 50],
+          ['050-09', 150, 50],
+        ]),
+        D,
+      ),
+    );
+    const p = proposeSync(
+      base,
+      [
+        read('2027-01-05T18:00:00Z', [
+          ['050-09-01', 100, 60, 75],
+          ['050-09-02', 50, 20, 60],
+          ['050-09', 150, 80],
+        ]),
+      ],
+      D,
+    )!;
+    // the topic row (30 answers) is the sum of its subtopics and is not counted again
+    expect(p.rows.map((r) => [r.id, r.answered, r.pct, r.taskId])).toEqual([
+      ['050-09-01', 20, 65, 't1'],
+      ['050-09-02', 10, 70, 't1'],
+    ]);
+    expect(p.tasks.map((t) => t.id)).toEqual(['t1']);
+    const s = acceptSync(base, p, acceptAll(p));
+    expect(s.logs).toHaveLength(1);
+    expect(s.logs[0]).toMatchObject({
+      taskId: 't1',
+      mode: 'review',
+      questions: 30,
+      pct: 67,
+      subtopics: ['050-09-01', '050-09-02'],
+      at: '2027-01-05T18:00:00Z',
+    });
+  });
+
+  it('answers not chosen move the figures on but are not offered again', () => {
+    const base = withPlan(applySync(defaultState(), read('2027-01-04T10:00:00Z', [['050-09-01', 100, 40, 80]]), D));
+    const p = proposeSync(base, [read('2027-01-05T18:00:00Z', [['050-09-01', 100, 60, 75]])], D)!;
+    const s = acceptSync(base, p, { rows: {}, exams: false, timetable: false });
+    expect(s.logs).toEqual([]);
+    expect(s.bankStats.atplq['050-09-01'].seen).toBe(60);
+    expect(proposeSync(s, p.payloads, D)).toBeNull();
+  });
+
+  it('counts answers as extra practice when chosen so', () => {
+    const base = withPlan(applySync(defaultState(), read('2027-01-04T10:00:00Z', [['050-09-01', 100, 40, 80]]), D));
+    const p = proposeSync(base, [read('2027-01-05T18:00:00Z', [['050-09-01', 100, 60, 75]])], D)!;
+    const s = acceptSync(base, p, { rows: { 'atplq:050-09-01': { taskId: null } }, exams: true, timetable: true });
+    expect(s.logs[0]).toMatchObject({ mode: 'unseen', taskId: undefined, questions: 20 });
+  });
+
+  it('lists new exams and lessons, and stays quiet when only totals changed', () => {
+    const base = applySync(defaultState(), read('2027-01-04T10:00:00Z', [['050-09-01', 100, 40]]), D);
+    const exam = {
+      id: 'pt1',
+      kind: 'pt' as const,
+      name: 'PT 1',
+      date: '2027-02-01',
+      endDate: '2027-02-01',
+      subjects: ['050' as const],
+      prepDays: 3,
+    };
+    const p = proposeSync(base, [{ ...read('2027-01-05T10:00:00Z', [['050-09-01', 120, 40]]), exams: [exam] }], D)!;
+    expect(p.exams).toEqual([exam]);
+    expect(p.quiet).toBe(false);
+    expect(acceptSync(base, p, { rows: {}, exams: false, timetable: false }).exams).toEqual([]);
+    const q = proposeSync(base, [read('2027-01-05T10:00:00Z', [['050-09-01', 120, 40]])], D)!;
+    expect(q.quiet).toBe(true);
   });
 });
 

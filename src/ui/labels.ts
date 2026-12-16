@@ -1,3 +1,4 @@
+import { subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayType, LessonKind, Mode, Phase } from '../domain/types';
 
 export const MODE_LABEL: Record<Mode, string> = {
@@ -30,3 +31,9 @@ export const LESSON_LABEL: Record<LessonKind, string> = {
   holiday: 'Holiday',
   other: 'Other',
 };
+
+/** "050-09-01 Icing" for a topic or subtopic id. */
+export function refLabel(id: string): string {
+  const title = subtopicById(id)?.subtopic.title ?? topicById(id)?.topic.title;
+  return title ? `${id} ${title}` : id;
+}

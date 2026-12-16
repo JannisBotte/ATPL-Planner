@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
-import { useStore } from '../store/useStore';
+import { usePending } from '../store/useStore';
 import Icon, { type IconName } from './components/Icon';
 import { useCalendarRefresh } from './calendar';
+import SyncPrompt from './components/SyncPrompt';
 import Calendar from './pages/Calendar';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
 import Guide from './pages/Guide';
+import History from './pages/History';
 import More from './pages/More';
 import SettingsPage from './pages/Settings';
 import Subjects from './pages/Subjects';
@@ -18,17 +20,18 @@ const LINKS: [string, string, IconName][] = [
   ['/', 'Today', 'today'],
   ['/calendar', 'Calendar', 'calendar'],
   ['/subjects', 'Progress', 'progress'],
+  ['/history', 'History', 'history'],
   ['/timetable', 'Timetable', 'timetable'],
   ['/exams', 'Exams', 'exams'],
   ['/settings', 'Settings', 'settings'],
   ['/guide', 'Guide', 'guide'],
 ];
 /** On phones: four main pages and "More" for the rest. */
-const TABS: [string, string, IconName][] = [...LINKS.slice(0, 4), ['/more', 'More', 'more']];
+const TABS: [string, string, IconName][] = [...LINKS.slice(0, 3), LINKS[4], ['/more', 'More', 'more']];
 
-/** Listens for data from the browser extension (see extension/src/planner.ts). */
+/** Listens for data from the browser extension (see extension/src/planner.ts); it waits for confirmation in SyncPrompt. */
 function useExtensionBridge() {
-  const apply = useStore((s) => s.applyExtension);
+  const apply = usePending((s) => s.add);
   useEffect(() => {
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
@@ -69,11 +72,13 @@ export default function App() {
           </NavLink>
         </div>
       </header>
+      <SyncPrompt />
       <Routes>
         <Route path="/" element={<Today />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/day/:date" element={<DayPage />} />
         <Route path="/subjects" element={<Subjects />} />
+        <Route path="/history" element={<History />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/settings" element={<SettingsPage />} />
