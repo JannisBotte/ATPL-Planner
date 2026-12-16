@@ -1246,3 +1246,45 @@ fieldset.choice input {
 .bankline button {
   min-height: 32px;
 }
+
+/* ---------- readiness and weak topics ---------- */
+.ready-row td {
+  padding-top: 0;
+}
+.ready-row .rchips {
+  margin-top: 6px;
+}
+.rchip {
+  font-size: 13px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+.rchip.lv-ready {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.rchip.lv-close {
+  background: var(--accent-soft);
+}
+.rchip.lv-behind {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.weak {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.weak li {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: baseline;
+}
+.weak li:last-child {
+  border-bottom: 0;
+}

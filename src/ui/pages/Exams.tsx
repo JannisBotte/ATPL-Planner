@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { addDays, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { SUBJECT } from '../../domain/syllabus';
 import type { Exam, ExamKind } from '../../domain/types';
+import { examReadiness, type Readiness } from '../../engine/insights';
+import { buildModel, type Model } from '../../engine/model';
 import { useStore } from '../../store/useStore';
+import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import SubjectPicker from '../components/SubjectPicker';
 
@@ -86,8 +89,34 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
   );
 }
 
+const LEVEL: Record<Readiness, string> = { ready: 'ready', close: 'nearly', behind: 'behind', open: 'not started' };
+
+/** Per subject of an upcoming exam: how much of its bank you have seen and your recent score. */
+function ReadinessRow({ exam, models }: { exam: Exam; models: { atplq: Model; freetas: Model } }) {
+  const s = usePlanner();
+  const rows = examReadiness(s, exam, models);
+  if (!rows.length) return null;
+  return (
+    <tr className="ready-row">
+      <td colSpan={5}>
+        <span className="sm mut">{exam.kind === 'pt' ? 'FreeTAS seen · score' : 'ATPLQ seen · score · mocks'}:</span>
+        <span className="chips">
+          {rows.map((r) => (
+            <span key={r.code} className={`rchip lv-${r.level}`} title={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}`}>
+              <b>{SUBJECT[r.code].short}</b> {Math.round(r.coverage * 100)} % · {r.score == null ? '–' : `${Math.round(r.score)} %`}
+              {r.mocks != null && ` · ${Math.round(r.mocks)} %`}
+            </span>
+          ))}
+        </span>
+      </td>
+    </tr>
+  );
+}
+
 export default function Exams() {
   const exams = useStore((s) => s.exams);
+  const planner = usePlanner();
+  const models = useMemo(() => ({ atplq: buildModel(planner, null, 'atplq'), freetas: buildModel(planner, null, 'freetas') }), [planner]);
   const remove = useStore((s) => s.removeExam);
   const [edit, setEdit] = useState<Exam | null>(null);
   const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -124,23 +153,26 @@ export default function Exams() {
             </thead>
             <tbody>
               {sorted.map((e) => (
-                <tr key={e.id} className={e.endDate < today() ? 'mut' : ''}>
-                  <td>
-                    {fmtDate(e.date)}
-                    {e.endDate !== e.date ? ` – ${fmtDate(e.endDate)}` : ''}
-                  </td>
-                  <td>
-                    <b>{e.name}</b> <span className="sm mut">{e.kind === 'pt' ? 'progress test' : 'LBA'}</span>
-                  </td>
-                  <td>{e.subjects.map((c) => SUBJECT[c].short).join(', ') || <span className="bad">no subjects</span>}</td>
-                  <td>{e.kind === 'pt' ? `${e.prepDays} days${e.noSchoolDuringPrep ? ', no school' : ''}` : '–'}</td>
-                  <td className="r">
-                    <button onClick={() => setEdit(e)}>Edit</button>{' '}
-                    <button className="danger" onClick={() => remove(e.id)}>
-                      Remove
-                    </button>
-                  </td>
-                </tr>
+                <Fragment key={e.id}>
+                  <tr className={e.endDate < today() ? 'mut' : ''}>
+                    <td>
+                      {fmtDate(e.date)}
+                      {e.endDate !== e.date ? ` – ${fmtDate(e.endDate)}` : ''}
+                    </td>
+                    <td>
+                      <b>{e.name}</b> <span className="sm mut">{e.kind === 'pt' ? 'progress test' : 'LBA'}</span>
+                    </td>
+                    <td>{e.subjects.map((c) => SUBJECT[c].short).join(', ') || <span className="bad">no subjects</span>}</td>
+                    <td>{e.kind === 'pt' ? `${e.prepDays} days${e.noSchoolDuringPrep ? ', no school' : ''}` : '–'}</td>
+                    <td className="r">
+                      <button onClick={() => setEdit(e)}>Edit</button>{' '}
+                      <button className="danger" onClick={() => remove(e.id)}>
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                  {e.endDate >= today() && <ReadinessRow exam={e} models={models} />}
+                </Fragment>
               ))}
             </tbody>
           </table>
