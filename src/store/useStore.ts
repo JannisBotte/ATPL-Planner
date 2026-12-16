@@ -7,7 +7,7 @@ import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCod
 import { planDay } from '../engine/planner';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
-import type { SyncPayload } from '../shared/schema';
+import { mergeAttempts, type SyncPayload } from '../shared/schema';
 import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
 
 interface Actions {
@@ -48,6 +48,7 @@ const pick = (s: Store): PlannerState => ({
   plans: s.plans,
   lastSync: s.lastSync,
   deletedLogs: s.deletedLogs,
+  ...(s.historyFrom ? { historyFrom: s.historyFrom } : {}),
 });
 export const snapshot = pick;
 
@@ -155,6 +156,7 @@ export const usePending = create<PendingStore>()(
                 stats: [...rows.values()],
                 exams: p.exams ?? old?.exams,
                 timetable: p.timetable ?? old?.timetable,
+                attempts: mergeAttempts(old?.attempts, p.attempts),
               },
             },
           };

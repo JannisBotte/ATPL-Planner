@@ -193,3 +193,137 @@ describe('backup and device merge', () => {
     expect(m.settings.name).toBe('B');
   });
 });
+
+describe('quizzes from the bank history', () => {
+  const atDay = (d: string, hh: number) => new Date(`${d}T${String(hh).padStart(2, '0')}:00:00`).toISOString();
+  const base = (): PlannerState => {
+    const s = defaultState();
+    const plan: DayPlan = {
+      date: '2027-01-04',
+      phase: 'course',
+      dayType: 'study',
+      minutesAvailable: 120,
+      notes: [],
+      createdAt: '',
+      tasks: [
+        {
+          id: 'y1',
+          bank: 'freetas',
+          subject: '050',
+          mode: 'review',
+          topics: ['050-09'],
+          questions: 20,
+          minutes: 30,
+          reason: '',
+          steps: [],
+        },
+      ],
+    };
+    return {
+      ...s,
+      plans: { '2027-01-04': plan },
+      lastSync: { freetas: atDay('2027-01-04', 8) },
+      bankStats: { ...s.bankStats, freetas: { '050-09': { total: 200, seen: 50, updatedAt: atDay('2027-01-04', 8) } } },
+    };
+  };
+  const read = (capturedAt: string, attempts: SyncPayload['attempts'], seen = 90): SyncPayload => ({
+    schema: SYNC_SCHEMA,
+    source: 'freetas',
+    capturedAt,
+    stats: [{ subject: '050', id: '050-09', total: 200, seen }],
+    attempts,
+  });
+
+  it('offers each quiz on the day and at the time it was taken, not the change in figures', () => {
+    const p = proposeSync(
+      base(),
+      [
+        read(atDay('2027-01-05', 9), [
+          { id: 'q2', at: atDay('2027-01-05', 7), subject: '050', questions: 20, correct: 15, topics: ['050-09'], kind: 'practice' },
+          { id: 'q1', at: atDay('2027-01-04', 21), subject: '050', questions: 20, correct: 18, topics: ['050-09'], kind: 'practice' },
+          { id: 'q0', at: atDay('2027-01-04', 7), subject: '050', questions: 20, correct: 10 }, // before the last read
+        ]),
+      ],
+      '2027-01-05',
+    )!;
+    expect(p.rows.map((r) => [r.attempt?.id, r.date, r.answered, r.pct])).toEqual([
+      ['freetas-q1', '2027-01-04', 20, 90],
+      ['freetas-q2', '2027-01-05', 20, 75],
+    ]);
+    // the quiz of the evening before counts as that day's set
+    expect(p.rows[0].taskId).toBe('y1');
+    const s = acceptSync(base(), p, acceptAll(p));
+    expect(s.logs.map((l) => [l.id, l.date, l.at, l.taskId ?? null])).toEqual([
+      ['freetas-q1', '2027-01-04', atDay('2027-01-04', 21), 'y1'],
+      ['freetas-q2', '2027-01-05', atDay('2027-01-05', 7), null],
+    ]);
+    expect(s.bankStats.freetas['050-09'].seen).toBe(90);
+    // read again (here or on another device): nothing new
+    expect(proposeSync(s, [read(atDay('2027-01-05', 10), p.payloads[0].attempts)], '2027-01-05')).toBeNull();
+  });
+
+  it('does not bring back a deleted quiz, and leaves out quizzes before the first read', () => {
+    const quiz = { id: 'q9', at: atDay('2027-01-05', 7), subject: '050' as const, questions: 10, correct: 5 };
+    const gone = { ...base(), deletedLogs: ['freetas-q9'] };
+    expect(proposeSync(gone, [read(atDay('2027-01-05', 9), [quiz], 50)], '2027-01-05')).toBeNull();
+    const fresh = defaultState();
+    const p = proposeSync(fresh, [read(atDay('2027-01-05', 9), [quiz])], '2027-01-05')!;
+    expect(p.rows).toHaveLength(0);
+    expect(p.baseline).toHaveLength(1);
+  });
+
+  it('a mock exam counts as a mock, and an empty history still stops answers from figure changes', () => {
+    const p = proposeSync(
+      base(),
+      [
+        read(atDay('2027-01-05', 9), [
+          { id: 'e1', at: atDay('2027-01-05', 8), subject: '050', questions: 84, correct: 70, kind: 'exam', name: 'Progress test 3' },
+        ]),
+      ],
+      '2027-01-05',
+    )!;
+    const s = acceptSync(base(), p, acceptAll(p));
+    expect(s.logs[0]).toMatchObject({ mode: 'mock', name: 'Progress test 3', pct: 83 });
+    const none = proposeSync(base(), [read(atDay('2027-01-05', 9), [])], '2027-01-05')!;
+    expect(none.rows).toHaveLength(0);
+    expect(none.quiet).toBe(true);
+  });
+});
+
+describe('quizzes arriving late or left out', () => {
+  const at = (h: number) => new Date(`2027-01-05T${String(h).padStart(2, '0')}:00:00`).toISOString();
+  const pay = (capturedAt: string, attempts: SyncPayload['attempts']): SyncPayload => ({
+    schema: SYNC_SCHEMA,
+    source: 'freetas',
+    capturedAt,
+    stats: [],
+    attempts,
+  });
+  const q = (id: string, h: number) => ({ id, at: at(h), subject: '050' as const, questions: 10, correct: 8 });
+  const start = (): PlannerState => {
+    const s = defaultState();
+    return {
+      ...s,
+      lastSync: { freetas: at(6) },
+      bankStats: { ...s.bankStats, freetas: { '050-09': { total: 9, seen: 1, updatedAt: at(6) } } },
+    };
+  };
+
+  it('offers a quiz synced late from another device, and does not offer a left-out one again', () => {
+    let s = start();
+    const p1 = proposeSync(s, [pay(at(12), [q('a', 9), q('b', 10)])], '2027-01-05')!;
+    s = acceptSync(s, p1, { rows: { [p1.rows[0].key]: { taskId: null } }, exams: false, timetable: false });
+    expect(s.logs.map((l) => l.id)).toEqual(['freetas-a']);
+    expect(s.deletedLogs).toContain('freetas-b');
+    expect(s.historyFrom?.freetas).toBe(at(6));
+    // later: quiz c from 11:00 arrives (taken on the iPad), b is still there
+    const p2 = proposeSync(s, [pay(at(15), [q('a', 9), q('b', 10), q('c', 11)])], '2027-01-05')!;
+    expect(p2.rows.map((r) => r.attempt?.id)).toEqual(['freetas-c']);
+  });
+
+  it('keeps the earlier history start when two devices are merged', () => {
+    const a = { ...start(), historyFrom: { freetas: at(6) } };
+    const b = { ...start(), updatedAt: '2099-01-01T00:00:00Z', historyFrom: { freetas: at(8) } };
+    expect(mergeStates(a, b).historyFrom?.freetas).toBe(at(6));
+  });
+});

@@ -28,3 +28,9 @@ export const fmtMinutes = (m: number) => {
   const r = Math.round(m);
   return r >= 60 ? `${Math.floor(r / 60)} h${r % 60 ? ` ${r % 60} min` : ''}` : `${r} min`;
 };
+
+/** The local calendar day of an ISO timestamp. */
+export function dayOf(iso: string): ISODate {
+  const t = new Date(iso);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}

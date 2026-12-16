@@ -13,7 +13,8 @@
  */
 import type { Bank, SubjectCode } from '../../src/domain/types';
 import { findSubject } from '../../src/import/lessonMatch';
-import { SYNC_SCHEMA, type StatRow } from '../../src/shared/schema';
+import { SYNC_SCHEMA, type Attempt, type StatRow } from '../../src/shared/schema';
+import type { StoreRead } from './freetasStore';
 import { refFromText, shapeOf, statsFromJson } from './json';
 import { parseRowText, parseStats } from './parse';
 import { noteVisit, queue } from './storage';
@@ -24,6 +25,8 @@ const REFRESH = 5 * 60_000;
 /** Coming back to the tab loads again if the last load is older than this. */
 const ON_RETURN = 60_000;
 const MAX_REPLAY = 5;
+/** The site's own stored data is read at most this often (it is local, but can be large). */
+const STORE_EVERY = 15_000;
 const COUNT = /(\d{1,5})\s*(?:\/|of|von)\s*(\d{1,5})/i;
 const PCT = /(\d{1,3}(?:[.,]\d+)?)\s*%/;
 
@@ -83,18 +86,47 @@ function sampleLines(text: string): string[] {
   return [...out];
 }
 
-export function startReader(source: Bank) {
+export interface ReaderOptions {
+  /** Reads what the site keeps in the browser (FreeTAS: quiz history and figures). */
+  store?: () => Promise<StoreRead | null>;
+}
+
+export function startReader(source: Bank, opts: ReaderOptions = {}) {
   const net = new Map<string, StatRow>();
   const shapes: Record<string, unknown> = {};
   let last = '';
   let timer: number | undefined;
+  let stored: StoreRead | null = null;
+  let storeAt = 0;
+  let storeRun: Promise<void> | null = null;
 
-  const run = () => {
+  const readStore = (force = false) => {
+    if (!opts.store || (!force && Date.now() - storeAt < STORE_EVERY)) return storeRun ?? Promise.resolve();
+    storeAt = Date.now();
+    storeRun = opts
+      .store()
+      .then((r) => {
+        stored = r;
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        storeRun = null;
+      });
+    return storeRun;
+  };
+
+  const run = async (force = false) => {
+    await readStore(force);
     const text = document.body?.innerText ?? '';
     const dom = new Map<string, StatRow>();
     for (const r of [...statsFromText(text), ...parseStats(document)]) dom.set(r.id, r);
-    // the screen and the app's data can lag behind each other: counts only grow, so the larger one is newer
-    const rows = new Map(net);
+    // the site's stored figures, its data and the screen can lag behind each other:
+    // counts only grow, so the larger one is newer
+    const rows = new Map<string, StatRow>((stored?.stats ?? []).map((r) => [r.id, r]));
+    for (const [k, r] of net) {
+      const n = rows.get(k);
+      if (!n || r.seen > n.seen) rows.set(k, r);
+    }
     for (const [k, r] of dom) {
       const n = rows.get(k);
       if (!n || r.seen > n.seen || (r.seen === n.seen && r.total === n.total)) rows.set(k, { ...n, ...r });
@@ -106,17 +138,21 @@ export function startReader(source: Bank) {
       shapes,
       lines: sampleLines(text),
       again: [...replay.keys()],
+      store: stored
+        ? { records: stored.records, questions: stored.questions, attempts: stored.attempts.length, topics: stored.stats.length }
+        : undefined,
     });
     const stats = [...rows.values()];
-    if (!stats.length) return;
-    const key = JSON.stringify(stats);
+    const attempts: Attempt[] | undefined = stored ? stored.attempts : undefined;
+    if (!stats.length && !attempts?.length) return;
+    const key = JSON.stringify([stats, attempts?.map((a) => a.id + a.at)]);
     if (key === last) return;
     last = key;
-    void queue({ schema: SYNC_SCHEMA, source, capturedAt: new Date().toISOString(), stats });
+    void queue({ schema: SYNC_SCHEMA, source, capturedAt: new Date().toISOString(), stats, ...(attempts ? { attempts } : {}) });
   };
   const soon = () => {
     clearTimeout(timer);
-    timer = window.setTimeout(run, 800);
+    timer = window.setTimeout(() => void run(), 800);
   };
 
   /** Addresses worth loading again, with their failures. */
@@ -155,9 +191,9 @@ export function startReader(source: Bank) {
     }
   };
 
-  run();
+  void run(true);
   new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  window.setInterval(run, RESCAN);
+  window.setInterval(() => void run(), RESCAN);
   window.setInterval(() => void refresh(), REFRESH);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -167,10 +203,9 @@ export function startReader(source: Bank) {
   // "Update now" in the planner or the extension's window
   chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
     if (msg?.kind !== 'refresh-now') return;
-    void refresh(true).then(() => {
-      run();
-      reply({ ok: true, loaded: replay.size });
-    });
+    void refresh(true)
+      .then(() => run(true))
+      .then(() => reply({ ok: true, loaded: replay.size }));
     return true;
   });
 }

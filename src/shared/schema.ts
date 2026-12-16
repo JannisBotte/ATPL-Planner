@@ -17,6 +17,25 @@ export interface StatRow {
   wrongOpen?: number;
 }
 
+/** One finished quiz or test as the bank recorded it, for one subject (a mixed test gives one per subject). */
+export interface Attempt {
+  /** The bank's own id, with the subject when a test was split. */
+  id: string;
+  /** When it was finished (ISO timestamp), as the bank recorded it. */
+  at: string;
+  subject: SubjectCode;
+  questions: number;
+  correct?: number;
+  /** EASA topic and subtopic ids of the questions, if the bank tells them. */
+  topics?: string[];
+  subtopics?: string[];
+  /** What kind of set it was, in planner terms. */
+  kind?: 'practice' | 'review' | 'wrong' | 'exam' | 'preview';
+  /** The bank's own name for it, e.g. a progress test. */
+  name?: string;
+  minutes?: number;
+}
+
 export interface SyncPayload {
   schema: number;
   source: Bank;
@@ -24,6 +43,11 @@ export interface SyncPayload {
   stats?: StatRow[];
   exams?: Exam[];
   timetable?: TimetableEntry[];
+  /**
+   * Finished quizzes with their times, when the bank keeps a history the extension can read.
+   * When present (even empty), answers are taken from here and not from changes in the figures.
+   */
+  attempts?: Attempt[];
 }
 
 export interface SyncMessage {
@@ -41,8 +65,29 @@ export function isSyncPayload(v: unknown): v is SyncPayload {
     typeof v.capturedAt === 'string' &&
     (v.stats === undefined ||
       (Array.isArray(v.stats) &&
-        v.stats.every((r) => isObj(r) && typeof r.id === 'string' && typeof r.total === 'number' && typeof r.seen === 'number')))
+        v.stats.every((r) => isObj(r) && typeof r.id === 'string' && typeof r.total === 'number' && typeof r.seen === 'number'))) &&
+    (v.attempts === undefined || (Array.isArray(v.attempts) && v.attempts.every(isAttempt)))
   );
+}
+
+export function isAttempt(a: unknown): a is Attempt {
+  return (
+    isObj(a) &&
+    typeof a.id === 'string' &&
+    typeof a.at === 'string' &&
+    !Number.isNaN(Date.parse(a.at)) &&
+    typeof a.subject === 'string' &&
+    typeof a.questions === 'number' &&
+    a.questions > 0
+  );
+}
+
+/** Attempts by id, the newer list winning; undefined when neither read had any. */
+export function mergeAttempts(a?: Attempt[], b?: Attempt[]): Attempt[] | undefined {
+  if (!a && !b) return undefined;
+  const m = new Map((a ?? []).map((x) => [x.id, x]));
+  for (const x of b ?? []) m.set(x.id, x);
+  return [...m.values()].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0)).slice(0, 200);
 }
 
 /** The planner asks the extension to load a calendar link the browser would block (no CORS). */

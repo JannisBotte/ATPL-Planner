@@ -10,7 +10,9 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     let state: string;
     if (!d) state = '<span class="warn">not opened yet</span> – log in and use the site as usual.';
     else if (last[k])
-      state = `<span class="ok">read ${when(last[k])}</span>${n ? ` · ${n} topic${n === 1 ? '' : 's'} waiting for the planner` : ''}`;
+      state = `<span class="ok">read ${when(last[k])}</span>${n ? ` · ${n} topic${n === 1 ? '' : 's'} waiting for the planner` : ''}${
+        d.store ? ` · quiz history: ${d.store.records} quiz${d.store.records === 1 ? '' : 'zes'}` : ''
+      }`;
     else
       state = `<span class="warn">opened ${when(d.lastVisit)}, no figures recognised yet.</span> Open a few pages with your statistics; if that doesn’t help, send the outline below.`;
     return `<p><b>${label}:</b> ${state}</p>`;
@@ -24,7 +26,7 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
         {
           pages: d!.pages,
           loadedAgain: d!.again ?? [],
-          recognised: { fromData: d!.netRows, fromScreen: d!.domRows },
+          recognised: { fromData: d!.netRows, fromScreen: d!.domRows, fromBrowserStore: d!.store ?? null },
           data: d!.shapes,
           screenLines: d!.lines,
         },

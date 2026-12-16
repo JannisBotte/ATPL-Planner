@@ -1,6 +1,6 @@
 /** Pending payloads, one per source, kept until the planner page confirms it has them. */
 import type { Bank } from '../../src/domain/types';
-import type { SyncPayload } from '../../src/shared/schema';
+import { mergeAttempts, type SyncPayload } from '../../src/shared/schema';
 
 const KEY = 'pending';
 
@@ -20,6 +20,7 @@ export async function queue(p: SyncPayload) {
     stats: [...rows.values()],
     exams: p.exams ?? old?.exams,
     timetable: p.timetable ?? old?.timetable,
+    attempts: mergeAttempts(old?.attempts, p.attempts),
   };
   await chrome.storage.local.set({ [KEY]: all, lastCapture: { ...(await lastCapture()), [p.source]: p.capturedAt } });
 }
@@ -43,6 +44,8 @@ export interface Diag {
   lines: string[];
   /** Addresses loaded again to stay current. */
   again?: string[];
+  /** What the site keeps in the browser: counts only. */
+  store?: { records: number; questions: number; attempts: number; topics: number };
 }
 
 /** Long id-like path parts are hidden. */
@@ -68,6 +71,7 @@ export async function noteVisit(source: Bank, d: Omit<Diag, 'lastVisit' | 'pages
     shapes: { ...old?.shapes, ...Object.fromEntries(Object.entries(d.shapes).map(([k, v]) => [maskPath(k), v])) },
     lines: d.lines.length ? d.lines : (old?.lines ?? []),
     again: (d.again ?? []).map(maskPath),
+    store: d.store,
   };
   // keep the outline small
   const keys = Object.keys(all[source]!.shapes);
