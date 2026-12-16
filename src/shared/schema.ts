@@ -44,3 +44,18 @@ export function isSyncPayload(v: unknown): v is SyncPayload {
         v.stats.every((r) => isObj(r) && typeof r.id === 'string' && typeof r.total === 'number' && typeof r.seen === 'number')))
   );
 }
+
+/** The planner asks the extension to load a calendar link the browser would block (no CORS). */
+export const FETCH_TYPE = 'atpl-planner/fetch-calendar';
+export interface FetchRequest {
+  type: typeof FETCH_TYPE;
+  id: string;
+  url: string;
+}
+export interface FetchReply {
+  type: `${typeof FETCH_TYPE}/reply`;
+  id: string;
+  ok: boolean;
+  text?: string;
+  error?: string;
+}

@@ -8,6 +8,7 @@ const EXTENSION_ZIP = `${import.meta.env.BASE_URL}atpl-planner-extension.zip`;
 const SECTIONS: [string, string][] = [
   ['start', 'Set up in 10 minutes'],
   ['daily', 'Your daily routine'],
+  ['course', 'Your timetable and the course'],
   ['pages', 'What each page does'],
   ['extension', 'Browser extension'],
   ['sync', 'Laptop, iPad and iPhone'],
@@ -75,17 +76,17 @@ export default function Guide() {
           </li>
           <li>
             <b>
-              <Link to="/subjects">Subjects</Link>:
+              <Link to="/timetable">Timetable</Link>:
             </b>{' '}
-            mark each subject as <i>Finished</i>, <i>In class now</i> or <i>To come</i>. Subjects still to come only get questions once they
-            have been taught.
+            import your timetable: paste the calendar link from FreeTAS (best, it stays up to date), or upload a calendar file or a PDF.
+            Check the entries and press <b>Import</b>. See <a href="#course">Your timetable and the course</a>.
           </li>
           <li>
             <b>
-              <Link to="/timetable">Timetable</Link>:
+              <Link to="/subjects">Progress</Link>:
             </b>{' '}
-            add your lessons, self-study and free days with <b>+ Add lesson or free day</b>. A lesson unlocks its topics and brings a short
-            review the next day.
+            mark the subjects you have already finished as <i>Finished</i>. Subjects with lessons in the timetable count as <i>In class</i>{' '}
+            by themselves.
           </li>
           <li>
             Optional but recommended: install the <a href="#extension">browser extension</a> and set up{' '}
@@ -101,14 +102,15 @@ export default function Guide() {
         <h2>2. Your daily routine</h2>
         <ol className="big">
           <li>
-            Open <Link to="/">Today</Link>. You see a list of question sets, most important first.
+            Open <Link to="/">Today</Link>. You see a list of question sets in the order to do them. The first open one is marked{' '}
+            <b>Up next</b> and already unfolded.
           </li>
           <li>
             Work through each set. Every card says:
             <ul>
               <li>
-                the <b>bank</b> (ATPLQ or FreeTAS) and the <b>kind of set</b>: new questions, review, wrong answers, mixed, mock exam or
-                last 100
+                the <b>bank</b> (ATPLQ or FreeTAS) and the <b>kind of set</b>: new questions, after the lesson, review, wrong answers,
+                lesson preview, mixed, mock exam or last 100
               </li>
               <li>
                 the <b>subject</b> and <b>how many questions</b>, with the time it should take
@@ -122,11 +124,12 @@ export default function Guide() {
             </ul>
           </li>
           <li>
-            After a set, enter <b>Done</b> (questions answered) and <b>Result %</b>, optionally <b>Minutes</b>, and press <b>Save result</b>
-            . With the extension, ATPLQ and FreeTAS results also arrive by themselves the next time you open the planner.
+            After a set, enter <b>Questions done</b> and <b>Correct %</b>, optionally <b>Minutes</b>, and press <b>Mark as done</b>. The
+            next set opens by itself. With the extension, ATPLQ and FreeTAS results also arrive by themselves the next time you open the
+            planner.
           </li>
           <li>
-            Did something extra? Add it under <b>Extra questions</b> at the bottom of Today so the planner knows.
+            Did something extra? Open <b>Did more than planned?</b> at the bottom of Today so the planner knows.
           </li>
         </ol>
         <div className="tip">
@@ -145,13 +148,66 @@ export default function Guide() {
         </div>
       </section>
 
+      <section className="card" id="course">
+        <h2>3. Your timetable and the course</h2>
+        <h3>Import it once</h3>
+        <ol className="big">
+          <li>
+            In FreeTAS, look for the option to subscribe to or export your calendar and copy the link (it often starts with{' '}
+            <code>webcal://</code> or <code>https://</code>). Treat it like a password: anyone with it can see your timetable.
+          </li>
+          <li>
+            Open <Link to="/timetable">Timetable</Link>, choose <b>Calendar link</b>, paste it and press <b>Load</b>. If the browser blocks
+            the link, install the <a href="#extension">extension</a> and try again, or download the calendar as an <code>.ics</code> file
+            and use <b>Calendar file</b>. A PDF of the timetable works too.
+          </li>
+          <li>
+            Check the list: subject, type (lesson, self-study, free day, progress test) and, if you know them, the topics. Untick what
+            doesn’t belong. Press <b>Import</b>. Your corrections are remembered for later updates.
+          </li>
+        </ol>
+        <p>
+          With a link, the timetable updates by itself each time you open the planner (at most every few hours), so changes from school
+          arrive without you doing anything. Progress tests found in the calendar are added under <Link to="/exams">Exams</Link>; check
+          their subjects there.
+        </p>
+        <h3>How the plan follows your lessons</h3>
+        <ul>
+          <li>
+            <b>The evening of a lesson</b>: new questions on exactly that topic, while it is fresh.
+          </li>
+          <li>
+            <b>The day after</b>: a short review of it (wrong answers first).
+          </li>
+          <li>
+            <b>The day before a new topic</b>: a <i>lesson preview</i> of about 10 questions with the answers shown, so the lesson makes
+            more sense. It names the subtopics with the most exam questions: listen out for those. A preview doesn’t count for your score.
+          </li>
+          <li>
+            <b>Long school days</b> leave less time than short ones: the plan uses the lesson times (6 hours of class or more count as a
+            full school day).
+          </li>
+          <li>
+            <b>Before a progress test</b>: in the three weeks before it, its subjects get more and more weight, and in the prep days FreeTAS
+            comes first.
+          </li>
+        </ul>
+        <div className="tip">
+          <b>Topics</b>
+          <p>
+            Calendars often only name the subject. The planner then estimates the topic of each lesson from the order of the lessons (shown
+            with ≈). Where you know the real topic, set it under Edit on the Timetable page: the plan gets more precise.
+          </p>
+        </div>
+      </section>
+
       <section className="card" id="pages">
-        <h2>3. What each page does</h2>
+        <h2>4. What each page does</h2>
         <dl>
           <dt>
             <Link to="/">Today</Link>
           </dt>
-          <dd>Today’s sets with click instructions, saving results, extra questions.</dd>
+          <dd>Today’s sets with click instructions, your lessons today, saving results, extra questions.</dd>
           <dt>
             <Link to="/calendar">Calendar</Link>
           </dt>
@@ -160,7 +216,7 @@ export default function Guide() {
             tap days off; the planner moves their work to other days.
           </dd>
           <dt>
-            <Link to="/subjects">Subjects</Link>
+            <Link to="/subjects">Progress</Link>
           </dt>
           <dd>Coverage and score per subject and topic, and whether a subject is exam-ready (85 % and up).</dd>
           <dt>
@@ -173,16 +229,17 @@ export default function Guide() {
           <dt>
             <Link to="/timetable">Timetable</Link>
           </dt>
-          <dd>Lessons, self-study days, free days and holidays. They decide how much time you have each day.</dd>
+          <dd>Import and check your timetable; lessons, self-study, free days and holidays, with times and topics.</dd>
           <dt>
             <Link to="/settings">Settings</Link>
           </dt>
           <dd>Dates, study time, speed, ATPLQ filters, extension status, sync and backup.</dd>
         </dl>
+        <p className="sm mut">On a phone, the tabs are at the bottom; Exams, Settings and this guide are under More.</p>
       </section>
 
       <section className="card" id="extension">
-        <h2>4. Browser extension</h2>
+        <h2>5. Browser extension</h2>
         <p>
           The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next time
           you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension sends data
@@ -261,12 +318,13 @@ export default function Guide() {
         <h3>Update the extension</h3>
         <p>
           Download the zip again, replace the contents of your folder with it, then press the reload arrow on the extension’s card in{' '}
-          <code>chrome://extensions</code>.
+          <code>chrome://extensions</code>. Version 0.2 and later also load your timetable calendar link when the browser blocks the planner
+          from reading it.
         </p>
       </section>
 
       <section className="card" id="sync">
-        <h2>5. Laptop, iPad and iPhone</h2>
+        <h2>6. Laptop, iPad and iPhone</h2>
         <p>
           Your data lives in the browser you use. To see the same plan on several devices, the planner keeps a copy in a <b>private gist</b>{' '}
           (a small private file) in your GitHub account. You need a free GitHub account for this.
@@ -302,7 +360,7 @@ export default function Guide() {
       </section>
 
       <section className="card" id="backup">
-        <h2>6. Backup</h2>
+        <h2>7. Backup</h2>
         <p>
           Clearing the browser’s website data deletes the planner’s data on that device. Now and then, open{' '}
           <Link to="/settings">Settings → Backup</Link>, press <b>Show backup</b>, and save the text in a file. To bring it back, paste the
@@ -311,12 +369,12 @@ export default function Guide() {
       </section>
 
       <section className="card" id="help">
-        <h2>7. Questions and problems</h2>
+        <h2>8. Questions and problems</h2>
         <dl>
           <dt>Today shows nothing to do.</dt>
           <dd>
             Check that you added at least one LBA exam day, that your planning start date has passed, and that the subjects are not all
-            marked <i>To come</i>. Rest days and exam days are free on purpose.
+            marked <i>To come</i> on the Progress page. Rest days and exam days are free on purpose.
           </dd>
           <dt>The plan is too much or too little.</dt>
           <dd>Change the study time per day type in Settings, then press Rebuild today’s plan.</dd>

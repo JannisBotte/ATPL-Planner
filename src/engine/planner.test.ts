@@ -4,7 +4,7 @@ import { defaultState } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel } from './model';
-import { dayTypeOf, minutesAvailable, phaseOf } from './phases';
+import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } from './phases';
 import { availableTopics, forecast, planDay } from './planner';
 import { INTERVALS, stepOf } from './review';
 
@@ -183,5 +183,83 @@ describe('forecast', () => {
     s.plans[D0] = p;
     s.logs.push(log({ pct: 40 }));
     expect(forecast(s, D0, 1)[0].plan).toBe(p);
+  });
+});
+
+describe('following the course', () => {
+  it('leaves more time on short school days, using lesson times', () => {
+    const s = fixture((x) => {
+      x.timetable = [
+        { id: 'a', date: D0, kind: 'class', subject: '010', start: '08:00', end: '11:00' },
+        { id: 'b', date: D0, kind: 'class', subject: '050', start: '10:30', end: '12:00' },
+        { id: 'c', date: addDays(D0, 1), kind: 'class', subject: '010', start: '08:00', end: '16:00' },
+        { id: 'd', date: addDays(D0, 2), kind: 'class', subject: '010' },
+      ];
+    });
+    expect(classMinutes(s, D0)).toBe(240);
+    const { school, off } = s.settings.dayProfiles;
+    const short = minutesAvailable(D0, s);
+    expect(short).toBeGreaterThan(school);
+    expect(short).toBeLessThan(off);
+    expect(minutesAvailable(addDays(D0, 1), s)).toBe(school);
+    expect(minutesAvailable(addDays(D0, 2), s)).toBe(school);
+  });
+
+  it('practises today’s lesson the same evening', () => {
+    const p = planDay(D0, fixture());
+    const t = p.tasks.find((x) => x.topics.includes('010-07'));
+    expect(t?.mode).toBe('unseen');
+    expect(t?.reason).toMatch(/Today’s lesson/);
+  });
+
+  it('previews tomorrow’s lesson last, and the preview does not count', () => {
+    const s = fixture((x) => {
+      x.timetable.push({ id: 'n', date: addDays(D0, 1), kind: 'class', subject: '010', topics: ['010-04'], start: '09:00' });
+    });
+    const p = planDay(D0, s);
+    const last = p.tasks.at(-1)!;
+    expect(last.mode).toBe('preview');
+    expect(last.topics).toEqual(['010-04']);
+    expect(last.reason).toMatch(/Lesson tomorrow at 09:00/);
+    s.logs.push(log({ subject: '010', topics: ['010-04'], mode: 'preview', questions: 10, pct: 20 }));
+    const m = buildModel(s, addDays(D0, 1)).topics['010-04'];
+    expect(m.seen).toBe(0);
+    expect(m.lastPractice).toBeNull();
+  });
+
+  it('puts the subjects of a close progress test first', () => {
+    const base = fixture((x) => {
+      for (const sub of SUBJECTS) x.subjectStatus[sub.code] = 'finished';
+      x.timetable = [];
+      x.exams = x.exams.filter((e) => e.kind === 'lba');
+    });
+    const withPt = structuredClone(base);
+    withPt.exams.push({ id: 'p', kind: 'pt', name: 'PT6', date: addDays(D0, 4), endDate: addDays(D0, 4), subjects: ['040'], prepDays: 0 });
+    const q = (s: PlannerState) =>
+      planDay(D0, s)
+        .tasks.filter((t) => t.subject === '040')
+        .reduce((a, t) => a + t.questions, 0);
+    expect(q(withPt)).toBeGreaterThan(q(base));
+    expect(planDay(D0, withPt).notes.join()).toMatch(/PT6/);
+  });
+});
+
+describe('lessons without topics', () => {
+  it('estimates topics from the lesson order', () => {
+    const s = fixture((x) => {
+      x.subjectStatus = {};
+      x.timetable = Array.from({ length: 10 }, (_, i) => ({
+        id: `m${i}`,
+        date: addDays(D0, i),
+        kind: 'class' as const,
+        subject: '050' as const,
+      }));
+    });
+    const est = estimatedTopics(s);
+    expect(est.get('m0')).toEqual(['050-01']);
+    expect([...est.keys()]).toHaveLength(10);
+    expect(new Set([...est.values()].flat())).toEqual(new Set(SUBJECT['050'].topics.map((t) => t.id)));
+    expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeGreaterThan(1);
+    expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeLessThan(SUBJECT['050'].topics.length);
   });
 });

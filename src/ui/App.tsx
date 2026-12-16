@@ -2,24 +2,29 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { useStore } from '../store/useStore';
+import Icon, { type IconName } from './components/Icon';
+import { useCalendarRefresh } from './calendar';
 import Calendar from './pages/Calendar';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
 import Guide from './pages/Guide';
+import More from './pages/More';
 import SettingsPage from './pages/Settings';
 import Subjects from './pages/Subjects';
 import Timetable from './pages/Timetable';
 import Today from './pages/Today';
 
-const LINKS: [string, string][] = [
-  ['/', 'Today'],
-  ['/calendar', 'Calendar'],
-  ['/subjects', 'Subjects'],
-  ['/exams', 'Exams'],
-  ['/timetable', 'Timetable'],
-  ['/settings', 'Settings'],
-  ['/guide', 'Guide'],
+const LINKS: [string, string, IconName][] = [
+  ['/', 'Today', 'today'],
+  ['/calendar', 'Calendar', 'calendar'],
+  ['/subjects', 'Progress', 'progress'],
+  ['/timetable', 'Timetable', 'timetable'],
+  ['/exams', 'Exams', 'exams'],
+  ['/settings', 'Settings', 'settings'],
+  ['/guide', 'Guide', 'guide'],
 ];
+/** On phones: four main pages and "More" for the rest. */
+const TABS: [string, string, IconName][] = [...LINKS.slice(0, 4), ['/more', 'More', 'more']];
 
 /** Listens for data from the browser extension (see extension/src/planner.ts). */
 function useExtensionBridge() {
@@ -41,12 +46,16 @@ function useExtensionBridge() {
 
 export default function App() {
   useExtensionBridge();
+  useCalendarRefresh();
   return (
     <HashRouter>
-      <header className="top">
+      <header className="appbar">
         <div className="bar">
           <NavLink className="brand" to="/">
-            <span aria-hidden="true">✈</span> ATPL Planner
+            <span className="logo">
+              <Icon name="plane" />
+            </span>
+            ATPL Planner
           </NavLink>
           <nav className="nav" aria-label="Pages">
             {LINKS.map(([to, l]) => (
@@ -55,8 +64,10 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
+          <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
+            <Icon name="guide" />
+          </NavLink>
         </div>
-        <div className="hero" id="hero" />
       </header>
       <Routes>
         <Route path="/" element={<Today />} />
@@ -67,7 +78,16 @@ export default function App() {
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide" element={<Guide />} />
+        <Route path="/more" element={<More />} />
       </Routes>
+      <nav className="tabbar" aria-label="Pages">
+        {TABS.map(([to, l, icon]) => (
+          <NavLink key={to} to={to} end={to === '/'}>
+            <Icon name={icon} />
+            {l}
+          </NavLink>
+        ))}
+      </nav>
     </HashRouter>
   );
 }

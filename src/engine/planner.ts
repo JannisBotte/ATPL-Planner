@@ -3,11 +3,23 @@
  * minutes the day has. Pure: planDay(date, state) depends only on its arguments.
  */
 import { addDays, daysBetween, eachDay, fmtDate } from '../domain/dates';
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
-import { dayTypeOf, lbaExams, lbaWindow, minutesAvailable, mockStart, nextExamFor, phaseOf, subjectStatusOn, taughtTopics } from './phases';
+import {
+  dayTypeOf,
+  lbaExams,
+  lbaWindow,
+  lessonTopicsOn,
+  minutesAvailable,
+  mockStart,
+  nextExamFor,
+  phaseOf,
+  progressTests,
+  subjectStatusOn,
+  taughtTopics,
+} from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
@@ -184,7 +196,21 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
   const sm = model.subjects[code];
   const stale = 1 + Math.min(Math.max(sm.lastPractice ? daysBetween(sm.lastPractice, date) : 21, 0), 21) / 7;
   const near = 1 + 20 / Math.max(5, days) + (exam?.kind === 'pt' ? 0.3 : 0);
-  return { rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near, pace: left / days };
+  const pt = focusPT(state, date);
+  // the boost grows as the test comes closer, so other subjects don't go cold weeks before it
+  const focus = pt?.subjects.includes(code)
+    ? 1 + (PT_FOCUS_BOOST - 1) * (1 - daysBetween(date, pt.date) / ((state.settings.ptFocusDays ?? 21) + 1))
+    : 1;
+  return { rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near * focus, pace: left / days };
+}
+
+/** Extra weight for the subjects of a progress test in the weeks before it. */
+export const PT_FOCUS_BOOST = 1.8;
+
+/** The next progress test whose focus window (settings.ptFocusDays, default 21) includes the date. */
+export function focusPT(state: PlannerState, date: ISODate) {
+  const days = state.settings.ptFocusDays ?? 21;
+  return progressTests(state).find((e) => e.date > date && daysBetween(date, e.date) <= days) ?? null;
 }
 
 /** Topics in the order unseen questions should go: least covered first, unstarted before started. */
@@ -281,15 +307,95 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
   });
 }
 
+/* ---------- the course: today's lessons and tomorrow's ---------- */
+
+/** Unseen questions on the topics taught today, while the lesson is fresh. Uses up to `share` of the budget. */
+function todaysLessons(ctx: Ctx, share: number) {
+  const { state, date } = ctx;
+  const phase = phaseOf(date, state).phase;
+  const items = lessonTopicsOn(state, date).filter(({ entry, topic }) =>
+    entry.subject ? availableTopics(state, entry.subject, date, phase).includes(topic) : false,
+  );
+  if (!items.length) return;
+  let left = ctx.budget * share;
+  const per = left / items.length;
+  for (const { topic, entry } of items) {
+    const m = ctx.atplq.topics[topic];
+    if (!m || unseenLeft(m) < 5) continue;
+    const n = Math.min(30, down5(unseenLeft(m)), qForMinutes(ctx, m.subject, Math.min(per, left)));
+    const t = addTask(ctx, {
+      bank: 'atplq',
+      subject: m.subject,
+      mode: 'unseen',
+      topics: [topic],
+      subtopics: subtopicsFor(m, n),
+      questions: n,
+      reason: `Today’s lesson${entry.start ? ` at ${entry.start}` : ''}: practise it this evening while it is fresh. A short review follows tomorrow.`,
+    });
+    if (t) left -= t.minutes;
+  }
+}
+
+/** Questions skimmed per topic in a lesson preview, and the minutes it takes. */
+export const PREVIEW_QUESTIONS = 10;
+export const PREVIEW_MINUTES = 10;
+
+/** Previews for tomorrow's lessons on new topics: most asked subtopics named as the focus. */
+function previewsFor(ctx: Ctx): Omit<Task, 'id' | 'steps'>[] {
+  const { state, date } = ctx;
+  const next = addDays(date, 1);
+  const out: Omit<Task, 'id' | 'steps'>[] = [];
+  const taught = taughtTopics(state, date);
+  for (const { topic, entry } of lessonTopicsOn(state, next)) {
+    if (out.length >= 2) break;
+    const m = ctx.atplq.topics[topic];
+    const ref = topicById(topic);
+    // only before the first lesson on a topic, and only while little of it is seen
+    if (!m || !ref || taught.has(topic) || coverageOf(m) >= 0.3) continue;
+    const focus = Object.entries(m.subTotal)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .filter(([, n]) => n >= 1);
+    const focusText = focus.length
+      ? ` Most exam questions are on ${focus.map(([id, n]) => `${id} ${subtopicTitle(id)} (~${Math.round(n)})`).join(', ')}: look out for these in the lesson.`
+      : '';
+    out.push({
+      bank: 'atplq',
+      subject: m.subject,
+      mode: 'preview',
+      topics: [topic],
+      subtopics: focus.map(([id]) => id),
+      questions: PREVIEW_QUESTIONS,
+      minutes: PREVIEW_MINUTES,
+      reason: `Lesson tomorrow${entry.start ? ` at ${entry.start}` : ''}: ${ref.topic.id} ${ref.topic.title}. Skim how the exam asks about it so the lesson makes more sense.${focusText} This set does not count for your score.`,
+    });
+  }
+  return out;
+}
+
+const subtopicTitle = (id: string) => subtopicById(id)?.subtopic.title ?? '';
+
 /* ---------- phases ---------- */
 
 function standardDay(ctx: Ctx, sprint: boolean) {
   const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < PASS_MARK);
   const cap = ctx.budget * (sprint ? (weak ? 0.5 : 0.35) : weak ? 0.6 : 0.45);
+  const pt = focusPT(ctx.state, ctx.date);
+  if (pt)
+    ctx.notes.push(
+      `${pt.name} on ${fmtDate(pt.date)} (in ${daysBetween(ctx.date, pt.date)} days): ${pt.subjects.map((c) => SUBJECT[c].short).join(', ') || 'its subjects'} get more questions until then.`,
+    );
+  // tomorrow's previews are small and come last, but their time is kept free first
+  const previews = sprint ? [] : previewsFor(ctx).filter((p) => p.minutes <= ctx.budget * 0.2);
+  const reserved = previews.reduce((a, p) => a + p.minutes, 0);
+  ctx.budget -= reserved;
   reviewsFor(ctx, cap);
+  todaysLessons(ctx, 0.5);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   mixedFill(ctx);
+  ctx.budget += reserved;
+  for (const p of previews) addTask(ctx, p);
 }
 
 function ptPrepDay(ctx: Ctx) {

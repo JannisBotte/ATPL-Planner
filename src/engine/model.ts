@@ -6,7 +6,16 @@ import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, PlannerState, ResultLog, SubjectCode } from '../domain/types';
 
 /** How much of a set counts as new coverage: reviews start with wrong answers, so only part is unseen. */
-export const COVERAGE: Record<Mode, number> = { unseen: 1, afterLesson: 0.5, review: 0.5, wrong: 0, mixed: 0, mock: 0, last100: 0 };
+export const COVERAGE: Record<Mode, number> = {
+  unseen: 1,
+  afterLesson: 0.5,
+  review: 0.5,
+  wrong: 0,
+  mixed: 0,
+  mock: 0,
+  last100: 0,
+  preview: 0,
+};
 
 export interface Practice {
   date: ISODate;
@@ -139,6 +148,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
   const all = [...logsBefore(state, upto), ...extraLogs.filter((l) => !upto || l.date < upto)];
 
   for (const log of all) {
+    // a preview skims questions with the answers shown: no coverage, no score, no review timing
+    if (log.mode === 'preview') continue;
     if (log.mode === 'mock' || log.mode === 'last100') {
       if (log.pct != null) (mocks[log.subject] ||= []).push({ date: log.date, pct: log.pct });
       if (log.mode === 'mock') continue;

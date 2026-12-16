@@ -34,9 +34,8 @@ export default function ExtraForm({ date }: { date: ISODate }) {
   };
 
   return (
-    <form className="card" onSubmit={save}>
-      <h3>Extra questions</h3>
-      <p className="sm mut" style={{ margin: '4px 0 10px' }}>
+    <form onSubmit={save} aria-label="Extra questions">
+      <p className="sm mut" style={{ margin: '0 0 10px' }}>
         Questions you did on top of the plan. They count for your coverage and scores; the next days adapt.
       </p>
       <div className="grid">

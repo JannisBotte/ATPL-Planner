@@ -5,7 +5,7 @@ A day-by-day study planner for the EASA ATPL(A) theory exams (LBA). Every day it
 It plans around:
 
 - **Exams**: internal progress tests (PTs) with their prep days, and the LBA exam days with their subjects
-- **The school timetable**: lessons open topics for unseen questions and trigger a review the next day
+- **The school timetable** (imported from the FreeTAS calendar link, an .ics file or a PDF): new questions on a topic the evening it is taught, a preview the day before a new topic, a review the day after, and less to do on long school days
 - **Your results**: spaced repetition per topic (1-3-7-14-30 days; under 75 % a topic comes back the next day), even coverage across all topics, weak subjects first
 - **Phases**: course, PT prep (FreeTAS first), full-bank sprint, mock-exam weeks, "last 100", exam eve
 
