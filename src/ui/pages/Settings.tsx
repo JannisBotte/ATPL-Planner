@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
+import { resultInputOf } from '../../domain/defaults';
 import { SUBJECTS } from '../../domain/syllabus';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { measuredSpeed } from '../../engine/planner';
@@ -260,10 +261,25 @@ export default function SettingsPage() {
           The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next
           time you open it on the same browser. No password leaves your browser. <Link to="/guide#extension">How to install it</Link>
         </p>
-        <label className="chk">
-          <input type="checkbox" checked={st.askBeforeSync !== false} onChange={(e) => set({ askBeforeSync: e.target.checked })} />
-          Ask before new results are added (otherwise they are added straight away)
-        </label>
+        <fieldset className="choice">
+          <legend>How results get into the planner</legend>
+          {(
+            [
+              ['ask', 'Automatically, ask me first', 'The extension reads ATPLQ and FreeTAS; you confirm what is added.'],
+              ['auto', 'Automatically, without asking', 'Everything the extension reads is added straight away.'],
+              ['manual', 'Only what I enter myself', 'You save results on Today and History; the extension’s readings are not used.'],
+            ] as const
+          ).map(([k, title, text]) => (
+            <label key={k} className="chk">
+              <input type="radio" name="resultInput" checked={resultInputOf(st) === k} onChange={() => set({ resultInput: k })} />
+              <span>
+                <b>{title}</b>
+                <br />
+                <span className="sm mut">{text}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <ul className="sm">
           {(['atplq', 'freetas'] as const).map((b) => (
             <li key={b}>

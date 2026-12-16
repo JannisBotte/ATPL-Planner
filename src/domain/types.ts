@@ -16,6 +16,8 @@ export type Mode =
   | 'last100' // last real exam questions
   | 'preview'; // before a lesson: skim questions with answers shown, no score
 
+export type ResultInput = 'ask' | 'auto' | 'manual';
+
 export type ExamKind = 'pt' | 'lba';
 
 export interface Exam {
@@ -153,8 +155,13 @@ export interface Settings {
   lessonMap?: Record<string, LessonCorrection>;
   /** Days before a progress test in which its subjects get extra weight. Default 21. */
   ptFocusDays?: number;
-  /** Ask before results read by the extension are added (default true). */
+  /** Earlier form of resultInput: false meant 'auto'. */
   askBeforeSync?: boolean;
+  /**
+   * How results get into the planner: read by the extension after you confirm ('ask', default),
+   * read by the extension without asking ('auto'), or only what you enter yourself ('manual').
+   */
+  resultInput?: ResultInput;
 }
 
 export interface PlannerState {

@@ -5,6 +5,8 @@ import { usePending } from '../store/useStore';
 import Icon, { type IconName } from './components/Icon';
 import { useCalendarRefresh } from './calendar';
 import SyncPrompt from './components/SyncPrompt';
+import UpdateBar from './components/UpdateBar';
+import { BUILD, builtLabel, useExtensionInfo } from './version';
 import Calendar from './pages/Calendar';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
@@ -32,9 +34,11 @@ const TABS: [string, string, IconName][] = [...LINKS.slice(0, 3), LINKS[4], ['/m
 /** Listens for data from the browser extension (see extension/src/planner.ts); it waits for confirmation in SyncPrompt. */
 function useExtensionBridge() {
   const apply = usePending((s) => s.add);
+  const setExt = useExtensionInfo((s) => s.set);
   useEffect(() => {
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
+      if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string') setExt(ev.data.version.slice(0, 20));
       const m = ev.data as SyncMessage;
       if (!m || m.type !== MESSAGE_TYPE || !Array.isArray(m.payloads)) return;
       for (const p of m.payloads) if (isSyncPayload(p)) apply(p);
@@ -44,7 +48,19 @@ function useExtensionBridge() {
     // tell the extension the planner is ready to receive
     window.postMessage({ type: MESSAGE_TYPE + '/ready' }, location.origin);
     return () => window.removeEventListener('message', onMsg);
-  }, [apply]);
+  }, [apply, setExt]);
+}
+
+/** The version you are using, on every page. */
+function Footer() {
+  const ext = useExtensionInfo((s) => s.version);
+  return (
+    <footer className="foot">
+      ATPL Planner {builtLabel(BUILD)}
+      {' · '}
+      {ext ? `extension ${ext}` : 'extension not active on this page'}
+    </footer>
+  );
 }
 
 export default function App() {
@@ -72,6 +88,7 @@ export default function App() {
           </NavLink>
         </div>
       </header>
+      <UpdateBar />
       <SyncPrompt />
       <Routes>
         <Route path="/" element={<Today />} />
@@ -85,6 +102,7 @@ export default function App() {
         <Route path="/guide" element={<Guide />} />
         <Route path="/more" element={<More />} />
       </Routes>
+      <Footer />
       <nav className="tabbar" aria-label="Pages">
         {TABS.map(([to, l, icon]) => (
           <NavLink key={to} to={to} end={to === '/'}>

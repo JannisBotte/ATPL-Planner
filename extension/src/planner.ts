@@ -12,9 +12,15 @@ async function send() {
   window.postMessage(msg, location.origin);
 }
 
+/** Tells the page which version of the extension runs, so it can ask for an update. */
+const hello = () => window.postMessage({ type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version }, location.origin);
+
 window.addEventListener('message', (ev) => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
-  if (ev.data.type === MESSAGE_TYPE + '/ready') void send();
+  if (ev.data.type === MESSAGE_TYPE + '/ready') {
+    hello();
+    void send();
+  }
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending();
   if (ev.data.type === FETCH_TYPE) {
     const req = ev.data as FetchRequest;
@@ -28,4 +34,5 @@ window.addEventListener('message', (ev) => {
   }
 });
 // the page may have loaded before this script
+hello();
 void send();

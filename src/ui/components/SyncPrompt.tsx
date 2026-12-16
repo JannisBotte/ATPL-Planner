@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { today } from '../../domain/dates';
+import { resultInputOf } from '../../domain/defaults';
 import { SUBJECT } from '../../domain/syllabus';
 import type { Bank } from '../../domain/types';
 import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
@@ -20,7 +21,8 @@ export default function SyncPrompt() {
   const clearPending = usePending((s) => s.clear);
   const store = useStore();
   const accept = useStore((s) => s.acceptProposal);
-  const ask = store.settings.askBeforeSync !== false;
+  const input = resultInputOf(store.settings);
+  const ask = input === 'ask';
   const list = useMemo(() => Object.values(payloads).filter((p) => !!p), [payloads]);
 
   const proposal = useMemo(
@@ -32,12 +34,13 @@ export default function SyncPrompt() {
   // nothing new, only figures, or no question wanted: take it over without asking
   useEffect(() => {
     if (!list.length) return;
-    if (!proposal) clearPending();
+    // you enter results yourself: what the extension read is not used
+    if (input === 'manual' || !proposal) clearPending();
     else if (proposal.quiet || !ask) {
       accept(proposal, acceptAll(proposal));
       clearPending();
     }
-  }, [list, proposal, ask, accept, clearPending]);
+  }, [list, proposal, ask, input, accept, clearPending]);
 
   const [open, setOpen] = useState(false);
   const [later, setLater] = useState('');
