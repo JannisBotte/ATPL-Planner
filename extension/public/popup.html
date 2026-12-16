@@ -43,6 +43,12 @@
           11px ui-monospace,
           monospace;
       }
+      .opt {
+        display: flex;
+        gap: 6px;
+        align-items: flex-start;
+        margin: 8px 0;
+      }
       button {
         margin: 4px 4px 0 0;
       }
@@ -55,6 +61,10 @@
       Use ATPLQ and FreeTAS as usual while logged in: the extension reads whatever the sites load and show. Then open the planner in this
       browser; it picks the data up.
     </p>
+    <label class="opt"
+      ><input type="checkbox" id="refresh" /> Keep open ATPLQ and FreeTAS tabs up to date (checks every 10 minutes, also in the
+      background)</label
+    >
     <p id="version" class="mut"></p>
     <p><a href="https://jannisbotte.github.io/ATPL-Planner/" target="_blank" rel="noopener">Open the planner</a></p>
     <details>

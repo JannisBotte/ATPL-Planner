@@ -33,6 +33,10 @@ window.addEventListener('message', (ev) => {
     });
   }
 });
+// new figures while the planner is open in another tab: hand them over at once
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.pending) void send();
+});
 // the page may have loaded before this script
 hello();
 void send();

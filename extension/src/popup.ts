@@ -38,6 +38,10 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     box.value = '';
   });
 
+  const refreshBox = document.getElementById('refresh') as HTMLInputElement;
+  refreshBox.checked = (await chrome.storage.local.get('refresh')).refresh !== false;
+  refreshBox.addEventListener('change', () => void chrome.storage.local.set({ refresh: refreshBox.checked }));
+
   // a newer extension on the planner's site?
   try {
     const r = await fetch(`https://jannisbotte.github.io/ATPL-Planner/version.json?t=${Date.now()}`, { cache: 'no-store' });

@@ -4,6 +4,11 @@
  * - tables and rows on screen,
  * - lines of visible text that name a topic with counts.
  * New figures go to the pending payload; a structure outline (no values) is kept for the popup.
+ *
+ * While the tab stays open, also in the background, it keeps going: it looks at the page again every
+ * minute and when you come back to it, and every 10 minutes it loads again the addresses whose data
+ * held your figures (only plain same-site GETs the site made itself, with the browser's cookies; at most
+ * five; an address that fails twice is dropped). That can be switched off in the extension's window.
  */
 import type { Bank, SubjectCode } from '../../src/domain/types';
 import { findSubject } from '../../src/import/lessonMatch';
@@ -13,6 +18,9 @@ import { parseRowText, parseStats } from './parse';
 import { noteVisit, queue } from './storage';
 
 const NET_TYPE = 'atpl-planner/net';
+const RESCAN = 60_000;
+const REFRESH = 10 * 60_000;
+const MAX_REPLAY = 5;
 const COUNT = /(\d{1,5})\s*(?:\/|of|von)\s*(\d{1,5})/i;
 const PCT = /(\d{1,3}(?:[.,]\d+)?)\s*%/;
 
@@ -104,13 +112,45 @@ export function startReader(source: Bank) {
     timer = window.setTimeout(run, 800);
   };
 
+  /** Addresses worth loading again, with their failures. */
+  const replay = new Map<string, number>();
+  const take = (data: unknown, url: string, again: string | null) => {
+    if (url && Object.keys(shapes).length < 30 && !(url in shapes)) shapes[url] = shapeOf(data);
+    const rows = statsFromJson(data);
+    for (const r of rows) net.set(r.id, r);
+    if (rows.length && again && !replay.has(again) && replay.size < MAX_REPLAY) replay.set(again, 0);
+    if (rows.length) soon();
+  };
+
   window.addEventListener('message', (ev) => {
     if (ev.source !== window || ev.data?.type !== NET_TYPE) return;
-    const url = String(ev.data.url ?? '').slice(0, 120);
-    if (url && Object.keys(shapes).length < 30 && !(url in shapes)) shapes[url] = shapeOf(ev.data.data);
-    for (const r of statsFromJson(ev.data.data)) net.set(r.id, r);
+    const again = typeof ev.data.replay === 'string' && ev.data.replay.startsWith('/') ? ev.data.replay : null;
+    take(ev.data.data, String(ev.data.url ?? '').slice(0, 120), again);
     soon();
   });
+
+  const refresh = async () => {
+    const { refresh: on } = await chrome.storage.local.get('refresh');
+    if (on === false) return;
+    for (const [path, fails] of replay) {
+      try {
+        const r = await fetch(path, { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store' });
+        const type = r.headers.get('content-type') ?? '';
+        if (!r.ok || !/json/.test(type)) throw new Error(String(r.status));
+        take(await r.json(), path, null);
+        replay.set(path, 0);
+      } catch {
+        if (fails >= 1) replay.delete(path);
+        else replay.set(path, fails + 1);
+      }
+    }
+  };
+
   run();
   new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.setInterval(run, RESCAN);
+  window.setInterval(() => void refresh(), REFRESH);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') soon();
+  });
 }
