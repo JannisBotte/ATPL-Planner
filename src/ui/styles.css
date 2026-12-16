@@ -89,6 +89,7 @@ p {
 .appbar {
   position: sticky;
   top: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   z-index: 20;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
