@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["vite/client", "chrome"]
   },
-  "include": ["src", "extension/src", "vite.config.ts", "extension/vite.config.ts"]
+  "include": ["src", "extension/src", "vite.config.ts"]
 }
