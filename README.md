@@ -1,0 +1,38 @@
+# ATPL Planner
+
+A day-by-day study planner for the EASA ATPL(A) theory exams (LBA). Every day it says **which question bank (ATPLQ or the school's FreeTAS), which subject, topic and subtopic, which filter to click and how many questions**, sized to the time you have that day.
+
+It plans around:
+
+- **Exams**: internal progress tests (PTs) with their prep days, and the LBA exam days with their subjects
+- **The school timetable**: lessons open topics for unseen questions and trigger a review the next day
+- **Your results**: spaced repetition per topic (1-3-7-14-30 days; under 75 % a topic comes back the next day), even coverage across all topics, weak subjects first
+- **Phases**: course, PT prep (FreeTAS first), full-bank sprint, mock-exam weeks, "last 100", exam eve
+
+Everything runs in the browser. Data stays in `localStorage`; a private GitHub gist can sync laptop and iPad.
+
+## Use it
+
+Live at `https://jannisbotte.github.io/ATPL-Planner/` once GitHub Pages is on (Settings → Pages → Source: **GitHub Actions**). The site deploys from `main`.
+
+## Develop
+
+```bash
+npm install
+npm run dev        # http://localhost:5173/ATPL-Planner/
+npm test           # planning engine tests
+npm run build      # production build in dist/
+```
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `src/domain/` | Types, EASA syllabus (subjects, topics, subtopics), dates |
+| `src/engine/` | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath` |
+| `src/store/` | zustand store persisted to localStorage |
+| `src/import/` | Extension bridge, JSON backup |
+| `src/sync/` | Gist sync and the merge of two devices' data |
+| `src/ui/` | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings |
+| `src/shared/schema.ts` | Data format between the extension and the app |
+| `extension/` | Browser extension that reads ATPLQ and FreeTAS while you are logged in |

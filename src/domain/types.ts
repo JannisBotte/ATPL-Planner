@@ -1,0 +1,150 @@
+export type SubjectCode = '010' | '021' | '022' | '031' | '032' | '033' | '040' | '050' | '061' | '062' | '070' | '081' | '090';
+
+/** A date as YYYY-MM-DD, always in local calendar terms. */
+export type ISODate = string;
+
+/** Where questions are practised: the commercial ATPLQ bank or the school's FreeTAS system. */
+export type Bank = 'atplq' | 'freetas';
+
+export type Mode =
+  | 'unseen' // questions not seen yet
+  | 'afterLesson' // the day after a lesson: wrong answers, then unseen, in that topic
+  | 'review' // spaced repetition: wrong answers first, then unseen
+  | 'wrong' // only incorrectly answered
+  | 'mixed' // no progress filter
+  | 'mock' // timed exam
+  | 'last100'; // last real exam questions
+
+export type ExamKind = 'pt' | 'lba';
+
+export interface Exam {
+  id: string;
+  kind: ExamKind;
+  name: string;
+  date: ISODate;
+  /** Last day for multi-day exams; equals date otherwise. */
+  endDate: ISODate;
+  subjects: SubjectCode[];
+  /** Days before the exam that are used for focused preparation (PT: school question bank first). */
+  prepDays: number;
+  /** True when there is no school during the prep days, so they count as full study days. */
+  noSchoolDuringPrep?: boolean;
+}
+
+export type LessonKind = 'class' | 'selfStudy' | 'free' | 'holiday' | 'other';
+
+export interface TimetableEntry {
+  id: string;
+  date: ISODate;
+  kind: LessonKind;
+  subject?: SubjectCode;
+  /** Topic ids taught in this lesson, e.g. ['050-08']. */
+  topics?: string[];
+  title?: string;
+  source?: 'manual' | 'freetas' | 'atplq' | 'pdf';
+}
+
+export type DayType = 'school' | 'off' | 'study';
+
+export interface DayProfiles {
+  /** Minutes of question practice available on each kind of day. */
+  school: number;
+  off: number;
+  study: number;
+}
+
+export type SubjectStatus = 'notStarted' | 'inClass' | 'finished';
+
+/** Numbers a question bank shows for one topic or subtopic. */
+export interface BankStat {
+  total: number;
+  seen: number;
+  /** Percent correct over the answered questions, if the bank shows it. */
+  correctPct?: number;
+  wrongOpen?: number;
+  updatedAt: string; // ISO timestamp
+}
+
+export interface ResultLog {
+  id: string;
+  date: ISODate;
+  bank: Bank;
+  subject: SubjectCode;
+  topics: string[];
+  subtopics?: string[];
+  mode: Mode;
+  questions: number;
+  pct?: number;
+  minutes?: number;
+  taskId?: string;
+  source: 'manual' | 'extension';
+}
+
+export interface Task {
+  id: string;
+  bank: Bank;
+  subject: SubjectCode;
+  mode: Mode;
+  topics: string[];
+  subtopics?: string[];
+  questions: number;
+  minutes: number;
+  reason: string;
+  steps: string[];
+}
+
+export interface DayPlan {
+  date: ISODate;
+  phase: Phase;
+  dayType: DayType;
+  minutesAvailable: number;
+  tasks: Task[];
+  notes: string[];
+  createdAt: string;
+}
+
+export type Phase = 'before' | 'course' | 'ptPrep' | 'pt' | 'sprint' | 'mock' | 'eve' | 'lba' | 'after';
+
+export interface Settings {
+  name: string;
+  planStart: ISODate;
+  /** Last day of school lessons; afterwards every day is a study day. */
+  courseEnd: ISODate;
+  dayProfiles: DayProfiles;
+  /** Weekdays (0 = Sunday) without school by default. */
+  weekendDays: number[];
+  restDays: ISODate[];
+  /** Share of the coverage that should be reached before the mock weeks, 0..1. */
+  coverageTarget: number;
+  /** Days before the first LBA exam day reserved for mock exams. */
+  mockDays: number;
+  /** Days before the LBA in which every subject gets the "last 100" set. */
+  last100Days: number;
+  /** Share of a PT prep day that goes to the school question bank (FreeTAS), 0..1. */
+  ptPrepShare: number;
+  /** Speed relative to exam time per question (1 = exam pace). Replaced by measured speed once known. */
+  speed: number;
+  useMeasuredSpeed: boolean;
+  atplqCountry: string;
+  atplqFilter: string;
+  /** Question counts per subject in the ATPLQ filter, if known. */
+  atplqSubjectTotals: Partial<Record<SubjectCode, number>>;
+}
+
+export interface PlannerState {
+  version: 1;
+  updatedAt: string;
+  settings: Settings;
+  subjectStatus: Partial<Record<SubjectCode, SubjectStatus>>;
+  exams: Exam[];
+  timetable: TimetableEntry[];
+  logs: ResultLog[];
+  /** Bank statistics by topic or subtopic id, from the extension. */
+  bankStats: Record<Bank, Record<string, BankStat>>;
+  /** Plans fixed on the morning of their day. */
+  plans: Record<ISODate, DayPlan>;
+  /** Last extension sync per source. */
+  lastSync: Partial<Record<Bank, string>>;
+  /** Ids of deleted logs, so a sync with another device does not bring them back. */
+  deletedLogs: string[];
+}

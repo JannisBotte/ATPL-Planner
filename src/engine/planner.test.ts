@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { addDays } from '../domain/dates';
+import { defaultState } from '../domain/defaults';
+import { SUBJECT, SUBJECTS } from '../domain/syllabus';
+import type { PlannerState, ResultLog } from '../domain/types';
+import { buildModel } from './model';
+import { dayTypeOf, minutesAvailable, phaseOf } from './phases';
+import { availableTopics, forecast, planDay } from './planner';
+import { INTERVALS, stepOf } from './review';
+
+const D0 = '2027-01-04'; // a Monday
+
+function fixture(over: (s: PlannerState) => void = () => {}): PlannerState {
+  const s = defaultState();
+  s.settings.planStart = D0;
+  s.settings.courseEnd = '2027-04-30';
+  s.subjectStatus = { '050': 'finished', '061': 'finished', '081': 'finished', '010': 'inClass' };
+  s.exams = [
+    { id: 'pt5', kind: 'pt', name: 'PT5', date: '2027-01-25', endDate: '2027-01-26', subjects: ['050', '010'], prepDays: 5 },
+    { id: 'l1', kind: 'lba', name: 'LBA day 1', date: '2027-06-07', endDate: '2027-06-07', subjects: ['010', '050', '081', '061', '090'] },
+    { id: 'l2', kind: 'lba', name: 'LBA day 2', date: '2027-06-08', endDate: '2027-06-08', subjects: ['021', '022', '031', '032', '033'] },
+    { id: 'l3', kind: 'lba', name: 'LBA day 3', date: '2027-06-09', endDate: '2027-06-09', subjects: ['040', '062', '070'] },
+  ].map((e) => ({ prepDays: 0, ...e })) as PlannerState['exams'];
+  s.timetable = [{ id: 'c1', date: D0, kind: 'class', subject: '010', topics: ['010-07'], title: 'Air Law 8' }];
+  over(s);
+  return s;
+}
+
+const log = (p: Partial<ResultLog>): ResultLog => ({ id: Math.random().toString(36), date: D0, bank: 'atplq', subject: '050', topics: ['050-09'], mode: 'unseen', questions: 20, source: 'manual', ...p });
+
+describe('phases and capacity', () => {
+  it('finds course, PT prep, PT, mock weeks, eve and LBA days', () => {
+    const s = fixture();
+    expect(phaseOf(D0, s).phase).toBe('course');
+    expect(phaseOf('2027-01-21', s).phase).toBe('ptPrep');
+    expect(phaseOf('2027-01-25', s).phase).toBe('pt');
+    expect(phaseOf('2027-05-01', s).phase).toBe('sprint');
+    expect(phaseOf('2027-05-20', s).phase).toBe('mock');
+    expect(phaseOf('2027-06-06', s).phase).toBe('eve');
+    expect(phaseOf('2027-06-08', s)).toMatchObject({ phase: 'lba', examDay: 2 });
+    expect(phaseOf('2027-06-10', s).phase).toBe('after');
+  });
+
+  it('sizes days by type and keeps PT days and rest days empty', () => {
+    const s = fixture((x) => (x.settings.restDays = ['2027-01-06']));
+    expect(dayTypeOf(D0, s)).toBe('school');
+    expect(dayTypeOf('2027-01-09', s)).toBe('off'); // Saturday
+    expect(minutesAvailable('2027-01-09', s)).toBe(s.settings.dayProfiles.off);
+    expect(minutesAvailable('2027-01-25', s)).toBe(0);
+    expect(minutesAvailable('2027-01-06', s)).toBe(0);
+    expect(dayTypeOf('2027-05-03', s)).toBe('study');
+  });
+});
+
+describe('spaced repetition', () => {
+  it('resets under 75 %, steps on at 75-84 % and skips at 85 % or more', () => {
+    const p = (pct: number | null) => ({ date: D0, pct, questions: 10 });
+    expect(stepOf({ practices: [p(80)] })).toBe(0);
+    expect(stepOf({ practices: [p(80), p(80)] })).toBe(1);
+    expect(stepOf({ practices: [p(80), p(90)] })).toBe(2);
+    expect(stepOf({ practices: [p(80), p(90), p(60)] })).toBe(0);
+    expect(stepOf({ practices: [p(90), p(90), p(90), p(90)] })).toBe(INTERVALS.length - 1);
+  });
+
+  it('brings a topic back the next day after a weak score, before unseen questions', () => {
+    const s = fixture((x) => x.logs.push(log({ pct: 60 })));
+    const plan = planDay(addDays(D0, 1), s);
+    const i = plan.tasks.findIndex((t) => t.mode === 'review' && t.subject === '050');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(plan.tasks[i].topics).toContain('050-09');
+    expect(plan.tasks.findIndex((t) => t.mode === 'unseen')).toBeGreaterThan(i);
+  });
+
+  it('plans an after-lesson review for a topic taught yesterday', () => {
+    const plan = planDay(addDays(D0, 1), fixture());
+    const t = plan.tasks.find((x) => x.mode === 'afterLesson');
+    expect(t).toMatchObject({ subject: '010', topics: ['010-07'] });
+  });
+});
+
+describe('daily plan', () => {
+  it('fills the day with tasks that fit the available minutes', () => {
+    const s = fixture();
+    const plan = planDay(addDays(D0, 1), s);
+    const used = plan.tasks.reduce((a, t) => a + t.minutes, 0);
+    expect(plan.tasks.length).toBeGreaterThan(0);
+    expect(used).toBeLessThanOrEqual(plan.minutesAvailable + 5);
+    expect(used).toBeGreaterThan(plan.minutesAvailable * 0.6);
+    for (const t of plan.tasks) {
+      expect(t.questions % 5).toBe(0);
+      expect(t.steps.length).toBeGreaterThan(2);
+    }
+  });
+
+  it('only gives unseen questions from finished subjects and taught topics', () => {
+    const s = fixture();
+    const plan = planDay(addDays(D0, 1), s);
+    for (const t of plan.tasks.filter((x) => x.mode === 'unseen')) {
+      const avail = availableTopics(s, t.subject, addDays(D0, 1));
+      for (const id of t.topics) expect(avail).toContain(id);
+    }
+    expect(availableTopics(s, '010', addDays(D0, 1))).toEqual(['010-07']);
+    expect(availableTopics(s, '022', addDays(D0, 1))).toEqual([]);
+  });
+
+  it('puts FreeTAS first for the PT subjects during PT prep', () => {
+    const plan = planDay('2027-01-21', fixture());
+    expect(plan.phase).toBe('ptPrep');
+    const ft = plan.tasks.filter((t) => t.bank === 'freetas');
+    expect(ft.length).toBeGreaterThan(0);
+    for (const t of ft) expect(['050', '010']).toContain(t.subject);
+    expect(plan.tasks[0].bank).toBe('freetas');
+  });
+
+  it('plans timed mocks in the mock weeks and the last 100 before the LBA', () => {
+    const s = fixture();
+    const mock = planDay('2027-05-20', s);
+    expect(mock.tasks.some((t) => t.mode === 'mock')).toBe(true);
+    const late = planDay('2027-06-01', s);
+    expect(late.tasks.some((t) => t.mode === 'last100')).toBe(true);
+  });
+
+  it('keeps the exam eve light', () => {
+    const plan = planDay('2027-06-06', fixture());
+    expect(plan.tasks.every((t) => t.mode === 'wrong')).toBe(true);
+    expect(plan.tasks.reduce((a, t) => a + t.questions, 0)).toBeLessThanOrEqual(30);
+  });
+
+  it('moves the least covered topics first', () => {
+    const s = fixture((x) => {
+      x.subjectStatus = { '031': 'finished' };
+      x.timetable = [];
+      for (const t of SUBJECT['031'].topics.slice(0, -1)) x.logs.push(log({ subject: '031', topics: [t.id], questions: 30, date: '2026-12-20', pct: 90 }));
+    });
+    const plan = planDay(D0, s);
+    const first = plan.tasks.find((t) => t.mode === 'unseen');
+    expect(first?.topics[0]).toBe('031-06');
+  });
+});
+
+describe('model', () => {
+  it('counts coverage from unseen sets and caps it at the topic total', () => {
+    const s = fixture((x) => x.logs.push(log({ questions: 5000 })));
+    const m = buildModel(s, null);
+    expect(m.topics['050-09'].seen).toBe(m.topics['050-09'].total);
+  });
+
+  it('uses extension snapshots as the base and adds only manual logs after them', () => {
+    const s = fixture((x) => {
+      x.bankStats.atplq['050-09-01'] = { total: 100, seen: 40, updatedAt: '2027-01-02T10:00:00Z' };
+      x.logs.push(log({ date: '2027-01-01', subtopics: ['050-09-01'], questions: 30 }));
+      x.logs.push(log({ date: '2027-01-03', subtopics: ['050-09-01'], questions: 10 }));
+    });
+    expect(buildModel(s, null).topics['050-09'].subSeen['050-09-01']).toBe(50);
+  });
+});
+
+describe('forecast', () => {
+  it('produces a plan for every day and covers all subjects over the course', () => {
+    const s = fixture((x) => {
+      for (const sub of SUBJECTS) x.subjectStatus[sub.code] = 'finished';
+    });
+    const fc = forecast(s, D0, 21);
+    expect(fc).toHaveLength(21);
+    const seen = new Set(fc.flatMap((d) => d.plan.tasks.map((t) => t.subject)));
+    expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keeps a frozen plan as it is', () => {
+    const s = fixture();
+    const p = planDay(D0, s);
+    s.plans[D0] = p;
+    s.logs.push(log({ pct: 40 }));
+    expect(forecast(s, D0, 1)[0].plan).toBe(p);
+  });
+});

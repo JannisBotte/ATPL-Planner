@@ -1,0 +1,54 @@
+import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
+import type { Settings, Task } from '../domain/types';
+
+const topicLabel = (id: string) => {
+  const t = topicById(id);
+  return t ? `${t.topic.id} ${t.topic.title}` : id;
+};
+const subLabel = (id: string) => {
+  const s = subtopicById(id);
+  return s ? `${s.subtopic.id} ${s.subtopic.title}` : id;
+};
+
+/** Step-by-step instructions for one task in the bank's interface. */
+export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, wrongEstimate = 0): string[] {
+  const sub = SUBJECT[task.subject];
+  const where = task.subtopics?.length
+    ? `Subtopic${task.subtopics.length > 1 ? 's' : ''}: ${task.subtopics.map(subLabel).join(', ')}`
+    : task.topics.length
+      ? `Topic${task.topics.length > 1 ? 's' : ''}: ${task.topics.map(topicLabel).join(', ')}`
+      : 'All topics';
+
+  if (task.bank === 'freetas') {
+    const base = [`Open FreeTAS › ${sub.short} ${sub.name}`, where];
+    if (task.mode === 'wrong') return [...base, 'Only questions you answered wrong', `${task.questions} questions`];
+    if (task.mode === 'mock') return [...base, `Exam simulation, ${task.questions} questions`];
+    return [...base, `${task.questions} questions, read every explanation you got wrong`];
+  }
+
+  const open = `Open ATPLQ › ${sub.short} ${sub.name}`;
+  const filters = `Filters: ${[settings.atplqCountry, settings.atplqFilter].filter(Boolean).join(' + ')}`;
+  switch (task.mode) {
+    case 'mock':
+      return [open, filters, `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`, 'Aim for 85 % or more: 75 % passes, the rest is your margin'];
+    case 'last100':
+      return [open, filters, 'Last real exam questions › last 100', 'Timed like the exam; note every wrong one: they come back tomorrow'];
+    case 'wrong':
+      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`];
+    case 'mixed':
+      return [open, where, filters, 'No filter under My progress (seen and unseen mixed)', `${task.questions} questions`];
+    case 'review':
+    case 'afterLesson': {
+      const w = Math.min(task.questions, wrongEstimate);
+      return [
+        open,
+        where,
+        filters,
+        `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
+        `Test 2 · My progress: Previously unseen questions, the rest (about ${Math.max(0, task.questions - w)})`,
+      ];
+    }
+    default:
+      return [open, where, filters, 'My progress: Previously unseen questions', `${task.questions} questions, then read the explanation of every wrong one`];
+  }
+}

@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
+import { SUBJECT } from '../../domain/syllabus';
+import { entriesOn, isLesson } from '../../engine/phases';
+import { useStore } from '../../store/useStore';
+import Hero from '../components/Hero';
+import { forecastFrom, useForecast, usePlanner } from '../hooks';
+import { MODE_LABEL } from '../labels';
+
+export default function Calendar() {
+  const s = usePlanner();
+  const toggleRest = useStore((x) => x.toggleRestDay);
+  const [weeks, setWeeks] = useState(2);
+  const [restMode, setRestMode] = useState(false);
+  const from = forecastFrom(s);
+  const start = addDays(from, -((weekday(from) + 6) % 7));
+  const end = addDays(start, weeks * 7 - 1);
+  const fc = useForecast(daysBetween(from, end) + 1);
+  const byDate = Object.fromEntries(fc.map((f) => [f.date, f]));
+  const t = today();
+  const cells = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) {
+    const f = byDate[d];
+    const rest = s.settings.restDays.includes(d);
+    const exams = s.exams.filter((e) => d >= e.date && d <= e.endDate);
+    const lessons = entriesOn(s, d).filter(isLesson);
+    const q = f ? f.plan.tasks.reduce((a, x) => a + x.questions, 0) : 0;
+    const body = (
+      <>
+        <span className="dn">{+d.slice(8)}{d.endsWith('-01') || d === start ? <span className="sm mut"> {fmtDate(d, { month: 'short' })}</span> : null}</span>
+        {exams.map((e) => <span key={e.id} className="ex">{e.name}</span>)}
+        {rest ? <span className="q mut">Rest day</span> : f && q > 0 && <span className="q">{q} Q</span>}
+        {f && !rest && (
+          <span className="stack">
+            {f.plan.tasks.map((x) => <i key={x.id} className={`m-${x.mode}`} style={{ flex: x.questions }} />)}
+          </span>
+        )}
+        {lessons.length > 0 && <span className="ev">{lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}</span>}
+      </>
+    );
+    const cls = `cell ph-${f?.plan.phase ?? ''}${d === t ? ' today' : ''}${!f ? ' dim' : ''}${rest ? ' rest' : ''}`;
+    cells.push(
+      restMode && d >= t ? (
+        <button key={d} className={cls} aria-pressed={rest} onClick={() => toggleRest(d)}>{body}</button>
+      ) : (
+        <Link key={d} className={cls} to={`/day/${d}`}>{body}</Link>
+      ),
+    );
+  }
+  return (
+    <main>
+      <Hero>
+        <h1>Calendar</h1>
+        <p className="lede">Coming days are a forecast: they adapt to every result you save.</p>
+      </Hero>
+      <section>
+        <div className="shd">
+          <div className="key">
+            {(['afterLesson', 'review', 'unseen', 'wrong', 'mock'] as const).map((m) => (
+              <span key={m} className={`m-${m}`}><i />{MODE_LABEL[m]}</span>
+            ))}
+          </div>
+          <div className="row">
+            <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} aria-label="Weeks shown">
+              <option value={2}>2 weeks</option>
+              <option value={4}>4 weeks</option>
+              <option value={8}>8 weeks</option>
+            </select>
+            <button className={restMode ? 'pri' : ''} aria-pressed={restMode} onClick={() => setRestMode(!restMode)}>
+              {restMode ? 'Done' : 'Plan rest days'}
+            </button>
+          </div>
+        </div>
+        {restMode && <p className="note">Tap the days you want off. Reviews move to the days around them.</p>}
+        <div className="cal">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => <div key={w} className="wd">{w}</div>)}
+          {cells}
+        </div>
+      </section>
+    </main>
+  );
+}

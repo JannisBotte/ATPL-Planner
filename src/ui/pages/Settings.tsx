@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { fmtMinutes } from '../../domain/dates';
+import { SUBJECTS } from '../../domain/syllabus';
+import type { DayProfiles, Settings } from '../../domain/types';
+import { measuredSpeed } from '../../engine/planner';
+import { exportState } from '../../import/jsonBackup';
+import { loadGistConfig, saveGistConfig, syncWithGist } from '../../sync/gistSync';
+import { snapshot, useStore } from '../../store/useStore';
+import Hero from '../components/Hero';
+import { usePlanner } from '../hooks';
+import { BANK_LABEL } from '../labels';
+
+function Num({ label, value, onChange, min = 0, max = 1000, step = 1 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number }) {
+  return (
+    <label className="f">
+      {label}
+      <input type="number" inputMode="decimal" min={min} max={max} step={step} value={value} onChange={(e) => e.target.value !== '' && onChange(Math.max(min, Math.min(max, +e.target.value)))} />
+    </label>
+  );
+}
+
+function SyncCard() {
+  const replaceAll = useStore((s) => s.replaceAll);
+  const [cfg, setCfg] = useState(loadGistConfig);
+  const [token, setToken] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const run = async (c = cfg) => {
+    if (!c) return;
+    setBusy(true);
+    setMsg('Syncing…');
+    try {
+      const { state, cfg: next } = await syncWithGist(c, snapshot(useStore.getState()));
+      replaceAll(state);
+      saveGistConfig(next);
+      setCfg(next);
+      setMsg(`Synced at ${new Date().toLocaleTimeString('en-GB')}.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Sync failed.');
+    }
+    setBusy(false);
+  };
+  return (
+    <section className="card">
+      <h2>Sync between devices</h2>
+      <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
+        Keeps laptop and iPad in step through one private GitHub gist. Create a token at GitHub → Settings → Developer settings → Personal access tokens (classic) with only the <b>gist</b> scope, and paste it here on each device.
+        The token stays in this browser; it is not part of backups.
+      </p>
+      {cfg ? (
+        <div className="row">
+          <button className="pri" disabled={busy} onClick={() => run()}>Sync now</button>
+          <button className="danger" onClick={() => { saveGistConfig(null); setCfg(null); setMsg('Sync switched off on this device.'); }}>Switch off</button>
+          <span className="sm mut" role="status">{msg}</span>
+        </div>
+      ) : (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); const c = { token: token.trim() }; if (!c.token) return; saveGistConfig(c); setCfg(c); setToken(''); run(c); }}>
+          <label className="f" style={{ flex: '1 1 280px' }}>
+            GitHub token (gist scope)
+            <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
+          </label>
+          <button className="pri" type="submit">Connect and sync</button>
+          <span className="sm mut" role="status">{msg}</span>
+        </form>
+      )}
+    </section>
+  );
+}
+
+export default function SettingsPage() {
+  const s = usePlanner();
+  const update = useStore((x) => x.updateSettings);
+  const restore = useStore((x) => x.restore);
+  const reset = useStore((x) => x.reset);
+  const [backup, setBackup] = useState('');
+  const [msg, setMsg] = useState('');
+  const st = s.settings;
+  const set = (p: Partial<Settings>) => update(p);
+  const setDay = (k: keyof DayProfiles, v: number) => set({ dayProfiles: { ...st.dayProfiles, [k]: v } });
+  const sp = measuredSpeed(s);
+  return (
+    <main>
+      <Hero>
+        <h1>Settings</h1>
+        <p className="lede">Your study time, dates, ATPLQ filters, sync and backup.</p>
+      </Hero>
+
+      <section className="card">
+        <h2>You and your dates</h2>
+        <div className="grid" style={{ marginTop: 10 }}>
+          <label className="f">First name<input value={st.name} maxLength={30} onChange={(e) => set({ name: e.target.value })} /></label>
+          <label className="f">Plan starts<input type="date" value={st.planStart} onChange={(e) => set({ planStart: e.target.value })} /></label>
+          <label className="f">Last day of lessons<input type="date" value={st.courseEnd} onChange={(e) => set({ courseEnd: e.target.value })} /></label>
+          <Num label="Mock weeks: days before the LBA" value={st.mockDays} min={7} max={42} onChange={(v) => set({ mockDays: v })} />
+          <Num label="Last 100: days before the LBA" value={st.last100Days} min={3} max={21} onChange={(v) => set({ last100Days: v })} />
+        </div>
+      </section>
+
+      <section className="card">
+        <h2>Study time</h2>
+        <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
+          Minutes of question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day, holiday. Study day: no school (PT prep without school, after the last lesson, mock weeks).
+        </p>
+        <div className="grid">
+          <Num label={`School day (${fmtMinutes(st.dayProfiles.school)})`} value={st.dayProfiles.school} max={900} step={15} onChange={(v) => setDay('school', v)} />
+          <Num label={`Day off (${fmtMinutes(st.dayProfiles.off)})`} value={st.dayProfiles.off} max={900} step={15} onChange={(v) => setDay('off', v)} />
+          <Num label={`Study day (${fmtMinutes(st.dayProfiles.study)})`} value={st.dayProfiles.study} max={900} step={15} onChange={(v) => setDay('study', v)} />
+          <Num label="PT prep: share for FreeTAS, %" value={Math.round(st.ptPrepShare * 100)} max={100} onChange={(v) => set({ ptPrepShare: v / 100 })} />
+          <Num label="Coverage target, % of the ATPLQ filter" value={Math.round(st.coverageTarget * 100)} min={50} max={100} onChange={(v) => set({ coverageTarget: v / 100 })} />
+          <Num label="Speed, % of exam time per question" value={Math.round(st.speed * 100)} min={40} max={300} step={5} onChange={(v) => set({ speed: v / 100 })} />
+        </div>
+        <label className="chk" style={{ marginTop: 10 }}>
+          <input type="checkbox" checked={st.useMeasuredSpeed} onChange={(e) => set({ useMeasuredSpeed: e.target.checked })} />
+          Use my measured speed {sp ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)` : '(save minutes with your sets to measure it)'}
+        </label>
+      </section>
+
+      <section className="card">
+        <h2>ATPLQ</h2>
+        <div className="grid" style={{ marginTop: 10 }}>
+          <label className="f">Country filter<input value={st.atplqCountry} maxLength={80} onChange={(e) => set({ atplqCountry: e.target.value })} /></label>
+          <label className="f">Question filter<input value={st.atplqFilter} maxLength={80} onChange={(e) => set({ atplqFilter: e.target.value })} /></label>
+        </div>
+        <details style={{ marginTop: 10 }}>
+          <summary>Questions per subject with your filters (the extension fills these in)</summary>
+          <div className="grid">
+            {SUBJECTS.map((x) => (
+              <label key={x.code} className="f">
+                {x.short} · {x.code}
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  placeholder={`≈ ${x.defaultBank}`}
+                  value={st.atplqSubjectTotals[x.code] ?? ''}
+                  onChange={(e) => {
+                    const v = +e.target.value;
+                    const next = { ...st.atplqSubjectTotals };
+                    if (v > 0) next[x.code] = v;
+                    else delete next[x.code];
+                    set({ atplqSubjectTotals: next });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+        </details>
+      </section>
+
+      <section className="card">
+        <h2>Browser extension</h2>
+        <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
+          The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next time you open it on the same browser. No password leaves your browser.
+        </p>
+        <ul className="sm">
+          {(['atplq', 'freetas'] as const).map((b) => (
+            <li key={b}>
+              {BANK_LABEL[b]}: {s.lastSync[b] ? `last read ${new Date(s.lastSync[b]!).toLocaleString('en-GB')}` : 'not read yet'}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <SyncCard />
+
+      <section className="card">
+        <h2>Backup</h2>
+        <div className="row" style={{ margin: '10px 0' }}>
+          <button onClick={() => { setBackup(exportState(s)); setMsg('Copy the text below and keep it somewhere safe.'); }}>Show backup</button>
+          <button onClick={() => { try { restore(backup); setMsg('Restored.'); } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not read that.'); } }}>Restore from text below</button>
+          <button className="danger" onClick={() => { if (confirm('Delete all results, exams and settings on this device?')) reset(); }}>Delete everything</button>
+        </div>
+        <p className="sm mut" role="status">{msg}</p>
+        <textarea aria-label="Backup data" value={backup} onChange={(e) => setBackup(e.target.value)} placeholder="Backup data" />
+      </section>
+    </main>
+  );
+}
