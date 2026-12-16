@@ -57,8 +57,7 @@ function Footer() {
   return (
     <footer className="foot">
       ATPL Planner {builtLabel(BUILD)}
-      {' · '}
-      {ext ? `extension ${ext}` : 'extension not active on this page'}
+      {ext && ` · extension ${ext}`}
     </footer>
   );
 }

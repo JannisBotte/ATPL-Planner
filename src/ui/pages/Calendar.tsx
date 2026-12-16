@@ -24,7 +24,9 @@ export default function Calendar() {
     const f = byDate[d];
     const rest = s.settings.restDays.includes(d);
     const exams = s.exams.filter((e) => d >= e.date && d <= e.endDate);
-    const lessons = entriesOn(s, d).filter(isLesson);
+    const entries = entriesOn(s, d);
+    const lessons = entries.filter(isLesson);
+    const off = entries.find((e) => e.kind === 'holiday' || e.kind === 'free');
     const q = f ? f.plan.tasks.reduce((a, x) => a + x.questions, 0) : 0;
     const body = (
       <>
@@ -45,6 +47,7 @@ export default function Calendar() {
             ))}
           </span>
         )}
+        {!lessons.length && off && <span className="ev">{off.kind === 'holiday' ? 'Holiday' : 'No school'}</span>}
         {lessons.length > 0 && (
           <span className="ev">{lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}</span>
         )}

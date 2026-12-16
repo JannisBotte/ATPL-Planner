@@ -1183,6 +1183,7 @@ tr:last-child > td {
 }
 .hist-num {
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .hist-list button {
@@ -1191,10 +1192,10 @@ tr:last-child > td {
 }
 @media (max-width: 760px) {
   .hist-list li {
-    grid-template-columns: 44px 1fr auto;
+    grid-template-columns: 44px 1fr auto auto;
   }
   .hist-what {
-    grid-column: 2 / 4;
+    grid-column: 2 / 5;
   }
   .hist-list li > .hist-num:first-of-type {
     grid-column: 2;

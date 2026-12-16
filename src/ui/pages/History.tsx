@@ -141,7 +141,7 @@ export default function History() {
                       <span className="tags">
                         <span className={`tag m-${l.mode}`}>{MODE_LABEL[l.mode]}</span>
                         <span className="tag bank">{BANK_LABEL[l.bank]}</span>
-                        {l.source === 'extension' && <span className="tag">read by extension</span>}
+                        {l.source === 'extension' && <span className="sm mut">via extension</span>}
                       </span>
                       <b>
                         {l.subject} {SUBJECT[l.subject].name}
