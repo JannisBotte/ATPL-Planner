@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(here, '../dist-extension');
-const entries = ['atplq', 'freetas', 'planner', 'popup'];
+const entries = ['atplq', 'freetas', 'planner', 'popup', 'background'];
 
 for (const [i, name] of entries.entries()) {
   await build({

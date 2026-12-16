@@ -8,6 +8,7 @@ import { planDay } from '../engine/planner';
 import { applySync } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
 import type { SyncPayload } from '../shared/schema';
+import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
 
 interface Actions {
   /** Fix today's plan the first time it is looked at, so it does not change during the day. */
@@ -22,6 +23,8 @@ interface Actions {
   addLog: (l: Omit<ResultLog, 'id'>) => void;
   removeLog: (id: string) => void;
   toggleRestDay: (d: ISODate) => void;
+  /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
+  importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
   replaceAll: (s: PlannerState) => void;
   restore: (text: string) => void;
@@ -87,6 +90,23 @@ export const useStore = create<Store>()(
             ...stamp(),
           };
         }),
+      importTimetable: (rows, source) => {
+        const s = get();
+        const r = applyRows(pick(s), rows, source, uid);
+        const corrections = correctionsFrom(rows);
+        set({
+          timetable: r.timetable,
+          exams: r.exams,
+          settings: {
+            ...s.settings,
+            lessonMap: { ...s.settings.lessonMap, ...corrections },
+            ...(source === 'ical' ? { calendarSyncedAt: new Date().toISOString() } : {}),
+          },
+          plans: dropFuturePlans(s.plans),
+          ...stamp(),
+        });
+        return { added: r.added, removed: r.removed, newExams: r.newExams };
+      },
       applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
       replaceAll: (state) => set({ ...state }),
       restore: (text) => set({ ...importState(text), ...stamp() }),

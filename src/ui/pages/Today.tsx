@@ -1,39 +1,50 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
-import { SUBJECTS } from '../../domain/syllabus';
 import { lbaWindow, phaseOf } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import ExtraForm from '../components/ExtraForm';
 import Hero from '../components/Hero';
-import PlanView from '../components/PlanView';
+import Icon from '../components/Icon';
+import PlanView, { SchoolLine } from '../components/PlanView';
 import { usePlanner } from '../hooks';
 import { DAY_LABEL, PHASE_LABEL } from '../labels';
 
-function Onboarding() {
+function Setup() {
   const s = usePlanner();
   const steps = [
-    { done: s.exams.some((e) => e.kind === 'lba'), text: 'Add your LBA exam days and progress tests', to: '/exams' },
-    { done: Object.keys(s.subjectStatus).length > 0, text: 'Mark the subjects you have finished or have in class', to: '/subjects' },
-    { done: s.timetable.length > 0, text: 'Add your lessons (or let the extension read them from FreeTAS)', to: '/timetable' },
-    { done: s.settings.name !== '', text: 'Set your study time per day and your ATPLQ filters', to: '/settings' },
+    { done: s.settings.name !== '', text: 'Your name, course dates and study time', to: '/settings' },
+    { done: s.exams.some((e) => e.kind === 'lba'), text: 'Your LBA exam days and progress tests', to: '/exams' },
+    { done: s.timetable.length > 0, text: 'Import your timetable (calendar link or PDF)', to: '/timetable' },
+    { done: Object.keys(s.subjectStatus).length > 0, text: 'Subjects you have already finished', to: '/subjects' },
   ];
-  if (steps.every((x) => x.done)) return null;
+  const done = steps.filter((x) => x.done).length;
+  if (done === steps.length) return null;
   return (
-    <section className="card">
-      <h2>Set up your planner</h2>
-      <p className="sm mut">
-        New here? The <Link to="/guide">guide</Link> explains every step, the browser extension and sync with your iPad.
-      </p>
+    <section className="card setup">
+      <div className="shd">
+        <h2>Set up your planner</h2>
+        <span className="sm mut">
+          {done} of {steps.length} done
+        </span>
+      </div>
+      <div className="progress" aria-hidden="true">
+        <i style={{ width: `${(done / steps.length) * 100}%` }} />
+      </div>
       <ol>
-        {steps.map((x) => (
-          <li key={x.to} className={x.done ? 'mut' : ''}>
-            {x.done ? '✓ ' : ''}
-            <Link to={x.to}>{x.text}</Link>
+        {steps.map((x, i) => (
+          <li key={x.to} className={x.done ? 'done' : ''}>
+            <Link to={x.to}>
+              <span className="dot">{x.done ? <Icon name="check" className="icon" /> : i + 1}</span>
+              <span className="txt">{x.text}</span>
+            </Link>
           </li>
         ))}
       </ol>
+      <p className="sm mut" style={{ marginTop: 8 }}>
+        New here? The <Link to="/guide">guide</Link> explains every step, the browser extension and sync with your iPad.
+      </p>
     </section>
   );
 }
@@ -41,6 +52,7 @@ function Onboarding() {
 export default function Today() {
   const freeze = useStore((s) => s.freezeToday);
   const rebuild = useStore((s) => s.rebuildToday);
+  const logs = useStore((s) => s.logs);
   const s = usePlanner();
   const t = today();
   useEffect(() => freeze(), [freeze]);
@@ -48,40 +60,77 @@ export default function Today() {
   const info = phaseOf(t, s);
   const w = lbaWindow(s);
   const next = s.exams.filter((e) => e.endDate >= t).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
-  const total = plan.tasks.reduce((a, x) => a + x.questions, 0);
+  const done = plan.tasks.filter((x) => logs.some((l) => l.date === t && l.taskId === x.id));
+  const total = plan.tasks.reduce((a, x) => a + x.minutes, 0);
+  const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
   const hr = new Date().getHours();
+  const greet = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${s.settings.name ? `, ${s.settings.name}` : ''}`;
+  const allDone = plan.tasks.length > 0 && done.length === plan.tasks.length;
   return (
     <main>
       <Hero>
-        <p className="lede" style={{ marginTop: 0 }}>
-          {hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}
-          {s.settings.name ? `, ${s.settings.name}` : ''} · {fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}
-        </p>
-        <h1>
-          {w ? (daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : PHASE_LABEL[info.phase]) : 'Your ATPL plan'}
-        </h1>
+        <span className="eyebrow">{fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <h1>{greet}</h1>
         <p className="lede">
-          {plan.tasks.length ? (
+          {allDone ? (
+            <b>All sets done for today. Well done.</b>
+          ) : plan.tasks.length ? (
             <>
-              Today:{' '}
-              <b>
-                {total} questions in {plan.tasks.length} sets
-              </b>
-              , about {fmtMinutes(plan.tasks.reduce((a, x) => a + x.minutes, 0))} ({PHASE_LABEL[plan.phase]}, {DAY_LABEL[plan.dayType]}).
+              Today: <b>{plan.tasks.length} sets</b>, about <b>{fmtMinutes(total)}</b>. Open a set to see exactly what to click, then mark
+              it as done.
             </>
           ) : (
-            PHASE_LABEL[plan.phase]
+            'No sets planned for today.'
           )}
-          {next ? ` Next exam: ${next.name}, ${fmtDate(next.date)} (in ${daysBetween(t, next.date)} days).` : ''}
         </p>
       </Hero>
-      <Onboarding />
-      <PlanView plan={plan} date={t} canSave />
-      <div className="row">
-        <button onClick={rebuild}>Rebuild today’s plan</button>
-        <span className="sm mut">Today’s plan is fixed in the morning. Rebuild it after changing exams, subjects or results.</span>
+
+      <div className="stats">
+        <div className="stat">
+          <span>Progress today</span>
+          <b>
+            {done.length} / {plan.tasks.length} sets
+          </b>
+          <div className="progress" aria-hidden="true">
+            <i style={{ width: `${plan.tasks.length ? (done.length / plan.tasks.length) * 100 : 0}%` }} />
+          </div>
+        </div>
+        <div className="stat">
+          <span>Time left</span>
+          <b>{fmtMinutes(left)}</b>
+          <small>
+            {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable)} planned
+          </small>
+        </div>
+        <div className="stat">
+          <span>Next exam</span>
+          <b>{next ? (daysBetween(t, next.date) <= 0 ? 'Today' : `${daysBetween(t, next.date)} days`) : '–'}</b>
+          <small>{next ? `${next.name}, ${fmtDate(next.date)}` : <Link to="/exams">Add your exams</Link>}</small>
+        </div>
+        <div className="stat">
+          <span>Phase</span>
+          <b>{PHASE_LABEL[info.phase]}</b>
+          <small>{w && daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : ' '}</small>
+        </div>
       </div>
-      {SUBJECTS.length > 0 && <ExtraForm date={t} />}
+
+      <Setup />
+      <SchoolLine date={t} />
+      <PlanView plan={plan} date={t} canSave />
+
+      <details className="card">
+        <summary>Did more than planned? Save extra questions</summary>
+        <div style={{ marginTop: 12 }}>
+          <ExtraForm date={t} />
+        </div>
+      </details>
+      <div className="row sm mut">
+        <span>Changed exams, timetable or settings?</span>
+        <button onClick={rebuild}>
+          <Icon name="refresh" />
+          Rebuild today’s plan
+        </button>
+      </div>
     </main>
   );
 }

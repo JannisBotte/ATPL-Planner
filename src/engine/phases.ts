@@ -1,4 +1,5 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
+import { SUBJECT } from '../domain/syllabus';
 import type { DayType, Exam, ISODate, Phase, PlannerState, Settings, SubjectCode, TimetableEntry } from '../domain/types';
 
 export const lbaExams = (state: PlannerState) => state.exams.filter((e) => e.kind === 'lba').sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -56,14 +57,52 @@ export function dayTypeOf(date: ISODate, state: PlannerState, info = phaseOf(dat
   return state.settings.weekendDays.includes(weekday(date)) ? 'off' : 'school';
 }
 
+const toMin = (t?: string) => (t && /^\d{1,2}:\d{2}$/.test(t) ? +t.split(':')[0] * 60 + +t.split(':')[1] : null);
+
+/** Minutes spent in class on a date, from lesson times (overlaps counted once); null when no times are known. */
+export function classMinutes(state: PlannerState, date: ISODate): number | null {
+  const iv = entriesOn(state, date)
+    .filter((e) => e.kind === 'class')
+    .map((e) => [toMin(e.start), toMin(e.end)] as const)
+    .filter((x): x is [number, number] => x[0] != null && x[1] != null && x[1] > x[0])
+    .sort((a, b) => a[0] - b[0]);
+  if (!iv.length) return null;
+  let total = 0;
+  let [s, e] = iv[0];
+  for (const [a, b] of iv.slice(1)) {
+    if (a > e) {
+      total += e - s;
+      [s, e] = [a, b];
+    } else e = Math.max(e, b);
+  }
+  return total + e - s;
+}
+
+/** A full school day (6 h in class or more) leaves the school-day minutes; shorter days leave more, up to a day off. */
+export const FULL_SCHOOL_DAY = 360;
+
 export function minutesAvailable(date: ISODate, state: PlannerState, info = phaseOf(date, state)): number {
   const s: Settings = state.settings;
   if (s.restDays.includes(date)) return 0;
   if (info.phase === 'before' || info.phase === 'after' || info.phase === 'pt') return 0;
-  const base = s.dayProfiles[dayTypeOf(date, state, info)];
+  const type = dayTypeOf(date, state, info);
+  let base = s.dayProfiles[type];
+  const cls = type === 'school' ? classMinutes(state, date) : null;
+  if (cls != null) {
+    const { school, off } = s.dayProfiles;
+    base = Math.round(off - Math.max(0, off - school) * Math.min(1, cls / FULL_SCHOOL_DAY));
+  }
   if (info.phase === 'eve') return Math.min(base, 45);
   if (info.phase === 'lba') return Math.min(base, 30);
   return base;
+}
+
+/** Topics of today's lessons (class or self-study) that name topics. */
+export function lessonTopicsOn(state: PlannerState, date: ISODate): { topic: string; entry: TimetableEntry }[] {
+  const out: { topic: string; entry: TimetableEntry }[] = [];
+  for (const e of entriesOn(state, date).filter(isLesson))
+    for (const t of topicsOf(state, e)) if (!out.some((x) => x.topic === t)) out.push({ topic: t, entry: e });
+  return out;
 }
 
 /** The next exam (PT or LBA) on or after a date that includes the subject. */
@@ -78,10 +117,47 @@ export function subjectStatusOn(state: PlannerState, code: SubjectCode, date: IS
   return state.timetable.some((e) => isLesson(e) && e.subject === code && e.date <= date) ? 'inClass' : 'notStarted';
 }
 
+const ESTIMATES = new WeakMap<TimetableEntry[], Map<string, string[]>>();
+
+/**
+ * Topics of class lessons that don't name any (an imported calendar often has only the subject):
+ * the course is assumed to go through the syllabus in order, each lesson covering an equal share
+ * of the subject's exam weight: lesson i of n covers the topics that overlap [i/n, (i+1)/n) of it.
+ */
+export function estimatedTopics(state: PlannerState): Map<string, string[]> {
+  const cached = ESTIMATES.get(state.timetable);
+  if (cached) return cached;
+  const out = new Map<string, string[]>();
+  const bySubject = new Map<string, TimetableEntry[]>();
+  for (const e of state.timetable) if (e.kind === 'class' && e.subject) bySubject.set(e.subject, [...(bySubject.get(e.subject) ?? []), e]);
+  for (const [code, lessons] of bySubject) {
+    if (lessons.every((e) => e.topics?.length)) continue;
+    lessons.sort((a, b) => (a.date + (a.start ?? '') < b.date + (b.start ?? '') ? -1 : 1));
+    const topics = SUBJECT[code as keyof typeof SUBJECT].topics;
+    const W = topics.reduce((a, t) => a + t.weight, 0);
+    const starts: number[] = [];
+    topics.reduce((a, t) => (starts.push(a), a + t.weight), 0);
+    // lesson i covers the share [i/n, (i+1)/n) of the weight: every topic that overlaps it
+    lessons.forEach((e, i) => {
+      if (e.topics?.length) return;
+      const lo = (i / lessons.length) * W;
+      const hi = ((i + 1) / lessons.length) * W;
+      const ids = topics.filter((t, j) => starts[j] < hi - 1e-9 && starts[j] + t.weight > lo + 1e-9).map((t) => t.id);
+      if (ids.length) out.set(e.id, ids);
+    });
+  }
+  ESTIMATES.set(state.timetable, out);
+  return out;
+}
+
+/** The topics of a lesson: named in the timetable, or estimated from the lesson order. */
+export const topicsOf = (state: PlannerState, e: TimetableEntry): string[] =>
+  e.topics?.length ? e.topics : (estimatedTopics(state).get(e.id) ?? []);
+
 /** Topics taught by a date: from timetable lessons. */
 export function taughtTopics(state: PlannerState, date: ISODate): Map<string, ISODate> {
   const m = new Map<string, ISODate>();
   for (const e of state.timetable)
-    if (isLesson(e) && e.date <= date) for (const t of e.topics ?? []) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
+    if (isLesson(e) && e.date <= date) for (const t of topicsOf(state, e)) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
   return m;
 }

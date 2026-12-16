@@ -1,0 +1,29 @@
+/**
+ * Loads timetable calendar links for the planner page when the browser would block the page
+ * from reading them itself. Only calendars (text that starts a VCALENDAR) are passed on, so the
+ * planner cannot use this to read other pages.
+ */
+const MAX = 3_000_000;
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg?.kind !== 'fetch-calendar' || typeof msg.url !== 'string' || sender.id !== chrome.runtime.id) return;
+  (async () => {
+    try {
+      const url = new URL(msg.url);
+      if (url.protocol !== 'https:') throw new Error('Only https links can be loaded.');
+      const r = await fetch(url, { credentials: 'include', cache: 'no-store' }).catch(() => {
+        // no host permission for this address, or offline
+        throw new Error(
+          `The extension may not load calendars from ${url.host}. Download the calendar as an .ics file instead, and tell whoever maintains the planner this address (only the part before the first /).`,
+        );
+      });
+      if (!r.ok) throw new Error(`The calendar server answered ${r.status}.`);
+      const text = (await r.text()).slice(0, MAX);
+      if (!/^\s*BEGIN:VCALENDAR/i.test(text)) throw new Error('This link does not lead to a calendar (.ics).');
+      reply({ ok: true, text });
+    } catch (e) {
+      reply({ ok: false, error: e instanceof Error ? e.message : 'The calendar could not be loaded.' });
+    }
+  })();
+  return true; // the reply comes later
+});

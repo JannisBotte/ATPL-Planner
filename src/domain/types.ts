@@ -13,7 +13,8 @@ export type Mode =
   | 'wrong' // only incorrectly answered
   | 'mixed' // no progress filter
   | 'mock' // timed exam
-  | 'last100'; // last real exam questions
+  | 'last100' // last real exam questions
+  | 'preview'; // before a lesson: skim questions with answers shown, no score
 
 export type ExamKind = 'pt' | 'lba';
 
@@ -41,7 +42,20 @@ export interface TimetableEntry {
   /** Topic ids taught in this lesson, e.g. ['050-08']. */
   topics?: string[];
   title?: string;
-  source?: 'manual' | 'freetas' | 'atplq' | 'pdf';
+  /** Lesson times as HH:MM, if known (calendar import). */
+  start?: string;
+  end?: string;
+  /** Event id from an imported calendar, so a new import updates instead of duplicating. */
+  uid?: string;
+  source?: 'manual' | 'freetas' | 'atplq' | 'pdf' | 'ical';
+}
+
+export interface LessonCorrection {
+  kind?: LessonKind;
+  subject?: SubjectCode;
+  topics?: string[];
+  /** Leave this entry out of imports. */
+  skip?: boolean;
 }
 
 export type DayType = 'school' | 'off' | 'study';
@@ -129,6 +143,14 @@ export interface Settings {
   atplqFilter: string;
   /** Question counts per subject in the ATPLQ filter, if known. */
   atplqSubjectTotals: Partial<Record<SubjectCode, number>>;
+  /** Calendar subscription link (iCal) of the school timetable, if set. */
+  calendarUrl?: string;
+  /** When the calendar link was last read (ISO timestamp). */
+  calendarSyncedAt?: string;
+  /** Corrections made in the import check, by lesson title; later imports reuse them. */
+  lessonMap?: Record<string, LessonCorrection>;
+  /** Days before a progress test in which its subjects get extra weight. Default 21. */
+  ptFocusDays?: number;
 }
 
 export interface PlannerState {

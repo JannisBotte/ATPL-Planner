@@ -67,12 +67,15 @@ export default function Calendar() {
     <main>
       <Hero>
         <h1>Calendar</h1>
-        <p className="lede">Coming days are a forecast: they adapt to every result you save.</p>
+        <p className="lede">
+          Exams, lessons and the planned questions of the coming weeks. Days ahead adapt to every result you save. Tap a day to see its
+          plan.
+        </p>
       </Hero>
       <section>
         <div className="shd">
           <div className="key">
-            {(['afterLesson', 'review', 'unseen', 'wrong', 'mock'] as const).map((m) => (
+            {(['unseen', 'afterLesson', 'review', 'wrong', 'preview', 'mock'] as const).map((m) => (
               <span key={m} className={`m-${m}`}>
                 <i />
                 {MODE_LABEL[m]}
@@ -90,7 +93,7 @@ export default function Calendar() {
             </button>
           </div>
         </div>
-        {restMode && <p className="note">Tap the days you want off. Reviews move to the days around them.</p>}
+        {restMode && <p className="callout warn">Tap the days you want off, then press Done. Their work moves to the days around them.</p>}
         <div className="cal">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
             <div key={w} className="wd">

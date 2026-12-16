@@ -1,7 +1,7 @@
 /**
  * Runs on the planner page: hands the pending payloads to the page and clears them once the page confirms.
  */
-import { MESSAGE_TYPE, type SyncMessage } from '../../src/shared/schema';
+import { FETCH_TYPE, MESSAGE_TYPE, type FetchRequest, type SyncMessage } from '../../src/shared/schema';
 import { clearPending, getPending } from './storage';
 
 async function send() {
@@ -16,6 +16,16 @@ window.addEventListener('message', (ev) => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
   if (ev.data.type === MESSAGE_TYPE + '/ready') void send();
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending();
+  if (ev.data.type === FETCH_TYPE) {
+    const req = ev.data as FetchRequest;
+    chrome.runtime.sendMessage({ kind: 'fetch-calendar', url: req.url }, (r?: { ok: boolean; text?: string; error?: string }) => {
+      const error = chrome.runtime.lastError?.message;
+      window.postMessage(
+        { type: `${FETCH_TYPE}/reply`, id: req.id, ok: !!r?.ok, text: r?.text, error: r?.error ?? error },
+        location.origin,
+      );
+    });
+  }
 });
 // the page may have loaded before this script
 void send();

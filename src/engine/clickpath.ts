@@ -29,6 +29,14 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
   const open = `Open ATPLQ › ${sub.short} ${sub.name}`;
   const filters = `Filters: ${[settings.atplqCountry, settings.atplqFilter].filter(Boolean).join(' + ')}`;
   switch (task.mode) {
+    case 'preview':
+      return [
+        open,
+        where,
+        filters,
+        'Use the mode that shows the correct answer straight away (study or learning mode). If there is none, answer without pressure: this set does not count',
+        `Skim ${task.questions} questions: read question, answer and explanation, and note what keeps coming up`,
+      ];
     case 'mock':
       return [
         open,
