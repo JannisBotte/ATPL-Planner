@@ -22,5 +22,14 @@ export function mergeStates(a: PlannerState, b: PlannerState): PlannerState {
     plans,
     bankStats: { atplq: stats('atplq'), freetas: stats('freetas') },
     deletedLogs: [...deleted],
+    ...historyFrom(a, b),
   };
+}
+
+/** The earlier start of each bank's quiz history: on both devices, quizzes after it are offered by id. */
+function historyFrom(a: PlannerState, b: PlannerState): Pick<PlannerState, 'historyFrom'> {
+  if (!a.historyFrom && !b.historyFrom) return {};
+  const out = { ...b.historyFrom };
+  for (const [k, v] of Object.entries(a.historyFrom ?? {}) as [keyof typeof out, string][]) if (!out[k] || v < out[k]!) out[k] = v;
+  return { historyFrom: out };
 }

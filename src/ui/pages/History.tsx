@@ -146,6 +146,7 @@ export default function History() {
                       <b>
                         {l.subject} {SUBJECT[l.subject].name}
                       </b>
+                      {l.name && <span className="sm">{l.name}</span>}
                       {refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>}
                       {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
                     </span>

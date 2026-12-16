@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { today } from '../../domain/dates';
+import { addDays, fmtDate, today } from '../../domain/dates';
 import { resultInputOf } from '../../domain/defaults';
 import { SUBJECT } from '../../domain/syllabus';
 import type { Bank } from '../../domain/types';
@@ -9,7 +9,9 @@ import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
 import Icon from './Icon';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
-const plural = (n: number, w: string) => `${n.toLocaleString('en-GB')} ${w}${n === 1 ? '' : 's'}`;
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dayName = (d: string) => (d === today() ? 'Today' : d === addDays(today(), -1) ? 'Yesterday' : fmtDate(d));
+const plural = (n: number, w: string, many = `${w}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? w : many}`;
 export const scoreClass = (pct?: number) => (pct == null ? 'mut' : pct >= 85 ? 'ok' : pct >= 75 ? 'warn' : 'bad');
 
 /**
@@ -50,7 +52,9 @@ export default function SyncPrompt() {
   const answered = proposal.rows.reduce((a, r) => a + r.answered, 0);
   const banks = [...new Set([...proposal.rows.map((r) => r.bank), ...proposal.baseline.map((b) => b.bank)])];
   const parts: string[] = [];
-  if (answered) parts.push(`${plural(answered, 'new answer')} in ${plural(new Set(proposal.rows.map((r) => r.id)).size, 'topic')}`);
+  const quizzes = proposal.rows.filter((r) => r.attempt).length;
+  if (quizzes) parts.push(`${plural(quizzes, 'quiz', 'quizzes')} with ${plural(answered, 'answer')}`);
+  else if (answered) parts.push(`${plural(answered, 'new answer')} in ${plural(new Set(proposal.rows.map((r) => r.id)).size, 'topic')}`);
   for (const b of proposal.baseline) parts.push(`first read of ${BANK_LABEL[b.bank]}`);
   if (proposal.exams.length) parts.push(plural(proposal.exams.length, 'exam'));
   if (proposal.timetable.length) parts.push(plural(proposal.timetable.length, 'lesson'));
@@ -95,10 +99,8 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
   const [lessons, setLessons] = useState(true);
   const taken = (k: string) => take[k] !== false;
   const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
-  const taskName = (id: string) => {
-    const t = proposal.tasks.find((x) => x.id === id)!;
-    return `Today: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
-  };
+  const taskName = (t: Proposal['tasks'][number]) =>
+    `${dayName(t.date)}: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
 
   const choice = (): Choice => ({
     rows: Object.fromEntries(proposal.rows.filter((r) => taken(r.key)).map((r) => [r.key, { taskId: taskFor(r.key, r.taskId) }])),
@@ -117,8 +119,8 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
         </button>
       </div>
       <p className="sm mut">
-        Read by the extension. Tick what you want to add. Answers you leave out are not offered again; your figures in the bank are updated
-        either way.
+        Read by the extension. Quizzes from the bank’s history are added on the day and at the time you took them. Tick what you want to
+        add. Answers you leave out are not offered again; your figures in the bank are updated either way.
       </p>
 
       {proposal.baseline.map((b) => (
@@ -149,20 +151,23 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
             </thead>
             <tbody>
               {proposal.rows.map((r) => {
-                const options = proposal.tasks.filter((t) => t.bank === r.bank && t.subject === r.subject);
+                const options = proposal.tasks.filter((t) => t.bank === r.bank && t.subject === r.subject && t.date === r.date);
+                const what = r.id ? refLabel(r.id) : r.attempt?.topics.map(refLabel).join(', ') || 'whole subject';
                 return (
                   <tr key={r.key} className={taken(r.key) ? '' : 'off'}>
                     <td>
                       <input
                         type="checkbox"
-                        aria-label={`Add ${refLabel(r.id)}`}
+                        aria-label={`Add ${SUBJECT[r.subject].short} ${what}`}
                         checked={taken(r.key)}
                         onChange={(e) => setTake({ ...take, [r.key]: e.target.checked })}
                       />
                     </td>
                     <td>
-                      <span className="tag bank">{BANK_LABEL[r.bank]}</span> <b>{SUBJECT[r.subject].short}</b> {refLabel(r.id)}
-                      <div className="sm mut">read {when(r.at)}</div>
+                      <span className="tag bank">{BANK_LABEL[r.bank]}</span> <b>{SUBJECT[r.subject].short}</b> {r.attempt?.name ?? what}
+                      <div className="sm mut">
+                        {r.attempt ? `done ${r.date === today() ? '' : dayName(r.date) + ', '}${clock(r.at)}` : `read ${when(r.at)}`}
+                      </div>
                     </td>
                     <td className="r">{r.answered}</td>
                     <td className={`r ${scoreClass(r.pct)}`}>{r.pct == null ? '–' : `${r.pct} %`}</td>
@@ -174,7 +179,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                       >
                         {options.map((t) => (
                           <option key={t.id} value={t.id}>
-                            {taskName(t.id)}
+                            {taskName(t)}
                           </option>
                         ))}
                         <option value="">Extra practice ({MODE_LABEL[r.extraMode]})</option>

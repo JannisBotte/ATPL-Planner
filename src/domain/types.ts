@@ -94,8 +94,10 @@ export interface ResultLog {
   minutes?: number;
   taskId?: string;
   source: 'manual' | 'extension';
-  /** When it was saved, or when the bank was read (ISO timestamp). */
+  /** When it was done (a quiz from the bank's history), saved, or when the bank was read (ISO timestamp). */
   at?: string;
+  /** The bank's name for it, e.g. a progress test. */
+  name?: string;
 }
 
 export interface Task {
@@ -180,4 +182,9 @@ export interface PlannerState {
   lastSync: Partial<Record<Bank, string>>;
   /** Ids of deleted logs, so a sync with another device does not bring them back. */
   deletedLogs: string[];
+  /**
+   * Per bank, from when its quiz history is used (ISO timestamp): quizzes before are already in the
+   * answers taken from its figures. Quizzes after are offered once each, by id, however late they arrive.
+   */
+  historyFrom?: Partial<Record<Bank, string>>;
 }

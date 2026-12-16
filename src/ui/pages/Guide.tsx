@@ -336,8 +336,13 @@ export default function Guide() {
         </p>
         <p>
           While ATPLQ or FreeTAS is open, also in a tab in the background, the extension keeps reading: it looks at the page every minute
-          and loads your statistics again every 10 minutes (only addresses the site itself used, with your existing login). You can switch
+          and loads your statistics again every 5 minutes (only addresses the site itself used, with your existing login). You can switch
           that off in the extension’s window. The planner itself updates on its own when you open it.
+        </p>
+        <p>
+          FreeTAS keeps your finished quizzes in the browser. The extension reads them from there too, whatever page is open, so each quiz
+          is added on the day and at the time you took it, with its own score, and a progress-test simulation counts as a mock exam. A quiz
+          you took on another device is offered once it reaches this browser. Quizzes you leave out are not offered again.
         </p>
       </section>
 

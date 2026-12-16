@@ -3,12 +3,19 @@
  * `proposeSync` works out what is new since the last accepted read (answers per topic, their score,
  * which of today's sets they belong to, new exams and lessons), and `acceptSync` takes over what the
  * user confirmed. Bank figures always move on, so answers you chose not to add are not offered again.
+ *
+ * When a bank's own quiz history can be read (FreeTAS), each quiz finished since the history was first
+ * used is offered once (by id, also when it arrives late from another device), on the day and at the
+ * time it was taken; a quiz left out is not offered again. The changes in the figures are
+ * not used for answers (they would count the same answers twice). Otherwise the answers are the change
+ * in the figures, dated when they were read.
  */
+import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
-import { subtopicById, topicById } from '../domain/syllabus';
+import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, BankStat, Exam, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry } from '../domain/types';
 import { planDay } from '../engine/planner';
-import { isSyncPayload, type StatRow, type SyncPayload } from '../shared/schema';
+import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
 export interface ProposalRow {
   /** `bank:id` */
@@ -25,7 +32,12 @@ export interface ProposalRow {
   taskId?: string;
   /** Mode the answers count as when they belong to no set. */
   extraMode: Mode;
+  /** When the answers were given (a quiz from the bank's history) or read. */
   at: string;
+  /** The day they belong to. */
+  date: ISODate;
+  /** A quiz from the bank's history: its id, so it is added only once, and its name. */
+  attempt?: { id: string; name?: string; minutes?: number; topics: string[]; subtopics?: string[] };
 }
 
 export interface Proposal {
@@ -36,8 +48,8 @@ export interface Proposal {
   baseline: { bank: Bank; topics: number; seen: number }[];
   exams: Exam[];
   timetable: (TimetableEntry & { source: Bank })[];
-  /** Today's sets the rows can be counted as. */
-  tasks: Task[];
+  /** Sets of the days the rows belong to that they can be counted as. */
+  tasks: (Task & { date: ISODate })[];
   /** Only figures changed (e.g. a bank's totals): nothing to ask. */
   quiet: boolean;
   payloads: SyncPayload[];
@@ -80,12 +92,45 @@ function matchTask(tasks: Task[], bank: Bank, subject: SubjectCode, id: string, 
   return fits.find((t) => t.subtopics?.includes(id)) ?? fits.find((t) => t.topics.includes(topic)) ?? fits[0];
 }
 
+const KIND_MODE: Record<NonNullable<Attempt['kind']>, Mode> = {
+  practice: 'mixed',
+  review: 'review',
+  wrong: 'wrong',
+  exam: 'mock',
+  preview: 'preview',
+};
+
+/** A set of that day for a quiz: same bank and subject, sharing a topic, or any one when the quiz names none. */
+function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>): Task | undefined {
+  const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && !done.has(t.id));
+  const topics = a.topics ?? [];
+  const shares = (t: Task) => t.topics.some((x) => topics.includes(x)) || !!t.subtopics?.some((x) => a.subtopics?.includes(x));
+  if (a.kind === 'exam') return fits.find((t) => t.mode === 'mock' || t.mode === 'last100');
+  return fits.find(shares) ?? fits.find((t) => !t.topics.length && !t.subtopics?.length) ?? (topics.length ? undefined : fits[0]);
+}
+
+/** Log id for a bank quiz: the same quiz read on another device or again later gives the same id. */
+export const attemptLogId = (bank: Bank, id: string) => `${bank}-${id}`.replace(/[^A-Za-z0-9:_-]/g, '_').slice(0, 120);
+
 export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: ISODate): Proposal | null {
   const valid = payloads.filter(isSyncPayload);
   if (!valid.length) return null;
-  const plan = state.plans[date] ?? (date >= state.settings.planStart ? planDay(date, state) : undefined);
-  const tasks = plan?.tasks ?? [];
-  const done = new Set(state.logs.filter((l) => l.date === date && l.taskId).map((l) => l.taskId!));
+  // the sets of a day: as fixed that morning, or planned now for today
+  const planCache = new Map<ISODate, Task[]>();
+  const tasksOf = (d: ISODate) => {
+    if (!planCache.has(d)) {
+      const plan = state.plans[d] ?? (d === date && d >= state.settings.planStart ? planDay(d, state) : undefined);
+      planCache.set(d, plan?.tasks ?? []);
+    }
+    return planCache.get(d)!;
+  };
+  const doneCache = new Map<ISODate, Set<string>>();
+  const doneOf = (d: ISODate) => {
+    if (!doneCache.has(d)) doneCache.set(d, new Set(state.logs.filter((l) => l.date === d && l.taskId).map((l) => l.taskId!)));
+    return doneCache.get(d)!;
+  };
+  const known = new Set([...state.logs.map((l) => l.id), ...state.deletedLogs]);
+  const days = new Set<ISODate>([date]);
 
   const rows: ProposalRow[] = [];
   const baseline: Proposal['baseline'] = [];
@@ -93,6 +138,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
   for (const p of valid) {
     const stats = state.bankStats[p.source];
     const first = Object.keys(stats).length === 0;
+    const readOn = dayOf(p.capturedAt);
     let seenSoFar = 0;
     let topics = 0;
     const bankRows: ProposalRow[] = [];
@@ -115,14 +161,48 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         topic: ref.topic.id,
         answered,
         pct: newScore(prev, row, answered),
-        taskId: matchTask(tasks, p.source, row.subject, row.id, done)?.id,
+        taskId: matchTask(tasksOf(readOn), p.source, row.subject, row.id, doneOf(readOn))?.id,
         extraMode: row.seen < row.total ? 'unseen' : 'mixed',
         at: p.capturedAt,
+        date: readOn,
       });
     }
-    // a topic row next to its own subtopic rows would count the same answers twice
-    const withSubs = new Set(bankRows.filter((r) => r.id !== r.topic).map((r) => r.topic));
-    rows.push(...bankRows.filter((r) => r.id !== r.topic || !withSubs.has(r.id)));
+    // the bank's own history, when there is one, says better what was done and when
+    if (p.attempts) {
+      const since = state.historyFrom?.[p.source] ?? state.lastSync[p.source];
+      // a bank's first read only sets the starting point: earlier quizzes are already in its figures
+      const limit = new Date(Date.parse(p.capturedAt) + 36e5).toISOString();
+      for (const a of p.attempts) {
+        if (!since || first || !SUBJECT[a.subject] || a.at <= since || a.at > limit || a.kind === 'preview') continue;
+        const logId = attemptLogId(p.source, a.id);
+        if (known.has(logId)) continue;
+        changed = true;
+        const day = dayOf(a.at);
+        days.add(day);
+        const topics = (a.topics ?? []).filter((t) => topicById(t)?.subject.code === a.subject);
+        const subtopics = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
+        const task = matchAttempt(tasksOf(day), p.source, { ...a, topics, subtopics }, doneOf(day));
+        rows.push({
+          key: `${p.source}:a:${a.id}`,
+          bank: p.source,
+          subject: a.subject,
+          id: subtopics.length === 1 ? subtopics[0] : topics.length === 1 ? topics[0] : '',
+          topic: topics[0] ?? '',
+          answered: a.questions,
+          pct: a.correct != null ? Math.round((a.correct / a.questions) * 100) : undefined,
+          taskId: task?.id,
+          extraMode: KIND_MODE[a.kind ?? 'practice'],
+          at: a.at,
+          date: day,
+          attempt: { id: logId, name: a.name, minutes: a.minutes, topics, subtopics: subtopics.length ? subtopics : undefined },
+        });
+      }
+    } else {
+      if (bankRows.length) days.add(readOn);
+      // a topic row next to its own subtopic rows would count the same answers twice
+      const withSubs = new Set(bankRows.filter((r) => r.id !== r.topic).map((r) => r.topic));
+      rows.push(...bankRows.filter((r) => r.id !== r.topic || !withSubs.has(r.id)));
+    }
     if (first && topics) {
       if (!seenSoFar) seenSoFar = (p.stats ?? []).filter((r) => refOf(r) && topicById(r.id)).reduce((a, r) => a + r.seen, 0);
       baseline.push({ bank: p.source, topics, seen: seenSoFar });
@@ -138,7 +218,13 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
 
   const quiet = !rows.length && !baseline.length && !exams.length && !timetable.length;
   if (quiet && !changed) return null;
-  return { date, rows, baseline, exams, timetable, tasks: tasks.filter((t) => t.mode !== 'preview'), quiet, payloads: valid };
+  rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  const tasks = [...days].sort().flatMap((d) =>
+    tasksOf(d)
+      .filter((t) => t.mode !== 'preview')
+      .map((t) => ({ ...t, date: d })),
+  );
+  return { date, rows, baseline, exams, timetable, tasks, quiet, payloads: valid };
 }
 
 /** Everything as suggested: every row with its matched set, exams and lessons. */
@@ -149,6 +235,7 @@ export function acceptAll(p: Proposal): Choice {
 export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choice): PlannerState {
   const bankStats = { ...state.bankStats };
   const lastSync = { ...state.lastSync };
+  const historyFrom = { ...state.historyFrom };
   for (const p of proposal.payloads) {
     if (choice.skipBanks?.includes(p.source)) continue;
     const stats = { ...bankStats[p.source] };
@@ -159,31 +246,59 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
       stats[row.id] = { total: row.total, seen: row.seen, correctPct: row.correctPct, wrongOpen: row.wrongOpen, updatedAt: p.capturedAt };
     }
     bankStats[p.source] = stats;
+    if (p.attempts && !historyFrom[p.source]) historyFrom[p.source] = state.lastSync[p.source] ?? p.capturedAt;
     if (!lastSync[p.source] || lastSync[p.source]! < p.capturedAt) lastSync[p.source] = p.capturedAt;
   }
 
-  // chosen rows become results: one per set, otherwise one per bank and topic
+  // chosen rows become results: a quiz from the bank's history on its own, at its time;
+  // changes in the figures one per set, otherwise one per bank, day and topic
   const groups = new Map<string, ProposalRow[]>();
+  const logs: ResultLog[] = [];
+  const known = new Set(state.logs.map((l) => l.id));
+  // quizzes left out are remembered like deleted results, so they are not offered again
+  const declined = proposal.rows
+    .filter((r) => r.attempt && !choice.rows[r.key] && !choice.skipBanks?.includes(r.bank))
+    .map((r) => r.attempt!.id);
   for (const r of proposal.rows) {
     const c = choice.rows[r.key];
     if (!c) continue;
-    const task = c.taskId ? proposal.tasks.find((t) => t.id === c.taskId) : undefined;
-    const k = task ? `task:${task.id}` : `extra:${r.bank}:${r.topic}`;
+    const task = c.taskId ? proposal.tasks.find((t) => t.id === c.taskId && t.date === r.date) : undefined;
+    if (r.attempt) {
+      if (known.has(r.attempt.id)) continue;
+      known.add(r.attempt.id);
+      logs.push({
+        id: r.attempt.id,
+        date: r.date,
+        at: r.at,
+        bank: r.bank,
+        subject: r.subject,
+        topics: r.attempt.topics,
+        subtopics: r.attempt.subtopics,
+        mode: task?.mode ?? r.extraMode,
+        questions: r.answered,
+        pct: r.pct,
+        minutes: r.attempt.minutes,
+        taskId: task?.id,
+        name: r.attempt.name,
+        source: 'extension',
+      });
+      continue;
+    }
+    const k = task ? `task:${r.date}:${task.id}` : `extra:${r.date}:${r.bank}:${r.topic}`;
     groups.set(k, [...(groups.get(k) ?? []), { ...r, taskId: task?.id }]);
   }
-  const logs: ResultLog[] = [];
   const replaced = new Set<string>();
   for (const g of groups.values()) {
-    const task = g[0].taskId ? proposal.tasks.find((t) => t.id === g[0].taskId) : undefined;
+    const task = g[0].taskId ? proposal.tasks.find((t) => t.id === g[0].taskId && t.date === g[0].date) : undefined;
     const questions = g.reduce((a, r) => a + r.answered, 0);
     const scored = g.filter((r) => r.pct != null);
     const n = scored.reduce((a, r) => a + r.answered, 0);
     const pct = n ? Math.round(scored.reduce((a, r) => a + r.pct! * r.answered, 0) / n) : undefined;
     const subs = [...new Set(g.filter((r) => r.id !== r.topic).map((r) => r.id))];
-    if (task) replaced.add(task.id);
+    if (task) replaced.add(`${g[0].date}:${task.id}`);
     logs.push({
       id: uid('x'),
-      date: proposal.date,
+      date: g[0].date,
       at: g.map((r) => r.at).sort()[g.length - 1],
       bank: g[0].bank,
       subject: g[0].subject,
@@ -210,9 +325,11 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     ...state,
     bankStats,
     lastSync,
-    logs: [...state.logs.filter((l) => !(l.date === proposal.date && l.taskId && replaced.has(l.taskId))), ...logs],
+    logs: [...state.logs.filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`))), ...logs],
     exams,
     timetable,
+    historyFrom,
+    deletedLogs: declined.length ? [...new Set([...state.deletedLogs, ...declined])] : state.deletedLogs,
   };
 }
 
