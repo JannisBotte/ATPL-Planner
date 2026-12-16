@@ -58,3 +58,23 @@ describe('reading visible text', () => {
     ]);
   });
 });
+
+describe('Firestore data', () => {
+  it('unwraps typed values and reads streamed frames', async () => {
+    const { frames } = await import('./frames');
+    const doc = {
+      name: 'projects/p/databases/(default)/documents/users/u1/stats/050-09-01',
+      fields: {
+        code: { stringValue: '050-09-01' },
+        total: { integerValue: '115' },
+        answered: { integerValue: '40' },
+        accuracy: { doubleValue: 82.5 },
+      },
+    };
+    const text = `${JSON.stringify([[1, ['noop']]]).length}\n${JSON.stringify([[1, ['noop']]])}`;
+    const body = JSON.stringify([[2, [{ documentChange: { document: doc } }]]]);
+    const f = frames(`${text}${body.length}\n${body}57\n[[3,`);
+    expect(f.items).toHaveLength(2);
+    expect(statsFromJson(f.items)).toEqual([{ subject: '050', id: '050-09-01', total: 115, seen: 40, correctPct: 82.5 }]);
+  });
+});

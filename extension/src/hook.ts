@@ -4,6 +4,8 @@
  * It makes no requests of its own and changes nothing. Only the path of each address is passed on,
  * never its query string (which can hold tokens).
  */
+import { frames } from './frames';
+
 const NET_TYPE = 'atpl-planner/net';
 const MAX = 3_000_000;
 
@@ -21,6 +23,11 @@ function pass(url: string, body: unknown) {
   if (typeof body === 'string') {
     if (body.length > MAX) return;
     const t = body.trimStart();
+    if (/^\d{1,9}\n/.test(t)) {
+      const { items } = frames(t);
+      if (items.length) send(url, items);
+      return;
+    }
     if (t[0] !== '{' && t[0] !== '[') return;
     try {
       data = JSON.parse(body);
@@ -28,6 +35,10 @@ function pass(url: string, body: unknown) {
       return;
     }
   }
+  send(url, data);
+}
+
+function send(url: string, data: unknown) {
   if (data === null || typeof data !== 'object') return;
   try {
     window.postMessage({ type: NET_TYPE, url: where(url), data }, location.origin);
@@ -61,15 +72,33 @@ XMLHttpRequest.prototype.open = function (this: XMLHttpRequest, ...args: unknown
   return (origOpen as (...a: unknown[]) => void).apply(this, args);
 } as typeof XMLHttpRequest.prototype.open;
 XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, ...args: Parameters<XMLHttpRequest['send']>) {
+  // streamed answers (long-lived channels) are read as they arrive, frame by frame
+  let used = 0;
+  const stream = () => {
+    try {
+      if (this.readyState < 3 || !(this.responseType === '' || this.responseType === 'text')) return;
+      const text = this.responseText;
+      if (used === 0 && !/^\s*\d{1,9}\n/.test(text)) return;
+      if (text.length - used > MAX) return;
+      const f = frames(text.slice(used));
+      used += f.used;
+      if (f.items.length) send(this.responseURL || urls.get(this) || '', f.items);
+    } catch {
+      // never disturb the page
+    }
+  };
+  this.addEventListener('progress', stream);
   this.addEventListener('load', () => {
     try {
       const url = this.responseURL || urls.get(this) || '';
       if (this.responseType === 'json') pass(url, this.response);
-      else if (this.responseType === '' || this.responseType === 'text') pass(url, this.responseText);
+      else if (this.responseType === '' || this.responseType === 'text') {
+        if (/^\s*\d{1,9}\n/.test(this.responseText)) stream();
+        else pass(url, this.responseText);
+      }
     } catch {
       // never disturb the page
     }
   });
   return origSend.apply(this, args);
 };
-export {};

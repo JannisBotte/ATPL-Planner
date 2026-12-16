@@ -140,7 +140,55 @@ function countsOf(o: Obj): Omit<StatRow, 'subject' | 'id'> | null {
   return null;
 }
 
-export function statsFromJson(data: unknown): StatRow[] {
+const FS_KEYS = new Set([
+  'stringValue',
+  'integerValue',
+  'doubleValue',
+  'booleanValue',
+  'nullValue',
+  'timestampValue',
+  'mapValue',
+  'arrayValue',
+  'referenceValue',
+  'geoPointValue',
+  'bytesValue',
+]);
+
+/**
+ * Firestore (used by FreeTAS) sends typed values: { fields: { total: { integerValue: '12' } } }.
+ * This turns them into plain data so the walker sees { total: 12 }.
+ */
+export function unwrapFirestore(v: unknown, depth = 0): unknown {
+  if (depth > 40 || v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) return v.map((x) => unwrapFirestore(x, depth + 1));
+  const o = v as Obj;
+  const keys = Object.keys(o);
+  if (keys.length === 1 && FS_KEYS.has(keys[0])) {
+    const x = o[keys[0]];
+    switch (keys[0]) {
+      case 'integerValue':
+      case 'doubleValue':
+        return Number(x);
+      case 'nullValue':
+        return null;
+      case 'mapValue':
+        return unwrapFirestore((x as Obj)?.fields ?? {}, depth + 1);
+      case 'arrayValue':
+        return unwrapFirestore((x as Obj)?.values ?? [], depth + 1);
+      default:
+        return x;
+    }
+  }
+  // a document: { name: 'projects/…/documents/…', fields: {…} }
+  if (isObj(o.fields) && typeof o.name === 'string' && o.name.includes('/documents/'))
+    return { ...(unwrapFirestore(o.fields, depth + 1) as Obj), _doc: o.name.split('/').slice(-2).join('/') };
+  const out: Obj = {};
+  for (const k of keys) out[k] = unwrapFirestore(o[k], depth + 1);
+  return out;
+}
+
+export function statsFromJson(raw: unknown): StatRow[] {
+  const data = unwrapFirestore(raw);
   const out = new Map<string, StatRow>();
   const seen = new Set<unknown>();
   let budget = 50_000;
@@ -178,9 +226,20 @@ const safeKey = (k: string) =>
  * item. Strings that are syllabus codes stay, everything else becomes "text", so the outline can be
  * shared to teach the reader a site's layout without passing on personal data.
  */
-export function shapeOf(v: unknown, depth = 0): unknown {
+export function shapeOf(raw: unknown, depth = 0): unknown {
+  const v = depth ? raw : unwrapFirestore(raw);
   if (depth > 8) return '…';
-  if (Array.isArray(v)) return v.length ? [shapeOf(v[0], depth + 1), `(${v.length} items)`] : [];
+  if (Array.isArray(v)) {
+    if (!v.length) return [];
+    // the item with the most in it stands for all (streams start with empty "noop" frames)
+    let best = v[0];
+    let size = -1;
+    for (const x of v.slice(0, 50)) {
+      const n = JSON.stringify(x)?.length ?? 0;
+      if (n > size) [best, size] = [x, n];
+    }
+    return [shapeOf(best, depth + 1), `(${v.length} items)`];
+  }
   if (isObj(v)) {
     const out: Obj = {};
     for (const [k, x] of Object.entries(v).slice(0, 40)) out[safeKey(k)] = shapeOf(x, depth + 1);

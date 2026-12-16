@@ -47,7 +47,7 @@ export interface Diag {
 const maskPath = (p: string) =>
   p
     .split('/')
-    .map((x) => (x.length > 12 && /\d/.test(x) ? ':id' : x))
+    .map((x) => (x.length > 12 && (x.match(/\d/g)?.length ?? 0) >= 3 && !x.includes('.') ? ':id' : x))
     .join('/');
 
 let lastDiag = '';
