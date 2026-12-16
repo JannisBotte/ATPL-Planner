@@ -314,7 +314,8 @@ export default function Guide() {
             Open the planner in the same browser. When something new was answered, a line at the top asks whether to add it. <b>Review</b>{' '}
             shows each topic with the number of new answers, your score and the set of today it counts as; tick what you want and press{' '}
             <b>Add</b>. Added sets are ticked off on Today, and everything appears on the <Link to="/history">History</Link> page with time
-            and score. You can switch the question off in <Link to="/settings">Settings → Browser extension</Link>.
+            and score. In <Link to="/settings">Settings → Browser extension</Link> you choose how results get in: after you confirm them,
+            straight away, or only what you enter yourself (on Today, or with <i>Add a result by hand</i> on History).
           </li>
         </ol>
         <div className="tip">
@@ -330,8 +331,13 @@ export default function Guide() {
         <h3>Update the extension</h3>
         <p>
           Download the zip again, replace the contents of your folder with it, then press the reload arrow on the extension’s card in{' '}
-          <code>chrome://extensions</code>. Version 0.2 and later also load your timetable calendar link when the browser blocks the planner
-          from reading it.
+          <code>chrome://extensions</code>. The planner tells you when a newer extension is ready (a yellow line at the top, and in the
+          extension’s window); the bottom of every page shows which versions you are using.
+        </p>
+        <p>
+          While ATPLQ or FreeTAS is open, also in a tab in the background, the extension keeps reading: it looks at the page every minute
+          and loads your statistics again every 10 minutes (only addresses the site itself used, with your existing login). You can switch
+          that off in the extension’s window. The planner itself updates on its own when you open it.
         </p>
       </section>
 

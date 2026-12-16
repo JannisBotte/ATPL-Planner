@@ -1,5 +1,5 @@
 import { addDays, today } from './dates';
-import type { PlannerState, Settings } from './types';
+import type { PlannerState, ResultInput, Settings } from './types';
 
 export function defaultSettings(): Settings {
   const t = today();
@@ -37,3 +37,6 @@ export function defaultState(): PlannerState {
     deletedLogs: [],
   };
 }
+
+/** How results get in, also for settings saved before there was a choice. */
+export const resultInputOf = (s: Settings): ResultInput => s.resultInput ?? (s.askBeforeSync === false ? 'auto' : 'ask');

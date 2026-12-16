@@ -37,4 +37,28 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     await clearDiag();
     box.value = '';
   });
+
+  const refreshBox = document.getElementById('refresh') as HTMLInputElement;
+  refreshBox.checked = (await chrome.storage.local.get('refresh')).refresh !== false;
+  refreshBox.addEventListener('change', () => void chrome.storage.local.set({ refresh: refreshBox.checked }));
+
+  // a newer extension on the planner's site?
+  try {
+    const r = await fetch(`https://jannisbotte.github.io/ATPL-Planner/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    const latest = ((await r.json()) as { extension?: string }).extension;
+    const mine = chrome.runtime.getManifest().version;
+    const newer = (a: string, b: string) => {
+      const x = a.split('.').map(Number);
+      const y = b.split('.').map(Number);
+      for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+      return false;
+    };
+    const el = document.getElementById('version')!;
+    el.innerHTML =
+      latest && newer(latest, mine)
+        ? `<span class="warn">Version ${mine}: ${latest} is ready.</span> <a href="https://jannisbotte.github.io/ATPL-Planner/atpl-planner-extension.zip">Download</a>, replace the folder’s contents and reload the extension.`
+        : `Version ${mine}, up to date.`;
+  } catch {
+    document.getElementById('version')!.textContent = `Version ${chrome.runtime.getManifest().version}`;
+  }
 })();

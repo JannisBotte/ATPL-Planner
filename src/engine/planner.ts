@@ -580,7 +580,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     default:
       standardDay(ctx, false);
       if (!ctx.tasks.length && minutes > 0)
-        ctx.notes.push('Nothing to practise yet: mark finished subjects under Subjects, or add lessons in the Timetable.');
+        ctx.notes.push('Nothing to practise yet: mark finished subjects on the Progress page, or add lessons in the Timetable.');
       return plan();
   }
 }
