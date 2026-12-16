@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the guide links to this download (src/ui/pages/Guide.tsx)
+      - run: npm run build:extension
+      - run: cd dist-extension && zip -r ../dist/atpl-planner-extension.zip .
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

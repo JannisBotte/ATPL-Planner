@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { SUBJECTS } from '../../domain/syllabus';
@@ -257,7 +258,7 @@ export default function SettingsPage() {
         <h2>Browser extension</h2>
         <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
           The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next
-          time you open it on the same browser. No password leaves your browser.
+          time you open it on the same browser. No password leaves your browser. <Link to="/guide#extension">How to install it</Link>
         </p>
         <ul className="sm">
           {(['atplq', 'freetas'] as const).map((b) => (
