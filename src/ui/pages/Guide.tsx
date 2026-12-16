@@ -347,6 +347,12 @@ export default function Guide() {
           Your data lives in the browser you use. To see the same plan on several devices, the planner keeps a copy in a <b>private gist</b>{' '}
           (a small private file) in your GitHub account. You need a free GitHub account for this.
         </p>
+        <h3>Put the planner on your home screen</h3>
+        <p>
+          On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an app,
+          full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
+          browser’s menu.
+        </p>
         <h3>Create a token (once)</h3>
         <ol className="big">
           <li>

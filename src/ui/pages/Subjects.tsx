@@ -1,8 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
 import { fmtDate, today } from '../../domain/dates';
-import { PASS_MARK, SAFE_MARK, SUBJECTS } from '../../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
+import { weakTopics } from '../../engine/insights';
 import { subjectStatusOn } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
@@ -17,6 +18,7 @@ export default function Subjects() {
   const m = useMemo(() => buildModel(s, null), [s]);
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
+  const weak = useMemo(() => weakTopics(s, 5, m), [s, m]);
   const seen = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].seen, 0);
   const total = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].total, 0);
   const ready = SUBJECTS.filter((x) => {
@@ -54,6 +56,23 @@ export default function Subjects() {
           <span>exam-ready (≥ 85 % in sets and last 2 mocks)</span>
         </div>
       </section>
+      {weak.length > 0 && (
+        <section className="card">
+          <h2>Needs work</h2>
+          <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
+          <ul className="weak">
+            {weak.map((w) => (
+              <li key={w.id}>
+                <b className={cls(w.score)}>{w.score} %</b>
+                <span>
+                  <b>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
+                </span>
+                <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="card" style={{ overflowX: 'auto' }}>
         <table>
           <thead>

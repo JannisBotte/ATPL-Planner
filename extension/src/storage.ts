@@ -41,6 +41,8 @@ export interface Diag {
   domRows: number;
   shapes: Record<string, unknown>;
   lines: string[];
+  /** Addresses loaded again to stay current. */
+  again?: string[];
 }
 
 /** Long id-like path parts are hidden. */
@@ -65,6 +67,7 @@ export async function noteVisit(source: Bank, d: Omit<Diag, 'lastVisit' | 'pages
     domRows: d.domRows,
     shapes: { ...old?.shapes, ...Object.fromEntries(Object.entries(d.shapes).map(([k, v]) => [maskPath(k), v])) },
     lines: d.lines.length ? d.lines : (old?.lines ?? []),
+    again: (d.again ?? []).map(maskPath),
   };
   // keep the outline small
   const keys = Object.keys(all[source]!.shapes);

@@ -21,7 +21,13 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     Object.fromEntries(
       Object.entries(diag).map(([k, d]) => [
         k,
-        { pages: d!.pages, recognised: { fromData: d!.netRows, fromScreen: d!.domRows }, data: d!.shapes, screenLines: d!.lines },
+        {
+          pages: d!.pages,
+          loadedAgain: d!.again ?? [],
+          recognised: { fromData: d!.netRows, fromScreen: d!.domRows },
+          data: d!.shapes,
+          screenLines: d!.lines,
+        },
       ]),
     ),
     null,
@@ -36,6 +42,15 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
   document.getElementById('clear')!.addEventListener('click', async () => {
     await clearDiag();
     box.value = '';
+  });
+
+  const now = document.getElementById('now') as HTMLButtonElement;
+  now.addEventListener('click', async () => {
+    now.disabled = true;
+    now.textContent = 'Updating…';
+    const r = (await chrome.runtime.sendMessage({ kind: 'refresh-banks' })) as { tabs?: number } | undefined;
+    now.textContent = r?.tabs ? `Updated ${r.tabs} tab${r.tabs === 1 ? '' : 's'}` : 'No ATPLQ or FreeTAS tab open';
+    window.setTimeout(() => location.reload(), 1500);
   });
 
   const refreshBox = document.getElementById('refresh') as HTMLInputElement;

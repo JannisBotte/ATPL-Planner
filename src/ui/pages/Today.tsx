@@ -4,6 +4,7 @@ import { daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { lbaWindow, phaseOf } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
+import BankStatus from '../components/BankStatus';
 import ExtraForm from '../components/ExtraForm';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
@@ -115,6 +116,7 @@ export default function Today() {
       </div>
 
       <Setup />
+      <BankStatus />
       <SchoolLine date={t} />
       <PlanView plan={plan} date={t} canSave />
 
