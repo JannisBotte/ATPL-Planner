@@ -29,8 +29,22 @@ export const builtLabel = (b: Build) =>
   `${b.version} · ${b.commit} · ${new Date(b.builtAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 
 /** The extension says hello with its version when it runs on this page (extension/src/planner.ts). */
-export const useExtensionInfo = create<{ version?: string; set: (v: string) => void }>()((set) => ({
-  set: (version) => set({ version }),
+export const useExtensionInfo = create<{
+  version?: string;
+  /** When the extension last looked at each bank's open tab, new figures or not. */
+  checked: Partial<Record<'atplq' | 'freetas', string>>;
+  set: (v: string, checked?: unknown) => void;
+}>()((set) => ({
+  checked: {},
+  set: (version, checked) => {
+    const c: Partial<Record<'atplq' | 'freetas', string>> = {};
+    if (checked && typeof checked === 'object')
+      for (const b of ['atplq', 'freetas'] as const) {
+        const v = (checked as Record<string, unknown>)[b];
+        if (typeof v === 'string' && !Number.isNaN(Date.parse(v))) c[b] = v;
+      }
+    set({ version, checked: c });
+  },
 }));
 
 const RELOADED = 'atplPlanner.reloadedFor';

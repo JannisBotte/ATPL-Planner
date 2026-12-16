@@ -169,11 +169,12 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     }
     // the bank's own history, when there is one, says better what was done and when
     if (p.attempts) {
+      // the first read of a history only sets the starting point: earlier quizzes are already counted
       const since = state.historyFrom?.[p.source] ?? state.lastSync[p.source];
-      // a bank's first read only sets the starting point: earlier quizzes are already in its figures
+      if (!state.historyFrom?.[p.source]) changed = true;
       const limit = new Date(Date.parse(p.capturedAt) + 36e5).toISOString();
       for (const a of p.attempts) {
-        if (!since || first || !SUBJECT[a.subject] || a.at <= since || a.at > limit || a.kind === 'preview') continue;
+        if (!since || !SUBJECT[a.subject] || a.at <= since || a.at > limit || a.kind === 'preview') continue;
         const logId = attemptLogId(p.source, a.id);
         if (known.has(logId)) continue;
         changed = true;

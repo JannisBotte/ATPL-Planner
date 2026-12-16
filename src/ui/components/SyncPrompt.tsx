@@ -53,7 +53,7 @@ export default function SyncPrompt() {
   const banks = [...new Set([...proposal.rows.map((r) => r.bank), ...proposal.baseline.map((b) => b.bank)])];
   const parts: string[] = [];
   const quizzes = proposal.rows.filter((r) => r.attempt).length;
-  if (quizzes) parts.push(`${plural(quizzes, 'quiz', 'quizzes')} with ${plural(answered, 'answer')}`);
+  if (quizzes) parts.push(`${plural(quizzes, 'test')} with ${plural(answered, 'answer')}`);
   else if (answered) parts.push(`${plural(answered, 'new answer')} in ${plural(new Set(proposal.rows.map((r) => r.id)).size, 'topic')}`);
   for (const b of proposal.baseline) parts.push(`first read of ${BANK_LABEL[b.bank]}`);
   if (proposal.exams.length) parts.push(plural(proposal.exams.length, 'exam'));
@@ -119,8 +119,8 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
         </button>
       </div>
       <p className="sm mut">
-        Read by the extension. Quizzes from the bank’s history are added on the day and at the time you took them. Tick what you want to
-        add. Answers you leave out are not offered again; your figures in the bank are updated either way.
+        Read by the extension. Tests from the bank’s history are added on the day and at the time you took them. Tick what you want to add.
+        Answers you leave out are not offered again; your figures in the bank are updated either way.
       </p>
 
       {proposal.baseline.map((b) => (

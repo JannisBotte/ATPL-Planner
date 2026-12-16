@@ -265,7 +265,7 @@ describe('quizzes from the bank history', () => {
   it('does not bring back a deleted quiz, and leaves out quizzes before the first read', () => {
     const quiz = { id: 'q9', at: atDay('2027-01-05', 7), subject: '050' as const, questions: 10, correct: 5 };
     const gone = { ...base(), deletedLogs: ['freetas-q9'] };
-    expect(proposeSync(gone, [read(atDay('2027-01-05', 9), [quiz], 50)], '2027-01-05')).toBeNull();
+    expect(proposeSync(gone, [read(atDay('2027-01-05', 9), [quiz], 50)], '2027-01-05')).toMatchObject({ rows: [], quiet: true });
     const fresh = defaultState();
     const p = proposeSync(fresh, [read(atDay('2027-01-05', 9), [quiz])], '2027-01-05')!;
     expect(p.rows).toHaveLength(0);
@@ -325,5 +325,40 @@ describe('quizzes arriving late or left out', () => {
     const a = { ...start(), historyFrom: { freetas: at(6) } };
     const b = { ...start(), updatedAt: '2099-01-01T00:00:00Z', historyFrom: { freetas: at(8) } };
     expect(mergeStates(a, b).historyFrom?.freetas).toBe(at(6));
+  });
+});
+
+describe('a bank known only by its tests (ATPLQ reports)', () => {
+  const at = (d: string, h: number) => new Date(`${d}T${String(h).padStart(2, '0')}:00:00`).toISOString();
+  const pay = (capturedAt: string, attempts: SyncPayload['attempts']): SyncPayload => ({
+    schema: SYNC_SCHEMA,
+    source: 'atplq',
+    capturedAt,
+    attempts,
+  });
+  const t = (id: string, d: string, h: number, extra = {}) => ({
+    id,
+    at: at(d, h),
+    subject: '021' as const,
+    questions: 100,
+    correct: 81,
+    ...extra,
+  });
+
+  it('starts quietly, then offers each new test once at its own time', () => {
+    let s = defaultState();
+    const p0 = proposeSync(s, [pay(at('2027-01-04', 12), [t('1', '2027-01-04', 10)])], '2027-01-04')!;
+    expect(p0).toMatchObject({ rows: [], quiet: true });
+    s = acceptSync(s, p0, acceptAll(p0));
+    expect(s.historyFrom?.atplq).toBe(at('2027-01-04', 12));
+    const p1 = proposeSync(
+      s,
+      [pay(at('2027-01-05', 9), [t('1', '2027-01-04', 10), t('2', '2027-01-04', 22), t('3', '2027-01-05', 8, { partial: true })])],
+      '2027-01-05',
+    )!;
+    expect(p1.rows.map((r) => [r.attempt?.id, r.date, r.pct])).toEqual([
+      ['atplq-2', '2027-01-04', 81],
+      ['atplq-3', '2027-01-05', 81],
+    ]);
   });
 });

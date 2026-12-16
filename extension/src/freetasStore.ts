@@ -27,11 +27,36 @@ export interface QuestionInfo {
   subtopic?: string;
 }
 
+/** FreeTAS's own subject short names. */
+const SHORT: Record<string, SubjectCode> = {
+  AL: '010',
+  AGK: '021',
+  AFS: '021',
+  ELEC: '021',
+  PPT: '021',
+  INST: '022',
+  MAB: '031',
+  MB: '031',
+  PERF: '032',
+  FPL: '033',
+  FPM: '033',
+  HPL: '040',
+  HP: '040',
+  MET: '050',
+  GNAV: '061',
+  RNAV: '062',
+  OPS: '070',
+  POF: '081',
+  COM: '090',
+  VFR: '090',
+  IFR: '090',
+};
+
 export function subjectCode(v: unknown): SubjectCode | undefined {
   if (typeof v === 'number') v = String(v);
   if (typeof v !== 'string' || !v.trim()) return undefined;
   const s = v.trim();
-  return findSubject(/^\d{1,3}$/.test(s) ? s.padStart(3, '0') : s);
+  return SHORT[s.toUpperCase()] ?? findSubject(/^\d{1,3}$/.test(s) ? s.padStart(3, '0') : s);
 }
 
 /** Question id → subject, topic and subtopic, from the questions FreeTAS keeps in the browser. */
@@ -42,7 +67,7 @@ export function questionIndex(bank: unknown): Map<string, QuestionInfo> {
     if (!isObj(q) || (typeof q.id !== 'string' && typeof q.id !== 'number')) continue;
     const subject = subjectCode(q.subjectId) ?? (typeof q.subjectName === 'string' ? findSubject(q.subjectName) : undefined);
     const info: QuestionInfo = { subject };
-    for (const k of ['reference', 'subsubtopicName', 'subtopicName', 'topicName']) {
+    for (const k of ['subtopicCode', 'topicCode', 'reference', 'subsubtopicName', 'subtopicName', 'topicName']) {
       const v = q[k];
       if (typeof v !== 'string' || !v.trim()) continue;
       const ref = refFromText(v, subject);
@@ -223,34 +248,51 @@ function currentUser(): string | undefined {
 }
 
 let cachedIndex: { keyCount: number; index: Map<string, QuestionInfo> } | null = null;
+/** A question list larger than this is not read (it would take too long in the page). */
+const MAX_BANK = 120_000_000;
+
+/** What was found, for the extension's window: counts and key names, no values. */
+export interface StoreInfo {
+  status: 'read' | 'no database' | 'no keyval store' | 'no quiz history' | 'error';
+  error?: string;
+  /** Key names with the user id hidden, e.g. "atpl_quiz_attempts_v1_:id". */
+  keys?: string[];
+  records?: number;
+  questions?: number;
+}
 
 export interface StoreRead {
+  ok: boolean;
   attempts: Attempt[];
   /** Figures per topic, when the questions are kept in the browser too. */
   stats: StatRow[];
-  /** Quiz records found, before filtering: for the extension's window. */
-  records: number;
-  questions: number;
+  info: StoreInfo;
 }
 
-/** Reads FreeTAS's quiz history (and figures) from the browser. Null when there is none (not signed in, other browser). */
-export async function readFreetasStore(): Promise<StoreRead | null> {
+const fail = (info: StoreInfo): StoreRead => ({ ok: false, attempts: [], stats: [], info });
+const maskKey = (k: string) => k.replace(/_[A-Za-z0-9-]{12,}$/, '_:id').slice(0, 60);
+
+/** Reads FreeTAS's quiz history (and figures) from the browser. */
+export async function readFreetasStore(): Promise<StoreRead> {
   let name = 'keyval-store';
   try {
     name = localStorage.getItem('freetas_idb_name') || name;
   } catch {
     /* default name */
   }
-  const db = await openExisting(name);
-  if (!db) return null;
+  let db: IDBDatabase | null = null;
   try {
-    if (!db.objectStoreNames.contains('keyval')) return null;
-    const store = () => db.transaction('keyval', 'readonly').objectStore('keyval');
+    db = await openExisting(name);
+    if (!db) return fail({ status: 'no database' });
+    if (!db.objectStoreNames.contains('keyval')) return fail({ status: 'no keyval store' });
+    const open = db;
+    const store = () => open.transaction('keyval', 'readonly').objectStore('keyval');
     const keys = (await req(store().getAllKeys())).map(String);
+    const shown = [...new Set(keys.filter((k) => k.startsWith('atpl_')).map(maskKey))].slice(0, 40);
     const user = currentUser();
     let lists = keys.filter((k) => k.startsWith(ATTEMPTS));
     if (user && lists.includes(ATTEMPTS + user)) lists = [ATTEMPTS + user];
-    if (!lists.length) return null;
+    if (!lists.length) return fail({ status: 'no quiz history', keys: shown });
 
     const records: unknown[] = [];
     const deleted = new Set<string>();
@@ -268,16 +310,29 @@ export async function readFreetasStore(): Promise<StoreRead | null> {
     const bankKeys = keys.filter((k) => k.startsWith(BANK));
     if (bankKeys.length && cachedIndex?.keyCount !== keys.length) {
       const index = new Map<string, QuestionInfo>();
-      for (const k of bankKeys) for (const [id, q] of questionIndex(parse(await req(store().get(k))))) index.set(id, q);
+      try {
+        for (const k of bankKeys) {
+          const raw = await req(store().get(k));
+          if (typeof raw === 'string' && raw.length > MAX_BANK) continue;
+          for (const [id, q] of questionIndex(parse(raw))) index.set(id, q);
+        }
+      } catch {
+        /* without the questions: quizzes of one subject still count */
+      }
       cachedIndex = { keyCount: keys.length, index };
     }
     const index = cachedIndex?.index;
     // one user's states (the signed-in one when known)
     const stats = index && states.length === 1 ? statsFromFreetas(states[0], index) : [];
-    return { attempts: attemptsFromFreetas(records, deleted, index), stats, records: records.length, questions: index?.size ?? 0 };
-  } catch {
-    return null;
+    return {
+      ok: true,
+      attempts: attemptsFromFreetas(records, deleted, index),
+      stats,
+      info: { status: 'read', keys: shown, records: records.length, questions: index?.size ?? 0 },
+    };
+  } catch (e) {
+    return fail({ status: 'error', error: String(e instanceof Error ? e.message : e).slice(0, 120) });
   } finally {
-    db.close();
+    db?.close();
   }
 }

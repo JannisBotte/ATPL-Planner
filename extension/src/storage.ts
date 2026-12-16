@@ -1,6 +1,7 @@
 /** Pending payloads, one per source, kept until the planner page confirms it has them. */
 import type { Bank } from '../../src/domain/types';
 import { mergeAttempts, type SyncPayload } from '../../src/shared/schema';
+import type { StoreInfo } from './freetasStore';
 
 const KEY = 'pending';
 
@@ -45,7 +46,9 @@ export interface Diag {
   /** Addresses loaded again to stay current. */
   again?: string[];
   /** What the site keeps in the browser: counts only. */
-  store?: { records: number; questions: number; attempts: number; topics: number };
+  store?: StoreInfo & { attempts: number; topics: number };
+  /** Finished tests seen in the site's data (ATPLQ). */
+  tests?: number;
 }
 
 /** Long id-like path parts are hidden. */
@@ -72,6 +75,7 @@ export async function noteVisit(source: Bank, d: Omit<Diag, 'lastVisit' | 'pages
     lines: d.lines.length ? d.lines : (old?.lines ?? []),
     again: (d.again ?? []).map(maskPath),
     store: d.store,
+    tests: d.tests,
   };
   // keep the outline small
   const keys = Object.keys(all[source]!.shapes);
@@ -86,4 +90,18 @@ export async function getDiag(): Promise<Partial<Record<Bank, Diag>>> {
 
 export async function clearDiag() {
   await chrome.storage.local.set({ diag: {} });
+}
+
+/** When a bank's page was last looked at, new figures or not (at most every 30 s written). */
+let lastCheck = 0;
+export async function noteCheck(source: Bank) {
+  if (Date.now() - lastCheck < 30_000) return;
+  lastCheck = Date.now();
+  const v = await chrome.storage.local.get('checked');
+  await chrome.storage.local.set({ checked: { ...(v.checked as object), [source]: new Date().toISOString() } });
+}
+
+export async function lastChecked(): Promise<Partial<Record<Bank, string>>> {
+  const v = await chrome.storage.local.get('checked');
+  return (v.checked as Partial<Record<Bank, string>>) ?? {};
 }

@@ -17,11 +17,29 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
     const tabs = await chrome.tabs.query({ url: BANK_TABS });
     const answers = await Promise.all(
-      tabs.map((t) => (t.id == null ? null : chrome.tabs.sendMessage(t.id, { kind: 'refresh-now' }).catch(() => null))),
+      tabs.map(async (t) => {
+        if (t.id == null) return null;
+        // a tab Chrome put to sleep runs nothing: you asked, so it is woken (as if you clicked it)
+        if (t.discarded)
+          return chrome.tabs.reload(t.id).then(
+            () => 'woken',
+            () => null,
+          );
+        return chrome.tabs.sendMessage(t.id, { kind: 'refresh-now' }).catch(() => null);
+      }),
     );
-    reply({ ok: true, tabs: answers.filter(Boolean).length });
+    reply({ ok: true, tabs: answers.filter(Boolean).length, woken: answers.filter((a) => a === 'woken').length });
   })();
   return true;
+});
+
+/**
+ * A bank tab asks not to be put to sleep while "keep up to date" is on: Chrome discards background
+ * tabs to save memory, and a discarded tab cannot be read until it is opened again.
+ */
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.kind !== 'keep-awake' || sender.id !== chrome.runtime.id || sender.tab?.id == null) return;
+  void chrome.tabs.update(sender.tab.id, { autoDiscardable: msg.on === false }).catch(() => undefined);
 });
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
