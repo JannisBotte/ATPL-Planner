@@ -34,6 +34,8 @@ export interface Attempt {
   /** The bank's own name for it, e.g. a progress test. */
   name?: string;
   minutes?: number;
+  /** Only the summary was seen (e.g. a list of recent tests): a full record of the same quiz replaces it. */
+  partial?: boolean;
 }
 
 export interface SyncPayload {
@@ -86,7 +88,7 @@ export function isAttempt(a: unknown): a is Attempt {
 export function mergeAttempts(a?: Attempt[], b?: Attempt[]): Attempt[] | undefined {
   if (!a && !b) return undefined;
   const m = new Map((a ?? []).map((x) => [x.id, x]));
-  for (const x of b ?? []) m.set(x.id, x);
+  for (const x of b ?? []) if (!(x.partial && m.has(x.id) && !m.get(x.id)!.partial)) m.set(x.id, x);
   return [...m.values()].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0)).slice(0, 200);
 }
 

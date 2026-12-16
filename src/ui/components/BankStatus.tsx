@@ -19,6 +19,7 @@ const ago = (iso: string) => {
  */
 export default function BankStatus() {
   const ext = useExtensionInfo((s) => s.version);
+  const checked = useExtensionInfo((s) => s.checked);
   const lastSync = useStore((s) => s.lastSync);
   const pending = usePending((s) => s.payloads);
   const [msg, setMsg] = useState('');
@@ -31,7 +32,12 @@ export default function BankStatus() {
       if (ev.source !== window || ev.data?.type !== MESSAGE_TYPE + '/refresh-reply') return;
       setBusy(false);
       const n = Number(ev.data.tabs) || 0;
-      setMsg(n ? `Looked again in ${n} open tab${n === 1 ? '' : 's'}.` : 'Open ATPLQ or FreeTAS in a tab of this browser first.');
+      const woken = Number(ev.data.woken) || 0;
+      setMsg(
+        n
+          ? `Looked again in ${n} open tab${n === 1 ? '' : 's'}${woken ? ` (${woken} woken from sleep)` : ''}.`
+          : 'Open ATPLQ or FreeTAS in a tab of this browser first.',
+      );
     };
     window.addEventListener('message', onMsg);
     return () => {
@@ -52,11 +58,23 @@ export default function BankStatus() {
       <span className="grow">
         {(['atplq', 'freetas'] as const).map((b, i) => {
           const w = when(b);
+          const c = checked[b];
           return (
             <span key={b}>
               {i > 0 && ' · '}
               {BANK_LABEL[b]}:{' '}
-              {w ? <b className={Date.now() - new Date(w).getTime() > 6 * 3600_000 ? 'warn' : ''}>read {ago(w)}</b> : 'not read yet'}
+              {c ? (
+                <b
+                  className={Date.now() - new Date(c).getTime() > 15 * 60_000 ? 'warn' : ''}
+                  title={w ? `Last new data ${ago(w)}` : undefined}
+                >
+                  checked {ago(c)}
+                </b>
+              ) : w ? (
+                <b className={Date.now() - new Date(w).getTime() > 6 * 3600_000 ? 'warn' : ''}>read {ago(w)}</b>
+              ) : (
+                'not read yet'
+              )}
             </span>
           );
         })}

@@ -1,20 +1,35 @@
-import { clearDiag, getDiag, getPending, lastCapture } from './storage';
+import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
 
 const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 (async () => {
-  const [last, pending, diag] = await Promise.all([lastCapture(), getPending(), getDiag()]);
+  const [last, pending, diag, checked] = await Promise.all([lastCapture(), getPending(), getDiag(), lastChecked()]);
+  const ago = (t?: string) => {
+    if (!t) return '';
+    const m = Math.round((Date.now() - Date.parse(t)) / 60000);
+    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : when(t);
+  };
   const line = (k: 'atplq' | 'freetas', label: string) => {
     const d = diag[k];
     const n = pending[k]?.stats?.length ?? 0;
     let state: string;
     if (!d) state = '<span class="warn">not opened yet</span> – log in and use the site as usual.';
-    else if (last[k])
-      state = `<span class="ok">read ${when(last[k])}</span>${n ? ` · ${n} topic${n === 1 ? '' : 's'} waiting for the planner` : ''}${
-        d.store ? ` · quiz history: ${d.store.records} quiz${d.store.records === 1 ? '' : 'zes'}` : ''
-      }`;
-    else
-      state = `<span class="warn">opened ${when(d.lastVisit)}, no figures recognised yet.</span> Open a few pages with your statistics; if that doesn’t help, send the outline below.`;
+    else if (last[k]) {
+      const store = d.store;
+      const extra = [
+        n ? `${n} topic${n === 1 ? '' : 's'} waiting for the planner` : '',
+        store
+          ? store.status === 'read'
+            ? `quiz history: ${store.records ?? 0} quizzes`
+            : `<span class="warn">quiz history: ${store.status}</span>`
+          : '',
+        d.tests ? `${d.tests} test${d.tests === 1 ? '' : 's'} seen` : '',
+      ].filter(Boolean);
+      state = `<span class="ok">checked ${ago(checked[k] ?? d.lastVisit)}</span> · last new data ${when(last[k])}${extra.length ? ' · ' + extra.join(' · ') : ''}`;
+    } else
+      state = `<span class="warn">checked ${ago(checked[k] ?? d.lastVisit)}, nothing recognised yet${
+        d.store && d.store.status !== 'read' ? ` (quiz history: ${d.store.status})` : ''
+      }.</span> Use the site as usual; if that doesn’t help, send the outline below.`;
     return `<p><b>${label}:</b> ${state}</p>`;
   };
   document.getElementById('status')!.innerHTML = line('atplq', 'ATPLQ') + line('freetas', 'FreeTAS');
@@ -26,7 +41,8 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
         {
           pages: d!.pages,
           loadedAgain: d!.again ?? [],
-          recognised: { fromData: d!.netRows, fromScreen: d!.domRows, fromBrowserStore: d!.store ?? null },
+          checked: checked[k as 'atplq' | 'freetas'] ?? null,
+          recognised: { fromData: d!.netRows, fromScreen: d!.domRows, tests: d!.tests ?? 0, fromBrowserStore: d!.store ?? null },
           data: d!.shapes,
           screenLines: d!.lines,
         },
@@ -50,8 +66,10 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
   now.addEventListener('click', async () => {
     now.disabled = true;
     now.textContent = 'Updating…';
-    const r = (await chrome.runtime.sendMessage({ kind: 'refresh-banks' })) as { tabs?: number } | undefined;
-    now.textContent = r?.tabs ? `Updated ${r.tabs} tab${r.tabs === 1 ? '' : 's'}` : 'No ATPLQ or FreeTAS tab open';
+    const r = (await chrome.runtime.sendMessage({ kind: 'refresh-banks' })) as { tabs?: number; woken?: number } | undefined;
+    now.textContent = r?.tabs
+      ? `Updated ${r.tabs} tab${r.tabs === 1 ? '' : 's'}${r.woken ? ` (${r.woken} woken from sleep)` : ''}`
+      : 'No ATPLQ or FreeTAS tab open';
     window.setTimeout(() => location.reload(), 1500);
   });
 

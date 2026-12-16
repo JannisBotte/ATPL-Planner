@@ -38,7 +38,8 @@ function useExtensionBridge() {
   useEffect(() => {
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
-      if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string') setExt(ev.data.version.slice(0, 20));
+      if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string')
+        setExt(ev.data.version.slice(0, 20), ev.data.checked);
       const m = ev.data as SyncMessage;
       if (!m || m.type !== MESSAGE_TYPE || !Array.isArray(m.payloads)) return;
       for (const p of m.payloads) if (isSyncPayload(p)) apply(p);

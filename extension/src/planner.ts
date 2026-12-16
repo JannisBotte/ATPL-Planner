@@ -2,7 +2,7 @@
  * Runs on the planner page: hands the pending payloads to the page and clears them once the page confirms.
  */
 import { FETCH_TYPE, MESSAGE_TYPE, type FetchRequest, type SyncMessage } from '../../src/shared/schema';
-import { clearPending, getPending } from './storage';
+import { clearPending, getPending, lastChecked } from './storage';
 
 async function send() {
   const pending = await getPending();
@@ -12,20 +12,24 @@ async function send() {
   window.postMessage(msg, location.origin);
 }
 
-/** Tells the page which version of the extension runs, so it can ask for an update. */
-const hello = () => window.postMessage({ type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version }, location.origin);
+/** Tells the page which version of the extension runs (so it can ask for an update) and when each bank was last looked at. */
+const hello = async () =>
+  window.postMessage(
+    { type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version, checked: await lastChecked() },
+    location.origin,
+  );
 
 window.addEventListener('message', (ev) => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
   if (ev.data.type === MESSAGE_TYPE + '/ready') {
-    hello();
+    void hello();
     void send();
   }
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending();
   if (ev.data.type === MESSAGE_TYPE + '/refresh') {
-    chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number }) => {
+    chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number; woken?: number }) => {
       void chrome.runtime.lastError;
-      window.postMessage({ type: MESSAGE_TYPE + '/refresh-reply', tabs: r?.tabs ?? 0 }, location.origin);
+      window.postMessage({ type: MESSAGE_TYPE + '/refresh-reply', tabs: r?.tabs ?? 0, woken: r?.woken ?? 0 }, location.origin);
     });
   }
   if (ev.data.type === FETCH_TYPE) {
@@ -42,7 +46,8 @@ window.addEventListener('message', (ev) => {
 // new figures while the planner is open in another tab: hand them over at once
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.pending) void send();
+  if (area === 'local' && changes.checked) void hello();
 });
 // the page may have loaded before this script
-hello();
+void hello();
 void send();

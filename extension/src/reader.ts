@@ -13,11 +13,11 @@
  */
 import type { Bank, SubjectCode } from '../../src/domain/types';
 import { findSubject } from '../../src/import/lessonMatch';
-import { SYNC_SCHEMA, type Attempt, type StatRow } from '../../src/shared/schema';
+import { mergeAttempts, SYNC_SCHEMA, type Attempt, type StatRow } from '../../src/shared/schema';
 import type { StoreRead } from './freetasStore';
 import { refFromText, shapeOf, statsFromJson } from './json';
 import { parseRowText, parseStats } from './parse';
-import { noteVisit, queue } from './storage';
+import { noteCheck, noteVisit, queue } from './storage';
 
 const NET_TYPE = 'atpl-planner/net';
 const RESCAN = 60_000;
@@ -88,7 +88,9 @@ function sampleLines(text: string): string[] {
 
 export interface ReaderOptions {
   /** Reads what the site keeps in the browser (FreeTAS: quiz history and figures). */
-  store?: () => Promise<StoreRead | null>;
+  store?: () => Promise<StoreRead>;
+  /** Finished tests in a piece of data the site loaded (ATPLQ: test reports and the dashboard). */
+  attemptsIn?: (data: unknown) => Attempt[];
 }
 
 export function startReader(source: Bank, opts: ReaderOptions = {}) {
@@ -97,6 +99,7 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
   let last = '';
   let timer: number | undefined;
   let stored: StoreRead | null = null;
+  let netAttempts: Attempt[] | undefined;
   let storeAt = 0;
   let storeRun: Promise<void> | null = null;
 
@@ -117,6 +120,7 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
 
   const run = async (force = false) => {
     await readStore(force);
+    void noteCheck(source);
     const text = document.body?.innerText ?? '';
     const dom = new Map<string, StatRow>();
     for (const r of [...statsFromText(text), ...parseStats(document)]) dom.set(r.id, r);
@@ -138,12 +142,11 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
       shapes,
       lines: sampleLines(text),
       again: [...replay.keys()],
-      store: stored
-        ? { records: stored.records, questions: stored.questions, attempts: stored.attempts.length, topics: stored.stats.length }
-        : undefined,
+      store: stored ? { ...stored.info, attempts: stored.attempts.length, topics: stored.stats.length } : undefined,
+      tests: netAttempts?.length,
     });
     const stats = [...rows.values()];
-    const attempts: Attempt[] | undefined = stored ? stored.attempts : undefined;
+    const attempts = mergeAttempts(stored?.ok ? stored.attempts : undefined, netAttempts);
     if (!stats.length && !attempts?.length) return;
     const key = JSON.stringify([stats, attempts?.map((a) => a.id + a.at)]);
     if (key === last) return;
@@ -161,6 +164,11 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
     if (url && Object.keys(shapes).length < 30 && !(url in shapes)) shapes[url] = shapeOf(data);
     const rows = statsFromJson(data);
     for (const r of rows) net.set(r.id, r);
+    const found = opts.attemptsIn?.(data) ?? [];
+    if (found.length) {
+      netAttempts = mergeAttempts(netAttempts, found);
+      soon();
+    }
     if (rows.length && again && !replay.has(again) && replay.size < MAX_REPLAY) replay.set(again, 0);
     if (rows.length) soon();
   };
@@ -192,6 +200,15 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
   };
 
   void run(true);
+  // stay awake in the background while "keep up to date" is on
+  const keepAwake = async () => {
+    const { refresh: on } = await chrome.storage.local.get('refresh');
+    void chrome.runtime.sendMessage({ kind: 'keep-awake', on: on !== false }).catch(() => undefined);
+  };
+  void keepAwake();
+  chrome.storage.onChanged.addListener((c) => {
+    if ('refresh' in c) void keepAwake();
+  });
   new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   window.setInterval(() => void run(), RESCAN);
   window.setInterval(() => void refresh(), REFRESH);

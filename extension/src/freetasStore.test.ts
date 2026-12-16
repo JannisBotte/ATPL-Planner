@@ -84,3 +84,12 @@ describe('FreeTAS quiz history', () => {
     expect(ws).toMatchObject({ total: 2, seen: 2, correctPct: 50, wrongOpen: 1 });
   });
 });
+
+describe('FreeTAS short names and codes', () => {
+  it('knows its subject abbreviations and topic codes', () => {
+    const idx = questionIndex([{ id: 'x', subjectId: 'POF', topicCode: '081 04', topicName: 'Stability' }]);
+    expect(idx.get('x')).toMatchObject({ subject: '081', topic: '081-04' });
+    const out = attemptsFromFreetas([{ id: 'q', date: '2027-01-05T10:00:00Z', subjectIds: ['MET'], totalQuestions: 5, correctCount: 4 }]);
+    expect(out[0]).toMatchObject({ subject: '050', questions: 5, correct: 4 });
+  });
+});
