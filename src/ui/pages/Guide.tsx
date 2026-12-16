@@ -295,23 +295,26 @@ export default function Guide() {
 
         <h3>Use it</h3>
         <ol className="big">
-          <li>Log in to ATPLQ and FreeTAS as usual.</li>
           <li>
-            Open the pages that show your progress per topic and subtopic (in ATPLQ the statistics or <i>My progress</i> page of a subject).
-            The extension reads them in the background, also when you switch subjects.
+            Log in to ATPLQ (<code>app.atplquestions.com</code>) and FreeTAS (<code>freetas.ai.studio</code>) as usual.
           </li>
-          <li>Click the extension icon: it shows when each bank was last read and how many rows are waiting.</li>
+          <li>
+            Use them as you always do. There is no special page to open: the extension reads whatever the sites load and show, also when you
+            switch subjects or answer questions.
+          </li>
+          <li>Click the extension icon. Green means figures were read; orange means the site was opened but nothing was recognised yet.</li>
           <li>
             Open the planner in the same browser. It picks the data up, and <Link to="/settings">Settings → Browser extension</Link> shows
             the time of the last read.
           </li>
         </ol>
         <div className="tip">
-          <b>Status of the readers</b>
+          <b>If nothing is recognised</b>
           <p>
-            The extension recognises rows that show a syllabus code with your counts, like <code>050-09-01 … 40 / 115 … 82 %</code>. The
-            exact layout of the ATPLQ and FreeTAS pages still has to be taught to it, as do FreeTAS exam dates and the timetable. Until
-            “last read” appears in Settings, save your results by hand on Today.
+            The extension knows topics by their syllabus code (<code>050-09-01</code>) or their exact name (<i>Icing</i>) next to your
+            counts. If a site shows them differently, open <i>Outline for the developer</i> in the extension’s window: it lists the
+            structure of what the site loaded, without your figures. Look it over, remove anything personal and send it to whoever maintains
+            the planner, so the reader can learn the layout. Until then, save your results by hand on Today.
           </p>
         </div>
 
