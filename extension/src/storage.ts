@@ -32,3 +32,51 @@ export async function lastCapture(): Promise<Partial<Record<Bank, string>>> {
   const v = await chrome.storage.local.get('lastCapture');
   return (v.lastCapture as Partial<Record<Bank, string>>) ?? {};
 }
+
+/** What the reader saw on a bank's site: for the popup, so you can tell it is working. Values are not kept. */
+export interface Diag {
+  lastVisit: string;
+  pages: string[];
+  netRows: number;
+  domRows: number;
+  shapes: Record<string, unknown>;
+  lines: string[];
+}
+
+/** Long id-like path parts are hidden. */
+const maskPath = (p: string) =>
+  p
+    .split('/')
+    .map((x) => (x.length > 12 && /\d/.test(x) ? ':id' : x))
+    .join('/');
+
+let lastDiag = '';
+export async function noteVisit(source: Bank, d: Omit<Diag, 'lastVisit' | 'pages'> & { page: string }) {
+  const key = JSON.stringify(d);
+  if (key === lastDiag) return;
+  lastDiag = key;
+  const all = await getDiag();
+  const old = all[source];
+  const page = maskPath(d.page);
+  all[source] = {
+    lastVisit: new Date().toISOString(),
+    pages: [page, ...(old?.pages ?? []).filter((p) => p !== page)].slice(0, 10),
+    netRows: d.netRows,
+    domRows: d.domRows,
+    shapes: { ...old?.shapes, ...Object.fromEntries(Object.entries(d.shapes).map(([k, v]) => [maskPath(k), v])) },
+    lines: d.lines.length ? d.lines : (old?.lines ?? []),
+  };
+  // keep the outline small
+  const keys = Object.keys(all[source]!.shapes);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 30))) delete all[source]!.shapes[k];
+  await chrome.storage.local.set({ diag: all });
+}
+
+export async function getDiag(): Promise<Partial<Record<Bank, Diag>>> {
+  const v = await chrome.storage.local.get('diag');
+  return (v.diag as Partial<Record<Bank, Diag>>) ?? {};
+}
+
+export async function clearDiag() {
+  await chrome.storage.local.set({ diag: {} });
+}

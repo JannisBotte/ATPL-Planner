@@ -64,7 +64,7 @@ const words = (s: string) =>
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&');
 
-function findSubject(text: string): SubjectCode | undefined {
+export function findSubject(text: string): SubjectCode | undefined {
   const code = /\b(0(?:10|21|22|31|32|33|40|50|61|62|70|71|81|90|91|92))\b/.exec(text);
   if (code) return ALIAS[code[1]] ?? (code[1] as SubjectCode);
   const low = ` ${text.toLowerCase()} `;

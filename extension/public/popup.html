@@ -24,15 +24,47 @@
         color: #5d6878;
       }
       a {
-        color: #1f5bd1;
+        color: #0b6e8a;
+      }
+      .ok {
+        color: #15803d;
+      }
+      .warn {
+        color: #b45309;
+      }
+      details {
+        margin-top: 10px;
+      }
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        height: 140px;
+        font:
+          11px ui-monospace,
+          monospace;
+      }
+      button {
+        margin: 4px 4px 0 0;
       }
     </style>
   </head>
   <body>
     <h1>ATPL Planner Sync</h1>
     <div id="status" class="mut">Loading…</div>
-    <p class="mut">Open your progress pages in ATPLQ and FreeTAS; the extension reads them. Then open the planner: it picks the data up.</p>
+    <p class="mut">
+      Use ATPLQ and FreeTAS as usual while logged in: the extension reads whatever the sites load and show. Then open the planner in this
+      browser; it picks the data up.
+    </p>
     <p><a href="https://jannisbotte.github.io/ATPL-Planner/" target="_blank" rel="noopener">Open the planner</a></p>
+    <details>
+      <summary>Outline for the developer</summary>
+      <p class="mut">
+        The structure of what the sites loaded, without your figures. If nothing is recognised, copy it and send it, so the reader can learn
+        the layout. Look it over first and remove anything personal.
+      </p>
+      <textarea id="outline" readonly placeholder="Nothing yet: open ATPLQ or FreeTAS first."></textarea>
+      <button id="copy">Copy</button><button id="clear">Clear</button>
+    </details>
     <script src="popup.js"></script>
   </body>
 </html>

@@ -1,22 +1,60 @@
 {
   "manifest_version": 3,
   "name": "ATPL Planner Sync",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Reads your progress in ATPLQ and FreeTAS while you are logged in and hands it to your ATPL Planner. Nothing leaves your browser.",
   "permissions": ["storage"],
   "host_permissions": [
-    "https://*.atplq.com/*",
-    "https://atplq.com/*",
+    "https://app.atplquestions.com/*",
+    "https://*.atplquestions.com/*",
     "https://freetas.ai.studio/*",
     "https://jannisbotte.github.io/ATPL-Planner/*",
     "http://localhost/*"
   ],
-  "background": { "service_worker": "background.js", "scripts": ["background.js"] },
-  "action": { "default_popup": "popup.html", "default_title": "ATPL Planner Sync" },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ATPL Planner Sync"
+  },
   "content_scripts": [
-    { "matches": ["https://*.atplq.com/*", "https://atplq.com/*"], "js": ["atplq.js"], "run_at": "document_idle" },
-    { "matches": ["https://freetas.ai.studio/*"], "js": ["freetas.js"], "run_at": "document_idle" },
-    { "matches": ["https://jannisbotte.github.io/ATPL-Planner/*", "http://localhost/*"], "js": ["planner.js"], "run_at": "document_idle" }
+    {
+      "matches": ["https://app.atplquestions.com/*", "https://*.atplquestions.com/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://freetas.ai.studio/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://app.atplquestions.com/*", "https://*.atplquestions.com/*"],
+      "js": ["atplq.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://freetas.ai.studio/*"],
+      "js": ["freetas.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    },
+    {
+      "matches": ["https://jannisbotte.github.io/ATPL-Planner/*", "http://localhost/*"],
+      "js": ["planner.js"],
+      "run_at": "document_idle"
+    }
   ],
-  "browser_specific_settings": { "gecko": { "id": "atpl-planner-sync@jannisbotte.github.io" } }
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "atpl-planner-sync@jannisbotte.github.io"
+    }
+  }
 }

@@ -1,8 +1,4 @@
-/**
- * ATPLQ: reads topic and subtopic statistics (answered of total, % correct) from the progress pages.
- * Uses the generic row reader until site-specific selectors are written from real page snapshots.
- */
-import { watch } from './capture';
-import { parseStats } from './parse';
+/** ATPLQ (app.atplquestions.com): reads whatever the site loads and shows. */
+import { startReader } from './reader';
 
-watch('atplq', () => ({ stats: parseStats(document) }));
+startReader('atplq');
