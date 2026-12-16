@@ -220,6 +220,13 @@ export default function Guide() {
           </dt>
           <dd>Coverage and score per subject and topic, and whether a subject is exam-ready (85 % and up).</dd>
           <dt>
+            <Link to="/history">History</Link>
+          </dt>
+          <dd>
+            Every result by day: time, bank, subject and topic, kind of set, number of questions and score. Filter by subject, bank and
+            period.
+          </dd>
+          <dt>
             <Link to="/exams">Exams</Link>
           </dt>
           <dd>
@@ -235,7 +242,7 @@ export default function Guide() {
           </dt>
           <dd>Dates, study time, speed, ATPLQ filters, extension status, sync and backup.</dd>
         </dl>
-        <p className="sm mut">On a phone, the tabs are at the bottom; Exams, Settings and this guide are under More.</p>
+        <p className="sm mut">On a phone, the tabs are at the bottom; History, Exams, Settings and this guide are under More.</p>
       </section>
 
       <section className="card" id="extension">
@@ -304,8 +311,10 @@ export default function Guide() {
           </li>
           <li>Click the extension icon. Green means figures were read; orange means the site was opened but nothing was recognised yet.</li>
           <li>
-            Open the planner in the same browser. It picks the data up, and <Link to="/settings">Settings → Browser extension</Link> shows
-            the time of the last read.
+            Open the planner in the same browser. When something new was answered, a line at the top asks whether to add it. <b>Review</b>{' '}
+            shows each topic with the number of new answers, your score and the set of today it counts as; tick what you want and press{' '}
+            <b>Add</b>. Added sets are ticked off on Today, and everything appears on the <Link to="/history">History</Link> page with time
+            and score. You can switch the question off in <Link to="/settings">Settings → Browser extension</Link>.
           </li>
         </ol>
         <div className="tip">

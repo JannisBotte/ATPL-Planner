@@ -1,0 +1,168 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
+import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
+import { useStore } from '../../store/useStore';
+import Hero from '../components/Hero';
+import { scoreClass } from '../components/SyncPrompt';
+import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+
+const PERIODS: [string, number][] = [
+  ['7 days', 7],
+  ['30 days', 30],
+  ['All', 0],
+];
+
+const dayTitle = (d: string) =>
+  new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const time = (l: ResultLog) => (l.at ? new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
+
+/** Weighted average score of results that have one. */
+function avg(logs: ResultLog[]): number | undefined {
+  const s = logs.filter((l) => l.pct != null);
+  const n = s.reduce((a, l) => a + l.questions, 0);
+  return n ? Math.round(s.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : undefined;
+}
+
+/** Every result, newest first: when, which bank, subject and topic, which kind of set, how many questions, which score. */
+export default function History() {
+  const logs = useStore((s) => s.logs);
+  const plans = useStore((s) => s.plans);
+  const removeLog = useStore((s) => s.removeLog);
+  const [subject, setSubject] = useState<SubjectCode | ''>('');
+  const [bank, setBank] = useState<Bank | ''>('');
+  const [days, setDays] = useState(30);
+
+  const shown = useMemo(() => {
+    const from = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : '';
+    return logs
+      .filter((l) => (!subject || l.subject === subject) && (!bank || l.bank === bank) && l.date >= from)
+      .sort((a, b) => (b.date + (b.at ?? '')).localeCompare(a.date + (a.at ?? '')));
+  }, [logs, subject, bank, days]);
+  const byDay = useMemo(() => {
+    const m = new Map<string, ResultLog[]>();
+    for (const l of shown) m.set(l.date, [...(m.get(l.date) ?? []), l]);
+    return [...m.entries()];
+  }, [shown]);
+
+  const total = shown.reduce((a, l) => a + l.questions, 0);
+  const score = avg(shown);
+  const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
+
+  return (
+    <main>
+      <Hero>
+        <h1>History</h1>
+        <p className="lede">
+          Everything you practised: when, where, which topic, how many questions and your score. Results come from the extension (after you
+          confirm them) and from what you save on <Link to="/">Today</Link>.
+        </p>
+      </Hero>
+
+      <div className="kpis three">
+        <div className="kpi">
+          <b>{total.toLocaleString('en-GB')}</b>
+          <span>questions</span>
+        </div>
+        <div className="kpi">
+          <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
+          <span>average score</span>
+        </div>
+        <div className="kpi">
+          <b>{byDay.length}</b>
+          <span>days with practice</span>
+        </div>
+      </div>
+
+      <div className="row filters">
+        <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">
+          <option value="">All subjects</option>
+          {SUBJECTS.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.code} {s.name}
+            </option>
+          ))}
+        </select>
+        <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
+          <option value="">Both banks</option>
+          <option value="atplq">ATPLQ</option>
+          <option value="freetas">FreeTAS</option>
+        </select>
+        <div className="seg" role="group" aria-label="Period">
+          {PERIODS.map(([l, d]) => (
+            <button key={l} aria-pressed={days === d} onClick={() => setDays(d)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {!byDay.length && (
+        <div className="callout">
+          Nothing here yet for this selection. Save a set on Today, or let the extension read ATPLQ or FreeTAS and confirm the new results.
+        </div>
+      )}
+
+      {byDay.map(([date, items]) => {
+        const s = avg(items);
+        return (
+          <section key={date} className="card hist">
+            <div className="shd">
+              <h2>
+                <Link to={`/day/${date}`}>{dayTitle(date)}</Link>
+              </h2>
+              <span className="sm mut">
+                {items.reduce((a, l) => a + l.questions, 0)} questions
+                {s != null && (
+                  <>
+                    {' · '}
+                    <b className={scoreClass(s)}>{s} %</b>
+                  </>
+                )}
+              </span>
+            </div>
+            <ul className="hist-list">
+              {items.map((l) => {
+                const set = setOf(l);
+                const refs = l.subtopics?.length ? l.subtopics : l.topics;
+                return (
+                  <li key={l.id}>
+                    <span className="hist-time">{time(l) || '–'}</span>
+                    <span className="hist-what">
+                      <span className="tags">
+                        <span className={`tag m-${l.mode}`}>{MODE_LABEL[l.mode]}</span>
+                        <span className="tag bank">{BANK_LABEL[l.bank]}</span>
+                        {l.source === 'extension' && <span className="tag">read by extension</span>}
+                      </span>
+                      <b>
+                        {l.subject} {SUBJECT[l.subject].name}
+                      </b>
+                      {refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>}
+                      {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
+                    </span>
+                    <span className="hist-num">
+                      <b>{l.questions}</b> <span className="sm mut">questions</span>
+                    </span>
+                    <span className={`hist-num ${scoreClass(l.pct)}`}>
+                      <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
+                    </span>
+                    <button
+                      className="ghost sm"
+                      aria-label="Delete this result"
+                      title="Delete"
+                      onClick={() => {
+                        if (confirm('Delete this result?')) removeLog(l.id);
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+    </main>
+  );
+}

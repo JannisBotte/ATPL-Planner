@@ -1,0 +1,214 @@
+import { useEffect, useMemo, useState } from 'react';
+import { today } from '../../domain/dates';
+import { SUBJECT } from '../../domain/syllabus';
+import type { Bank } from '../../domain/types';
+import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
+import { snapshot, useStore, usePending } from '../../store/useStore';
+import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import Icon from './Icon';
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+const plural = (n: number, w: string) => `${n.toLocaleString('en-GB')} ${w}${n === 1 ? '' : 's'}`;
+export const scoreClass = (pct?: number) => (pct == null ? 'mut' : pct >= 85 ? 'ok' : pct >= 75 ? 'warn' : 'bad');
+
+/**
+ * Asks before results read by the extension are added: a line under the app bar on every page,
+ * and a review of what is new (answers per topic, their score, the set of today they count as).
+ */
+export default function SyncPrompt() {
+  const payloads = usePending((s) => s.payloads);
+  const clearPending = usePending((s) => s.clear);
+  const store = useStore();
+  const accept = useStore((s) => s.acceptProposal);
+  const ask = store.settings.askBeforeSync !== false;
+  const list = useMemo(() => Object.values(payloads).filter((p) => !!p), [payloads]);
+
+  const proposal = useMemo(
+    () => (list.length ? proposeSync(snapshot(store), list, today()) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, store.bankStats, store.logs, store.plans, store.exams, store.timetable, store.settings],
+  );
+
+  // nothing new, only figures, or no question wanted: take it over without asking
+  useEffect(() => {
+    if (!list.length) return;
+    if (!proposal) clearPending();
+    else if (proposal.quiet || !ask) {
+      accept(proposal, acceptAll(proposal));
+      clearPending();
+    }
+  }, [list, proposal, ask, accept, clearPending]);
+
+  const [open, setOpen] = useState(false);
+  const [later, setLater] = useState('');
+  const key = list.map((p) => p.capturedAt).join();
+  if (!proposal || proposal.quiet || !ask || later === key) return null;
+
+  const answered = proposal.rows.reduce((a, r) => a + r.answered, 0);
+  const banks = [...new Set([...proposal.rows.map((r) => r.bank), ...proposal.baseline.map((b) => b.bank)])];
+  const parts: string[] = [];
+  if (answered) parts.push(`${plural(answered, 'new answer')} in ${plural(new Set(proposal.rows.map((r) => r.id)).size, 'topic')}`);
+  for (const b of proposal.baseline) parts.push(`first read of ${BANK_LABEL[b.bank]}`);
+  if (proposal.exams.length) parts.push(plural(proposal.exams.length, 'exam'));
+  if (proposal.timetable.length) parts.push(plural(proposal.timetable.length, 'lesson'));
+
+  return (
+    <div className="syncbar">
+      {!open ? (
+        <div className="callout">
+          <Icon name="upload" />
+          <div className="grow">
+            <b>New from {banks.map((b) => BANK_LABEL[b]).join(' and ') || 'the extension'}:</b> {parts.join(', ')}. Add to your planner?
+          </div>
+          <div className="row">
+            <button className="pri" onClick={() => setOpen(true)}>
+              Review
+            </button>
+            <button className="ghost" onClick={() => setLater(key)}>
+              Later
+            </button>
+          </div>
+        </div>
+      ) : (
+        <Review
+          proposal={proposal}
+          onDone={(c) => {
+            accept(proposal, c);
+            clearPending();
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c: Choice) => void; onClose: () => void }) {
+  const [take, setTake] = useState<Record<string, boolean>>({});
+  const [taskOf, setTaskOf] = useState<Record<string, string | null>>({});
+  const [skip, setSkip] = useState<Bank[]>([]);
+  const [exams, setExams] = useState(true);
+  const [lessons, setLessons] = useState(true);
+  const taken = (k: string) => take[k] !== false;
+  const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
+  const taskName = (id: string) => {
+    const t = proposal.tasks.find((x) => x.id === id)!;
+    return `Today: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
+  };
+
+  const choice = (): Choice => ({
+    rows: Object.fromEntries(proposal.rows.filter((r) => taken(r.key)).map((r) => [r.key, { taskId: taskFor(r.key, r.taskId) }])),
+    exams,
+    timetable: lessons,
+    skipBanks: skip,
+  });
+  const count = proposal.rows.filter((r) => taken(r.key)).reduce((a, r) => a + r.answered, 0);
+
+  return (
+    <section className="card review">
+      <div className="shd">
+        <h2>New results</h2>
+        <button className="ghost" onClick={onClose}>
+          Close
+        </button>
+      </div>
+      <p className="sm mut">
+        Read by the extension. Tick what you want to add. Answers you leave out are not offered again; your figures in the bank are updated
+        either way.
+      </p>
+
+      {proposal.baseline.map((b) => (
+        <label key={b.bank} className="chk">
+          <input
+            type="checkbox"
+            checked={!skip.includes(b.bank)}
+            onChange={(e) => setSkip(e.target.checked ? skip.filter((x) => x !== b.bank) : [...skip, b.bank])}
+          />
+          <span>
+            <b>First read of {BANK_LABEL[b.bank]}</b>: {plural(b.topics, 'topic')}, {b.seen.toLocaleString('en-GB')} questions answered so
+            far. Use these figures for coverage and planning (no results are added for answers before today).
+          </span>
+        </label>
+      ))}
+
+      {proposal.rows.length > 0 && (
+        <div className="imp">
+          <table>
+            <thead>
+              <tr>
+                <th />
+                <th>Topic</th>
+                <th className="r">Answered</th>
+                <th className="r">Score</th>
+                <th>Counts as</th>
+              </tr>
+            </thead>
+            <tbody>
+              {proposal.rows.map((r) => {
+                const options = proposal.tasks.filter((t) => t.bank === r.bank && t.subject === r.subject);
+                return (
+                  <tr key={r.key} className={taken(r.key) ? '' : 'off'}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={`Add ${refLabel(r.id)}`}
+                        checked={taken(r.key)}
+                        onChange={(e) => setTake({ ...take, [r.key]: e.target.checked })}
+                      />
+                    </td>
+                    <td>
+                      <span className="tag bank">{BANK_LABEL[r.bank]}</span> <b>{SUBJECT[r.subject].short}</b> {refLabel(r.id)}
+                      <div className="sm mut">read {when(r.at)}</div>
+                    </td>
+                    <td className="r">{r.answered}</td>
+                    <td className={`r ${scoreClass(r.pct)}`}>{r.pct == null ? '–' : `${r.pct} %`}</td>
+                    <td>
+                      <select
+                        value={taskFor(r.key, r.taskId) ?? ''}
+                        onChange={(e) => setTaskOf({ ...taskOf, [r.key]: e.target.value || null })}
+                        aria-label="Counts as"
+                      >
+                        {options.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {taskName(t.id)}
+                          </option>
+                        ))}
+                        <option value="">Extra practice ({MODE_LABEL[r.extraMode]})</option>
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {proposal.exams.length > 0 && (
+        <label className="chk">
+          <input type="checkbox" checked={exams} onChange={(e) => setExams(e.target.checked)} />
+          <span>
+            Add {plural(proposal.exams.length, 'exam')}: {proposal.exams.map((e) => `${e.name} (${e.date})`).join(', ')}
+          </span>
+        </label>
+      )}
+      {proposal.timetable.length > 0 && (
+        <label className="chk">
+          <input type="checkbox" checked={lessons} onChange={(e) => setLessons(e.target.checked)} />
+          <span>Add {plural(proposal.timetable.length, 'lesson')} to the timetable</span>
+        </label>
+      )}
+
+      <div className="row">
+        <button className="pri big" onClick={() => onDone(choice())}>
+          <Icon name="check" />
+          {count ? `Add ${plural(count, 'answer')}` : 'Save'}
+        </button>
+        {proposal.rows.length > 0 && (
+          <button onClick={() => onDone({ rows: {}, exams: false, timetable: false, skipBanks: skip })}>Don’t add any answers</button>
+        )}
+      </div>
+    </section>
+  );
+}

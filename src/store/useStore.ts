@@ -3,9 +3,9 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { today } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import { uid } from '../domain/id';
-import type { Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
+import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
 import { planDay } from '../engine/planner';
-import { applySync } from '../import/extensionBridge';
+import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
 import type { SyncPayload } from '../shared/schema';
 import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
@@ -26,6 +26,8 @@ interface Actions {
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
+  /** Takes over what was confirmed in the review of new results. */
+  acceptProposal: (p: Proposal, c: Choice) => void;
   replaceAll: (s: PlannerState) => void;
   restore: (text: string) => void;
   reset: () => void;
@@ -76,7 +78,10 @@ export const useStore = create<Store>()(
       removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
       addLog: (l) =>
         set((s) => ({
-          logs: [...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)), { ...l, id: uid('l') }],
+          logs: [
+            ...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)),
+            { at: new Date().toISOString(), ...l, id: uid('l') },
+          ],
           ...stamp(),
         })),
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
@@ -108,6 +113,7 @@ export const useStore = create<Store>()(
         return { added: r.added, removed: r.removed, newExams: r.newExams };
       },
       applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
+      acceptProposal: (p, c) => set((s) => ({ ...acceptSync(pick(s), p, c), ...stamp() })),
       replaceAll: (state) => set({ ...state }),
       restore: (text) => set({ ...importState(text), ...stamp() }),
       reset: () => set({ ...defaultState(), ...stamp() }),
@@ -117,6 +123,49 @@ export const useStore = create<Store>()(
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: pick,
+    },
+  ),
+);
+
+/**
+ * Results the extension read on this browser and that wait for confirmation. Kept per device,
+ * not part of sync or backup: the newest figures per bank, merged by topic id.
+ */
+interface PendingStore {
+  payloads: Partial<Record<Bank, SyncPayload>>;
+  add: (p: SyncPayload) => void;
+  clear: () => void;
+}
+
+export const usePending = create<PendingStore>()(
+  persist(
+    (set) => ({
+      payloads: {},
+      add: (p) =>
+        set((s) => {
+          const old = s.payloads[p.source];
+          const rows = new Map((old?.stats ?? []).map((r) => [r.id, r]));
+          if (!old || old.capturedAt <= p.capturedAt) for (const r of p.stats ?? []) rows.set(r.id, r);
+          const newer = !old || old.capturedAt <= p.capturedAt ? p : old;
+          return {
+            payloads: {
+              ...s.payloads,
+              [p.source]: {
+                ...newer,
+                stats: [...rows.values()],
+                exams: p.exams ?? old?.exams,
+                timetable: p.timetable ?? old?.timetable,
+              },
+            },
+          };
+        }),
+      clear: () => set({ payloads: {} }),
+    }),
+    {
+      name: 'atplPlanner.pending',
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ payloads: s.payloads }),
     },
   ),
 );

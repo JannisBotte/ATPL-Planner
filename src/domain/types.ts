@@ -92,6 +92,8 @@ export interface ResultLog {
   minutes?: number;
   taskId?: string;
   source: 'manual' | 'extension';
+  /** When it was saved, or when the bank was read (ISO timestamp). */
+  at?: string;
 }
 
 export interface Task {
@@ -151,6 +153,8 @@ export interface Settings {
   lessonMap?: Record<string, LessonCorrection>;
   /** Days before a progress test in which its subjects get extra weight. Default 21. */
   ptFocusDays?: number;
+  /** Ask before results read by the extension are added (default true). */
+  askBeforeSync?: boolean;
 }
 
 export interface PlannerState {
