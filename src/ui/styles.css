@@ -3610,3 +3610,44 @@ b[data-sg],
     margin-left: 0;
   }
 }
+
+/* a timer for the set */
+.timer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 4px 0 10px;
+}
+.timer-row.on {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--c-plan) 8%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--c-plan) 22%, var(--line));
+}
+.timer-row.paused {
+  background: color-mix(in oklab, var(--c-pt) 8%, var(--surface));
+  border-color: color-mix(in oklab, var(--c-pt) 24%, var(--line));
+}
+.timer-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+.timer-clock .icon {
+  color: var(--c-plan);
+}
+.timer-row.paused .timer-clock .icon {
+  color: var(--c-pt);
+}
+.timer-tag {
+  --mc: var(--c-plan);
+  font-variant-numeric: tabular-nums;
+}
+.timer-tag.paused {
+  --mc: var(--c-pt);
+}
