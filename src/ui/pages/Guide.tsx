@@ -110,7 +110,7 @@ export default function Guide() {
             <ul>
               <li>
                 the <b>bank</b> (ATPLQ or FreeTAS) and the <b>kind of set</b>: new questions, after the lesson, review, wrong answers,
-                lesson preview, mixed, mock exam or last 100
+                mixed, mock exam or last 100
               </li>
               <li>
                 the <b>subject</b> and <b>how many questions</b>, with the time it should take
@@ -181,8 +181,9 @@ export default function Guide() {
             <b>The day after</b>: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
           </li>
           <li>
-            <b>The day before a new topic</b>: a <i>lesson preview</i> of about 10 questions with the answers shown, so the lesson makes
-            more sense. It names the subtopics with the most exam questions: listen out for those. A preview doesn’t count for your score.
+            <b>The evening before</b>: <i>Tomorrow in class</i> on the Today page, a 2-minute read with no questions: what each topic of the
+            next lessons is about, a few key points, and the subtopics FreeTAS asks most about (from its figures, or your question counts).
+            On a Friday it shows Monday’s lessons.
           </li>
           <li>
             <b>Long school days</b> leave less time than short ones: the plan uses the lesson times (6 hours of class or more count as a

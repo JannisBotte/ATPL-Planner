@@ -78,7 +78,7 @@ export default function Calendar() {
       <section>
         <div className="shd">
           <div className="key">
-            {(['unseen', 'afterLesson', 'review', 'wrong', 'preview', 'mock'] as const).map((m) => (
+            {(['unseen', 'afterLesson', 'review', 'wrong', 'mock'] as const).map((m) => (
               <span key={m} className={`m-${m}`}>
                 <i />
                 {MODE_LABEL[m]}
