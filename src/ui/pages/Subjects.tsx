@@ -11,6 +11,7 @@ import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
+import WrongCard from '../components/WrongCard';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
@@ -119,6 +120,7 @@ export default function Subjects() {
           </ul>
         </section>
       )}
+      <WrongCard />
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
       <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
       <section className="card" style={{ overflowX: 'auto' }}>

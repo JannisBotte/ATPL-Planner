@@ -502,3 +502,54 @@ export function goalProgress(state: PlannerState, date: ISODate): GoalProgress |
     onPace: all === 0 || done >= (g.value * past) / all,
   };
 }
+
+/** A topic needs at least this many open wrong answers to be listed. */
+export const WRONG_MIN = 5;
+const WRONG_SET_MAX = 40;
+
+export interface WrongTopic {
+  id: string;
+  subject: SubjectCode;
+  bank: Bank;
+  /** Questions answered wrong and not yet answered right again. */
+  wrong: number;
+  /** 'bank': the bank's own figure; 'estimate': worked out from your results. */
+  source: 'bank' | 'estimate';
+  /** A wrong-answers set for it (at most 40 questions), with the steps in the bank. */
+  set: Omit<Task, 'id'>;
+}
+
+/**
+ * The topics with the most open wrong answers, in either bank, most first: the bank's own count where the
+ * extension read one, else the planner's estimate from your scores.
+ */
+export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: Partial<Record<Bank, Model>>): WrongTopic[] {
+  const out: WrongTopic[] = [];
+  for (const bank of ['atplq', 'freetas'] as const) {
+    const m = models?.[bank] ?? buildModel(state, addDays(date, 1), bank);
+    for (const t of Object.values(m.topics)) {
+      const own = state.bankStats[bank]?.[t.id]?.wrongOpen;
+      const wrong = Math.round(own ?? t.wrongOpen);
+      if (wrong < WRONG_MIN) continue;
+      const questions = Math.min(WRONG_SET_MAX, wrong);
+      const task = {
+        bank,
+        subject: t.subject,
+        mode: 'wrong' as const,
+        topics: [t.id],
+        questions,
+        minutes: Math.round(questions * minutesPerQuestion(state, t.subject, bank)),
+        reason: `${wrong} wrong answers still open`,
+      };
+      out.push({
+        id: t.id,
+        subject: t.subject,
+        bank,
+        wrong,
+        source: own != null ? 'bank' : 'estimate',
+        set: { ...task, steps: stepsFor(task, state.settings, wrong) },
+      });
+    }
+  }
+  return out.sort((a, b) => b.wrong - a.wrong || (a.id < b.id ? -1 : 1)).slice(0, n);
+}

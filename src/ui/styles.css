@@ -3901,3 +3901,23 @@ b[data-sg],
 .nw {
   white-space: nowrap;
 }
+
+/* Wrong answers to clear (Progress) */
+.wrong-card {
+  display: grid;
+  gap: 8px;
+}
+.wrong-card h2 {
+  margin: 0;
+  color: color-mix(in oklab, var(--c-wrong) 80%, var(--ink));
+}
+.wrong-card > p {
+  margin: 0;
+}
+.wrong-card .wrong-n {
+  color: color-mix(in oklab, var(--c-wrong) 85%, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+.wrong-card .resting-item p {
+  margin: 10px 0 0;
+}

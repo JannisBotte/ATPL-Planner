@@ -4,6 +4,7 @@ import type { Exam, PlannerState, ResultLog } from '../domain/types';
 import {
   RESTING_DAYS,
   goalProgress,
+  wrongTopics,
   TIME_DAYS,
   studyTime,
   courseForecast,
@@ -379,5 +380,42 @@ describe('weekly goal', () => {
     const g = goalProgress(s, '2027-01-06')!;
     expect(g).toMatchObject({ done: 80, left: 0, daysLeft: 3, perDay: null, onPace: true });
     expect(goalProgress(defaultState(), '2027-01-06')).toBeNull();
+  });
+});
+
+describe('wrong answers by topic', () => {
+  const base = () => {
+    const s = defaultState();
+    s.logs = [
+      log('050-07', 50, 40, { date: '2027-01-04' }), // about 20 wrong
+      log('061-02', 80, 40, { date: '2027-01-04', id: 'g' }), // about 8 wrong
+      log('062-01', 90, 20, { date: '2027-01-04', id: 'r' }), // 2: too few
+      log('033-01', 60, 30, { date: '2027-01-04', id: 'f', bank: 'freetas' }), // 12 in FreeTAS
+    ];
+    return s;
+  };
+
+  it('lists topics with open wrong answers in both banks, most first', () => {
+    const w = wrongTopics(base(), '2027-01-05');
+    expect(w.map((x) => [x.id, x.bank, x.wrong, x.source])).toEqual([
+      ['050-07', 'atplq', 20, 'estimate'],
+      ['033-01', 'freetas', 12, 'estimate'],
+      ['061-02', 'atplq', 8, 'estimate'],
+    ]);
+  });
+
+  it('takes the bank’s own count where it is known, and offers a wrong-answers set', () => {
+    const s = base();
+    s.bankStats.atplq['062-01'] = { total: 100, seen: 50, wrongOpen: 55, updatedAt: '2027-01-04T10:00:00Z' };
+    const [top] = wrongTopics(s, '2027-01-05');
+    expect(top).toMatchObject({ id: '062-01', wrong: 55, source: 'bank' });
+    expect(top.set).toMatchObject({ bank: 'atplq', mode: 'wrong', topics: ['062-01'], questions: 40 });
+    expect(top.set.steps.join(' ')).toMatch(/062-01/);
+  });
+
+  it('counts a wrong-answers set as fixing what it got right', () => {
+    const s = base();
+    s.logs.push(log('050-07', 100, 20, { date: '2027-01-05', mode: 'wrong', id: 'fix' }));
+    expect(wrongTopics(s, '2027-01-05').find((x) => x.id === '050-07')).toBeUndefined();
   });
 });
