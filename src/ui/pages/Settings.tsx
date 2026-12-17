@@ -1,6 +1,6 @@
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
@@ -16,6 +16,8 @@ import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
+import type { PushDevice } from '../../push/pushFile';
+import { disableReminders, enableReminders, pushSupport, remindersStatus, showSample } from '../push';
 
 function Num({
   label,
@@ -273,6 +275,208 @@ function SyncCard() {
   );
 }
 
+const HOURS = [7, 8, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22];
+const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
+const hourList = (hs: number[]) =>
+  hs
+    .map(hourLabel)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1');
+/** Where the repository's secrets are set (this deployment's own repository). */
+const SECRETS_URL = 'https://github.com/JannisBotte/ATPL-Planner/settings/secrets/actions';
+const RUN_URL = 'https://github.com/JannisBotte/ATPL-Planner/actions/workflows/remind.yml';
+
+function RemindersCard() {
+  const sync = useSyncStatus();
+  const syncOn = sync.state !== 'off' && !!loadGistConfig();
+  const support = pushSupport();
+  const [status, setStatus] = useState<{ devices: PushDevice[]; here: PushDevice | null; gistId: string } | null>(null);
+  const [hours, setHours] = useState<number[]>([18]);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const ready = syncOn && !!loadGistConfig()?.gistId;
+
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    remindersStatus()
+      .then((r) => {
+        if (!live) return;
+        setStatus(r);
+        if (r.here) setHours(r.here.hours);
+      })
+      .catch((e) => live && setNote(e instanceof Error ? e.message : 'Could not read the reminders.'));
+    return () => {
+      live = false;
+    };
+  }, [ready, sync.at]);
+
+  const run = async (f: () => Promise<string>) => {
+    setBusy(true);
+    setNote('');
+    try {
+      setNote(await f());
+      setStatus(await remindersStatus());
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'That did not work.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const here = status?.here;
+  const changed = !!here && hours.join() !== here.hours.join();
+  const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
+
+  return (
+    <section className="card remind-card">
+      <h2>Reminders</h2>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
+        everything is done. It reads your plan from sync, so every device you study on should sync.
+      </p>
+      {!syncOn ? (
+        <p className="sm">Turn on sync between devices above first.</p>
+      ) : !ready ? (
+        <p className="sm">Waiting for the first sync…</p>
+      ) : support === 'install' ? (
+        <p className="sm">
+          On iPhone and iPad, notifications need the planner on the Home Screen: in Safari tap <b>Share</b> → <b>Add to Home Screen</b>,
+          open it from there and come back here.
+        </p>
+      ) : support === 'unsupported' ? (
+        <p className="sm">This browser cannot show notifications from the planner.</p>
+      ) : support === 'denied' ? (
+        <p className="sm">
+          Notifications are blocked for the planner. Allow them in the browser’s site settings (on iPhone and iPad: Settings → Notifications
+          → ATPL Planner), then reload.
+        </p>
+      ) : (
+        <>
+          <p className="sm" role="status">
+            {here ? (
+              <>
+                <b>On for this {here.label}</b> at {hourList(here.hours)}.
+              </>
+            ) : (
+              <b>Off on this device.</b>
+            )}
+          </p>
+          <div className="f">
+            <span className="sm">Remind me at</span>
+            <div className="chips remind-hours" role="group" aria-label="Reminder hours">
+              {HOURS.map((h) => {
+                const on = hours.includes(h);
+                return (
+                  <button
+                    key={h}
+                    type="button"
+                    className="chip"
+                    aria-pressed={on}
+                    disabled={busy}
+                    // one hour stays picked
+                    onClick={() =>
+                      setHours(on ? (hours.length > 1 ? hours.filter((x) => x !== h) : hours) : [...hours, h].sort((a, b) => a - b))
+                    }
+                  >
+                    {hourLabel(h)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="row">
+            {(!here || changed) && (
+              <button
+                className="pri"
+                disabled={busy}
+                onClick={() =>
+                  void run(async () => {
+                    await enableReminders(hours);
+                    return '';
+                  })
+                }
+              >
+                <Icon name="bell" /> {here ? 'Save hours' : 'Turn on reminders here'}
+              </button>
+            )}
+            <button disabled={busy} onClick={() => void run(async () => (await showSample(), 'A sample notification was shown.'))}>
+              Show a sample
+            </button>
+            {here && (
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => void run(async () => (await disableReminders(), 'Reminders off on this device.'))}
+              >
+                Turn off here
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {others.length > 0 && (
+        <ul className="remind-devices">
+          {others.map((d) => (
+            <li key={d.id}>
+              <span>
+                <b>{d.label}</b> <span className="mut">at {hourList(d.hours)}</span>
+              </span>
+              <button
+                className="sm"
+                disabled={busy}
+                onClick={() => void run(async () => (await disableReminders(d.id), `${d.label} removed.`))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {note && <p className="sm">{note}</p>}
+      {status && (
+        <details className="remind-setup">
+          <summary>One-time setup on GitHub</summary>
+          <p className="sm">
+            The reminders are sent by a job on GitHub that runs every hour (GitHub sometimes starts it up to half an hour late). It needs to
+            know your gist once:
+          </p>
+          <ol className="sm">
+            <li>
+              <button
+                className="sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(status.gistId);
+                    setNote('Gist id copied. It lets anyone read your planner data: keep it private.');
+                  } catch {
+                    setNote('Copying is not allowed here.');
+                  }
+                }}
+              >
+                Copy gist id
+              </button>
+            </li>
+            <li>
+              Open the repository’s{' '}
+              <a href={SECRETS_URL} target="_blank" rel="noreferrer">
+                Actions secrets
+              </a>
+              , choose <b>New repository secret</b>, name it <code>PLANNER_GISTS</code> and paste the id.
+            </li>
+            <li>
+              To try it: open the{' '}
+              <a href={RUN_URL} target="_blank" rel="noreferrer">
+                Reminders job
+              </a>
+              , <b>Run workflow</b> with <b>Send a test now</b> ticked. Every device with reminders gets a notification within a minute.
+            </li>
+          </ol>
+        </details>
+      )}
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const s = usePlanner();
   const update = useStore((x) => x.updateSettings);
@@ -458,6 +662,7 @@ export default function SettingsPage() {
       </section>
 
       <SyncCard />
+      <RemindersCard />
 
       <section className="card">
         <h2>Backup</h2>

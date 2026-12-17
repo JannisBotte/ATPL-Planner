@@ -3665,3 +3665,47 @@ b[data-sg],
 .pt-pace > p {
   margin: 6px 0 0;
 }
+
+/* Reminders (Settings) */
+.remind-card {
+  display: grid;
+  gap: 12px;
+}
+.remind-hours {
+  margin-top: 6px;
+  max-height: none;
+}
+.remind-hours .chip {
+  min-width: 64px;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.remind-devices {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.remind-devices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.remind-devices button {
+  white-space: nowrap;
+  flex: none;
+}
+.remind-setup summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.remind-setup ol {
+  padding-left: 1.3em;
+  display: grid;
+  gap: 8px;
+}

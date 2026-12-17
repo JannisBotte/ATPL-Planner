@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
-    "check": "prettier --check . && tsc --noEmit && vitest run && vite build && node extension/build.mjs"
+    "check": "prettier --check . && tsc --noEmit && vitest run && vite build && node extension/build.mjs && vite build --config remind.config.mjs",
+    "build:remind": "vite build --config remind.config.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",

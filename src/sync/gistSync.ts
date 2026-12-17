@@ -133,3 +133,18 @@ export async function syncWithGist(cfgIn: GistConfig, local: PlannerState): Prom
   const r = await syncRound(cfgIn, () => local);
   return { state: r.state ?? local, cfg: r.cfg };
 }
+
+/** Reads another file of the planner's gist (null when it has none). Needs a gist that sync has found. */
+export async function readGistFile(cfg: GistConfig, name: string): Promise<string | null> {
+  if (!cfg.gistId) throw new SyncError('Sync has not run on this device yet.', 'other');
+  const g = await (await call(cfg, `/${cfg.gistId}`)).json();
+  const file = g.files?.[name];
+  if (!file) return null;
+  return file.truncated ? await (await fetch(file.raw_url, { cache: 'no-store' })).text() : file.content;
+}
+
+/** Writes another file of the planner's gist, leaving the planner data alone. */
+export async function writeGistFile(cfg: GistConfig, name: string, content: string): Promise<void> {
+  if (!cfg.gistId) throw new SyncError('Sync has not run on this device yet.', 'other');
+  await (await call(cfg, `/${cfg.gistId}`, { method: 'PATCH', body: JSON.stringify({ files: { [name]: { content } } }) })).json();
+}

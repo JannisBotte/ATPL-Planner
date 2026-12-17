@@ -439,6 +439,26 @@ export default function Guide() {
           Keep the token to yourself: don’t send it in chats or emails. It stays in the browser where you entered it and is never part of a
           backup. If it leaks, delete it on GitHub and create a new one.
         </p>
+        <h3>Reminders</h3>
+        <p>
+          The planner can send a notification when today’s sets are still open, at the hours you pick: “2 of 4 sets still open today” with
+          what is left. Nothing comes on rest days or once everything is done. It reads your plan from sync, so it needs sync on every
+          device you study on.
+        </p>
+        <ol className="big">
+          <li>
+            On the iPhone and iPad, put the planner on the Home Screen first (above) and open it from there: iOS only lets Home Screen apps
+            show notifications.
+          </li>
+          <li>
+            Open <Link to="/settings">Settings → Reminders</Link>, pick the hours and press <b>Turn on reminders here</b>. Allow
+            notifications when asked. Do this on each device that should remind you.
+          </li>
+          <li>
+            Once: open <b>One-time setup on GitHub</b> on that card and follow the three steps. A job on GitHub then checks your plan every
+            hour and sends the reminders; it may come up to half an hour late.
+          </li>
+        </ol>
       </section>
 
       <section className="card" id="backup">

@@ -4,6 +4,7 @@
  * The worker's source: it keeps the app's own files of this build, so the planner opens without a network.
  * Pages: the network first, else the copy kept. Files with a hash in their name: the copy kept first.
  * version.json, the gist API and calendar links are never touched, so updates and sync work as before.
+ * It also shows the reminders the scheduled job sends (see src/push/send.ts).
  */
 export function swSource(cache, files) {
   return `// ATPL Planner offline worker, made by the build
@@ -59,6 +60,36 @@ self.addEventListener('fetch', (e) => {
           return res;
         }),
     ),
+  );
+});
+
+// reminders from the scheduled job (src/push/send.ts): today's open sets
+self.addEventListener('push', (e) => {
+  let m = {};
+  try {
+    m = e.data ? e.data.json() : {};
+  } catch {}
+  const title = m.title || 'ATPL Planner';
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: m.body || 'Open the planner to see today’s sets.',
+      tag: m.tag || 'atpl-reminder',
+      icon: 'icon-192.png',
+      badge: 'favicon.png',
+      data: { url: m.url || '#/' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || '#/', self.registration.scope).href;
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => c.url.startsWith(self.registration.scope));
+      if (open) return open.focus().then((c) => (c && 'navigate' in c ? c.navigate(url) : c)).catch(() => open.focus());
+      return self.clients.openWindow(url);
+    }),
   );
 });
 `;
