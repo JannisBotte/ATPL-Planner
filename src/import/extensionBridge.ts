@@ -10,7 +10,7 @@
  * not used for answers (they would count the same answers twice). Otherwise the answers are the change
  * in the figures, dated when they were read.
  */
-import { plausibleAttempt, plausibleRead } from './checkResults';
+import { bigRead, plausibleAttempt, plausibleRead } from './checkResults';
 import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
@@ -39,6 +39,8 @@ export interface ProposalRow {
   date: ISODate;
   /** A quiz from the bank's history: its id, so it is added only once, and its name. */
   attempt?: { id: string; name?: string; minutes?: number; topics: string[]; subtopics?: string[] };
+  /** Many answers between two reads: a long session or a wrong read, so not ticked unless you tick it. */
+  big?: boolean;
 }
 
 export interface Proposal {
@@ -167,6 +169,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         extraMode: row.seen < row.total ? 'unseen' : 'mixed',
         at: p.capturedAt,
         date: readOn,
+        big: bigRead(answered) || undefined,
       });
     }
     // the bank's own history, when there is one, says better what was done and when
@@ -234,7 +237,11 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
 
 /** Everything as suggested: every row with its matched set, exams and lessons. */
 export function acceptAll(p: Proposal): Choice {
-  return { rows: Object.fromEntries(p.rows.map((r) => [r.key, { taskId: r.taskId ?? null }])), exams: true, timetable: true };
+  return {
+    rows: Object.fromEntries(p.rows.filter((r) => !r.big).map((r) => [r.key, { taskId: r.taskId ?? null }])),
+    exams: true,
+    timetable: true,
+  };
 }
 
 export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choice): PlannerState {
