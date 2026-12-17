@@ -15,6 +15,7 @@ import { ago } from '../time';
 import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
+import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
 
 function Num({
   label,
@@ -44,6 +45,44 @@ function Num({
         onChange={(e) => e.target.value !== '' && onChange(Math.max(min, Math.min(max, +e.target.value)))}
       />
     </label>
+  );
+}
+
+const OTHER = '__other';
+
+/** A list to pick from, with "Other…" for a name that is not in it. */
+function Choice({ label, options, value, onChange }: { label: string; options: string[]; value: string; onChange: (v: string) => void }) {
+  const known = options.includes(value);
+  const [other, setOther] = useState(!known);
+  return (
+    <div className="field">
+      <label className="f">
+        {label}
+        <select
+          value={other ? OTHER : value}
+          onChange={(e) => {
+            if (e.target.value === OTHER) setOther(true);
+            else {
+              setOther(false);
+              onChange(e.target.value);
+            }
+          }}
+        >
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+          <option value={OTHER}>Other…</option>
+        </select>
+      </label>
+      {other && (
+        <label className="f">
+          <span className="sm">Name as ATPLQ shows it</span>
+          <input value={value} maxLength={80} autoFocus={!known ? undefined : true} onChange={(e) => onChange(e.target.value)} />
+        </label>
+      )}
+    </div>
   );
 }
 
@@ -240,15 +279,23 @@ export default function SettingsPage() {
 
       <section className="card">
         <h2>ATPLQ</h2>
+        <p className="sm mut" style={{ maxWidth: '75ch' }}>
+          The filters you use in ATPLQ. Each planned set reminds you to pick them, so the question counts match. Not in the list? Choose{' '}
+          <i>Other…</i> and type the name as ATPLQ shows it.
+        </p>
         <div className="grid" style={{ marginTop: 10 }}>
-          <label className="f">
-            Country filter
-            <input value={st.atplqCountry} maxLength={80} onChange={(e) => set({ atplqCountry: e.target.value })} />
-          </label>
-          <label className="f">
-            Question filter
-            <input value={st.atplqFilter} maxLength={80} onChange={(e) => set({ atplqFilter: e.target.value })} />
-          </label>
+          <Choice
+            label="Country and authority"
+            options={ATPLQ_COUNTRIES}
+            value={st.atplqCountry}
+            onChange={(v) => set({ atplqCountry: v })}
+          />
+          <Choice
+            label="Question filter"
+            options={ATPLQ_QUESTION_FILTERS}
+            value={st.atplqFilter}
+            onChange={(v) => set({ atplqFilter: v })}
+          />
         </div>
         <details style={{ marginTop: 10 }}>
           <summary>Questions per subject with your filters (the extension fills these in)</summary>
