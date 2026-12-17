@@ -190,7 +190,9 @@ export default function Guide() {
             <b>The calendar only knows the subject</b>, not what a lesson covered, so the planner does not guess topics for questions.
           </li>
           <li>
-            <b>ATPLQ is the main bank</b>, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ.
+            <b>ATPLQ is the main bank</b>, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ. New
+            questions go first where the gap is biggest: topics you have seen least, and among those the ones that count most in the exam
+            (“counts a lot in the LBA” on the set).
           </li>
           <li>
             <b>Want a lesson’s questions that evening?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and
