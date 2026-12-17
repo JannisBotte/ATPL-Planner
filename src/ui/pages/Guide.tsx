@@ -174,10 +174,11 @@ export default function Guide() {
         <h3>How the plan follows your lessons</h3>
         <ul>
           <li>
-            <b>The evening of a lesson</b>: new questions on exactly that topic, while it is fresh.
+            <b>The evening of a lesson</b>: new questions on exactly that topic, while it is fresh. The school’s FreeTAS questions on the
+            lesson come first, at the top of the day, then the ATPLQ set.
           </li>
           <li>
-            <b>The day after</b>: a short review of it (wrong answers first).
+            <b>The day after</b>: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
           </li>
           <li>
             <b>The day before a new topic</b>: a <i>lesson preview</i> of about 10 questions with the answers shown, so the lesson makes

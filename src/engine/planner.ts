@@ -78,6 +78,8 @@ interface Ctx {
   notes: string[];
   budget: number;
   daysCache: Map<string, number>;
+  /** how many lesson sets on FreeTAS stand at the top of the list */
+  front?: number;
 }
 
 function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0): Task | null {
@@ -105,6 +107,32 @@ function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes
   ctx.budget -= minutes;
   return task;
 }
+
+/**
+ * The school's own questions (FreeTAS) on a recent lesson come first in the day, before any ATPLQ set:
+ * they follow the lesson most closely. Returns the task, moved up behind the other lesson sets.
+ */
+function lessonTas(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes' | 'bank'>, wrongEstimate = 0): Task | null {
+  // a FreeTAS set on the topic is already planned (PT prep days plan FreeTAS reviews first)
+  if (ctx.tasks.some((x) => x.bank === 'freetas' && x.mode === t.mode && x.topics.includes(t.topics[0]))) return null;
+  const task = addTask(ctx, { ...t, bank: 'freetas' }, wrongEstimate);
+  if (!task) return null;
+  const at = ctx.tasks.indexOf(task);
+  const front = ctx.front ?? 0;
+  if (at >= front) {
+    ctx.tasks.splice(at, 1);
+    ctx.tasks.splice(front, 0, task);
+    ctx.front = front + 1;
+  }
+  return task;
+}
+
+/** Questions for a FreeTAS lesson set on one topic: new ones while there are, otherwise none. */
+const tasSize = (ctx: Ctx, topic: string, most: number, minutes: number) => {
+  const m = ctx.freetas.topics[topic];
+  if (!m) return 0;
+  return Math.min(most, down5(unseenLeft(m) + Math.min(m.wrongOpen, most)), qForMinutes(ctx, m.subject, minutes));
+};
 
 const qForMinutes = (ctx: Ctx, code: SubjectCode, minutes: number) => down5(minutes / minutesPerQuestion(ctx.state, code));
 const label = (id: string) => topicById(id)?.topic.id ?? id;
@@ -137,34 +165,52 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   }
   due.sort((a, b) => b.prio - a.prio);
   let left = cap;
-  const groups = new Map<string, { code: SubjectCode; mode: Mode; items: { d: DueReview; m: TopicModel; n: number }[] }>();
+  const groups = new Map<string, { code: SubjectCode; mode: Mode; items: { d: DueReview; m: TopicModel; n: number; tas: number }[] }>();
   for (const d of due) {
     if (left < 10 || groups.size >= 5) break;
-    const n = Math.min(reviewSize(d.m, d.step, cfg.keepMark), down5(left / minutesPerQuestion(state, d.m.subject)));
-    if (n < 5) continue;
     const mode: Mode = d.afterLesson ? 'afterLesson' : 'review';
     const key = d.m.subject + mode;
     const g = groups.get(key) ?? { code: d.m.subject, mode, items: [] };
     if (g.items.length >= 3) continue;
-    g.items.push({ d, m: d.m, n });
+    const per = minutesPerQuestion(state, d.m.subject);
+    // after a lesson the school's FreeTAS questions on it come first, out of the same minutes
+    const tas = d.afterLesson && bank === 'atplq' ? tasSize(ctx, d.m.id, 10, left * 0.4) : 0;
+    const n = Math.min(reviewSize(d.m, d.step, cfg.keepMark), down5((left - tas * per) / per));
+    if (n < 5 && tas < 5) continue;
+    g.items.push({ d, m: d.m, n: Math.max(0, n), tas });
     groups.set(key, g);
-    left -= n * minutesPerQuestion(state, d.m.subject);
+    left -= (Math.max(0, n) + tas) * per;
   }
   for (const g of groups.values()) {
     const n = g.items.reduce((a, x) => a + x.n, 0);
     const wrong = g.items.reduce((a, x) => a + Math.min(x.n, x.m.wrongOpen), 0);
-    const why = g.items.map(({ d, m }) => {
+    const set = g.items.filter((x) => x.n >= 5);
+    const why = set.map(({ d, m }) => {
       if (d.afterLesson) return `${label(m.id)}: lesson on ${fmtDate(d.afterLesson)}`;
       const last = m.practices.filter((p) => p.pct != null).at(-1);
       return `${label(m.id)}: ${last ? `${Math.round(last.pct!)} % last time` : 'practised before'}, review ${d.step + 1} of ${cfg.intervals.length}${d.overdue ? `, ${d.overdue} day${d.overdue > 1 ? 's' : ''} overdue` : ''}`;
     });
+    for (const { m, tas } of g.items)
+      if (tas >= 5)
+        lessonTas(
+          ctx,
+          {
+            subject: g.code,
+            mode: 'afterLesson',
+            topics: [m.id],
+            questions: tas,
+            reason: `FreeTAS first: the school’s questions on ${label(m.id)} from your lesson, then the ATPLQ review below.`,
+          },
+          ctx.freetas.topics[m.id]?.wrongOpen ?? 0,
+        );
+    if (n < 5) continue;
     addTask(
       ctx,
       {
         bank,
         subject: g.code,
         mode: g.mode,
-        topics: g.items.map((x) => x.m.id),
+        topics: set.map((x) => x.m.id),
         questions: n,
         reason:
           (g.mode === 'afterLesson'
@@ -313,19 +359,47 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
 /* ---------- the course: today's lessons and tomorrow's ---------- */
 
 /** Unseen questions on the topics taught today, while the lesson is fresh. Uses up to `share` of the budget. */
-function todaysLessons(ctx: Ctx, share: number) {
+function lessonItems(ctx: Ctx) {
   const { state, date } = ctx;
   const phase = phaseOf(date, state).phase;
-  const items = lessonTopicsOn(state, date).filter(({ entry, topic }) =>
+  return lessonTopicsOn(state, date).filter(({ entry, topic }) =>
     entry.subject ? availableTopics(state, entry.subject, date, phase).includes(topic) : false,
   );
+}
+
+/** The school's FreeTAS questions on today's lessons: planned before everything else, out of `share` of the day. */
+function todaysLessonsTas(ctx: Ctx, share: number) {
+  const items = lessonItems(ctx);
+  if (!items.length) return;
+  let left = ctx.budget * share;
+  const per = left / items.length;
+  for (const { topic, entry } of items) {
+    const n = tasSize(ctx, topic, 15, Math.min(Math.max(per, left / 2), left));
+    const t = lessonTas(ctx, {
+      subject: ctx.freetas.topics[topic]?.subject ?? entry.subject!,
+      mode: 'unseen',
+      topics: [topic],
+      questions: n,
+      reason: `Today’s lesson${entry.start ? ` at ${entry.start}` : ''}: FreeTAS first, the school’s own questions on it, then the ATPLQ set.`,
+    });
+    if (t) left -= t.minutes;
+  }
+}
+
+function todaysLessons(ctx: Ctx, share: number) {
+  const items = lessonItems(ctx);
   if (!items.length) return;
   let left = ctx.budget * share;
   const per = left / items.length;
   for (const { topic, entry } of items) {
     const m = ctx.atplq.topics[topic];
     if (!m || unseenLeft(m) < 5) continue;
-    const n = Math.min(30, down5(unseenLeft(m)), qForMinutes(ctx, m.subject, Math.min(per, left)));
+    // on a full day at least 10 questions on the first lessons rather than too few on each
+    const n = Math.min(
+      30,
+      down5(unseenLeft(m)),
+      qForMinutes(ctx, m.subject, Math.min(Math.max(per, 10 * minutesPerQuestion(ctx.state, m.subject)), left)),
+    );
     const t = addTask(ctx, {
       bank: 'atplq',
       subject: m.subject,
@@ -394,8 +468,10 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   const previews = sprint ? [] : previewsFor(ctx).filter((p) => p.minutes <= ctx.budget * 0.2);
   const reserved = previews.reduce((a, p) => a + p.minutes, 0);
   ctx.budget -= reserved;
-  reviewsFor(ctx, cap);
-  todaysLessons(ctx, 0.5);
+  // the school's questions on today's lessons first, then the reviews, then ATPLQ on the lessons
+  todaysLessonsTas(ctx, 0.25);
+  reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
+  todaysLessons(ctx, 0.6);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   mixedFill(ctx);
