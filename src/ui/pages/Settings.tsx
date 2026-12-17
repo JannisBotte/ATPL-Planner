@@ -1,3 +1,4 @@
+import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
@@ -311,6 +312,8 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <Appearance />
+
       <section className="card">
         <h2>Study time</h2>
         <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
@@ -501,5 +504,28 @@ export default function SettingsPage() {
         <textarea aria-label="Backup data" value={backup} onChange={(e) => setBackup(e.target.value)} placeholder="Backup data" />
       </section>
     </main>
+  );
+}
+
+/** Light, dark or as the device is set; this device only. The switch in the top bar flips light and dark. */
+function Appearance() {
+  const { choice } = useTheme();
+  const opts: [ThemeChoice, string][] = [
+    ['system', 'Like this device'],
+    ['light', 'Light'],
+    ['dark', 'Dark'],
+  ];
+  return (
+    <section className="card">
+      <h2>Appearance</h2>
+      <div className="seg" role="group" aria-label="Appearance">
+        {opts.map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={choice === v} onClick={() => setTheme(v)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <p className="sm mut">Kept on this device only. The sun and moon button at the top switches between light and dark.</p>
+    </section>
   );
 }

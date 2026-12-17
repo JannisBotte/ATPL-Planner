@@ -136,12 +136,8 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
 const LEVEL: Record<Readiness, string> = { ready: 'ready', close: 'nearly', behind: 'behind', open: 'not started' };
 const LEVELS: Readiness[] = ['ready', 'close', 'behind', 'open'];
 const countdown = (days: number) => (days < 0 ? 'running' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
-/** The days to an exam as an instrument readout: T–29 D. */
-export const Countdown = ({ days }: { days: number }) => (
-  <b className="tminus" title={countdown(days)}>
-    {days < 0 ? 'NOW' : days === 0 ? 'TODAY' : `T–${days} D`}
-  </b>
-);
+/** The days to an exam, as a small chip. */
+export const Countdown = ({ days }: { days: number }) => <b className="countdown">{countdown(days)}</b>;
 const range = (a: string, b: string) => (a === b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 
 /** Per subject of an upcoming exam: a one-line summary, and how much of its bank you have seen and your score when opened. */

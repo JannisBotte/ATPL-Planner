@@ -87,7 +87,7 @@ export function MiniTimeline({ state }: { state: PlannerState }) {
   );
 }
 
-const short = (d: string) => fmtDate(d, { day: 'numeric', month: 'short' }).toUpperCase();
+const short = (d: string) => fmtDate(d, { day: 'numeric', month: 'short' });
 const when = (a: string, b?: string) => (b && b !== a ? `${short(a)} – ${short(b)}` : short(a));
 
 /** The whole course as a flight plan: its sections, the progress tests and the LBA as waypoints, and where you are today. */
@@ -138,12 +138,12 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
         <span className="readout">
           {dayNo >= 1 && dayNo <= span ? (
             <>
-              DAY <b>{dayNo}</b>/{span} · {Math.round(courseShare(t) * 100)} %
+              Day <b>{dayNo}</b> of {span} · {Math.round(courseShare(t) * 100)} % flown
             </>
           ) : dayNo < 1 ? (
-            `DEP IN ${1 - dayNo} D`
+            `Starts in ${1 - dayNo} days`
           ) : (
-            'ARRIVED'
+            'Course complete'
           )}
         </span>
       </div>
@@ -166,14 +166,14 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
         <div className="tl-months" aria-hidden="true">
           {months.map((d) => (
             <span key={d} style={{ left: `${at(d)}%` }}>
-              {fmtDate(d, { month: 'short' }).toUpperCase()}
+              {fmtDate(d, { month: 'short' })}
             </span>
           ))}
         </div>
       </div>
       <div className="tl-foot">
         <span className="readout sm">
-          DEP {short(t.start)} · ARR {short(t.end)}
+          {short(t.start)} → {short(t.end)}
         </span>
         <div className="key">
           {kinds.map((k) => (
@@ -202,10 +202,10 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
                   {subs.length
                     ? subs.map((c) => SUBJECT[c].short).join(' · ') + (b?.guessed ? ' (likely)' : '')
                     : m.kind === 'lba'
-                      ? 'All subjects'
-                      : 'Subjects open'}
+                      ? 'all subjects'
+                      : 'subjects open'}
                 </span>
-                <span className="strip-ete">{d <= 0 ? 'NOW' : `ETE ${d} D`}</span>
+                <span className="strip-ete">{d <= 0 ? 'today' : d === 1 ? 'tomorrow' : `in ${d} days`}</span>
               </li>
             );
           })}
