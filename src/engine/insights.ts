@@ -3,11 +3,12 @@
  * topics score lowest. Pure: built from the same model the planner uses.
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
-import { addDays, weekday } from '../domain/dates';
-import type { Bank, DayPlan, Exam, ISODate, PlannerState, SubjectCode, TimetableEntry } from '../domain/types';
+import { addDays, daysBetween, weekday } from '../domain/dates';
+import type { Bank, DayPlan, Exam, ISODate, PlannerState, SubjectCode, Task, TimetableEntry } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
 import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
-import { forecast } from './planner';
+import { forecast, minutesPerQuestion } from './planner';
+import { stepsFor } from './clickpath';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -345,4 +346,52 @@ export function nextDayPreview(state: PlannerState, date: ISODate): DayPreview {
     lessons: entriesOn(state, next).sort((a, b) => ((a.start ?? '~') < (b.start ?? '~') ? -1 : 1)),
     exams: state.exams.filter((e) => e.date <= next && next <= e.endDate),
   };
+}
+
+/** A finished subject not practised for this many days or more is worth a short review. */
+export const RESTING_DAYS = 14;
+const RESTING_QUESTIONS = 20;
+
+export interface RestingSubject {
+  subject: SubjectCode;
+  /** The last day it was practised, in any bank. */
+  last: ISODate;
+  days: number;
+  /** A short review of its weakest topics, with the steps in ATPLQ. */
+  set: Omit<Task, 'id'>;
+}
+
+/**
+ * Finished subjects that have rested for RESTING_DAYS or more and are not in today's plan (`planned`), the
+ * longest rest first: each with a short ATPLQ review of its weakest topics, so it does not fade before the exam.
+ */
+export function restingSubjects(state: PlannerState, date: ISODate, planned: SubjectCode[] = [], model?: Model): RestingSubject[] {
+  const last = new Map<SubjectCode, ISODate>();
+  for (const l of state.logs)
+    if (l.mode !== 'preview' && l.date <= date && (last.get(l.subject) ?? '') < l.date) last.set(l.subject, l.date);
+  let m = model;
+  const out: RestingSubject[] = [];
+  for (const { code } of SUBJECTS) {
+    const at = last.get(code);
+    if (!at || planned.includes(code) || subjectStatusOn(state, code, date) !== 'finished') continue;
+    const days = daysBetween(at, date);
+    if (days < RESTING_DAYS) continue;
+    m ??= buildModel(state, addDays(date, 1));
+    const weakest = Object.values(m.topics)
+      .filter((t) => t.subject === code && t.practices.length > 0)
+      .sort((a, b) => (a.score ?? 101) - (b.score ?? 101) || ((a.lastPractice ?? '') < (b.lastPractice ?? '') ? -1 : 1))
+      .slice(0, 2)
+      .map((t) => t.id);
+    const task = {
+      bank: 'atplq' as const,
+      subject: code,
+      mode: 'review' as const,
+      topics: weakest,
+      questions: RESTING_QUESTIONS,
+      minutes: Math.round(RESTING_QUESTIONS * minutesPerQuestion(state, code, 'atplq')),
+      reason: `Not practised for ${days} days`,
+    };
+    out.push({ subject: code, last: at, days, set: { ...task, steps: stepsFor(task, state.settings) } });
+  }
+  return out.sort((a, b) => b.days - a.days);
 }
