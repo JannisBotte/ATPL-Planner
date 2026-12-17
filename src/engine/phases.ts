@@ -1,5 +1,5 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
-import { SUBJECT, SUBJECTS } from '../domain/syllabus';
+import { PASS_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { DayType, Exam, ISODate, Phase, PlannerState, Settings, SubjectCode, TimetableEntry } from '../domain/types';
 
 const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -364,9 +364,6 @@ export function ptBlocks(state: PlannerState): PtBlock[] {
   return blocks;
 }
 
-/** The pass mark of a progress test or LBA exam, in per cent. */
-export const PASS_MARK = 75;
-
 /** The scores of an exam over its days (one entry each), taken together. */
 export function blockScores(days: Exam[]): Partial<Record<SubjectCode, number>> {
   const out: Partial<Record<SubjectCode, number>> = {};
@@ -390,4 +387,24 @@ export function withScores(days: Exam[], scores: Partial<Record<SubjectCode, num
     const { scores: _drop, ...rest } = d;
     return rest;
   });
+}
+
+/** How long a weak exam result keeps its subject up in the plan, fading to a quarter of the boost. */
+export const EXAM_BOOST_DAYS = 56;
+/** The most extra weight a subject gets after a weak exam result. */
+export const EXAM_BOOST_MAX = 0.5;
+
+/**
+ * Extra weight for a subject whose last exam score (entered on a past exam) was under the pass mark:
+ * the further under, the more, up to 1 + EXAM_BOOST_MAX at 25 points under; it fades over EXAM_BOOST_DAYS
+ * but keeps a quarter until a later exam with a passing score. 1 when there is no weak score.
+ */
+export function examBoost(state: PlannerState, code: SubjectCode, date: ISODate): { factor: number; exam: Exam; score: number } | null {
+  const last = state.exams.filter((e) => e.endDate < date && e.scores?.[code] != null).sort((a, b) => (a.endDate < b.endDate ? 1 : -1))[0];
+  if (!last) return null;
+  const score = last.scores![code]!;
+  if (score >= PASS_MARK) return null;
+  const severity = Math.min(1, (PASS_MARK - score + 5) / 25);
+  const fade = Math.max(0.25, 1 - daysBetween(last.endDate, date) / EXAM_BOOST_DAYS);
+  return { factor: 1 + EXAM_BOOST_MAX * severity * fade, exam: last, score };
 }

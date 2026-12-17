@@ -10,6 +10,7 @@ import {
   ptBlocks,
   blockScores,
   withScores,
+  examBoost,
   timeline,
   blockDone,
   classMinutes,
@@ -729,5 +730,51 @@ describe('exam scores', () => {
     const cleared = withScores(out, {});
     expect(cleared.every((d) => !('scores' in d))).toBe(true);
     expect(withScores(days, { '050': 140 })[0].scores).toEqual({ '050': 100 });
+  });
+});
+
+describe('weak exam results in the plan', () => {
+  const past = (scores: Partial<Record<SubjectCode, number>>, endDate = '2027-01-01') => ({
+    id: 'p0',
+    kind: 'pt' as const,
+    name: 'PT 4',
+    date: endDate,
+    endDate,
+    subjects: Object.keys(scores) as SubjectCode[],
+    prepDays: 0,
+    scores,
+  });
+
+  it('lifts a subject under the pass mark, more the further under, fading but not gone', () => {
+    const s = fixture((x) => x.exams.push(past({ '061': 55, '050': 80 })));
+    const near = examBoost(s, '061', '2027-01-04')!;
+    expect(near.factor).toBeGreaterThan(1.45);
+    expect(examBoost(s, '050', '2027-01-04')).toBeNull();
+    const later = examBoost(s, '061', '2027-04-01')!.factor;
+    expect(later).toBeGreaterThan(1);
+    expect(later).toBeLessThan(near.factor);
+    const close = fixture((x) => x.exams.push(past({ '061': 72 })));
+    expect(examBoost(close, '061', '2027-01-04')!.factor).toBeLessThan(near.factor);
+    // a later passing score ends it
+    const passed = fixture((x) => x.exams.push(past({ '061': 55 }), { ...past({ '061': 81 }, '2027-01-02'), id: 'p1' }));
+    expect(examBoost(passed, '061', '2027-01-04')).toBeNull();
+  });
+
+  it('gives the weak subject more of the day and says why', () => {
+    const day = '2027-02-16';
+    const q = (s: PlannerState, code: SubjectCode) =>
+      planDay(day, s)
+        .tasks.filter((t) => t.subject === code)
+        .reduce((a, t) => a + t.questions, 0);
+    // a shorter day: only the two most urgent subjects get new questions
+    const short = (x: PlannerState) => (x.settings.dayProfiles = { school: 60, off: 60, study: 60 });
+    const base = fixture(short);
+    const weak = fixture((x) => {
+      short(x);
+      x.exams.push(past({ '061': 50 }, '2027-02-10'));
+    });
+    expect(q(base, '061')).toBe(0);
+    expect(q(weak, '061')).toBeGreaterThan(0);
+    expect(planDay(day, weak).notes.join(' ')).toContain('GNAV (50 % in PT 4)');
   });
 });
