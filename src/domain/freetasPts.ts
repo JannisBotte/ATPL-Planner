@@ -117,3 +117,6 @@ export const ptPoolOf = (name: string): Record<string, number> | undefined => {
   const k = ptKey(name);
   return k && k in FREETAS_PT_POOLS ? FREETAS_PT_POOLS[k as PtKey] : undefined;
 };
+
+/** A topic's FreeTAS questions over every test's export: the bank has at least that many. */
+export const freetasPoolTotal = (topic: string): number => Object.values(FREETAS_PT_POOLS).reduce((a, p) => a + (p[topic] ?? 0), 0);
