@@ -4,10 +4,10 @@
  */
 import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
-import type { Bank, DayPlan, Exam, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import type { Bank, DayPlan, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
-import { buildModel, coverageOf, subjectTotalOf, unseenLeft, type Model, type TopicModel } from './model';
+import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
   dayTypeOf,
   examBoost,
@@ -26,6 +26,7 @@ import {
   taughtTopics,
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
+import { ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
@@ -87,8 +88,6 @@ interface Ctx {
   notes: string[];
   budget: number;
   daysCache: Map<string, number>;
-  /** how many lesson sets on FreeTAS stand at the top of the list */
-  front?: number;
 }
 
 function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
@@ -117,37 +116,12 @@ function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes
   return task;
 }
 
-/**
- * The school's own questions (FreeTAS) on a recent lesson come first in the day, before any ATPLQ set:
- * they follow the lesson most closely. Returns the task, moved up behind the other lesson sets.
- */
-function lessonTas(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes' | 'bank'>, wrongEstimate = 0, least = 5): Task | null {
-  // a FreeTAS set on the topic is already planned (PT prep days plan FreeTAS reviews first)
-  if (ctx.tasks.some((x) => x.bank === 'freetas' && x.topics.includes(t.topics[0]))) return null;
-  const task = addTask(ctx, { ...t, bank: 'freetas' }, wrongEstimate, least);
-  if (!task) return null;
-  const at = ctx.tasks.indexOf(task);
-  const front = ctx.front ?? 0;
-  if (at >= front) {
-    ctx.tasks.splice(at, 1);
-    ctx.tasks.splice(front, 0, task);
-    ctx.front = front + 1;
-  }
-  return task;
-}
-
-/** The questions of a topic's FreeTAS pool not answered yet. */
-const poolLeft = (ctx: Ctx, topic: string) => {
-  const m = ctx.freetas.topics[topic];
-  return m ? Math.round(unseenLeft(m)) : 0;
-};
-
 const qForMinutes = (ctx: Ctx, code: SubjectCode, minutes: number) => down5(minutes / minutesPerQuestion(ctx.state, code));
 const label = (id: string) => topicById(id)?.topic.id ?? id;
 
 /* ---------- reviews ---------- */
 
-function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: SubjectCode[]) {
+function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: SubjectCode[], only?: Set<string>) {
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
   const taught = taughtTopics(state, addDays(date, -1));
@@ -160,6 +134,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     const exam = nextExamFor(state, s.code, date)?.date ?? null;
     const avail = new Set(availableTopics(state, s.code, date, phase));
     for (const t of s.topics) {
+      if (only && !only.has(t.id)) continue;
       const m = model.topics[t.id];
       const lesson = taught.get(t.id) ?? null;
       if (!avail.has(t.id) && !m.lastPractice) continue;
@@ -368,154 +343,6 @@ function lessonItems(ctx: Ctx) {
   );
 }
 
-/** How far back a lesson's FreeTAS pool is still carried over, in days. */
-export const POOL_DAYS = 14;
-
-/** Unseen questions of a topic's FreeTAS pool, or of some of its subtopics. */
-function poolOf(ctx: Ctx, topic: string, subs?: string[]): number {
-  const m = ctx.freetas.topics[topic];
-  if (!m) return 0;
-  if (!subs?.length) return poolLeft(ctx, topic);
-  return Math.round(subs.reduce((a, id) => a + Math.max(0, (m.subTotal[id] ?? 0) - (m.subSeen[id] ?? 0)), 0));
-}
-
-/** Subtopics you set for a topic in the lessons since `from`; undefined when a lesson took the whole topic. */
-function lessonSubs(ctx: Ctx, topic: string, from: ISODate): string[] | undefined {
-  const out = new Set<string>();
-  for (const e of ctx.state.timetable) {
-    if (!isLesson(e) || e.date < from || e.date > ctx.date || !e.topics?.includes(topic)) continue;
-    const subs = (e.subtopics ?? []).filter((x) => x.startsWith(topic + '-'));
-    if (!subs.length) return undefined;
-    subs.forEach((x) => out.add(x));
-  }
-  return out.size ? [...out] : undefined;
-}
-
-/**
- * The school's FreeTAS questions, before everything else, out of at most `share` of the day (`carried`
- * for older lessons), so some time stays for ATPLQ and the reviews; what does not fit comes first in the
- * next days:
- * 1. the whole pool on today's lessons whose topics (or subtopics) you set;
- * 2. a subject whose block before its progress test is over: the whole subject, until the test;
- * 3. what is left of the pools of lessons of the last two weeks whose topics you set, oldest first.
- * Topics are never guessed from the lesson order: the planner can't know what a lesson covered.
- */
-function lessonPools(ctx: Ctx, share: number, carried: number, only?: SubjectCode[]) {
-  const { state, date } = ctx;
-  let left = ctx.budget * share;
-  let old = ctx.budget * carried;
-  const per = (code: SubjectCode) => minutesPerQuestion(state, code);
-  const done = new Set<SubjectCode>();
-  const add = (t: Omit<Task, 'id' | 'steps' | 'minutes' | 'bank'>, isOld: boolean, wrong = 0, least = 1) => {
-    const task = lessonTas(ctx, t, wrong, least);
-    if (task) {
-      left -= task.minutes;
-      if (isOld) old -= task.minutes;
-    }
-    return task;
-  };
-  const sized = (pool: number, code: SubjectCode, room: number) => {
-    const n = Math.min(pool, Math.floor(room / per(code)));
-    // a cut set is worth starting only with a few questions in it
-    return n < Math.min(pool, 5) ? 0 : n;
-  };
-  const what = (n: number, pool: number) =>
-    n < pool ? `${n} of the ${pool} questions left; the rest comes first in the next days` : `all ${n} question${n > 1 ? 's' : ''} left`;
-
-  // 1. today's lessons: the whole pool, whatever the time (the first pass right after the lesson)
-  let first = 0;
-  for (const { topic, entry } of lessonItems(ctx)) {
-    const m = ctx.freetas.topics[topic];
-    if (!m || (only && !only.includes(m.subject))) continue;
-    const subs = lessonSubs(ctx, topic, date);
-    const n = poolOf(ctx, topic, subs);
-    if (n < 1) continue;
-    const t = add(
-      {
-        subject: m.subject,
-        mode: 'unseen',
-        topics: [topic],
-        subtopics: subs,
-        questions: n,
-        reason: `Today’s lesson${entry.start ? ` at ${entry.start}` : ''}: FreeTAS first, the school’s whole pool on it (all ${n} question${n > 1 ? 's' : ''} left), then ATPLQ.`,
-      },
-      false,
-    );
-    if (t) first += t.minutes;
-  }
-  if (ctx.budget < 0)
-    ctx.notes.push(
-      `Today’s lesson pools on FreeTAS take about ${fmtMinutes(first)}, more than your study time: the other sets move to the next days.`,
-    );
-
-  // 2. blocks that are over, nearest test first
-  const blocks = SUBJECTS.map((s) => ({ code: s.code, b: blockDone(state, s.code, date) }))
-    .filter((x): x is { code: SubjectCode; b: { pt: Exam; last: ISODate } } => !!x.b?.pt && (!only || only.includes(x.code)))
-    .sort((a, b) => (a.b.pt.date < b.b.pt.date ? -1 : a.b.pt.date > b.b.pt.date ? 1 : 0));
-  for (const { code, b } of blocks) {
-    done.add(code);
-    const planned = ctx.tasks.filter((t) => t.bank === 'freetas' && t.subject === code).reduce((a, t) => a + t.questions, 0);
-    const seen = SUBJECT[code].topics.reduce((a, t) => a + (ctx.freetas.topics[t.id]?.seen ?? 0), 0);
-    const pool = Math.round(Math.max(0, subjectTotalOf(state, code, 'freetas').v - seen)) - planned;
-    if (pool < 1 || ctx.tasks.some((t) => t.bank === 'freetas' && t.subject === code && !t.topics.length)) continue;
-    const n = sized(pool, code, left);
-    if (!n) continue;
-    add(
-      {
-        subject: code,
-        mode: 'unseen',
-        topics: [],
-        questions: n,
-        more: pool - n || undefined,
-        reason: `Your ${SUBJECT[code].short} block for ${b.pt.name} (${fmtDate(b.pt.date)}) is over, last lesson ${fmtDate(b.last)}: the school’s FreeTAS questions on the whole subject first (${what(n, pool)}).`,
-      },
-      false,
-    );
-  }
-
-  // 3. earlier lessons whose topics you set: the rest of the pool, then the ones answered wrong
-  const earlier = [...taughtTopics(state, addDays(date, -1)).entries()]
-    .filter(([t, on]) => daysBetween(on, date) <= POOL_DAYS && ctx.freetas.topics[t])
-    .filter(([t]) => !done.has(ctx.freetas.topics[t].subject) && (!only || only.includes(ctx.freetas.topics[t].subject)))
-    .sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0));
-  for (const [topic, on] of earlier) {
-    const m = ctx.freetas.topics[topic];
-    const subs = lessonSubs(ctx, topic, addDays(date, -POOL_DAYS));
-    const pool = poolOf(ctx, topic, subs);
-    if (pool < 1) {
-      const n = Math.min(10, down5(m.wrongOpen), Math.floor(Math.min(left, ctx.budget * 0.25) / per(m.subject)));
-      if (daysBetween(on, date) <= 3 && n >= 5)
-        add(
-          {
-            subject: m.subject,
-            mode: 'afterLesson',
-            topics: [topic],
-            questions: n,
-            reason: `FreeTAS first: the school’s questions on ${label(topic)} you answered wrong after your lesson on ${fmtDate(on)}, then ATPLQ.`,
-          },
-          true,
-          m.wrongOpen,
-          5,
-        );
-      continue;
-    }
-    const n = sized(pool, m.subject, Math.min(left, old));
-    if (!n) break;
-    add(
-      {
-        subject: m.subject,
-        mode: 'unseen',
-        topics: [topic],
-        subtopics: subs,
-        questions: n,
-        more: pool - n || undefined,
-        reason: `FreeTAS first: the rest of the school’s pool from your lesson on ${fmtDate(on)} (${what(n, pool)}).`,
-      },
-      true,
-    );
-  }
-}
-
 function todaysLessons(ctx: Ctx, share: number) {
   const items = lessonItems(ctx);
   if (!items.length) return;
@@ -543,6 +370,69 @@ function todaysLessons(ctx: Ctx, share: number) {
   }
 }
 
+/* ---------- FreeTAS: only to get ready for a progress test ---------- */
+
+/**
+ * New FreeTAS questions from the test's own pool, out of `minutes`: topics taught (or whose block is
+ * over) first, the least done first, up to three topics per set and two subjects a day.
+ */
+function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
+  const { state, date } = ctx;
+  const phase = phaseOf(date, state).phase;
+  const open = new Map<SubjectCode, Set<string>>();
+  const ready = (p: PoolTopic) => {
+    if (!open.has(p.subject)) open.set(p.subject, new Set(availableTopics(state, p.subject, date, phase)));
+    return open.get(p.subject)!.has(p.topic);
+  };
+  const todo = win.pool
+    .filter((p) => p.left >= 1 && subjectStatusOn(state, p.subject, date) !== 'notStarted')
+    .sort((a, b) => Number(ready(b)) - Number(ready(a)) || b.left / b.count - a.left / a.count);
+  const bySubject = new Map<SubjectCode, PoolTopic[]>();
+  for (const p of todo) bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
+  // the subjects with most left first
+  const subjects = [...bySubject.entries()]
+    .sort((a, b) => b[1].reduce((x, p) => x + p.left, 0) - a[1].reduce((x, p) => x + p.left, 0))
+    .slice(0, 2);
+  let left = minutes;
+  for (const [i, [code, ps]] of subjects.entries()) {
+    const room = i === subjects.length - 1 ? left : left / 2;
+    let q = Math.floor(room / minutesPerQuestion(state, code, 'freetas'));
+    const picked: PoolTopic[] = [];
+    let n = 0;
+    for (const p of ps) {
+      if (q < 5 || picked.length >= 3) break;
+      const k = Math.min(p.left, q);
+      picked.push(p);
+      n += k;
+      q -= k;
+    }
+    if (n < 5) continue;
+    const all = win.pool.filter((p) => p.subject === code).reduce((a, p) => a + p.left, 0);
+    const task = addTask(ctx, {
+      bank: 'freetas',
+      subject: code,
+      mode: 'unseen',
+      topics: picked.map((p) => p.topic),
+      questions: n,
+      more: all - n || undefined,
+      reason: `${win.pt.name} on ${fmtDate(win.pt.date)}: the school’s questions for it (${n} of the ${all} ${SUBJECT[code].short} questions left), so you are through them by the test.`,
+    });
+    if (task) left -= task.minutes;
+  }
+}
+
+/** The note for a day with FreeTAS for a progress test. */
+function ptNote(ctx: Ctx, win: PtWindow) {
+  const left = win.pool.reduce((a, p) => a + p.left, 0);
+  ctx.notes.push(
+    win.prep
+      ? `${win.pt.name} on ${fmtDate(win.pt.date)}: the school question bank (FreeTAS) comes first${left ? ` (${left} questions left, about ${fmtMinutes(Math.round(win.need))})` : ''}, ATPLQ keeps your LBA subjects warm.`
+      : `${win.pt.name} on ${fmtDate(win.pt.date)}: FreeTAS for it from now on, ${left} questions left (about ${fmtMinutes(Math.round(win.need))}), so you are through them by the test. ATPLQ for the rest of the day.`,
+  );
+}
+
+const windowOf = (ctx: Ctx) => ptWindow(ctx.state, ctx.date, ctx.freetas, (c) => minutesPerQuestion(ctx.state, c, 'freetas'));
+
 /* ---------- phases ---------- */
 
 function standardDay(ctx: Ctx, sprint: boolean) {
@@ -555,8 +445,12 @@ function standardDay(ctx: Ctx, sprint: boolean) {
     ctx.notes.push(
       `${pt.name} on ${fmtDate(pt.date)} (in ${daysBetween(ctx.date, pt.date)} days): ${pt.subjects.map((c) => SUBJECT[c].short).join(', ') || 'its subjects'} get more questions until then.`,
     );
-  // the school's whole pool on the lessons first, then the reviews, then ATPLQ on the lessons
-  lessonPools(ctx, 0.8, 0.5);
+  // FreeTAS only when a progress test needs it; then the reviews and ATPLQ on the lessons
+  const win = windowOf(ctx);
+  if (win) {
+    ptNote(ctx, win);
+    ptFreetas(ctx, win, ctx.budget * ctx.state.settings.ptPrepShare);
+  }
   reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
   todaysLessons(ctx, 0.6);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
@@ -565,18 +459,20 @@ function standardDay(ctx: Ctx, sprint: boolean) {
 }
 
 function ptPrepDay(ctx: Ctx) {
-  const pt = phaseOf(ctx.date, ctx.state).exam!;
+  const win = windowOf(ctx)!;
+  const pt = win.pt;
   const ft = ctx.budget * ctx.state.settings.ptPrepShare;
-  ctx.notes.push(`${pt.name} on ${fmtDate(pt.date)}: the school question bank (FreeTAS) comes first, ATPLQ keeps your LBA subjects warm.`);
+  ptNote(ctx, win);
   const before = ctx.budget;
-  reviewsFor(ctx, ft * 0.4, 'freetas', pt.subjects);
-  // new FreeTAS questions on the whole subject once its block is over (or on lessons whose topics you set)
+  const subjects = [...new Set(win.pool.map((p) => p.subject))];
+  // the test's own questions: reviews and wrong answers on its topics, then the ones not answered yet
+  reviewsFor(ctx, ft * 0.4, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
   const rest = ft - (before - ctx.budget);
-  if (rest > 0 && ctx.budget > 0) lessonPools(ctx, rest / ctx.budget, rest / ctx.budget, pt.subjects);
-  // whatever FreeTAS could not use (no topics, all seen) goes to wrong answers in the PT subjects
+  if (rest > 0) ptFreetas(ctx, win, rest);
+  // whatever FreeTAS could not use (all seen) goes to practice in the test's weakest subject
   const spent = before - ctx.budget;
-  if (ft - spent >= 15 && pt.subjects.length) {
-    const c = [...pt.subjects].sort((a, b) => (ctx.freetas.subjects[a].score ?? 101) - (ctx.freetas.subjects[b].score ?? 101))[0];
+  if (ft - spent >= 15 && subjects.length) {
+    const c = [...subjects].sort((a, b) => (ctx.freetas.subjects[a].score ?? 101) - (ctx.freetas.subjects[b].score ?? 101))[0];
     addTask(ctx, {
       bank: 'freetas',
       subject: c,
@@ -709,12 +605,8 @@ function byTimeOfDay(ctx: Ctx) {
       const m = (t.bank === 'atplq' ? ctx.atplq : ctx.freetas).topics[id];
       return hardIds.has(id) || (m?.score != null && m.score < keep);
     });
-  const front = ctx.front ?? 0;
-  ctx.tasks.forEach((t, i) => {
-    if (i >= front) t.when = hard(t) ? best : other;
-  });
-  const rest = ctx.tasks.slice(front).sort((a, b) => DAY_PARTS.indexOf(a.when!) - DAY_PARTS.indexOf(b.when!));
-  ctx.tasks.splice(front, rest.length, ...rest);
+  ctx.tasks.forEach((t) => (t.when = hard(t) ? best : other));
+  ctx.tasks.sort((a, b) => DAY_PARTS.indexOf(a.when!) - DAY_PARTS.indexOf(b.when!));
   if (ctx.tasks.some((t) => t.when === best))
     ctx.notes.push(
       `Learned from you: you score best in the ${DAY_PART_LABEL[best].toLowerCase()} (${Math.round(pctOf(best))} % against ${Math.round(h.average)} % on average), so new and hard topics go there.`,

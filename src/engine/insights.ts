@@ -9,6 +9,8 @@ import { buildModel, unseenLeft, type Model } from './model';
 import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
 import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
+import { ptPool } from './ptPool';
+import { ptPoolOf } from '../domain/freetasPts';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -181,15 +183,17 @@ function paceRows(
   subjects: SubjectCode[],
   m: Model,
   waits: boolean,
+  sizes?: Map<SubjectCode, { total: number; left: number }>,
 ): { days: number; rows: CourseRow[] } {
   const days = Math.max(1, studyDaysIn(state, date, deadline));
   const pastDays = Math.max(1, studyDaysIn(state, addDays(date, -PACE_DAYS), date));
   const recent = state.logs.filter((l) => l.bank === bank && NEW_MODES.has(l.mode) && l.date >= addDays(date, -PACE_DAYS) && l.date < date);
   const rows = subjects.map((code): CourseRow => {
     const ts = SUBJECT[code].topics.map((t) => m.topics[t.id]).filter(Boolean);
-    const total = ts.reduce((a, t) => a + t.total, 0);
-    const seen = ts.reduce((a, t) => a + Math.min(t.seen, t.total), 0);
-    const left = ts.reduce((a, t) => a + unseenLeft(t), 0);
+    const own = sizes?.get(code);
+    const total = own ? own.total : ts.reduce((a, t) => a + t.total, 0);
+    const left = own ? own.left : ts.reduce((a, t) => a + unseenLeft(t), 0);
+    const seen = own ? own.total - own.left : ts.reduce((a, t) => a + Math.min(t.seen, t.total), 0);
     const pace = Math.round((recent.filter((l) => l.subject === code).reduce((a, l) => a + l.questions, 0) / pastDays) * 10) / 10;
     const needed = Math.ceil(left / days);
     let finish: ISODate | null = null;
@@ -249,26 +253,37 @@ export interface PtForecast {
 }
 
 /**
- * Will you see the FreeTAS questions of a progress test's subjects by its first day? The school's bank
- * is what a PT asks from; the same pace check as for the mock weeks.
+ * Will you see the FreeTAS questions of a progress test by its first day? The school's bank is what a PT
+ * asks from: the test's own questions when the bank exports had it (by its name), else its subjects';
+ * the same pace check as for the mock weeks.
  */
 export function ptForecast(
   state: PlannerState,
   date: ISODate,
-  test: { from: ISODate; subjects: SubjectCode[] },
+  test: { from: ISODate; subjects: SubjectCode[]; name?: string },
   model?: Model,
 ): PtForecast | null {
   if (test.from <= date || !test.subjects.length) return null;
-  const { days, rows } = paceRows(
-    state,
-    date,
-    test.from,
-    test.from,
-    'freetas',
-    test.subjects,
-    model ?? buildModel(state, date, 'freetas'),
-    false,
-  );
+  const m = model ?? buildModel(state, date, 'freetas');
+  let sizes: Map<SubjectCode, { total: number; left: number }> | undefined;
+  if (test.name && ptPoolOf(test.name)) {
+    sizes = new Map();
+    const exam = {
+      id: '',
+      kind: 'pt' as const,
+      name: test.name,
+      date: test.from,
+      endDate: test.from,
+      subjects: test.subjects,
+      prepDays: 0,
+    };
+    for (const p of ptPool(state, exam, m)) {
+      const x = sizes.get(p.subject) ?? { total: 0, left: 0 };
+      sizes.set(p.subject, { total: x.total + p.count, left: x.left + p.left });
+    }
+  }
+  const subjects = sizes ? test.subjects.filter((c) => sizes!.has(c)) : test.subjects;
+  const { days, rows } = paceRows(state, date, test.from, test.from, 'freetas', subjects, m, false, sizes);
   return { deadline: test.from, days, rows };
 }
 

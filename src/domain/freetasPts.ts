@@ -1,0 +1,119 @@
+/**
+ * The FreeTAS questions of each progress test, per topic: what the school's question bank exports
+ * ("Question Bank Study Guide", all subjects) of PT1, PT2, PT3_NEW, PT4 and PT5 held on 17 Dec 2026.
+ * A question counts for the test whose export holds it (the PT4 export also holds 38 questions
+ * tagged PT3: they are part of PT4's pool). Counts only: the questions are not part of the app.
+ */
+
+export type PtKey = 'PT1' | 'PT2' | 'PT3' | 'PT4' | 'PT5';
+
+export const FREETAS_PT_POOLS: Record<PtKey, Record<string, number>> = {
+  PT1: {
+    '010-01': 17,
+    '010-02': 12,
+    '010-04': 36,
+    '021-10': 157,
+    '022-02': 182,
+    '040-01': 22,
+    '040-03': 154,
+    '050-01': 181,
+    '061-01': 78,
+    '081-01': 283,
+  },
+  PT2: {
+    '021-09': 123,
+    '021-11': 187,
+    '022-03': 50,
+    '022-04': 71,
+    '050-03': 99,
+    '050-04': 71,
+    '050-05': 24,
+    '050-09': 127,
+    '061-01': 116,
+    '061-02': 7,
+    '061-03': 49,
+    '061-04': 17,
+    '062-01': 74,
+    '062-02': 70,
+    '081-01': 79,
+    '081-02': 13,
+    '081-03': 87,
+    '081-05': 126,
+    '081-08': 146,
+  },
+  PT3: {
+    '021-01': 12,
+    '021-02': 32,
+    '021-03': 31,
+    '021-04': 83,
+    '021-05': 43,
+    '021-10': 1,
+    '021-11': 45,
+    '022-01': 99,
+    '032-01': 93,
+    '032-02': 21,
+    '040-03': 161,
+    '050-01': 6,
+    '050-02': 149,
+    '050-04': 45,
+    '050-09': 51,
+    '061-01': 1,
+    '061-04': 121,
+    '062-02': 199,
+    '081-02': 179,
+    '081-03': 1,
+    '081-04': 205,
+  },
+  PT4: {
+    '010-05': 63,
+    '010-06': 60,
+    '022-05': 87,
+    '032-01': 22,
+    '032-02': 22,
+    '032-03': 57,
+    '050-06': 172,
+    '050-07': 32,
+    '050-09': 30,
+    '050-10': 105,
+    '061-05': 47,
+    '062-03': 63,
+    '062-06': 78,
+    '062-07': 69,
+    '081-01': 4,
+    '081-03': 56,
+    '081-06': 198,
+    '081-07': 148,
+    '081-08': 34,
+  },
+  PT5: {
+    '010-07': 69,
+    '021-06': 50,
+    '021-07': 17,
+    '021-08': 36,
+    '022-11': 48,
+    '022-13': 28,
+    '022-14': 6,
+    '031-01': 26,
+    '031-02': 67,
+    '031-04': 24,
+    '031-05': 5,
+    '031-06': 4,
+    '033-01': 16,
+    '033-02': 18,
+    '040-02': 184,
+    '050-07': 24,
+    '050-08': 83,
+  },
+};
+
+/** 'PT 5', 'Progress test 5' → 'PT5'. */
+export const ptKey = (name: string): string | undefined => {
+  const m = /(?:pt|progress\s*test)\s*(\d)/i.exec(name);
+  return m ? `PT${m[1]}` : undefined;
+};
+
+/** The FreeTAS pool of a progress test by its name, if the exports had it. */
+export const ptPoolOf = (name: string): Record<string, number> | undefined => {
+  const k = ptKey(name);
+  return k && k in FREETAS_PT_POOLS ? FREETAS_PT_POOLS[k as PtKey] : undefined;
+};

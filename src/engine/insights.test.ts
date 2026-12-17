@@ -19,6 +19,7 @@ import {
   lbaForecast,
 } from './insights';
 import { buildModel } from './model';
+import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { SUBJECT } from '../domain/syllabus';
 import { forecast } from './planner';
 
@@ -208,6 +209,14 @@ describe('progress test forecast', () => {
     expect(ft(base()).total).toBeGreaterThan(0);
     expect(ft(base()).needed).toBe(Math.ceil(ft(base()).left / f.days));
     expect(ptForecast(base(), '2027-02-22', test)).toBeNull();
+  });
+
+  it('measures a test the exports had against its own questions', () => {
+    const f = ptForecast(base(), date, { ...test, name: 'PT 3' })!;
+    const own = Object.entries(FREETAS_PT_POOLS.PT3)
+      .filter(([id]) => id.startsWith('050'))
+      .reduce((a, [, n]) => a + n, 0);
+    expect(f.rows[0]).toMatchObject({ subject: '050', total: own, left: own, seen: 0 });
   });
 
   it('is on track at a fast FreeTAS pace and behind at a slow one', () => {

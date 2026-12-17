@@ -6,6 +6,7 @@ import { today } from '../domain/dates';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { progressTests } from '../engine/phases';
+import { ptKey } from '../domain/freetasPts';
 
 /** More questions than this for one subject, topic or subtopic is not a real count. */
 export const MAX_COUNT = 5000;
@@ -27,12 +28,6 @@ export interface BankCount {
   total: number;
   pts?: Record<string, number>;
 }
-
-/** 'PT 5', 'Progress test 5' → 'PT5'. */
-const ptKey = (name: string) => {
-  const m = /(?:pt|progress\s*test)\s*(\d)/i.exec(name);
-  return m ? `PT${m[1]}` : undefined;
-};
 
 /**
  * The progress test whose block a subject is in on a date: the next PT with that subject, or the last
