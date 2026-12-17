@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending, useStore } from '../store/useStore';
@@ -13,18 +13,35 @@ import SyncPrompt from './components/SyncPrompt';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
-import Calendar from './pages/Calendar';
-import Counts from './pages/Counts';
-import DayPage from './pages/DayPage';
-import Exams from './pages/Exams';
-import Guide from './pages/Guide';
-import AddResult from './pages/AddResult';
-import History from './pages/History';
-import Setup from './pages/Setup';
-import SettingsPage from './pages/Settings';
-import Subjects from './pages/Subjects';
-import Timetable from './pages/Timetable';
 import Today from './pages/Today';
+
+// every page but Today loads when it is first opened, so the app starts sooner
+const Calendar = lazy(() => import('./pages/Calendar'));
+const Counts = lazy(() => import('./pages/Counts'));
+const DayPage = lazy(() => import('./pages/DayPage'));
+const Exams = lazy(() => import('./pages/Exams'));
+const Guide = lazy(() => import('./pages/Guide'));
+const AddResult = lazy(() => import('./pages/AddResult'));
+const History = lazy(() => import('./pages/History'));
+const Setup = lazy(() => import('./pages/Setup'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
+const Subjects = lazy(() => import('./pages/Subjects'));
+const Timetable = lazy(() => import('./pages/Timetable'));
+
+/** The pages one tap away from Today, loaded once the browser is idle so switching feels instant. */
+function usePreload() {
+  useEffect(() => {
+    const go = () => {
+      void import('./pages/Calendar');
+      void import('./pages/History');
+      void import('./pages/AddResult');
+      void import('./pages/Subjects');
+    };
+    const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
+    if (w.requestIdleCallback) w.requestIdleCallback(go);
+    else setTimeout(go, 1500);
+  }, []);
+}
 
 /** "Setup": everything you set once, apart from daily use; active on each of its pages. */
 function SetupLink({ className }: { className?: string }) {
@@ -104,6 +121,7 @@ export default function App() {
   useExtensionBridge();
   useCalendarRefresh();
   useLivePlan();
+  usePreload();
   useEffect(() => startAutoSync(), []);
   return (
     <HashRouter>
@@ -131,21 +149,23 @@ export default function App() {
       </header>
       <UpdateBar />
       <SyncPrompt />
-      <Routes>
-        <Route path="/" element={<Today />} />
-        <Route path="/calendar" element={<Calendar />} />
-        <Route path="/day/:date" element={<DayPage />} />
-        <Route path="/subjects" element={<Subjects />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/add" element={<AddResult />} />
-        <Route path="/exams" element={<Exams />} />
-        <Route path="/timetable" element={<Timetable />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/guide" element={<Guide />} />
-        <Route path="/counts" element={<Counts />} />
-        <Route path="/setup" element={<Setup />} />
-        <Route path="/more" element={<Navigate to="/setup" replace />} />
-      </Routes>
+      <Suspense fallback={<main className="page-loading" aria-busy="true" />}>
+        <Routes>
+          <Route path="/" element={<Today />} />
+          <Route path="/calendar" element={<Calendar />} />
+          <Route path="/day/:date" element={<DayPage />} />
+          <Route path="/subjects" element={<Subjects />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/add" element={<AddResult />} />
+          <Route path="/exams" element={<Exams />} />
+          <Route path="/timetable" element={<Timetable />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/guide" element={<Guide />} />
+          <Route path="/counts" element={<Counts />} />
+          <Route path="/setup" element={<Setup />} />
+          <Route path="/more" element={<Navigate to="/setup" replace />} />
+        </Routes>
+      </Suspense>
       <Footer />
       <nav className="tabbar" aria-label="Pages">
         {DAILY().map((p) => (
