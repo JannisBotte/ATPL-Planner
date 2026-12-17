@@ -7,6 +7,7 @@ import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
+import TopicNotes from './TopicNotes';
 import { clock, elapsedMs, minutesOf, useTimer } from '../timer';
 
 interface Props {
@@ -177,6 +178,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
               </>
             )}
           </p>
+          <TopicNotes topics={task.topics} />
           {canSave && !log && <TimerRow date={date} taskId={task.id} />}
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>

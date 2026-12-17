@@ -12,6 +12,7 @@ import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
 import WrongCard from '../components/WrongCard';
+import TopicNotes from '../components/TopicNotes';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
@@ -202,6 +203,7 @@ export default function Subjects() {
                                 <tr key={t.id}>
                                   <td>
                                     <b>{t.id}</b> {t.title}
+                                    <TopicNotes topics={[t.id]} compact />
                                   </td>
                                   <td>
                                     <div className="barx">

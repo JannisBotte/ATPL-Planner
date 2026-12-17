@@ -86,3 +86,27 @@ describe('sync merge', () => {
     expect(mergeStates(old1, old2).settings.name).toBe('Newer');
   });
 });
+
+describe('topic notes in a sync', () => {
+  const at = (d: string) => `2027-01-0${d}T10:00:00.000Z`;
+  it('keeps notes from both devices, the newer one of each topic, deleted ones included', () => {
+    const a: PlannerState = {
+      ...defaultState(),
+      updatedAt: at('5'),
+      notes: { '050-07': { text: 'old', at: at('1') }, '061-02': { text: 'only here', at: at('2') }, '062-01': { text: '', at: at('4') } },
+    };
+    const b: PlannerState = {
+      ...defaultState(),
+      updatedAt: at('3'),
+      notes: { '050-07': { text: 'new', at: at('3') }, '062-01': { text: 'came back?', at: at('2') } },
+    };
+    const m = mergeStates(a, b);
+    expect(m.notes).toEqual({
+      '050-07': { text: 'new', at: at('3') },
+      '061-02': { text: 'only here', at: at('2') },
+      '062-01': { text: '', at: at('4') },
+    });
+    expect(mergeStates(b, a).notes).toEqual(m.notes);
+    expect(mergeStates(defaultState(), defaultState()).notes).toBeUndefined();
+  });
+});

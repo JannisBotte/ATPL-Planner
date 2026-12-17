@@ -31,6 +31,8 @@ interface Actions {
   removeLog: (id: string) => void;
   removeLogs: (ids: string[]) => void;
   toggleRestDay: (d: ISODate) => void;
+  /** Saves your note on a topic; an empty text deletes it. */
+  setNote: (topic: string, text: string) => void;
   /** Sets the study minutes of one day, or (null) gives it its usual time back. */
   setDayMinutes: (d: ISODate, minutes: number | null) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
@@ -59,6 +61,7 @@ const pick = (s: Store): PlannerState => ({
   lastSync: s.lastSync,
   deletedLogs: s.deletedLogs,
   ...(s.historyFrom ? { historyFrom: s.historyFrom } : {}),
+  ...(s.notes ? { notes: s.notes } : {}),
   ...(s.changed ? { changed: s.changed } : {}),
 });
 export const snapshot = pick;
@@ -123,6 +126,8 @@ export const useStore = create<Store>()(
             };
           }),
         removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
+        setNote: (topic, text) =>
+          set((s) => ({ notes: { ...s.notes, [topic]: { text: text.trim().slice(0, 2000), at: new Date().toISOString() } }, ...stamp() })),
         setDayMinutes: (d, minutes) =>
           set((s) => {
             // days long past are dropped, so the list stays short

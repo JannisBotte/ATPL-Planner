@@ -136,6 +136,10 @@ export default function Guide() {
             sets shrink to fit, and the next days take up the rest. <b>As usual</b> undoes it. The same choice is on every coming day’s
             page.
           </li>
+          <li>
+            Want to remember something about a topic? Open a set and tap <b>Add a note</b>, or tap <b>✎</b> next to a topic on Progress. The
+            note shows up whenever that topic is in a set again, and it syncs with your other devices.
+          </li>
         </ol>
         <div className="tip">
           <b>Good to know</b>
