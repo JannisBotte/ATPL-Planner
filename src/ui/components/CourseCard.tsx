@@ -8,7 +8,8 @@ import { subjectGroup } from '../labels';
 
 const perDay = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
 
-function Row({ r, deadline }: { r: CourseRow; deadline: string }) {
+/** One subject: questions seen, needed against your pace per study day, on track or behind. */
+export function PaceRow({ r, deadline }: { r: CourseRow; deadline: string }) {
   const share = r.total ? r.seen / r.total : 0;
   return (
     <li className={`cf-row ${r.status}`}>
@@ -59,7 +60,7 @@ export default function CourseCard({ model }: { model: Model }) {
       {active.length > 0 && (
         <ul className="cf-list">
           {active.map((r) => (
-            <Row key={r.subject} r={r} deadline={f.deadline} />
+            <PaceRow key={r.subject} r={r} deadline={f.deadline} />
           ))}
         </ul>
       )}
