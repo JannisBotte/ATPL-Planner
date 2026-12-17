@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
-import { forecast, planDay } from '../../engine/planner';
+import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
@@ -18,13 +18,13 @@ import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
 import { MiniTimeline } from '../components/TimelineBar';
-import { usePlanner } from '../hooks';
+import { cachedForecast, usePlanner } from '../hooks';
 import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 
 /** All sets done and time to spare: the first sets of tomorrow, to start on now if you like. */
 function MoreToDo({ date }: { date: string }) {
   const s = usePlanner();
-  const next = useMemo(() => forecast(s, date, 2)[1]?.plan.tasks.slice(0, 2) ?? [], [s, date]);
+  const next = useMemo(() => cachedForecast(s, date, 2)[1]?.plan.tasks.slice(0, 2) ?? [], [s, date]);
   if (!next.length) return null;
   return (
     <section className="card more-todo">

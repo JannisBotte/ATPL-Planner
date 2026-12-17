@@ -1,10 +1,27 @@
 import type { ISODate } from './types';
 
+// the planner does date sums by the hundred thousand: dates already worked out are kept (a few years' worth)
+const UTC = new Map<string, number>();
+const ISO = new Map<number, ISODate>();
 const toUTC = (d: ISODate) => {
-  const [y, m, day] = d.split('-').map(Number);
-  return Date.UTC(y, m - 1, day, 12);
+  let t = UTC.get(d);
+  if (t === undefined) {
+    const [y, m, day] = d.split('-').map(Number);
+    t = Date.UTC(y, m - 1, day, 12);
+    if (UTC.size > 5000) UTC.clear();
+    UTC.set(d, t);
+  }
+  return t;
 };
-const fromUTC = (t: number): ISODate => new Date(t).toISOString().slice(0, 10);
+const fromUTC = (t: number): ISODate => {
+  let d = ISO.get(t);
+  if (d === undefined) {
+    d = new Date(t).toISOString().slice(0, 10);
+    if (ISO.size > 5000) ISO.clear();
+    ISO.set(t, d);
+  }
+  return d;
+};
 
 export const addDays = (d: ISODate, n: number): ISODate => fromUTC(toUTC(d) + n * 864e5);
 /** Days from a to b (positive when b is later). */
@@ -21,8 +38,19 @@ export function* eachDay(from: ISODate, to: ISODate): Generator<ISODate> {
   for (let d = from; d <= to; d = addDays(d, 1)) yield d;
 }
 
-export const fmtDate = (d: ISODate, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-  new Date(toUTC(d)).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+const SHORT: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
+const SHORT_FMT = new Map<ISODate, string>();
+export const fmtDate = (d: ISODate, opts?: Intl.DateTimeFormatOptions): string => {
+  if (opts) return new Date(toUTC(d)).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+  // the usual short form, as in every set's reason: kept once made
+  let s = SHORT_FMT.get(d);
+  if (s === undefined) {
+    s = new Date(toUTC(d)).toLocaleDateString('en-GB', { ...SHORT, timeZone: 'UTC' });
+    if (SHORT_FMT.size > 2000) SHORT_FMT.clear();
+    SHORT_FMT.set(d, s);
+  }
+  return s;
+};
 
 export const fmtMinutes = (m: number) => {
   const r = Math.round(m);
