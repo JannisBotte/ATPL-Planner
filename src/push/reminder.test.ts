@@ -3,7 +3,7 @@ import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { parsePushFile, pushFileText, type PushDevice } from './pushFile';
-import { dueOn, localTime, reminderFor, testReminder } from './reminder';
+import { dueOn, localTime, morningDue, morningPreview, reminderFor, testReminder } from './reminder';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -96,5 +96,37 @@ describe('reminders', () => {
     expect(parsePushFile('{"version":2}')).toBeNull();
     expect(parsePushFile('not json')).toBeNull();
     expect(parsePushFile(null)).toBeNull();
+  });
+
+  it('previews the morning with the day’s sets and a close exam, also on a rest day', () => {
+    const s = fixture();
+    s.exams = [{ id: 'p5', kind: 'pt', name: 'PT5', date: '2027-01-14', endDate: '2027-01-14', subjects: ['050'], prepDays: 0 }];
+    const n = planDay(D0, s).tasks.length;
+    const r = morningPreview(s, D0)!;
+    expect(r.title).toMatch(new RegExp(`^Good morning: ${n} sets? today, about `));
+    expect(r.body).toMatch(/\nPT5 in 10 days \(/);
+    expect(r.tag).toBe(`atpl-morning-${D0}`);
+    s.settings.restDays = [D0];
+    expect(morningPreview(s, D0)).toMatchObject({ title: 'Good morning: no sets today' });
+    expect(morningPreview(s, D0)!.body).toMatch(/^A day off from questions\./);
+    // a far exam is left out, and nothing comes before the plan starts
+    s.exams = [{ ...s.exams[0], date: '2027-03-01', endDate: '2027-03-01' }];
+    expect(morningPreview(s, D0)!.body).not.toContain('PT5');
+    expect(morningPreview(fixture(), '2027-01-03')).toBeNull();
+  });
+
+  it('is due for the morning preview at its own hour only', () => {
+    const at8 = new Date(Date.UTC(2027, 0, 4, 7, 7)); // 08:07 in Berlin
+    expect(morningDue(device({ morning: 8 }), at8)).toBe(D0);
+    expect(morningDue(device({ morning: 7 }), at8)).toBeNull();
+    expect(morningDue(device(), at8)).toBeNull();
+    const back = parsePushFile(
+      pushFileText({
+        version: 1,
+        vapid: { publicKey: 'pk', privateKey: { kty: 'EC' } },
+        devices: [device({ morning: 8 }), device({ id: 'd2', morning: 30 })],
+      }),
+    )!;
+    expect(back.devices.map((d) => [d.id, d.morning])).toEqual([['d1', 8]]);
   });
 });

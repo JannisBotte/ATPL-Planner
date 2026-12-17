@@ -18,6 +18,8 @@ export interface PushDevice {
   hours: number[];
   /** The device's time zone, e.g. "Europe/Berlin". */
   tz: string;
+  /** The hour (0–23, the device's time) of a morning preview of the day; missing: none. */
+  morning?: number;
   since: string;
 }
 
@@ -40,7 +42,8 @@ function isDevice(d: unknown): d is PushDevice {
     str(d.auth) &&
     str(d.tz) &&
     Array.isArray(d.hours) &&
-    d.hours.every((h) => Number.isInteger(h) && h >= 0 && h < 24)
+    d.hours.every((h) => Number.isInteger(h) && h >= 0 && h < 24) &&
+    (d.morning === undefined || (Number.isInteger(d.morning) && (d.morning as number) >= 0 && (d.morning as number) < 24))
   );
 }
 
