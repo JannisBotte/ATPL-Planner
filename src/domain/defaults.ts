@@ -39,7 +39,8 @@ export function defaultState(): PlannerState {
 }
 
 /** How results get in, also for settings saved before there was a choice. */
-export const resultInputOf = (s: Settings): ResultInput => s.resultInput ?? (s.askBeforeSync === false ? 'auto' : 'ask');
+/** How results get in. Everything the extension reads is always checked by you first: 'auto' (no longer offered) asks too. */
+export const resultInputOf = (s: Settings): ResultInput => (s.resultInput === 'manual' ? 'manual' : 'ask');
 
 /** Gaps in days between reviews of a topic, per preset. */
 export const REVIEW_PRESETS: Record<ReviewPreset, number[]> = {

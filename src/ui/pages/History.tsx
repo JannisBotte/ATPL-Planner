@@ -5,6 +5,7 @@ import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import Icon from '../components/Icon';
 import Hero from '../components/Hero';
+import ExtensionCheck from '../components/ExtensionCheck';
 import { scoreClass } from '../components/SyncPrompt';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
 
@@ -80,6 +81,8 @@ export default function History() {
         <Icon name="plus" />
         Add a result
       </Link>
+
+      <ExtensionCheck />
 
       <div className="row filters">
         <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">

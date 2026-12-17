@@ -10,6 +10,7 @@
  * not used for answers (they would count the same answers twice). Otherwise the answers are the change
  * in the figures, dated when they were read.
  */
+import { plausibleAttempt, plausibleRead } from './checkResults';
 import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
@@ -153,6 +154,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
       if (first || !prev) continue;
       const answered = row.seen - prev.seen;
       if (answered <= 0) continue;
+      if (!plausibleRead(answered, newScore(prev, row, answered))) continue;
       bankRows.push({
         key: `${p.source}:${row.id}`,
         bank: p.source,
@@ -175,6 +177,8 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
       const limit = new Date(Date.parse(p.capturedAt) + 36e5).toISOString();
       for (const a of p.attempts) {
         if (!since || !SUBJECT[a.subject] || a.at <= since || a.at > limit || a.kind === 'preview') continue;
+        // clearly wrong readings are not offered at all
+        if (!plausibleAttempt(a)) continue;
         const logId = attemptLogId(p.source, a.id);
         if (known.has(logId)) continue;
         changed = true;
