@@ -1,5 +1,5 @@
 import { DAY_PART_HOURS, DAY_PART_LABEL } from '../../engine/habits';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
@@ -7,6 +7,7 @@ import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
+import { clock, elapsedMs, minutesOf, useTimer } from '../timer';
 
 interface Props {
   task: Task;
@@ -20,12 +21,77 @@ interface Props {
   onSaved: () => void;
 }
 
+/** Ticks once a second while it is shown and the timer runs. */
+function useNow(on: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!on) return;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [on]);
+  return now;
+}
+
+/** Start, pause and resume a timer for this set; its minutes go into the result when you mark it done. */
+function TimerRow({ date, taskId }: { date: string; taskId: string }) {
+  const { timer, start, pause, resume, stop } = useTimer();
+  const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
+  const now = useNow(!!mine && !mine.paused);
+  if (!mine)
+    return (
+      <div className="timer-row">
+        <button type="button" className="ghost" onClick={() => start(date, taskId)}>
+          <Icon name="timer" />
+          Start timer
+        </button>
+        <span className="sm mut">{timer ? 'Stops the timer of your other set.' : 'Its minutes go into the result.'}</span>
+      </div>
+    );
+  return (
+    <div className={`timer-row on${mine.paused ? ' paused' : ''}`} role="timer" aria-live="off">
+      <span className="timer-clock">
+        <Icon name="timer" />
+        {clock(elapsedMs(mine, now))}
+      </span>
+      {mine.paused ? (
+        <button type="button" onClick={resume}>
+          <Icon name="play" />
+          Resume
+        </button>
+      ) : (
+        <button type="button" onClick={pause}>
+          <Icon name="pause" />
+          Pause
+        </button>
+      )}
+      <button type="button" className="ghost" onClick={stop}>
+        Reset
+      </button>
+    </div>
+  );
+}
+
+/** The running time in the head of a closed set. */
+function TimerChip({ date, taskId }: { date: string; taskId: string }) {
+  const timer = useTimer((s) => s.timer);
+  const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
+  const now = useNow(!!mine && !mine.paused);
+  if (!mine) return null;
+  return (
+    <span className={`tag timer-tag${mine.paused ? ' paused' : ''}`}>
+      {mine.paused ? 'Paused' : 'Timer'} {clock(elapsedMs(mine, now))}
+    </span>
+  );
+}
+
 export default function TaskCard({ task, index, date, log, canSave, open, next, onToggle, onSaved }: Props) {
   const addLog = useStore((s) => s.addLog);
   const [n, setN] = useState(String(log?.questions ?? task.questions));
   const [pct, setPct] = useState(log?.pct != null ? String(log.pct) : '');
   const [min, setMin] = useState(log?.minutes ? String(log.minutes) : '');
   const sub = SUBJECT[task.subject];
+  const timerOn = useTimer((x) => !!x.timer && x.timer.date === date && x.timer.taskId === task.id);
   const preview = task.mode === 'preview';
   const where = task.topics.length ? task.topics.join(', ') : 'all topics';
 
@@ -33,6 +99,10 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
     e.preventDefault();
     const q = Math.max(0, Math.round(+n || 0));
     if (!q) return;
+    // the timer of this set gives the minutes when none are typed, and stops
+    const t = useTimer.getState().timer;
+    const timed = t && t.date === date && t.taskId === task.id ? minutesOf(elapsedMs(t, Date.now())) : undefined;
+    if (timed) useTimer.getState().stop();
     addLog({
       date,
       bank: task.bank,
@@ -42,7 +112,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
       mode: task.mode,
       questions: q,
       pct: preview || pct === '' ? undefined : Math.max(0, Math.min(100, +pct)),
-      minutes: min === '' ? undefined : Math.max(1, +min),
+      minutes: min === '' ? timed : Math.max(1, +min),
       taskId: task.id,
       source: 'manual',
     });
@@ -65,6 +135,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
                 {DAY_PART_LABEL[task.when]}
               </span>
             )}
+            {!log && <TimerChip date={date} taskId={task.id} />}
             {next && (
               <span className="tag" style={{ ['--mc' as string]: 'var(--accent)' }}>
                 Up next
@@ -106,6 +177,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
               </>
             )}
           </p>
+          {canSave && !log && <TimerRow date={date} taskId={task.id} />}
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
               <label>
@@ -134,7 +206,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
                   min={1}
                   max={600}
                   value={min}
-                  placeholder="optional"
+                  placeholder={timerOn ? 'from timer' : 'optional'}
                   onChange={(e) => setMin(e.target.value)}
                 />
               </label>
