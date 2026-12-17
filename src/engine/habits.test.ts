@@ -123,7 +123,9 @@ describe('how much you do per weekday', () => {
   });
 
   it('plans what you usually manage on that weekday, and says so', () => {
-    const s = state({ plans, logs });
+    // the other weekdays have no results here: no catching up on them in this test
+    const base = state({ plans, logs });
+    const s = { ...base, settings: { ...base.settings, learn: { catchUp: false } } };
     const day = planDay(addDays(MON, 22), s);
     expect(day.learnedShare).toBe(0.5);
     expect(day.minutesAvailable).toBe(minutesAvailable(day.date, s));

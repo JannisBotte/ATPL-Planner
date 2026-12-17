@@ -648,6 +648,10 @@ export default function SettingsPage() {
           <input type="checkbox" checked={learn.timeOfDay} onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })} />
           My best time of day: new and hard topics when I score best
         </label>
+        <label className="chk">
+          <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
+          Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
+        </label>
       </section>
 
       <ReviewCard settings={st} onChange={set} />

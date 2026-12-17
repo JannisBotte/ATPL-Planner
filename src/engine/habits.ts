@@ -28,11 +28,13 @@ export interface LearnSwitches {
   pace: boolean;
   weekdays: boolean;
   timeOfDay: boolean;
+  catchUp: boolean;
 }
 export const learnSwitches = (state: PlannerState): LearnSwitches => ({
   pace: state.settings.learn?.pace ?? state.settings.useMeasuredSpeed,
   weekdays: state.settings.learn?.weekdays ?? true,
   timeOfDay: state.settings.learn?.timeOfDay ?? true,
+  catchUp: state.settings.learn?.catchUp ?? true,
 });
 
 /** Sets with fewer questions say little about pace or score. */

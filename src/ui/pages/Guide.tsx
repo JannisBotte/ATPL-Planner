@@ -209,6 +209,10 @@ export default function Guide() {
             answers), until you have practised it once; then the plan goes on as usual.
           </li>
           <li>
+            <b>Missed a day or two?</b> Nothing piles up: the time left open is spread over the next days, at most a quarter more a day, and
+            Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me.
+          </li>
+          <li>
             <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,
             Today shows what comes next.
           </li>
