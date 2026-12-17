@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseForecast, examReadiness, levelOf, weakTopics, weekSummary } from './insights';
+import { courseForecast, examReadiness, levelOf, scoreTrend, weakTopics, weekSummary } from './insights';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: topic + pct + (extra.mode ?? ''),
@@ -126,5 +126,41 @@ describe('course forecast', () => {
     expect(met(slow).pace).toBeLessThan(met(slow).needed);
     // once the mock weeks have begun there is nothing left to forecast
     expect(courseForecast(base(), '2027-05-20')).toBeNull();
+  });
+});
+
+describe('score trend', () => {
+  it('gives one point a day weighted by questions, the exam scores, and the last week against the one before', () => {
+    const s: PlannerState = {
+      ...defaultState(),
+      logs: [
+        log('050-01', 60, 10, { id: 'a', date: '2027-01-20' }),
+        log('050-02', 90, 30, { id: 'b', date: '2027-01-20' }),
+        log('050-01', 50, 20, { id: 'c', date: '2027-01-12' }),
+        log('050-01', 99, 20, { id: 'd', date: '2027-01-15', mode: 'preview' }),
+        log('010-01', 99, 20, { id: 'e', date: '2027-01-20' }),
+        log('050-01', 10, 20, { id: 'f', date: '2026-10-01' }),
+      ],
+      exams: [
+        {
+          id: 'p',
+          kind: 'pt',
+          name: 'PT 4',
+          date: '2027-01-14',
+          endDate: '2027-01-14',
+          subjects: ['050'],
+          prepDays: 0,
+          scores: { '050': 68 },
+        },
+      ],
+    };
+    const t = scoreTrend(s, '050', '2027-01-21');
+    expect(t.points).toEqual([
+      { date: '2027-01-12', pct: 50, questions: 20 },
+      { date: '2027-01-20', pct: 83, questions: 40 },
+    ]);
+    expect(t.exams).toEqual([{ date: '2027-01-14', pct: 68, name: 'PT 4' }]);
+    expect(t.last7).toBe(83);
+    expect(t.prev7).toBe(50);
   });
 });
