@@ -209,16 +209,16 @@ export default function Today() {
       </div>
 
       <Setup />
-      <WeekCard compact />
       <BankStatus />
       <SchoolLine date={t} />
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
-      {!allDone && <DayTime date={t} />}
+      {!allDone && <DayTime date={t} folded />}
       {allDone && <MoreToDo date={t} />}
       <PreviewCard date={t} />
       <RestingCard plan={plan} />
       {!allDone && <TomorrowCard date={t} />}
+      <WeekCard compact />
 
       <Link className="btn big add-btn" to="/add">
         <Icon name="plus" />
