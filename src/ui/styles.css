@@ -798,6 +798,163 @@ details > summary {
   padding: 1px 6px;
   font-size: 12px;
 }
+.cell .subs {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.cell .sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+.cell .sub b {
+  font-weight: 700;
+  color: var(--brand);
+}
+
+/* timeline of the course */
+.timeline {
+  margin-bottom: 16px;
+}
+.tl-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.tl {
+  position: relative;
+  margin: 8px 4px 4px;
+}
+.tl-marks {
+  position: relative;
+  height: 22px;
+}
+.tl-mark {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--accent);
+}
+.tl-mark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 2px;
+  height: 8px;
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.tl-mark.lba {
+  color: var(--bad);
+}
+.tl-mark.past {
+  color: var(--mut);
+}
+.tl-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.tl-sec {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--tc);
+}
+.tl-sec.past {
+  opacity: 0.45;
+}
+.tl-sec,
+.tl-key {
+  --tc: var(--brand);
+}
+.tl-sec.ptPrep,
+.tl-key.ptPrep {
+  --tc: var(--accent);
+}
+.tl-sec.sprint,
+.tl-key.sprint {
+  --tc: var(--ok);
+}
+.tl-sec.mock,
+.tl-key.mock {
+  --tc: var(--warn);
+}
+.tl-sec.mock,
+.key .tl-key.mock i {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--warn),
+    var(--warn) 3px,
+    color-mix(in srgb, var(--warn) 45%, transparent) 3px,
+    color-mix(in srgb, var(--warn) 45%, transparent) 6px
+  );
+}
+.tl-sec.lba,
+.tl-key.lba {
+  --tc: var(--bad);
+}
+.key .tl-key i {
+  background: var(--tc);
+}
+.tl-key.today {
+  --tc: var(--ink);
+}
+.key .tl-key.today i {
+  width: 3px;
+}
+.tl-today {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--ink);
+  border-radius: 2px;
+}
+.tl-months {
+  position: relative;
+  height: 16px;
+  margin-top: 4px;
+}
+.tl-months span {
+  position: absolute;
+  font-size: 11px;
+  color: var(--mut);
+  padding-left: 3px;
+  border-left: 1px solid var(--line);
+  line-height: 14px;
+}
+.tl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 8px;
+}
+.tl-next {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}
 .stack {
   display: flex;
   height: 6px;
@@ -842,6 +999,30 @@ details > summary {
   }
   .cell .ev {
     display: none;
+  }
+  .cell .subs {
+    font-size: 10px;
+    letter-spacing: -0.02em;
+  }
+  .cell .sub b {
+    font-weight: 600;
+  }
+  .cell .sub.mut {
+    display: none;
+  }
+  .tl-months span:nth-child(even) {
+    display: none;
+  }
+}
+@media (max-width: 400px) {
+  .cal {
+    gap: 2px;
+  }
+  .cell {
+    padding: 4px 3px;
+  }
+  .cell .subs {
+    font-size: 9px;
   }
 }
 

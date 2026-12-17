@@ -229,3 +229,58 @@ export function taughtTopics(state: PlannerState, date: ISODate, o: TopicOpts = 
     if (isLesson(e) && e.date <= date) for (const t of topicsOf(state, e, o)) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
   return m;
 }
+
+/** A stretch of the course on the timeline: lessons, PT prep, revision after the lessons, mock weeks, the LBA. */
+export type SectionKind = 'course' | 'ptPrep' | 'sprint' | 'mock' | 'lba';
+export interface TimelineSection {
+  kind: SectionKind;
+  from: ISODate;
+  to: ISODate;
+}
+export interface TimelineMark {
+  kind: 'pt' | 'lba';
+  date: ISODate;
+  name: string;
+}
+export interface Timeline {
+  start: ISODate;
+  end: ISODate;
+  sections: TimelineSection[];
+  marks: TimelineMark[];
+}
+
+const SECTION: Partial<Record<Phase, SectionKind>> = {
+  course: 'course',
+  ptPrep: 'ptPrep',
+  pt: 'ptPrep',
+  sprint: 'sprint',
+  mock: 'mock',
+  eve: 'mock',
+  lba: 'lba',
+};
+
+/** The whole course from the plan start to the last LBA day (or the last exam or lesson day), in sections, with its exams. */
+export function timeline(state: PlannerState): Timeline | null {
+  const start = state.settings.planStart;
+  const lba = lbaWindow(state);
+  const last = [lba?.end, ...state.exams.map((e) => e.endDate), state.settings.courseEnd]
+    .filter((d): d is ISODate => !!d)
+    .sort()
+    .at(-1);
+  if (!last || last <= start) return null;
+  const sections: TimelineSection[] = [];
+  for (let d = start; d <= last; d = addDays(d, 1)) {
+    const kind = SECTION[phaseOf(d, state).phase];
+    if (!kind) continue;
+    const prev = sections.at(-1);
+    if (prev && prev.kind === kind && prev.to === addDays(d, -1)) prev.to = d;
+    else sections.push({ kind, from: d, to: d });
+  }
+  const marks: TimelineMark[] = [
+    ...progressTests(state)
+      .filter((e) => e.date >= start)
+      .map((e) => ({ kind: 'pt' as const, date: e.date, name: e.name })),
+    ...(lba ? [{ kind: 'lba' as const, date: lba.start, name: 'LBA' }] : []),
+  ];
+  return { start, end: last, sections, marks };
+}

@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
+import type { SubjectCode } from '../../domain/types';
 import { entriesOn, isLesson } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
+import TimelineBar from '../components/TimelineBar';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
 import { MODE_LABEL } from '../labels';
 
@@ -28,6 +30,10 @@ export default function Calendar() {
     const lessons = entries.filter(isLesson);
     const off = entries.find((e) => e.kind === 'holiday' || e.kind === 'free');
     const q = f ? f.plan.tasks.reduce((a, x) => a + x.questions, 0) : 0;
+    // questions per subject, the biggest first
+    const per = new Map<SubjectCode, number>();
+    for (const x of f?.plan.tasks ?? []) per.set(x.subject, (per.get(x.subject) ?? 0) + x.questions);
+    const bySubject = [...per].sort((a, b) => b[1] - a[1]);
     const body = (
       <>
         <span className="dn">
@@ -40,6 +46,16 @@ export default function Calendar() {
           </span>
         ))}
         {rest ? <span className="q mut">Rest day</span> : f && q > 0 && <span className="q">{q} Q</span>}
+        {f && !rest && bySubject.length > 0 && (
+          <span className="subs">
+            {bySubject.slice(0, 3).map(([code, n]) => (
+              <span key={code} className="sub" title={`${SUBJECT[code].name}: ${n} questions`}>
+                <b>{SUBJECT[code].short}</b> {n}
+              </span>
+            ))}
+            {bySubject.length > 3 && <span className="sub mut">+{bySubject.length - 3} more</span>}
+          </span>
+        )}
         {f && !rest && (
           <span className="stack">
             {f.plan.tasks.map((x) => (
@@ -75,6 +91,7 @@ export default function Calendar() {
           plan.
         </p>
       </Hero>
+      <TimelineBar state={s} />
       <section>
         <div className="shd">
           <div className="key">

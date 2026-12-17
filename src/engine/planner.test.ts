@@ -4,7 +4,17 @@ import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../d
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
-import { blockDone, classMinutes, dayTypeOf, estimatedTopics, examSubjects, minutesAvailable, nextExamFor, phaseOf } from './phases';
+import {
+  timeline,
+  blockDone,
+  classMinutes,
+  dayTypeOf,
+  estimatedTopics,
+  examSubjects,
+  minutesAvailable,
+  nextExamFor,
+  phaseOf,
+} from './phases';
 import { POOL_DAYS, availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
@@ -585,5 +595,23 @@ describe('exams with subjects not known yet', () => {
     expect(l1.subjects).toContain('010');
     expect(l1.subjects).not.toContain('021'); // set for day 2
     expect(nextExamFor(s, '040', '2027-05-01')?.id).toBe('l1');
+  });
+});
+
+describe('timeline', () => {
+  it('splits the course into sections and marks the exams', () => {
+    const s = fixture();
+    const t = timeline(s)!;
+    expect(t.start).toBe(D0);
+    expect(t.end).toBe('2027-06-09');
+    expect(t.sections.map((x) => x.kind)).toEqual(['course', 'ptPrep', 'course', 'sprint', 'mock', 'lba']);
+    expect(t.sections[1]).toEqual({ kind: 'ptPrep', from: '2027-01-20', to: '2027-01-26' });
+    expect(t.sections.at(-1)).toEqual({ kind: 'lba', from: '2027-06-07', to: '2027-06-09' });
+    // sections follow each other without gaps
+    for (let i = 1; i < t.sections.length; i++) expect(t.sections[i].from).toBe(addDays(t.sections[i - 1].to, 1));
+    expect(t.marks).toEqual([
+      { kind: 'pt', date: '2027-01-25', name: 'PT5' },
+      { kind: 'lba', date: '2027-06-07', name: 'LBA' },
+    ]);
   });
 });
