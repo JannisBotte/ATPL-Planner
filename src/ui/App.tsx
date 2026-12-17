@@ -162,6 +162,11 @@ export default function App() {
   useLivePlan();
   usePreload();
   useEffect(() => startAutoSync(), []);
+  // a renewed push subscription goes to the gist, so reminders keep arriving
+  useEffect(() => {
+    const id = setTimeout(() => void import('./push').then((m) => m.refreshSubscription()).catch(() => {}), 8000);
+    return () => clearTimeout(id);
+  }, []);
   return (
     <HashRouter>
       <header className="appbar">

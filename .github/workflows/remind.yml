@@ -1,0 +1,39 @@
+name: Reminders
+
+# Sends a push notification to each device with reminders when today's sets are still open
+# (src/push/send.ts). Needs the secret PLANNER_GISTS: the planner's gist id (Settings → Reminders).
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test now
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:remind
+      - run: node dist-remind/send.mjs
+        env:
+          PLANNER_GISTS: ${{ secrets.PLANNER_GISTS }}
+          REMIND_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TZ: Europe/Berlin

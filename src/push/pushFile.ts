@@ -1,0 +1,62 @@
+/**
+ * The reminders' settings, kept as a second file in the planner's private gist: the key the reminders
+ * are signed with and the devices that get them. Not part of the planner data or a backup.
+ */
+import type { VapidKeys } from './webpush';
+
+export const PUSH_FILE = 'atpl-push.json';
+
+export interface PushDevice {
+  /** Made by the device when reminders were turned on there. */
+  id: string;
+  /** What it is, e.g. "iPhone", so the list in Settings can be read. */
+  label: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  /** Full hours of the day (0–23, the device's time) to remind at. */
+  hours: number[];
+  /** The device's time zone, e.g. "Europe/Berlin". */
+  tz: string;
+  since: string;
+}
+
+export interface PushFile {
+  version: 1;
+  vapid: VapidKeys;
+  devices: PushDevice[];
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+function isDevice(d: unknown): d is PushDevice {
+  return (
+    isObj(d) &&
+    str(d.id) &&
+    str(d.endpoint) &&
+    d.endpoint.startsWith('https://') &&
+    str(d.p256dh) &&
+    str(d.auth) &&
+    str(d.tz) &&
+    Array.isArray(d.hours) &&
+    d.hours.every((h) => Number.isInteger(h) && h >= 0 && h < 24)
+  );
+}
+
+/** Reads the file; null when it is missing or not ours. Devices that do not read right are left out. */
+export function parsePushFile(text: string | null | undefined): PushFile | null {
+  if (!text) return null;
+  try {
+    const o = JSON.parse(text);
+    if (!isObj(o) || o.version !== 1 || !isObj(o.vapid) || !str(o.vapid.publicKey) || !isObj(o.vapid.privateKey)) return null;
+    const devices = Array.isArray(o.devices)
+      ? o.devices.filter(isDevice).map((d) => ({ ...d, label: str(d.label) ? d.label : 'Device' }))
+      : [];
+    return { version: 1, vapid: o.vapid as unknown as VapidKeys, devices };
+  } catch {
+    return null;
+  }
+}
+
+export const pushFileText = (f: PushFile) => JSON.stringify(f, null, 1);
