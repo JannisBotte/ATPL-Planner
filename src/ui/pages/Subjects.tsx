@@ -10,6 +10,7 @@ import { reviewForecast } from '../../engine/review';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
+import CourseCard from '../components/CourseCard';
 import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
 
@@ -21,6 +22,7 @@ export default function Subjects() {
   const setStatus = useStore((x) => x.setSubjectStatus);
   const m = useMemo(() => buildModel(s, null), [s]);
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
+  const cfModel = useMemo(() => buildModel(s, today()), [s]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
   const weak = useMemo(() => weakTopics(s, 5, m), [s, m]);
   const coming = useMemo(() => reviewForecast(s, today(), 7), [s]);
@@ -62,6 +64,7 @@ export default function Subjects() {
           <span>exam-ready (≥ 85 % in sets and last 2 mocks)</span>
         </div>
       </section>
+      <CourseCard model={cfModel} />
       {weak.length > 0 && (
         <section className="card">
           <h2>Needs work</h2>

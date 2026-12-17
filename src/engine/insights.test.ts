@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { examReadiness, levelOf, weakTopics, weekSummary } from './insights';
+import { courseForecast, examReadiness, levelOf, weakTopics, weekSummary } from './insights';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: topic + pct + (extra.mode ?? ''),
@@ -89,5 +89,42 @@ describe('week summary', () => {
     s.settings = { ...s.settings, restDays: ['2027-01-03'] };
     expect(weekSummary(s, '2027-01-06').streak).toBe(3);
     expect(weekSummary(s, '2027-01-08').streak).toBe(0);
+  });
+});
+
+describe('course forecast', () => {
+  const base = (): PlannerState => {
+    const s = defaultState();
+    s.settings = { ...s.settings, planStart: '2027-01-01', courseEnd: '2027-04-30' };
+    s.subjectStatus = { '050': 'inClass' };
+    s.exams = [{ id: 'l', kind: 'lba', name: 'LBA', date: '2027-06-07', endDate: '2027-06-07', subjects: ['050'], prepDays: 0 }];
+    return s;
+  };
+  const date = '2027-02-01';
+  const met = (s: PlannerState) => courseForecast(s, date)!.rows.find((r) => r.subject === '050')!;
+
+  it('needs the questions left spread over the study days before the mock weeks', () => {
+    const s = base();
+    const f = courseForecast(s, date)!;
+    expect(f.deadline).toBe('2027-05-17');
+    const r = met(s);
+    expect(r.needed).toBe(Math.ceil(r.left / f.days));
+    // no practice yet: no pace and no finish date
+    expect(r).toMatchObject({ pace: 0, finish: null, status: 'behind' });
+    // a subject still to come without practice waits
+    expect(courseForecast(s, date)!.rows.find((r) => r.subject === '010')!.status).toBe('later');
+  });
+
+  it('is on track at a fast pace and behind at a slow one', () => {
+    const fast = base();
+    fast.logs = [log('050-01', 80, 1500, { date: '2027-01-25' })];
+    expect(met(fast).status).toBe('onTrack');
+    expect(met(fast).finish! < '2027-05-17').toBe(true);
+    const slow = base();
+    slow.logs = [log('050-01', 80, 20, { date: '2027-01-25' })];
+    expect(met(slow).status).toBe('behind');
+    expect(met(slow).pace).toBeLessThan(met(slow).needed);
+    // once the mock weeks have begun there is nothing left to forecast
+    expect(courseForecast(base(), '2027-05-20')).toBeNull();
   });
 });
