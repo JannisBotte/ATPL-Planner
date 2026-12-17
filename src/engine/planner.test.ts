@@ -8,6 +8,8 @@ import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } f
 import { availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
+import { lessonPreview } from './preview';
+import { OVERVIEWS } from '../domain/overviews';
 import { atplqCountriesOf } from '../domain/defaults';
 
 const D0 = '2027-01-04'; // a Monday
@@ -347,19 +349,50 @@ describe('following the course', () => {
     expect(planDay(addDays(D0, 4), fixture()).tasks.some((x) => x.bank === 'freetas' && x.topics.includes('010-07'))).toBe(false);
   });
 
-  it('previews tomorrow’s lesson last, and the preview does not count', () => {
+  it('plans no question set for tomorrow’s lesson: the preview is a short read', () => {
     const s = fixture((x) => {
       x.timetable.push({ id: 'n', date: addDays(D0, 1), kind: 'class', subject: '010', topics: ['010-04'], start: '09:00' });
     });
-    const p = planDay(D0, s);
-    const last = p.tasks.at(-1)!;
-    expect(last.mode).toBe('preview');
-    expect(last.topics).toEqual(['010-04']);
-    expect(last.reason).toMatch(/Lesson tomorrow at 09:00/);
+    expect(planDay(D0, s).tasks.some((t) => t.mode === 'preview')).toBe(false);
+    const p = lessonPreview(s, D0)!;
+    expect(p.date).toBe(addDays(D0, 1));
+    expect(p.items[0]).toMatchObject({ topic: '010-04', start: '09:00', again: false });
+    expect(p.items[0].overview?.points.length).toBeGreaterThan(0);
+    // an old preview set still counts for nothing
     s.logs.push(log({ subject: '010', topics: ['010-04'], mode: 'preview', questions: 10, pct: 20 }));
     const m = buildModel(s, addDays(D0, 1)).topics['010-04'];
     expect(m.seen).toBe(0);
     expect(m.lastPractice).toBeNull();
+  });
+
+  it('names the subtopics FreeTAS asks most about, and looks past the weekend', () => {
+    const fri = addDays(D0, 4);
+    const mon = addDays(D0, 7);
+    const s = fixture((x) => {
+      x.timetable.push({ id: 'm', date: mon, kind: 'class', subject: '050', topics: ['050-09'] });
+      x.bankStats.freetas['050-09-03'] = { total: 40, seen: 0, updatedAt: '2027-01-02T10:00:00Z' };
+      x.bankStats.freetas['050-09-01'] = { total: 70, seen: 0, updatedAt: '2027-01-02T10:00:00Z' };
+      x.settings.questionTotals = { atplq: { '050-09-04': 500 } };
+    });
+    const p = lessonPreview(s, fri)!;
+    expect(p.date).toBe(mon);
+    expect(p.items[0].askedFrom).toBe('freetas');
+    expect(p.items[0].asked.map((a) => a.id)).toEqual(['050-09-01', '050-09-03']);
+    // nothing from FreeTAS: the counts you entered for ATPLQ
+    delete s.bankStats.freetas['050-09-01'];
+    delete s.bankStats.freetas['050-09-03'];
+    expect(lessonPreview(s, fri)!.items[0]).toMatchObject({ askedFrom: 'atplq', asked: [{ id: '050-09-04', questions: 500 }] });
+    // no lessons within three days: no preview
+    expect(
+      lessonPreview(
+        fixture((x) => (x.timetable = [])),
+        D0,
+      ),
+    ).toBeNull();
+  });
+
+  it('has an overview for every topic of the syllabus', () => {
+    for (const sub of SUBJECTS) for (const t of sub.topics) expect(OVERVIEWS[t.id], t.id).toBeDefined();
   });
 
   it('puts the subjects of a close progress test first', () => {

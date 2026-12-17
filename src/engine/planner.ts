@@ -3,7 +3,7 @@
  * minutes the day has. Pure: planDay(date, state) depends only on its arguments.
  */
 import { addDays, daysBetween, eachDay, fmtDate } from '../domain/dates';
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
@@ -413,45 +413,6 @@ function todaysLessons(ctx: Ctx, share: number) {
   }
 }
 
-/** Questions skimmed per topic in a lesson preview, and the minutes it takes. */
-export const PREVIEW_QUESTIONS = 10;
-export const PREVIEW_MINUTES = 10;
-
-/** Previews for tomorrow's lessons on new topics: most asked subtopics named as the focus. */
-function previewsFor(ctx: Ctx): Omit<Task, 'id' | 'steps'>[] {
-  const { state, date } = ctx;
-  const next = addDays(date, 1);
-  const out: Omit<Task, 'id' | 'steps'>[] = [];
-  const taught = taughtTopics(state, date);
-  for (const { topic, entry } of lessonTopicsOn(state, next)) {
-    if (out.length >= 2) break;
-    const m = ctx.atplq.topics[topic];
-    const ref = topicById(topic);
-    // only before the first lesson on a topic, and only while little of it is seen
-    if (!m || !ref || taught.has(topic) || coverageOf(m) >= 0.3) continue;
-    const focus = Object.entries(m.subTotal)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .filter(([, n]) => n >= 1);
-    const focusText = focus.length
-      ? ` Most exam questions are on ${focus.map(([id, n]) => `${id} ${subtopicTitle(id)} (~${Math.round(n)})`).join(', ')}: look out for these in the lesson.`
-      : '';
-    out.push({
-      bank: 'atplq',
-      subject: m.subject,
-      mode: 'preview',
-      topics: [topic],
-      subtopics: focus.map(([id]) => id),
-      questions: PREVIEW_QUESTIONS,
-      minutes: PREVIEW_MINUTES,
-      reason: `Lesson tomorrow${entry.start ? ` at ${entry.start}` : ''}: ${ref.topic.id} ${ref.topic.title}. Skim how the exam asks about it so the lesson makes more sense.${focusText} This set does not count for your score.`,
-    });
-  }
-  return out;
-}
-
-const subtopicTitle = (id: string) => subtopicById(id)?.subtopic.title ?? '';
-
 /* ---------- phases ---------- */
 
 function standardDay(ctx: Ctx, sprint: boolean) {
@@ -464,10 +425,6 @@ function standardDay(ctx: Ctx, sprint: boolean) {
     ctx.notes.push(
       `${pt.name} on ${fmtDate(pt.date)} (in ${daysBetween(ctx.date, pt.date)} days): ${pt.subjects.map((c) => SUBJECT[c].short).join(', ') || 'its subjects'} get more questions until then.`,
     );
-  // tomorrow's previews are small and come last, but their time is kept free first
-  const previews = sprint ? [] : previewsFor(ctx).filter((p) => p.minutes <= ctx.budget * 0.2);
-  const reserved = previews.reduce((a, p) => a + p.minutes, 0);
-  ctx.budget -= reserved;
   // the school's questions on today's lessons first, then the reviews, then ATPLQ on the lessons
   todaysLessonsTas(ctx, 0.25);
   reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
@@ -475,8 +432,6 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   mixedFill(ctx);
-  ctx.budget += reserved;
-  for (const p of previews) addTask(ctx, p);
 }
 
 function ptPrepDay(ctx: Ctx) {

@@ -9,6 +9,7 @@ import BankStatus from '../components/BankStatus';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
+import PreviewCard from '../components/PreviewCard';
 import { usePlanner } from '../hooks';
 import { BUILD } from '../version';
 import { DAY_LABEL, PHASE_LABEL } from '../labels';
@@ -135,6 +136,7 @@ export default function Today() {
       <BankStatus />
       <SchoolLine date={t} />
       <PlanView plan={plan} date={t} canSave />
+      <PreviewCard date={t} />
 
       <Link className="btn big add-btn" to="/add">
         <Icon name="plus" />
