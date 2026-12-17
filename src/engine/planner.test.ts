@@ -20,6 +20,7 @@ import {
   minutesAvailable,
   nextExamFor,
   phaseOf,
+  progressTests,
   usualMinutes,
 } from './phases';
 import { DEBRIEF_DAYS, LBA_HEAVY, availableTopics, forecast, lbaWeight, minutesPerQuestion, planDay, refreshPlan } from './planner';
@@ -502,6 +503,30 @@ describe('lessons without topics', () => {
   });
 });
 
+describe('the last weeks fit into the day', () => {
+  const late = (over: (s: PlannerState) => void = () => {}) =>
+    fixture((x) => {
+      for (const c of SUBJECTS) x.subjectStatus[c.code] = 'finished';
+      over(x);
+    });
+  const used = (s: PlannerState, d: string) => planDay(d, s).tasks.reduce((a, t) => a + t.minutes, 0);
+
+  it('keeps the evening of an LBA day light, within its time', () => {
+    const s = late();
+    const p = planDay('2027-06-07', s);
+    expect(p.tasks.length).toBeGreaterThan(0);
+    expect(used(s, '2027-06-07')).toBeLessThanOrEqual(p.minutesAvailable + 5);
+  });
+
+  it('moves a second last-100 set to the next day when it does not fit', () => {
+    const s = late((x) => (x.settings.last100Days = 2));
+    for (const d of ['2027-06-05', '2027-06-06']) {
+      const p = planDay(d, s);
+      expect(used(s, d)).toBeLessThanOrEqual(p.minutesAvailable * 1.1 + 5);
+    }
+  });
+});
+
 describe('after a progress test', () => {
   const AFTER = '2027-01-27'; // PT5 in the fixture is on 25–26 Jan
   const scored = (over: (s: PlannerState) => void = () => {}) =>
@@ -660,6 +685,45 @@ describe('FreeTAS only before a progress test', () => {
     const on = ptStatus(done, addDays(first, -3))!;
     expect(on.seen).toBe(20);
     expect(on.pct).toBe(70);
+  });
+
+  it('counts questions done on a topic for the earliest test that has it, not a later one', () => {
+    // 050-04 is in PT 2 (71) and PT 3 (45): 20 done before PT 2 are PT 2's
+    const s = pt3((x) => {
+      x.exams = x.exams.map((e) => (e.id === 'p3' ? { ...e, name: 'PT 2', subjects: ['050'] } : e));
+      x.logs.push({
+        id: 'f',
+        date: D0,
+        bank: 'freetas',
+        subject: '050',
+        topics: ['050-04'],
+        mode: 'unseen',
+        questions: 20,
+        pct: 80,
+        source: 'manual',
+      });
+    });
+    const pool = ptPool(
+      s,
+      s.exams.find((e) => e.id === 'p3')!,
+      buildModel(s, addDays(D0, 1), 'freetas'),
+    );
+    expect(pool.find((p) => p.topic === '050-04')).toMatchObject({ count: 71, left: 51 });
+  });
+
+  it('keeps the whole pool of a known test when its subjects are only guessed from the timetable', () => {
+    const s = pt3((x) => {
+      x.exams = x.exams.map((e) => (e.id === 'p3' ? { ...e, name: 'PT 4', subjects: [] } : e));
+      x.timetable = [{ id: 'l', date: D0, kind: 'class', subject: '010', title: 'Air Law' }];
+    });
+    const pt = progressTests(s).find((e) => e.id === 'p3')!;
+    const total = ptPool(s, pt, buildModel(s, D0, 'freetas')).reduce((a, p) => a + p.count, 0);
+    expect(total).toBe(Object.values(FREETAS_PT_POOLS.PT4).reduce((a, n) => a + n, 0));
+  });
+
+  it('sizes FreeTAS topics at least as the exports had them when no counts were taken over', () => {
+    const s = fixture();
+    expect(topicTotalOf(s, '081-06', 'freetas').v).toBeGreaterThanOrEqual(FREETAS_PT_POOLS.PT4['081-06']);
   });
 
   it('plans no FreeTAS on a course day far from a progress test, even after a lesson', () => {

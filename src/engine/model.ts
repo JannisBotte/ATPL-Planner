@@ -4,6 +4,7 @@
  */
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, PlannerState, ResultLog, SubjectCode } from '../domain/types';
+import { freetasPoolTotal } from '../domain/freetasPts';
 
 /** How much of a set counts as new coverage: reviews start with wrong answers, so only part is unseen. */
 export const COVERAGE: Record<Mode, number> = {
@@ -98,8 +99,11 @@ export function topicTotalOf(state: PlannerState, topicId: string, bank: Bank): 
     if (v) known += v;
     else weight += t.weight;
   }
-  const rest = Math.max(0, subjectTotalOf(state, ref.subject.code, bank).v - known);
-  return { v: Math.max(1, Math.round((rest * ref.topic.weight) / Math.max(1, weight))), source: 'estimate' };
+  const sub = subjectTotalOf(state, ref.subject.code, bank);
+  const rest = Math.max(0, sub.v - known);
+  const v = Math.max(1, Math.round((rest * ref.topic.weight) / Math.max(1, weight)));
+  // without any FreeTAS count for the subject, the bank has at least the questions the progress-test exports had
+  return { v: bank === 'freetas' && sub.source === 'estimate' ? Math.max(v, freetasPoolTotal(topicId)) : v, source: 'estimate' };
 }
 
 export const topicTotal = (state: PlannerState, topicId: string, bank: Bank = 'atplq') => topicTotalOf(state, topicId, bank).v;

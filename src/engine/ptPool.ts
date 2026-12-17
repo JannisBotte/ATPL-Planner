@@ -4,7 +4,7 @@
  * test's questions by its first day, and ATPLQ on every other day. Pure.
  */
 import { addDays } from '../domain/dates';
-import { FREETAS_PT_POOLS, ptPoolOf } from '../domain/freetasPts';
+import { FREETAS_PT_POOLS, ptKey, ptPoolOf } from '../domain/freetasPts';
 import { SUBJECT } from '../domain/syllabus';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { topicTotalOf, unseenLeft, type Model } from './model';
@@ -19,8 +19,12 @@ export interface PoolTopic {
   left: number;
 }
 
-/** A topic's questions over every test's pool, so questions seen for an earlier test count there first. */
-const allTests = (topic: string) => Object.values(FREETAS_PT_POOLS).reduce((a, p) => a + (p[topic] ?? 0), 0);
+/**
+ * A topic's questions in the pools of the tests before this one, so questions seen for an earlier test
+ * count there first. A later test's questions are not done yet, so they do not take any of them.
+ */
+const earlierTests = (topic: string, key: string | undefined) =>
+  Object.entries(FREETAS_PT_POOLS).reduce((a, [k, p]) => a + (key && k < key ? (p[topic] ?? 0) : 0), 0);
 
 /**
  * The FreeTAS questions of a progress test, per topic, and how many are left. From the bank exports when
@@ -29,8 +33,10 @@ const allTests = (topic: string) => Object.values(FREETAS_PT_POOLS).reduce((a, p
  */
 export function ptPool(state: PlannerState, pt: Exam, model: Model): PoolTopic[] {
   const known = ptPoolOf(pt.name);
-  // subjects you set for the test narrow its pool down
-  const only = pt.subjects.length ? new Set<string>(pt.subjects) : null;
+  const key = ptKey(pt.name);
+  // subjects you set for the test narrow its pool down (not ones guessed from the timetable)
+  const set = state.exams.find((e) => e.id === pt.id)?.subjects ?? pt.subjects;
+  const only = set.length ? new Set<string>(set) : null;
   const entries: [string, number][] = known
     ? Object.entries(known).filter(([topic]) => !only || only.has(topic.slice(0, 3)))
     : examSubjects(state, pt).subjects.flatMap((code) =>
@@ -40,13 +46,15 @@ export function ptPool(state: PlannerState, pt: Exam, model: Model): PoolTopic[]
     .filter(([topic]) => model.topics[topic])
     .map(([topic, count]) => {
       const m = model.topics[topic];
-      const seen = known ? Math.max(0, m.seen - Math.max(0, allTests(topic) - count)) : count - unseenLeft(m);
+      const seen = known ? Math.max(0, m.seen - earlierTests(topic, key)) : count - unseenLeft(m);
       return { topic, subject: m.subject, count, left: Math.max(0, Math.round(count - seen)) };
     });
 }
 
 /** Extra room on top of the time the questions need, for wrong answers and slower days. */
 export const PT_BUFFER = 1.15;
+/** Share of a prep day's FreeTAS for the test's reviews and wrong answers. */
+export const PREP_REVIEW = 0.4;
 /** How far ahead a progress test is looked at. */
 export const PT_LOOKAHEAD = 70;
 
@@ -80,7 +88,8 @@ export function ptWindow(
   const share = state.settings.ptPrepShare;
   let room = 0;
   for (let d = addDays(date, 1); d < pt.date; d = addDays(d, 1)) {
-    room += minutesAvailable(d, state) * share;
+    // in the prep days part of FreeTAS goes to reviews and wrong answers (PREP_REVIEW), not new questions
+    room += minutesAvailable(d, state) * share * (phaseOf(d, state).phase === 'ptPrep' ? 1 - PREP_REVIEW : 1);
     if (room >= need * PT_BUFFER) return null;
   }
   return { pt, pool, need, prep };

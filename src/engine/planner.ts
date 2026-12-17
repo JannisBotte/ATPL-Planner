@@ -26,7 +26,7 @@ import {
   taughtTopics,
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
-import { ptWindow, type PoolTopic, type PtWindow } from './ptPool';
+import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
@@ -401,13 +401,13 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
     .sort((a, b) => Number(ready(b)) - Number(ready(a)) || b.left / b.count - a.left / a.count);
   const bySubject = new Map<SubjectCode, PoolTopic[]>();
   for (const p of todo) bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
-  // the subjects with most left first
+  // the subjects with most left first: two of them, three on a long day (as for ATPLQ)
   const subjects = [...bySubject.entries()]
     .sort((a, b) => b[1].reduce((x, p) => x + p.left, 0) - a[1].reduce((x, p) => x + p.left, 0))
-    .slice(0, 2);
+    .slice(0, minutes >= 150 ? 3 : 2);
   let left = minutes;
   for (const [i, [code, ps]] of subjects.entries()) {
-    const room = i === subjects.length - 1 ? left : left / 2;
+    const room = left / (subjects.length - i);
     let q = Math.floor(room / minutesPerQuestion(state, code, 'freetas'));
     const picked: PoolTopic[] = [];
     let n = 0;
@@ -520,7 +520,7 @@ function ptPrepDay(ctx: Ctx) {
   const before = ctx.budget;
   const subjects = [...new Set(win.pool.map((p) => p.subject))];
   // the test's own questions: reviews and wrong answers on its topics, then the ones not answered yet
-  reviewsFor(ctx, ft * 0.4, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
+  reviewsFor(ctx, ft * PREP_REVIEW, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
   const rest = ft - (before - ctx.budget);
   if (rest > 0) ptFreetas(ctx, win, rest);
   // whatever FreeTAS could not use (all seen) goes to practice in the test's weakest subject
@@ -557,7 +557,9 @@ function mockDay(ctx: Ctx) {
       .filter((c) => !done.has(c))
       .sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
     const k = Math.ceil(todo.length / Math.max(1, daysBetween(date, w.start)));
-    for (const c of todo.slice(0, k))
+    for (const [i, c] of todo.slice(0, k).entries()) {
+      // the first one always; more only while they fit into the day (the rest move to the next days)
+      if (i > 0 && 100 * minutesPerQuestion(state, c) > ctx.budget) break;
       addTask(ctx, {
         bank: 'atplq',
         subject: c,
@@ -566,6 +568,7 @@ function mockDay(ctx: Ctx) {
         questions: 100,
         reason: `Final check before the LBA (${SUBJECT[c].short} on ${examDayOf(c) === '9999' ? 'an LBA day' : fmtDate(examDayOf(c))}): the questions that came up most recently.`,
       });
+    }
   }
   // mock exams: subjects with no or weak mocks first, never the same subject two days in a row
   const need = (c: SubjectCode) => {
@@ -620,13 +623,14 @@ function mockDay(ctx: Ctx) {
 }
 
 function lbaDay(ctx: Ctx, next: SubjectCode[], label: string) {
-  for (const c of next)
+  // a light touch: up to 15 wrong answers a subject, within the little time the day has
+  for (const [i, c] of next.entries())
     addTask(ctx, {
       bank: 'atplq',
       subject: c,
       mode: 'wrong',
       topics: [],
-      questions: 15,
+      questions: Math.min(15, qForMinutes(ctx, c, ctx.budget / (next.length - i))),
       reason: `${label}: light touch only, then stop and sleep.`,
     });
 }
