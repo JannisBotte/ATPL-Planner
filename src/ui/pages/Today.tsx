@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
-import { lbaWindow, phaseOf } from '../../engine/phases';
+import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { forecast, planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
@@ -103,7 +103,11 @@ export default function Today() {
   const plan = s.plans[t] ?? planDay(t, s);
   const info = phaseOf(t, s);
   const w = lbaWindow(s);
-  const next = s.exams.filter((e) => e.endDate >= t).sort((a, b) => (a.date < b.date ? -1 : 1))[0];
+  // the next exam: a progress test as one block over its days, or the LBA as one period
+  const lbaP = w ? { name: 'LBA', date: w.start, endDate: w.end } : null;
+  const next = [...ptBlocks(s).map((b) => ({ name: b.name, date: b.from, endDate: b.to })), ...(lbaP ? [lbaP] : [])]
+    .filter((e) => e.endDate >= t)
+    .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
   const done = plan.tasks.filter((x) => logs.some((l) => l.date === t && l.taskId === x.id));
   const total = plan.tasks.reduce((a, x) => a + x.minutes, 0);
   const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
@@ -148,8 +152,14 @@ export default function Today() {
         </div>
         <div className="stat">
           <span>Next exam</span>
-          <b>{next ? (daysBetween(t, next.date) <= 0 ? 'Today' : `${daysBetween(t, next.date)} days`) : '–'}</b>
-          <small>{next ? `${next.name}, ${fmtDate(next.date)}` : <Link to="/exams">Add your exams</Link>}</small>
+          <b>{next ? (daysBetween(t, next.date) <= 0 ? 'Now' : `T–${daysBetween(t, next.date)} D`) : '–'}</b>
+          <small>
+            {next ? (
+              `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
+            ) : (
+              <Link to="/exams">Add your exams</Link>
+            )}
+          </small>
         </div>
         <div className="stat">
           <span>Phase</span>
