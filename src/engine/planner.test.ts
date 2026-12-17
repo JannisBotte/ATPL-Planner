@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
-import type { PlannerState, ResultLog } from '../domain/types';
+import type { PlannerState, ResultLog, SubjectCode } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
+  lbaEntries,
+  lbaPeriod,
   timeline,
   blockDone,
   classMinutes,
@@ -613,5 +615,44 @@ describe('timeline', () => {
       { kind: 'pt', date: '2027-01-25', name: 'PT5' },
       { kind: 'lba', date: '2027-06-07', name: 'LBA' },
     ]);
+  });
+});
+
+describe('the LBA as one period', () => {
+  const id = (i: number) => `l${i}`;
+  it('is one entry while the days are not known, one per day once they are', () => {
+    expect(lbaEntries('2027-06-01', '2027-06-04', null, id)).toEqual([
+      { id: 'l0', kind: 'lba', name: 'LBA', date: '2027-06-01', endDate: '2027-06-04', subjects: [], prepDays: 0 },
+    ]);
+    // Tue 1 to Mon 7 June: a weekday without subjects stays an exam day (subjects open), the weekend only with subjects
+    const per = { '2027-06-01': ['010'], '2027-06-03': ['050', '081'], '2027-06-05': ['021'], '2027-06-09': ['022'] } as const;
+    const days = lbaEntries('2027-06-01', '2027-06-07', per as unknown as Record<string, SubjectCode[]>, id);
+    expect(days.map((e) => [e.name, e.date, e.subjects])).toEqual([
+      ['LBA day 1', '2027-06-01', ['010']],
+      ['LBA day 2', '2027-06-02', []],
+      ['LBA day 3', '2027-06-03', ['050', '081']],
+      ['LBA day 4', '2027-06-04', []],
+      ['LBA day 5', '2027-06-05', ['021']],
+      ['LBA day 6', '2027-06-07', []],
+    ]);
+  });
+
+  it('reads the days back, also from entries made one by one', () => {
+    const s = fixture();
+    expect(lbaPeriod(s)).toEqual({
+      from: '2027-06-07',
+      to: '2027-06-09',
+      perDay: {
+        '2027-06-07': ['010', '050', '081', '061', '090'],
+        '2027-06-08': ['021', '022', '031', '032', '033'],
+        '2027-06-09': ['040', '062', '070'],
+      },
+    });
+    // one entry without subjects: the period, no days
+    const one = fixture(
+      (x) => (x.exams = [...x.exams.filter((e) => e.kind !== 'lba'), ...lbaEntries('2027-06-07', '2027-06-10', null, id)]),
+    );
+    expect(lbaPeriod(one)).toEqual({ from: '2027-06-07', to: '2027-06-10', perDay: {} });
+    expect(phaseOf('2027-06-10', one).phase).toBe('lba');
   });
 });

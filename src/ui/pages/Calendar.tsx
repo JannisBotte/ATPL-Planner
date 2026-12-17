@@ -6,6 +6,7 @@ import type { SubjectCode } from '../../domain/types';
 import { entriesOn, isLesson } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
+import Icon from '../components/Icon';
 import TimelineBar from '../components/TimelineBar';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
 import { MODE_LABEL } from '../labels';
@@ -65,7 +66,10 @@ export default function Calendar() {
         )}
         {!lessons.length && off && <span className="ev">{off.kind === 'holiday' ? 'Holiday' : 'No school'}</span>}
         {lessons.length > 0 && (
-          <span className="ev">{lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}</span>
+          <span className="ev" title="In class">
+            <Icon name="school" className="icon inline" />
+            {lessons.map((e) => (e.subject ? SUBJECT[e.subject].short : e.title)).join(' · ')}
+          </span>
         )}
       </>
     );

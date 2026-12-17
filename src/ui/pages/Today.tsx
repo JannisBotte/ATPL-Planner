@@ -11,6 +11,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
+import { MiniTimeline } from '../components/TimelineBar';
 import { usePlanner } from '../hooks';
 import { BUILD } from '../version';
 import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
@@ -153,6 +154,7 @@ export default function Today() {
         <div className="stat">
           <span>Phase</span>
           <b>{PHASE_LABEL[info.phase]}</b>
+          <MiniTimeline state={s} />
           <small>{w && daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : ' '}</small>
         </div>
       </div>

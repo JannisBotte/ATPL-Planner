@@ -284,3 +284,35 @@ export function timeline(state: PlannerState): Timeline | null {
   ];
   return { start, end: last, sections, marks };
 }
+
+/**
+ * The LBA as exam entries from one period: with the subjects of each day known, one entry per day that has
+ * subjects ("LBA day 1", …); otherwise one entry over the whole period, whose subjects the plan guesses.
+ */
+export function lbaEntries(from: ISODate, to: ISODate, perDay: Record<ISODate, SubjectCode[]> | null, id: (i: number) => string): Exam[] {
+  const end = to < from ? from : to;
+  const set = perDay ? Object.keys(perDay).filter((d) => d >= from && d <= end && perDay[d].length) : [];
+  if (!set.length) return [{ id: id(0), kind: 'lba', name: 'LBA', date: from, endDate: end, subjects: [], prepDays: 0 }];
+  // weekdays without subjects stay exam days whose subjects the plan guesses; a weekend day only with subjects
+  const days: ISODate[] = [];
+  for (let d = from; d <= end; d = addDays(d, 1)) if (perDay![d]?.length || (weekday(d) !== 0 && weekday(d) !== 6)) days.push(d);
+  return days.map((d, i) => ({
+    id: id(i),
+    kind: 'lba',
+    name: `LBA day ${i + 1}`,
+    date: d,
+    endDate: d,
+    subjects: [...(perDay![d] ?? [])],
+    prepDays: 0,
+  }));
+}
+
+/** The LBA exam entries read back as one period, with the subjects of each day where they are set. */
+export function lbaPeriod(state: PlannerState): { from: ISODate; to: ISODate; perDay: Record<ISODate, SubjectCode[]> } | null {
+  const l = lbaExams(state);
+  if (!l.length) return null;
+  const perDay: Record<ISODate, SubjectCode[]> = {};
+  for (const e of state.exams.filter((x) => x.kind === 'lba'))
+    if (e.subjects.length) for (let d = e.date; d <= e.endDate; d = addDays(d, 1)) perDay[d] = [...(perDay[d] ?? []), ...e.subjects];
+  return { from: l[0].date, to: l.reduce((m, e) => (e.endDate > m ? e.endDate : m), l[0].endDate), perDay };
+}
