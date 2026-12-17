@@ -53,44 +53,67 @@ export interface Model {
   subjects: Record<SubjectCode, SubjectModel>;
 }
 
-function subjectTotal(state: PlannerState, code: SubjectCode, bank: Bank): number {
-  const stats = state.bankStats[bank];
-  if (bank === 'atplq' && state.settings.atplqSubjectTotals[code]) return state.settings.atplqSubjectTotals[code]!;
-  const topics = SUBJECT[code].topics;
-  const known = topics.map((t) => stats[t.id]?.total ?? 0);
-  if (known.every((v) => v > 0)) return known.reduce((a, b) => a + b, 0);
-  return bank === 'atplq' ? SUBJECT[code].defaultBank : Math.round(SUBJECT[code].defaultBank * 0.4);
+/** A count you entered (subject code, topic or subtopic id); the old ATPLQ subject field still counts. */
+export function enteredTotal(state: PlannerState, id: string, bank: Bank): number | undefined {
+  const v = state.settings.questionTotals?.[bank]?.[id];
+  if (v != null && v > 0) return v;
+  if (bank === 'atplq' && /^\d{3}$/.test(id)) {
+    const old = state.settings.atplqSubjectTotals?.[id as SubjectCode];
+    if (old != null && old > 0) return old;
+  }
+  return undefined;
 }
 
-export function topicTotal(state: PlannerState, topicId: string, bank: Bank = 'atplq'): number {
-  const stats = state.bankStats[bank];
-  if (stats[topicId]?.total) return stats[topicId].total;
+/** Where a total comes from: entered for it, added up from entered parts, or estimated. */
+export type TotalSource = 'entered' | 'parts' | 'estimate';
+
+/** A topic's own entered count, or the sum when every subtopic has one. */
+function topicKnown(state: PlannerState, topicId: string, bank: Bank): { v: number; source: TotalSource } | undefined {
+  const own = enteredTotal(state, topicId, bank);
+  if (own) return { v: own, source: 'entered' };
+  const subs = topicById(topicId)?.topic.subtopics ?? [];
+  const vals = subs.map((s) => enteredTotal(state, s.id, bank));
+  if (subs.length && vals.every((v) => v != null)) return { v: vals.reduce((a, b) => a + b!, 0), source: 'parts' };
+  return undefined;
+}
+
+export function subjectTotalOf(state: PlannerState, code: SubjectCode, bank: Bank): { v: number; source: TotalSource } {
+  const own = enteredTotal(state, code, bank);
+  if (own) return { v: own, source: 'entered' };
+  const known = SUBJECT[code].topics.map((t) => topicKnown(state, t.id, bank));
+  if (known.every(Boolean)) return { v: known.reduce((a, k) => a + k!.v, 0), source: 'parts' };
+  return { v: bank === 'atplq' ? SUBJECT[code].defaultBank : Math.round(SUBJECT[code].defaultBank * 0.4), source: 'estimate' };
+}
+
+export function topicTotalOf(state: PlannerState, topicId: string, bank: Bank): { v: number; source: TotalSource } {
   const ref = topicById(topicId);
-  if (!ref) return 0;
-  const subs = ref.topic.subtopics.map((s) => stats[s.id]?.total);
-  if (subs.length && subs.every((v) => v != null)) return subs.reduce((a, b) => a + (b ?? 0), 0);
-  // share the subject's questions not yet placed in a known topic by topic weight
-  const topics = ref.subject.topics;
+  if (!ref) return { v: 0, source: 'estimate' };
+  const k = topicKnown(state, topicId, bank);
+  if (k) return k;
+  // the subject's questions not placed in a known topic, shared by topic weight
   let known = 0;
   let weight = 0;
-  for (const t of topics) {
-    const v = stats[t.id]?.total;
+  for (const t of ref.subject.topics) {
+    const v = topicKnown(state, t.id, bank)?.v;
     if (v) known += v;
     else weight += t.weight;
   }
-  const rest = Math.max(0, subjectTotal(state, ref.subject.code, bank) - known);
-  return Math.max(1, Math.round((rest * ref.topic.weight) / Math.max(1, weight)));
+  const rest = Math.max(0, subjectTotalOf(state, ref.subject.code, bank).v - known);
+  return { v: Math.max(1, Math.round((rest * ref.topic.weight) / Math.max(1, weight))), source: 'estimate' };
 }
 
-function subtopicTotals(state: PlannerState, topicId: string, bank: Bank): Record<string, number> {
+export const topicTotal = (state: PlannerState, topicId: string, bank: Bank = 'atplq') => topicTotalOf(state, topicId, bank).v;
+
+/** Subtopic counts: entered ones, the rest of the topic shared out evenly. */
+export function subtopicTotals(state: PlannerState, topicId: string, bank: Bank): Record<string, number> {
   const ref = topicById(topicId)!;
-  const stats = state.bankStats[bank];
   const subs = ref.topic.subtopics;
   const total = topicTotal(state, topicId, bank);
-  const known = subs.filter((s) => stats[s.id]?.total != null);
-  const knownSum = known.reduce((a, s) => a + stats[s.id].total, 0);
-  const rest = Math.max(0, total - knownSum) / Math.max(1, subs.length - known.length);
-  return Object.fromEntries(subs.map((s) => [s.id, stats[s.id]?.total ?? rest]));
+  const entered = subs.map((s) => enteredTotal(state, s.id, bank));
+  const knownSum = entered.reduce<number>((a, v) => a + (v ?? 0), 0);
+  const unknown = entered.filter((v) => v == null).length;
+  const rest = Math.max(0, total - knownSum) / Math.max(1, unknown);
+  return Object.fromEntries(subs.map((s, i) => [s.id, entered[i] ?? rest]));
 }
 
 /** Spread new coverage over subtopics: where questions are left first, in syllabus order. */

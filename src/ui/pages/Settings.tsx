@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { resultInputOf } from '../../domain/defaults';
-import { SUBJECTS } from '../../domain/syllabus';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { measuredSpeed } from '../../engine/planner';
 import { exportState } from '../../import/jsonBackup';
@@ -305,30 +304,9 @@ export default function SettingsPage() {
             onChange={(v) => set({ atplqFilter: v })}
           />
         </div>
-        <details style={{ marginTop: 10 }}>
-          <summary>Questions per subject with your filters (the extension fills these in)</summary>
-          <div className="grid">
-            {SUBJECTS.map((x) => (
-              <label key={x.code} className="f">
-                {x.short} · {x.code}
-                <input
-                  type="number"
-                  min={1}
-                  max={5000}
-                  placeholder={`≈ ${x.defaultBank}`}
-                  value={st.atplqSubjectTotals[x.code] ?? ''}
-                  onChange={(e) => {
-                    const v = +e.target.value;
-                    const next = { ...st.atplqSubjectTotals };
-                    if (v > 0) next[x.code] = v;
-                    else delete next[x.code];
-                    set({ atplqSubjectTotals: next });
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-        </details>
+        <p className="sm" style={{ marginTop: 10 }}>
+          <Link to="/counts">Question counts</Link>: enter how many questions each subject has with these filters.
+        </p>
       </section>
 
       <section className="card">

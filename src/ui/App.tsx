@@ -11,6 +11,7 @@ import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
 import Calendar from './pages/Calendar';
+import Counts from './pages/Counts';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
 import Guide from './pages/Guide';
@@ -72,7 +73,7 @@ export default function App() {
             <span className="name">ATPL Planner</span>
           </NavLink>
           <nav className="nav" aria-label="Pages">
-            {PAGES.map((p) => (
+            {PAGES.filter((p) => !p.menuOnly).map((p) => (
               <NavLink key={p.to} to={p.to} end={p.to === '/'} className={p.main ? 'main' : 'extra'} title={p.what}>
                 <Icon name={p.icon} />
                 <span>{p.label}</span>
@@ -102,6 +103,7 @@ export default function App() {
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide" element={<Guide />} />
+        <Route path="/counts" element={<Counts />} />
         <Route path="/more" element={<More />} />
       </Routes>
       <Footer />

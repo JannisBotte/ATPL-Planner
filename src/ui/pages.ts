@@ -11,6 +11,8 @@ export interface PageInfo {
   what: string;
   /** In the short bar on tablets and the tab bar on phones. */
   main?: boolean;
+  /** Only under More, not in the app bar. */
+  menuOnly?: boolean;
 }
 
 /** Every page, in menu order: one place for names, icons and what each is for. */
@@ -50,6 +52,14 @@ export const PAGES: PageInfo[] = [
   },
   { to: '/exams', label: 'Exams', icon: 'exams', group: 'Dates', what: 'Progress tests and LBA exam days' },
   { to: '/settings', label: 'Settings', icon: 'settings', group: 'Setup', what: 'Study time, reviews, ATPLQ filters, sync and backup' },
+  {
+    to: '/counts',
+    label: 'Question counts',
+    icon: 'counts',
+    group: 'Setup',
+    what: 'How many questions each subject, topic and subtopic has in ATPLQ and FreeTAS',
+    menuOnly: true,
+  },
   { to: '/guide', label: 'Guide', icon: 'guide', group: 'Setup', what: 'How the planner works, step by step' },
 ];
 
