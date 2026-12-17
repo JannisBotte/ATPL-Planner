@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { SubjectCode } from '../../domain/types';
-import { entriesOn, isLesson } from '../../engine/phases';
+import { entriesOn, isLesson, ptBlocks } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
@@ -22,11 +22,27 @@ export default function Calendar() {
   const fc = useForecast(daysBetween(from, end) + 1);
   const byDate = Object.fromEntries(fc.map((f) => [f.date, f]));
   const t = today();
+  const blocks = ptBlocks(s);
   const cells = [];
   for (let d = start; d <= end; d = addDays(d, 1)) {
     const f = byDate[d];
     const rest = s.settings.restDays.includes(d);
-    const exams = s.exams.filter((e) => d >= e.date && d <= e.endDate);
+    // a progress test over several days: its name with the day of it
+    const block = blocks.find((b) => d >= b.from && d <= b.to);
+    const exams = [
+      ...(block && block.days.some((e) => d >= e.date && d <= e.endDate)
+        ? [
+            {
+              id: block.from,
+              name:
+                block.from === block.to
+                  ? block.name
+                  : `${block.name} · day ${daysBetween(block.from, d) + 1}/${daysBetween(block.from, block.to) + 1}`,
+            },
+          ]
+        : []),
+      ...s.exams.filter((e) => e.kind === 'lba' && d >= e.date && d <= e.endDate),
+    ];
     const entries = entriesOn(s, d);
     const lessons = entries.filter(isLesson);
     const off = entries.find((e) => e.kind === 'holiday' || e.kind === 'free');

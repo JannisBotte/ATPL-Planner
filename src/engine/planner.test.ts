@@ -7,6 +7,7 @@ import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
   lbaEntries,
   lbaPeriod,
+  ptBlocks,
   timeline,
   blockDone,
   classMinutes,
@@ -612,8 +613,8 @@ describe('timeline', () => {
     // sections follow each other without gaps
     for (let i = 1; i < t.sections.length; i++) expect(t.sections[i].from).toBe(addDays(t.sections[i - 1].to, 1));
     expect(t.marks).toEqual([
-      { kind: 'pt', date: '2027-01-25', name: 'PT5' },
-      { kind: 'lba', date: '2027-06-07', name: 'LBA' },
+      { kind: 'pt', date: '2027-01-25', endDate: '2027-01-26', name: 'PT5' },
+      { kind: 'lba', date: '2027-06-07', endDate: '2027-06-09', name: 'LBA' },
     ]);
   });
 });
@@ -654,5 +655,54 @@ describe('the LBA as one period', () => {
     );
     expect(lbaPeriod(one)).toEqual({ from: '2027-06-07', to: '2027-06-10', perDay: {} });
     expect(phaseOf('2027-06-10', one).phase).toBe('lba');
+  });
+});
+
+describe('progress tests in blocks', () => {
+  const pt = (id: string, name: string, date: string, subjects: SubjectCode[] = []) => ({
+    id,
+    kind: 'pt' as const,
+    name,
+    date,
+    endDate: date,
+    subjects,
+    prepDays: 0,
+  });
+
+  it('takes days close together as one test and names it', () => {
+    const s = fixture((x) => {
+      x.exams = [
+        pt('a', 'PT 6 Meteorology', '2027-03-08', ['050']),
+        pt('b', 'PT 6 Human Performance', '2027-03-09', ['040']),
+        pt('c', 'PT6 General Navigation', '2027-03-10', ['061']),
+        pt('d', 'PT 7', '2027-03-24', ['062']),
+        pt('e', 'Progress test Air Law', '2027-04-12', ['010']),
+        pt('f', 'Progress test Ops', '2027-04-14'),
+        x.exams.find((e) => e.kind === 'lba')!,
+      ];
+    });
+    const b = ptBlocks(s);
+    expect(b.map((x) => [x.name, x.from, x.to, x.days.length])).toEqual([
+      ['PT 6', '2027-03-08', '2027-03-10', 3],
+      ['PT 7', '2027-03-24', '2027-03-24', 1],
+      ['Progress test', '2027-04-12', '2027-04-14', 2],
+    ]);
+    expect(b[0].subjects).toEqual(['050', '040', '061']);
+    expect(b[0].guessed).toBe(false);
+    expect(b[2].guessed).toBe(true);
+    // the timeline has one mark per test, not per day
+    const marks = timeline(s)!.marks.filter((m) => m.kind === 'pt');
+    expect(marks.map((m) => [m.name, m.date, m.endDate])).toEqual([
+      ['PT 6', '2027-03-08', '2027-03-10'],
+      ['PT 7', '2027-03-24', '2027-03-24'],
+      ['Progress test', '2027-04-12', '2027-04-14'],
+    ]);
+  });
+
+  it('falls back to the first name when the names share nothing', () => {
+    const s = fixture((x) => {
+      x.exams = [pt('a', 'Meteo exam', '2027-03-08', ['050']), pt('b', 'Nav exam', '2027-03-09', ['061'])];
+    });
+    expect(ptBlocks(s).map((b) => b.name)).toEqual(['Meteo exam']);
   });
 });

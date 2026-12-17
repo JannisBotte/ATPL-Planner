@@ -5,7 +5,7 @@ import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
-import { examSubjects, lbaEntries, lbaPeriod } from '../../engine/phases';
+import { examSubjects, lbaEntries, lbaPeriod, ptBlocks, type PtBlock } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -136,6 +136,12 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
 const LEVEL: Record<Readiness, string> = { ready: 'ready', close: 'nearly', behind: 'behind', open: 'not started' };
 const LEVELS: Readiness[] = ['ready', 'close', 'behind', 'open'];
 const countdown = (days: number) => (days < 0 ? 'running' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
+/** The days to an exam as an instrument readout: T–29 D. */
+export const Countdown = ({ days }: { days: number }) => (
+  <b className="tminus" title={countdown(days)}>
+    {days < 0 ? 'NOW' : days === 0 ? 'TODAY' : `T–${days} D`}
+  </b>
+);
 const range = (a: string, b: string) => (a === b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 
 /** Per subject of an upcoming exam: a one-line summary, and how much of its bank you have seen and your score when opened. */
@@ -184,39 +190,68 @@ const Subjects = ({ codes }: { codes: string[] }) => (
   </p>
 );
 
-function PtCard({ e, models, onEdit }: { e: Exam; models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
+/** A progress test as one card; a test over several days lists its days, each with its own Edit, folded away. */
+function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; freetas: Model }; onEdit: (e: Exam) => void }) {
   const s = usePlanner();
-  const days = daysBetween(today(), e.date);
+  // the days as entered (their subjects not guessed)
+  const days = b.days.map((d) => s.exams.find((x) => x.id === d.id) ?? d);
+  const set = [...new Set(days.flatMap((d) => d.subjects))];
+  const first = days[0];
+  const multi = days.length > 1;
+  const whole: Exam = { ...first, name: b.name, date: b.from, endDate: b.to, subjects: set };
+  const prep = Math.max(...days.map((d) => d.prepDays));
   return (
     <li className="card exam-item kind-pt">
-      <DateBlock d={e.date} kind="pt" />
+      <DateBlock d={b.from} kind="pt" />
       <div className="exam-main">
         <div className="exam-title">
-          <h3>{e.name}</h3>
+          <h3>{b.name}</h3>
           <span className="sm mut">
-            {range(e.date, e.endDate)} · <b>{countdown(days)}</b>
-            {e.prepDays > 0 ? ` · ${e.prepDays} prep days${e.noSchoolDuringPrep ? ', no school' : ''}` : ''}
+            {range(b.from, b.to)} · <Countdown days={daysBetween(today(), b.from)} />
+            {multi ? ` · ${days.length} exam days` : ''}
+            {prep > 0 ? ` · ${prep} prep days${first.noSchoolDuringPrep ? ', no school' : ''}` : ''}
           </span>
         </div>
-        {e.subjects.length ? (
+        {set.length ? (
           <>
-            <Subjects codes={e.subjects} />
-            <Readiness exam={e} models={models} />
+            <Subjects codes={set} />
+            <Readiness exam={whole} models={models} />
           </>
         ) : (
           <p className="exam-unknown">
             <Icon name="info" />
             <span>
-              <b>Subjects not known yet.</b> {guessLine(s, e)}{' '}
-              <button type="button" className="link" onClick={onEdit}>
+              <b>Subjects not known yet.</b> {guessLine(s, first)}{' '}
+              <button type="button" className="link" onClick={() => onEdit(first)}>
                 Set subjects
               </button>
             </span>
           </p>
         )}
+        {multi && (
+          <details className="lba-days">
+            <summary>Days and subjects ({days.length})</summary>
+            <ul>
+              {days.map((d) => (
+                <li key={d.id}>
+                  <span className="mut">{fmtDate(d.date)}</span>
+                  <span className={d.subjects.length ? '' : 'mut'}>{d.subjects.length ? shorts(d.subjects) : 'subjects open'}</span>
+                  <button
+                    type="button"
+                    className="ghost sm push"
+                    onClick={() => onEdit(d)}
+                    aria-label={`Edit ${d.name}, ${fmtDate(d.date)}`}
+                  >
+                    Edit
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
       <div className="exam-actions">
-        <button onClick={onEdit}>Edit</button>
+        <button onClick={() => onEdit(first)}>Edit</button>
       </div>
     </li>
   );
@@ -239,7 +274,7 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
         <div className="exam-title">
           <h3>LBA exams</h3>
           <span className="sm mut">
-            {range(p.from, p.to)} · <b>{countdown(daysBetween(today(), p.from))}</b>
+            {range(p.from, p.to)} · <Countdown days={daysBetween(today(), p.from)} />
             {known.length ? ` · ${known.length} exam day${known.length === 1 ? '' : 's'}` : ''}
           </span>
         </div>
@@ -394,11 +429,11 @@ export default function Exams() {
   const [edit, setEdit] = useState<Exam | 'lba' | null>(null);
   const t = today();
   const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
-  const pts = sorted.filter((e) => e.kind === 'pt' && e.endDate >= t);
+  const pts = ptBlocks(planner).filter((b) => b.to >= t);
   const lba = lbaPeriod(planner);
   const lbaAhead = !!lba && lba.to >= t;
   const past = sorted.filter((e) => e.endDate < t && (e.kind === 'pt' || !lbaAhead)).reverse();
-  const unknown = pts.filter((e) => !e.subjects.length).length;
+  const unknown = pts.filter((b) => b.days.every((d) => !exams.find((x) => x.id === d.id)?.subjects.length)).length;
   return (
     <main>
       <Hero page="/exams">
@@ -430,8 +465,8 @@ export default function Exams() {
         </div>
         {pts.length ? (
           <ul className="exam-list">
-            {pts.map((e) => (
-              <PtCard key={e.id} e={e} models={models} onEdit={() => setEdit(e)} />
+            {pts.map((b) => (
+              <PtCard key={b.from} b={b} models={models} onEdit={(e) => setEdit(exams.find((x) => x.id === e.id) ?? e)} />
             ))}
           </ul>
         ) : (

@@ -240,6 +240,8 @@ export interface TimelineSection {
 export interface TimelineMark {
   kind: 'pt' | 'lba';
   date: ISODate;
+  /** The last day of a progress test that runs over several days. */
+  endDate?: ISODate;
   name: string;
 }
 export interface Timeline {
@@ -277,10 +279,10 @@ export function timeline(state: PlannerState): Timeline | null {
     else sections.push({ kind, from: d, to: d });
   }
   const marks: TimelineMark[] = [
-    ...progressTests(state)
-      .filter((e) => e.date >= start)
-      .map((e) => ({ kind: 'pt' as const, date: e.date, name: e.name })),
-    ...(lba ? [{ kind: 'lba' as const, date: lba.start, name: 'LBA' }] : []),
+    ...ptBlocks(state)
+      .filter((b) => b.to >= start)
+      .map((b) => ({ kind: 'pt' as const, date: b.from < start ? start : b.from, endDate: b.to, name: b.name })),
+    ...(lba ? [{ kind: 'lba' as const, date: lba.start, endDate: lba.end, name: 'LBA' }] : []),
   ];
   return { start, end: last, sections, marks };
 }
@@ -315,4 +317,49 @@ export function lbaPeriod(state: PlannerState): { from: ISODate; to: ISODate; pe
   for (const e of state.exams.filter((x) => x.kind === 'lba'))
     if (e.subjects.length) for (let d = e.date; d <= e.endDate; d = addDays(d, 1)) perDay[d] = [...(perDay[d] ?? []), ...e.subjects];
   return { from: l[0].date, to: l.reduce((m, e) => (e.endDate > m ? e.endDate : m), l[0].endDate), perDay };
+}
+
+/** A progress test as one exam: its days (one exam entry each, as the timetable import makes them) taken together. */
+export interface PtBlock {
+  name: string;
+  from: ISODate;
+  to: ISODate;
+  days: Exam[];
+  /** All the days' subjects, in order (guessed where a day has none set). */
+  subjects: SubjectCode[];
+  /** Whether some day's subjects are guessed. */
+  guessed: boolean;
+}
+
+/** Days of one progress test lie at most this many days apart. */
+const PT_GAP = 3;
+
+const PT_NAME = /^(pt|progress test)\s*\d+/i;
+
+function blockName(names: string[]): string {
+  const tag = names.map((n) => n.trim().match(PT_NAME)?.[0]);
+  if (tag[0] && tag.every((t) => t && t.replace(/\s+/g, '').toLowerCase() === tag[0]!.replace(/\s+/g, '').toLowerCase())) return tag[0];
+  let pre = names[0];
+  for (const n of names) while (!n.startsWith(pre)) pre = pre.slice(0, -1);
+  pre = pre.replace(/[\s\-–:·,/(]+$/, '');
+  return pre.length >= 2 ? pre : names[0];
+}
+
+/** The progress tests in blocks: days at most three days apart are one test (PT 6 on Monday to Wednesday). */
+export function ptBlocks(state: PlannerState): PtBlock[] {
+  const blocks: PtBlock[] = [];
+  const set = new Map(state.exams.map((e) => [e.id, e.subjects.length > 0]));
+  for (const e of progressTests(state)) {
+    const b = blocks.at(-1);
+    if (b && daysBetween(b.to, e.date) <= PT_GAP) {
+      b.days.push(e);
+      if (e.endDate > b.to) b.to = e.endDate;
+    } else blocks.push({ name: '', from: e.date, to: e.endDate, days: [e], subjects: [], guessed: false });
+  }
+  for (const b of blocks) {
+    b.name = b.days.length > 1 ? blockName(b.days.map((d) => d.name)) : b.days[0].name;
+    b.subjects = [...new Set(b.days.flatMap((d) => d.subjects))];
+    b.guessed = b.days.some((d) => !set.get(d.id));
+  }
+  return blocks;
 }

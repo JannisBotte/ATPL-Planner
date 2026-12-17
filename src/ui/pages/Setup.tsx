@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { fmtMinutes } from '../../domain/dates';
+import { fmtDate, fmtMinutes } from '../../domain/dates';
 import { SUBJECTS } from '../../domain/syllabus';
 import { subjectTotalOf } from '../../engine/model';
-import { lbaExams, progressTests } from '../../engine/phases';
+import { lbaPeriod, ptBlocks } from '../../engine/phases';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { usePlanner } from '../hooks';
@@ -18,8 +18,8 @@ export default function Setup() {
   const s = usePlanner();
   const lessons = s.timetable.filter((e) => e.kind === 'class').length;
   const withTopics = s.timetable.filter((e) => e.kind === 'class' && e.topics?.length).length;
-  const pts = progressTests(s).length;
-  const lba = lbaExams(s).length;
+  const pts = ptBlocks(s).length;
+  const lba = lbaPeriod(s);
   const counted = (b: 'atplq' | 'freetas') => SUBJECTS.filter((x) => subjectTotalOf(s, x.code, b).source !== 'estimate').length;
   const status: Record<string, { text: string; ok: boolean }> = {
     '/settings': {
@@ -33,8 +33,9 @@ export default function Setup() {
       ok: lessons > 0,
     },
     '/exams': {
-      text: pts || lba ? `${plural(pts, 'progress test')}, ${plural(lba, 'LBA day')}` : 'No exams yet',
-      ok: pts + lba > 0,
+      text:
+        pts || lba ? `${plural(pts, 'progress test')}${lba ? `, LBA from ${fmtDate(lba.from)}` : ', no LBA dates yet'}` : 'No exams yet',
+      ok: pts > 0 || !!lba,
     },
     '/counts': {
       text: `ATPLQ ${counted('atplq')} of ${SUBJECTS.length} subjects, FreeTAS ${counted('freetas')} of ${SUBJECTS.length}`,
