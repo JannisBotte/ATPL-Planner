@@ -17,6 +17,7 @@ import {
   weakTopics,
   weekSummary,
   lbaForecast,
+  weekAdvice,
 } from './insights';
 import { buildModel } from './model';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -487,5 +488,68 @@ describe('LBA forecast', () => {
     expect(e.gain?.topic).toBe(weak.id);
     expect(e.gain!.points).toBeGreaterThanOrEqual(1);
     expect(e.est!).toBeLessThan(90);
+  });
+});
+
+describe('week check-in', () => {
+  const SUN = '2027-01-10';
+  const ready = (pct: number, seenShare: number) => {
+    const m = buildModel(defaultState(), null, 'atplq');
+    for (const t of Object.values(m.topics)) {
+      t.seen = t.total * (t.subject === '010' ? seenShare : 1);
+      t.score = t.subject === '010' ? pct : 90;
+    }
+    for (const c of Object.keys(m.subjects)) m.subjects[c as '010'].score = c === '010' ? pct : 90;
+    return m;
+  };
+
+  it('names a subject at risk in the LBA, with the topic that gains most', () => {
+    const [a] = weekAdvice(defaultState(), SUN, ready(80, 0.5));
+    expect(a.text).toContain('LAW: LBA estimate 69 %');
+    expect(a.text).toContain('gains the most');
+    expect(a.link).toBe('/exams');
+    // with little seen yet, a low estimate is no news
+    expect(weekAdvice(defaultState(), SUN, ready(80, 0.2)).some((x) => x.text.includes('LBA estimate'))).toBe(false);
+  });
+
+  it('says when most planned questions of the week stayed open, and nothing when all is well', () => {
+    const s = defaultState();
+    const days = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'];
+    s.plans = Object.fromEntries(
+      days.map((d) => [
+        d,
+        {
+          date: d,
+          phase: 'course',
+          dayType: 'school',
+          minutesAvailable: 120,
+          createdAt: '',
+          notes: [],
+          tasks: [1, 2].map((i) => ({
+            id: 't' + i,
+            bank: 'atplq',
+            subject: '050',
+            mode: 'unseen',
+            topics: [],
+            questions: 20,
+            minutes: 30,
+            reason: '',
+            steps: [],
+          })),
+        },
+      ]),
+    ) as PlannerState['plans'];
+    s.logs = [
+      log('050-01', 80, 20, { date: '2027-01-04', taskId: 't1' }),
+      log('050-01', 80, 20, { id: 'b', date: '2027-01-05', taskId: 't1' }),
+    ];
+    const advice = weekAdvice(s, SUN, ready(90, 1));
+    expect(advice.map((a) => a.text)).toEqual([
+      '40 of 200 planned questions done this week. If the plan is too full, set the time you really have per day under Settings; the planner also learns it per weekday.',
+    ]);
+    expect(weekAdvice(defaultState(), SUN, ready(90, 1))).toEqual([]);
+    // results without their set count too
+    s.logs.push(log('050-02', 80, 100, { id: 'c', date: '2027-01-06' }));
+    expect(weekAdvice(s, SUN, ready(90, 1))).toEqual([]);
   });
 });

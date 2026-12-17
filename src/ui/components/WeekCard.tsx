@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { fmtDate, fmtMinutes, today } from '../../domain/dates';
-import { goalProgress, weekSummary, type GoalProgress } from '../../engine/insights';
+import { Link } from 'react-router-dom';
+import { fmtDate, fmtMinutes, today, weekday } from '../../domain/dates';
+import { goalProgress, weekAdvice, weekSummary, type GoalProgress } from '../../engine/insights';
 import { usePlanner } from '../hooks';
 
 /** Up or down against the week before, in a few characters. */
@@ -69,6 +70,8 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
   const g = useMemo(() => goalProgress(s, today()), [s]);
+  // Sunday's check-in: one or two things for the week ahead
+  const advice = useMemo(() => (weekday(today()) === 0 ? weekAdvice(s, today()) : []), [s]);
   if (!w.questions && !w.prev.questions && !w.planned && !g) return null;
   return (
     <section className={`card week${compact ? ' compact' : ''}`} aria-label="This week">
@@ -117,6 +120,20 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
           </dd>
         </div>
       </dl>
+      {advice.length > 0 && (
+        <div className="week-advice">
+          <p className="sm">
+            <b>For the week ahead</b>
+          </p>
+          <ul className="sm">
+            {advice.map((a) => (
+              <li key={a.text}>
+                {a.text} <Link to={a.link}>{a.link === '/settings' ? 'Settings' : 'Exams'}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!compact && w.prev.questions > 0 && (
         <p className="sm mut">
           Same days last week: {w.prev.questions} questions{w.prev.avg != null ? ` at ${w.prev.avg} %` : ''} on {w.prev.studyDays} days

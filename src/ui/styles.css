@@ -4177,3 +4177,19 @@ b[data-sg],
 .pt-progress .progress i {
   background: var(--brand);
 }
+
+/* Sunday's check-in in the week card */
+.week-advice {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(127, 127, 127, 0.2));
+}
+.week-advice p {
+  margin: 0 0 4px;
+}
+.week-advice ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
