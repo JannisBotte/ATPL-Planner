@@ -32,6 +32,8 @@ export interface Exam {
   prepDays: number;
   /** True when there is no school during the prep days, so they count as full study days. */
   noSchoolDuringPrep?: boolean;
+  /** Your result per subject in per cent, entered after the exam. */
+  scores?: Partial<Record<SubjectCode, number>>;
 }
 
 export type LessonKind = 'class' | 'selfStudy' | 'free' | 'holiday' | 'other';

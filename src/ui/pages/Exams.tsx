@@ -5,7 +5,7 @@ import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
-import { examSubjects, lbaEntries, lbaPeriod, ptBlocks, type PtBlock } from '../../engine/phases';
+import { PASS_MARK, blockScores, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -421,14 +421,11 @@ export default function Exams() {
   const exams = useStore((s) => s.exams);
   const planner = usePlanner();
   const models = useMemo(() => ({ atplq: buildModel(planner, null, 'atplq'), freetas: buildModel(planner, null, 'freetas') }), [planner]);
-  const remove = useStore((s) => s.removeExam);
   const [edit, setEdit] = useState<Exam | 'lba' | null>(null);
   const t = today();
-  const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
   const pts = ptBlocks(planner).filter((b) => b.to >= t);
   const lba = lbaPeriod(planner);
   const lbaAhead = !!lba && lba.to >= t;
-  const past = sorted.filter((e) => e.endDate < t && (e.kind === 'pt' || !lbaAhead)).reverse();
   const unknown = pts.filter((b) => b.days.every((d) => !exams.find((x) => x.id === d.id)?.subjects.length)).length;
   return (
     <main>
@@ -488,22 +485,173 @@ export default function Exams() {
         )}
       </section>
 
-      {past.length > 0 && (
-        <details className="card past-exams">
-          <summary>Past exams ({past.length})</summary>
-          <ul>
-            {past.map((e) => (
-              <li key={e.id}>
-                <span className="mut">{fmtDate(e.date)}</span> <b>{e.name}</b>{' '}
-                <span className="sm mut">{e.subjects.length ? shorts(e.subjects) : 'subjects not set'}</span>
-                <button className="ghost sm" onClick={() => window.confirm(`Remove ${e.name}?`) && remove(e.id)}>
-                  Remove
-                </button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <PastExams />
     </main>
+  );
+}
+
+/** A past exam: a progress test over its days, or the LBA over its period. */
+interface Past {
+  key: string;
+  name: string;
+  from: string;
+  to: string;
+  days: Exam[];
+  subjects: SubjectCode[];
+}
+
+/** Your result per subject, entered after the exam: each against the 75 % pass mark. */
+function ScoreForm({ past, onDone }: { past: Past; onDone: () => void }) {
+  const upsert = useStore((x) => x.upsertExam);
+  const now = blockScores(past.days);
+  const [v, setV] = useState<Record<string, string>>(
+    Object.fromEntries(past.subjects.map((c) => [c, now[c] == null ? '' : String(now[c])])),
+  );
+  return (
+    <form
+      className="score-form"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        const scores = Object.fromEntries(
+          Object.entries(v)
+            .filter(([, x]) => x.trim() !== '')
+            .map(([c, x]) => [c, Number(x)]),
+        ) as Partial<Record<SubjectCode, number>>;
+        for (const d of withScores(past.days, scores)) upsert(d);
+        onDone();
+      }}
+    >
+      <div className="score-grid">
+        {past.subjects.map((c) => (
+          <label key={c} className="f">
+            <span>
+              <b>{SUBJECT[c].short}</b> <span className="mut sm">{SUBJECT[c].name}</span>
+            </span>
+            <span className="pct-input">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                placeholder="–"
+                value={v[c] ?? ''}
+                onChange={(e) => setV((m) => ({ ...m, [c]: e.target.value }))}
+                aria-label={`${SUBJECT[c].name} score in per cent`}
+              />
+              %
+            </span>
+          </label>
+        ))}
+      </div>
+      <div className="row">
+        <button className="pri" type="submit">
+          Save scores
+        </button>
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** The exams behind you, each as one entry with your scores. */
+function PastExams() {
+  const s = usePlanner();
+  const remove = useStore((x) => x.removeExam);
+  const setLba = useStore((x) => x.setLba);
+  const [open, setOpen] = useState<string | null>(null);
+  const t = today();
+  const lba = lbaPeriod(s);
+  const past: Past[] = [
+    ...ptBlocks(s)
+      .filter((b) => b.to < t)
+      .map((b) => ({
+        key: b.from,
+        name: b.name,
+        from: b.from,
+        to: b.to,
+        days: b.days.map((d) => s.exams.find((x) => x.id === d.id) ?? d),
+        subjects: b.subjects,
+      })),
+    ...(lba && lba.to < t
+      ? [
+          {
+            key: 'lba',
+            name: 'LBA',
+            from: lba.from,
+            to: lba.to,
+            days: s.exams.filter((e) => e.kind === 'lba'),
+            subjects: SUBJECTS.map((x) => x.code),
+          },
+        ]
+      : []),
+  ].sort((a, b) => (a.from < b.from ? 1 : -1));
+  if (!past.length) return null;
+  const withScoresCount = past.filter((p) => Object.keys(blockScores(p.days)).length).length;
+  return (
+    <details className="card past-exams">
+      <summary>
+        Past exams ({past.length}){withScoresCount < past.length && <span className="sm mut"> · add your scores to see how you did</span>}
+      </summary>
+      <ul>
+        {past.map((p) => {
+          const sc = blockScores(p.days);
+          const codes = p.subjects.filter((c) => sc[c] != null);
+          const passed = codes.filter((c) => sc[c]! >= PASS_MARK).length;
+          return (
+            <li key={p.key}>
+              <div className="past-head">
+                <span className="mut">{range(p.from, p.to)}</span>
+                <b>{p.name}</b>
+                {codes.length > 0 && (
+                  <span className={`sm ${passed === codes.length ? 'ok' : 'bad'}`}>
+                    {passed} of {codes.length} passed
+                  </span>
+                )}
+                <span className="past-actions">
+                  <button
+                    type="button"
+                    className="ghost sm"
+                    onClick={() => setOpen(open === p.key ? null : p.key)}
+                    aria-expanded={open === p.key}
+                  >
+                    {codes.length ? 'Edit scores' : 'Add scores'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost sm"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => {
+                      if (!window.confirm(`Remove ${p.name}?`)) return;
+                      if (p.key === 'lba') setLba([]);
+                      else for (const d of p.days) remove(d.id);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </span>
+              </div>
+              {codes.length > 0 ? (
+                <span className="chips">
+                  {codes.map((c) => (
+                    <span
+                      key={c}
+                      className={`score-chip ${sc[c]! >= PASS_MARK ? 'pass' : 'fail'}`}
+                      title={`${SUBJECT[c].name}: ${sc[c]} %`}
+                    >
+                      <b>{SUBJECT[c].short}</b> {sc[c]} %
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className="sm mut">{p.subjects.length ? shorts(p.subjects) : 'subjects not set'}</span>
+              )}
+              {open === p.key && <ScoreForm past={p} onDone={() => setOpen(null)} />}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
