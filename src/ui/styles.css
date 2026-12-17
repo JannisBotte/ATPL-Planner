@@ -3651,3 +3651,17 @@ b[data-sg],
 .timer-tag.paused {
   --mc: var(--c-pt);
 }
+
+/* a progress test: on pace to see its questions? */
+.pt-pace {
+  margin-top: 8px;
+}
+.pt-pace > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  list-style-position: outside;
+}
+.pt-pace > p {
+  margin: 6px 0 0;
+}

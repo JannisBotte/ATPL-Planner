@@ -4,7 +4,7 @@
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, weekday } from '../domain/dates';
-import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
+import type { Bank, Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
 import { examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
 
@@ -129,7 +129,8 @@ export function weekSummary(state: PlannerState, date: ISODate): WeekSummary {
   };
 }
 
-export type CourseStatus = 'done' | 'onTrack' | 'behind' | 'later';
+/** unknown: the bank's count for the subject is not known yet. */
+export type CourseStatus = 'done' | 'onTrack' | 'behind' | 'later' | 'unknown';
 
 export interface CourseRow {
   subject: SubjectCode;
@@ -165,26 +166,29 @@ const studyDaysIn = (state: PlannerState, from: ISODate, until: ISODate) => {
 };
 
 /**
- * Will you see every ATPLQ question of each subject before the mock weeks? From the questions left,
- * the study days to go and your pace of new questions over the last two weeks.
+ * Per subject: the questions of a bank left, what is needed per study day to see them all by a deadline,
+ * your pace of new questions per study day over the last two weeks, and when you would be done.
+ * `waits`: a subject still to come without practice counts as "later" rather than behind.
  */
-export function courseForecast(state: PlannerState, date: ISODate, model?: Model): CourseForecast | null {
-  const w = lbaWindow(state);
-  const deadline = mockStart(state) ?? w?.start;
-  if (!deadline || deadline <= date) return null;
-  const m = model ?? buildModel(state, date, 'atplq');
+function paceRows(
+  state: PlannerState,
+  date: ISODate,
+  deadline: ISODate,
+  limit: ISODate,
+  bank: Bank,
+  subjects: SubjectCode[],
+  m: Model,
+  waits: boolean,
+): { days: number; rows: CourseRow[] } {
   const days = Math.max(1, studyDaysIn(state, date, deadline));
   const pastDays = Math.max(1, studyDaysIn(state, addDays(date, -PACE_DAYS), date));
-  const recent = state.logs.filter(
-    (l) => l.bank === 'atplq' && NEW_MODES.has(l.mode) && l.date >= addDays(date, -PACE_DAYS) && l.date < date,
-  );
-  const limit = w ? w.start : addDays(date, 365);
-  const rows = SUBJECTS.map((s): CourseRow => {
-    const ts = s.topics.map((t) => m.topics[t.id]).filter(Boolean);
+  const recent = state.logs.filter((l) => l.bank === bank && NEW_MODES.has(l.mode) && l.date >= addDays(date, -PACE_DAYS) && l.date < date);
+  const rows = subjects.map((code): CourseRow => {
+    const ts = SUBJECT[code].topics.map((t) => m.topics[t.id]).filter(Boolean);
     const total = ts.reduce((a, t) => a + t.total, 0);
     const seen = ts.reduce((a, t) => a + Math.min(t.seen, t.total), 0);
     const left = ts.reduce((a, t) => a + unseenLeft(t), 0);
-    const pace = Math.round((recent.filter((l) => l.subject === s.code).reduce((a, l) => a + l.questions, 0) / pastDays) * 10) / 10;
+    const pace = Math.round((recent.filter((l) => l.subject === code).reduce((a, l) => a + l.questions, 0) / pastDays) * 10) / 10;
     const needed = Math.ceil(left / days);
     let finish: ISODate | null = null;
     if (left > 0 && pace > 0) {
@@ -198,16 +202,72 @@ export function courseForecast(state: PlannerState, date: ISODate, model?: Model
       }
     }
     const status: CourseStatus =
-      left === 0
-        ? 'done'
-        : subjectStatusOn(state, s.code, date) === 'notStarted' && pace === 0
-          ? 'later'
-          : pace >= needed * 0.95
-            ? 'onTrack'
-            : 'behind';
-    return { subject: s.code, seen, total, left, pace, needed, finish, status };
+      total === 0
+        ? 'unknown'
+        : left === 0
+          ? 'done'
+          : waits && subjectStatusOn(state, code, date) === 'notStarted' && pace === 0
+            ? 'later'
+            : pace >= needed * 0.95
+              ? 'onTrack'
+              : 'behind';
+    return { subject: code, seen, total, left, pace, needed, finish, status };
   });
+  return { days, rows };
+}
+
+/**
+ * Will you see every ATPLQ question of each subject before the mock weeks? From the questions left,
+ * the study days to go and your pace of new questions over the last two weeks.
+ */
+export function courseForecast(state: PlannerState, date: ISODate, model?: Model): CourseForecast | null {
+  const w = lbaWindow(state);
+  const deadline = mockStart(state) ?? w?.start;
+  if (!deadline || deadline <= date) return null;
+  const m = model ?? buildModel(state, date, 'atplq');
+  const { days, rows } = paceRows(
+    state,
+    date,
+    deadline,
+    w ? w.start : addDays(date, 365),
+    'atplq',
+    SUBJECTS.map((s) => s.code),
+    m,
+    true,
+  );
   return { deadline, days, rows };
+}
+
+export interface PtForecast {
+  /** The first day of the test. */
+  deadline: ISODate;
+  days: number;
+  /** FreeTAS, the school's bank, for the test's subjects (ATPLQ is for the LBA: see courseForecast). */
+  rows: CourseRow[];
+}
+
+/**
+ * Will you see the FreeTAS questions of a progress test's subjects by its first day? The school's bank
+ * is what a PT asks from; the same pace check as for the mock weeks.
+ */
+export function ptForecast(
+  state: PlannerState,
+  date: ISODate,
+  test: { from: ISODate; subjects: SubjectCode[] },
+  model?: Model,
+): PtForecast | null {
+  if (test.from <= date || !test.subjects.length) return null;
+  const { days, rows } = paceRows(
+    state,
+    date,
+    test.from,
+    test.from,
+    'freetas',
+    test.subjects,
+    model ?? buildModel(state, date, 'freetas'),
+    false,
+  );
+  return { deadline: test.from, days, rows };
 }
 
 export interface TrendPoint {

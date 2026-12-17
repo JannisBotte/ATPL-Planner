@@ -3,7 +3,7 @@ import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { PASS_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
-import { examReadiness, type Readiness } from '../../engine/insights';
+import { examReadiness, PACE_DAYS, ptForecast, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
 import { blockScores, examBoost, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
@@ -11,6 +11,7 @@ import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
+import { PaceRow } from '../components/CourseCard';
 import { subjectGroup } from '../labels';
 
 const blank = (kind: ExamKind): Exam => ({
@@ -187,6 +188,42 @@ const Subjects = ({ codes }: { codes: string[] }) => (
   </p>
 );
 
+/** Will you see the test's questions by its first day? One line, the subjects folded away. */
+function PtPace({ b }: { b: PtBlock }) {
+  const s = usePlanner();
+  const t = today();
+  const model = useMemo(() => buildModel(s, t, 'freetas'), [s, t]);
+  const f = useMemo(() => ptForecast(s, t, { from: b.from, subjects: b.subjects }, model), [s, t, b, model]);
+  if (!f) return null;
+  const rows = f.rows.filter((r) => r.status === 'onTrack' || r.status === 'behind');
+  if (!rows.length) return null;
+  const behind = rows.filter((r) => r.status === 'behind');
+  return (
+    <details className="pt-pace">
+      <summary>
+        {behind.length ? (
+          <>
+            <span className="chip-s behind">Behind</span> in FreeTAS: {behind.map((r) => SUBJECT[r.subject].short).join(', ')}
+          </>
+        ) : (
+          <>
+            <span className="chip-s onTrack">On pace</span> to see its FreeTAS questions by {fmtDate(f.deadline)}
+          </>
+        )}
+      </summary>
+      <p className="sm mut">
+        FreeTAS, the school’s bank: new questions needed per study day ({f.days} to go) to see all of them by the test, against what you did
+        per study day in the last {PACE_DAYS} days.
+      </p>
+      <ul className="cf-list">
+        {rows.map((r) => (
+          <PaceRow key={r.subject} r={r} deadline={f.deadline} />
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** A progress test as one card; a test over several days lists its days, each with its own Edit, folded away. */
 function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; freetas: Model }; onEdit: (e: Exam) => void }) {
   const s = usePlanner();
@@ -213,6 +250,7 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
           <>
             <Subjects codes={set} />
             <Readiness exam={whole} models={models} />
+            <PtPace b={b} />
           </>
         ) : (
           <p className="exam-unknown">

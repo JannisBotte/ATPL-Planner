@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseForecast, examReadiness, levelOf, scoreTrend, weakTopics, weekSummary } from './insights';
+import { courseForecast, examReadiness, levelOf, ptForecast, scoreTrend, weakTopics, weekSummary } from './insights';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: topic + pct + (extra.mode ?? ''),
@@ -162,5 +162,41 @@ describe('score trend', () => {
     expect(t.exams).toEqual([{ date: '2027-01-14', pct: 68, name: 'PT 4' }]);
     expect(t.last7).toBe(83);
     expect(t.prev7).toBe(50);
+  });
+});
+
+describe('progress test forecast', () => {
+  const base = (): PlannerState => {
+    const s = defaultState();
+    s.settings = {
+      ...s.settings,
+      planStart: '2027-01-01',
+      courseEnd: '2027-04-30',
+      questionTotals: { atplq: {}, freetas: { '050': 300 } },
+    };
+    s.subjectStatus = { '050': 'inClass' };
+    s.exams = [{ id: 'l', kind: 'lba', name: 'LBA', date: '2027-06-07', endDate: '2027-06-07', subjects: ['050'], prepDays: 0 }];
+    return s;
+  };
+  const date = '2027-02-01';
+  const test = { from: '2027-02-22', subjects: ['050' as const] };
+  const ft = (s: PlannerState) => ptForecast(s, date, test)!.rows[0];
+
+  it('counts the FreeTAS questions of its subjects to the first day of the test', () => {
+    const f = ptForecast(base(), date, test)!;
+    expect(f.deadline).toBe('2027-02-22');
+    expect(f.rows.map((r) => r.subject)).toEqual(['050']);
+    expect(ft(base()).total).toBeGreaterThan(0);
+    expect(ft(base()).needed).toBe(Math.ceil(ft(base()).left / f.days));
+    expect(ptForecast(base(), '2027-02-22', test)).toBeNull();
+  });
+
+  it('is on track at a fast FreeTAS pace and behind at a slow one', () => {
+    const fast = base();
+    fast.logs = [log('050-01', 80, 400, { bank: 'freetas', date: '2027-01-25' })];
+    expect(ft(fast).status).not.toBe('behind');
+    const slow = base();
+    slow.logs = [log('050-01', 80, 5, { bank: 'freetas', date: '2027-01-25' })];
+    expect(ft(slow).status).toBe('behind');
   });
 });
