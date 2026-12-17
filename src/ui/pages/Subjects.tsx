@@ -4,18 +4,55 @@ import { Link } from 'react-router-dom';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
-import { weakTopics } from '../../engine/insights';
+import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
 import { subjectStatusOn } from '../../engine/phases';
 import { reviewForecast } from '../../engine/review';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
+import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
 
 const pct = (v: number | null) => (v == null ? '–' : `${Math.round(v)} %`);
 const cls = (v: number | null) => (v == null ? '' : v < PASS_MARK ? 'bad' : v >= SAFE_MARK ? 'ok' : 'warn');
+
+/** The subject's score over the last weeks, with your exam scores, when there is something to draw. */
+function Trend({ code }: { code: SubjectCode }) {
+  const s = usePlanner();
+  const t = useMemo(() => scoreTrend(s, code, today()), [s, code]);
+  if (!t.points.length && !t.exams.length) return <p className="sm mut">No scored practice in the last {TREND_DAYS} days yet.</p>;
+  const d = t.last7 != null && t.prev7 != null ? t.last7 - t.prev7 : null;
+  return (
+    <div className="trend">
+      <Sparkline trend={t} label={`${SUBJECT[code].short} score over the last ${TREND_DAYS} days`} />
+      <div className="trend-txt">
+        <span className="sm mut">Last 7 days</span>
+        <b className={cls(t.last7)}>
+          {pct(t.last7)}
+          {d ? (
+            <span className={`delta ${d > 0 ? 'up' : 'down'}`}>
+              {' '}
+              {d > 0 ? '▲' : '▼'} {Math.abs(d)}
+            </span>
+          ) : null}
+        </b>
+        <span className="sm mut">
+          Line: your sets
+          {t.exams.length ? (
+            <>
+              {' '}
+              · <span className="spark-key">◆</span> exams
+            </>
+          ) : (
+            ''
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export default function Subjects() {
   const s = usePlanner();
@@ -145,6 +182,7 @@ export default function Subjects() {
                   {open === x.code && (
                     <tr>
                       <td colSpan={7}>
+                        <Trend code={x.code} />
                         <table>
                           <thead>
                             <tr>

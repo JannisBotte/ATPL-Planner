@@ -3524,3 +3524,63 @@ b[data-sg],
     grid-area: end;
   }
 }
+
+/* a subject's score over time */
+.trend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 4px 0 12px;
+}
+.spark {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  display: block;
+}
+.spark-pass {
+  stroke: var(--mut);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+.spark-pass-t {
+  font-size: 9px;
+  fill: var(--mut);
+}
+.spark-line {
+  fill: none;
+  stroke: var(--c-plan);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.spark-pt {
+  fill: var(--surface);
+  stroke: var(--c-plan);
+  stroke-width: 2;
+}
+.spark-pt.low {
+  stroke: var(--c-lba);
+}
+.spark-exam {
+  fill: var(--c-pt);
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.trend-txt {
+  display: grid;
+  gap: 2px;
+}
+.trend-txt b {
+  font-size: 20px;
+}
+.spark-key {
+  color: var(--c-pt);
+}
+/* in the scrolling subject table the chart stays in view */
+.trend {
+  position: sticky;
+  left: 0;
+  max-width: min(100%, calc(100vw - 64px));
+}

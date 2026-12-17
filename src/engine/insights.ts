@@ -209,3 +209,53 @@ export function courseForecast(state: PlannerState, date: ISODate, model?: Model
   });
   return { deadline, days, rows };
 }
+
+export interface TrendPoint {
+  date: ISODate;
+  pct: number;
+  questions: number;
+}
+
+export interface ScoreTrend {
+  from: ISODate;
+  to: ISODate;
+  /** One point per day with scored practice, weighted by questions. */
+  points: TrendPoint[];
+  /** Your exam scores in the subject. */
+  exams: { date: ISODate; pct: number; name: string }[];
+  /** Score over the last 7 days and the 7 before, weighted by questions. */
+  last7: number | null;
+  prev7: number | null;
+}
+
+export const TREND_DAYS = 60;
+
+const weighted = (ls: { pct: number; questions: number }[]) => {
+  const n = ls.reduce((a, l) => a + l.questions, 0);
+  return n ? Math.round(ls.reduce((a, l) => a + l.pct * l.questions, 0) / n) : null;
+};
+
+/** How your score in a subject went over the last weeks, both banks, with your exam scores. */
+export function scoreTrend(state: PlannerState, code: SubjectCode, date: ISODate, days = TREND_DAYS): ScoreTrend {
+  const from = addDays(date, -days);
+  const ls = state.logs
+    .filter((l) => l.subject === code && l.mode !== 'preview' && l.pct != null && l.questions > 0 && l.date > from && l.date <= date)
+    .map((l) => ({ date: l.date, pct: l.pct!, questions: l.questions }));
+  const byDay = new Map<ISODate, { pct: number; questions: number }[]>();
+  for (const l of ls) byDay.set(l.date, [...(byDay.get(l.date) ?? []), l]);
+  const points = [...byDay.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([d, xs]) => ({ date: d, pct: weighted(xs)!, questions: xs.reduce((a, x) => a + x.questions, 0) }));
+  const exams = state.exams
+    .filter((e) => e.scores?.[code] != null && e.endDate > from && e.endDate <= date)
+    .map((e) => ({ date: e.endDate, pct: e.scores![code]!, name: e.name }))
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  return {
+    from,
+    to: date,
+    points,
+    exams,
+    last7: weighted(ls.filter((l) => l.date > addDays(date, -7))),
+    prev7: weighted(ls.filter((l) => l.date > addDays(date, -14) && l.date <= addDays(date, -7))),
+  };
+}
