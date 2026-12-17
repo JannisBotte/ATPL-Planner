@@ -86,9 +86,9 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
       {lesson && (
         <>
           <p className="sm mut" style={{ margin: '14px 0 6px' }}>
-            Topics of this lesson, or just some subtopics. That evening they get the school’s FreeTAS questions first, then ATPLQ, and a
-            review the days after. Left empty, the lesson gets no question sets of its own: FreeTAS on the whole subject comes once its
-            block before the progress test is over.
+            Topics of this lesson, or just some subtopics. That evening they get an ATPLQ set, and a review the days after. Left empty, the
+            lesson gets no question sets of its own: the subject opens once its block before the progress test is over. FreeTAS comes before
+            the progress test, on that test’s own questions.
           </p>
           <TopicPicker subject={subject} value={{ topics: e.topics ?? [], subtopics: e.subtopics ?? [] }} onChange={(v) => set(v)} />
         </>

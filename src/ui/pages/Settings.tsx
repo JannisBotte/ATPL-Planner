@@ -547,7 +547,7 @@ export default function SettingsPage() {
             onChange={(v) => setDay('study', v)}
           />
           <Num
-            label="PT prep: share for FreeTAS, %"
+            label="Share of the day for FreeTAS before a PT, %"
             value={Math.round(st.ptPrepShare * 100)}
             max={100}
             onChange={(v) => set({ ptPrepShare: v / 100 })}

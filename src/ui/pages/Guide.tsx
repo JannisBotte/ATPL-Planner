@@ -190,16 +190,17 @@ export default function Guide() {
             <b>The calendar only knows the subject</b>, not what a lesson covered, so the planner does not guess topics for questions.
           </li>
           <li>
-            <b>A subject’s block is over</b> (its last lesson before the progress test): the school’s FreeTAS questions on the whole subject
-            come first each day, until they are done or the test comes. Then the subject is open for ATPLQ too.
+            <b>ATPLQ is the main bank</b>, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ.
           </li>
           <li>
-            <b>Want a lesson’s questions earlier?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and tick
-            what it covered, down to subtopics. That evening the school’s whole FreeTAS pool on it comes first, however long it takes, then
-            the ATPLQ set. Whatever you don’t finish comes first again the next days.
+            <b>Want a lesson’s questions that evening?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and
+            tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after. Without topics, a
+            subject opens for questions once its block before the progress test is over.
           </li>
           <li>
-            <b>The day after</b> a lesson with topics set: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
+            <b>FreeTAS only before a progress test</b>: the planner starts on the test’s own FreeTAS questions (the ones the school’s bank
+            has for that test) as many days ahead as it takes to get through them calmly, at least in the prep days you set. Until then,
+            only ATPLQ. Fall behind and it starts a little earlier by itself.
           </li>
           <li>
             <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,
@@ -215,8 +216,8 @@ export default function Guide() {
             full school day).
           </li>
           <li>
-            <b>Before a progress test</b>: in the three weeks before it, its subjects get more and more weight, and in the prep days FreeTAS
-            comes first.
+            <b>Before a progress test</b>: in the three weeks before it, its subjects get more and more weight in ATPLQ too; FreeTAS takes
+            up to the share set under Settings (60 % by default) of those days.
           </li>
         </ul>
         <h3>Question counts</h3>
@@ -276,8 +277,8 @@ export default function Guide() {
             <Link to="/exams">Exams</Link>
           </dt>
           <dd>
-            Progress tests and LBA exam days. Before a progress test the plan puts FreeTAS first; before the LBA come mock exams and the
-            last 100.
+            Progress tests and LBA exam days. Before a progress test the plan works through its FreeTAS questions; before the LBA come mock
+            exams and the last 100.
           </dd>
           <dt>
             <Link to="/timetable">Timetable</Link>

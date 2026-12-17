@@ -9,7 +9,7 @@ import Icon from './Icon';
 import TaskCard from './TaskCard';
 import TopicPicker, { type PickedTopics } from './TopicPicker';
 
-/** Set what a lesson covered: then it gets its own FreeTAS and ATPLQ sets. */
+/** Set what a lesson covered: then it gets its own ATPLQ set. */
 function LessonTopics({ entry, onDone }: { entry: TimetableEntry; onDone: () => void }) {
   const upsert = useStore((s) => s.upsertEntry);
   const [v, setV] = useState<PickedTopics>({ topics: entry.topics ?? [], subtopics: entry.subtopics ?? [] });
@@ -21,7 +21,7 @@ function LessonTopics({ entry, onDone }: { entry: TimetableEntry; onDone: () => 
   return (
     <div className="lesson-topics">
       <p className="sm mut">
-        What did this lesson cover? Tick topics, or open a topic to pick subtopics. Its FreeTAS questions then come first, then ATPLQ.
+        What did this lesson cover? Tick topics, or open a topic to pick subtopics. It then gets an ATPLQ set that evening.
       </p>
       <TopicPicker subject={entry.subject!} value={v} onChange={setV} />
       <div className="row">
