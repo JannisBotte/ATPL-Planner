@@ -35,5 +35,4 @@ jobs:
         env:
           PLANNER_GISTS: ${{ secrets.PLANNER_GISTS }}
           REMIND_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
-          GITHUB_TOKEN: ${{ github.token }}
           TZ: Europe/Berlin

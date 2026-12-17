@@ -4,9 +4,10 @@
  * open sets, if any. It logs counts and device names only, as the job's log is public.
  *
  * Environment: PLANNER_GISTS (gist ids, comma or space separated), REMIND_TEST ("true": send a test to
- * every device now), GITHUB_TOKEN (optional, for a higher rate limit when reading the gists); GIST_API only in tests.
+ * every device now); GIST_API and GIST_GIT only in tests (src/push/gist.ts).
  */
 import { importState } from '../import/jsonBackup';
+import { readGist } from './gist';
 import { PUSH_FILE, parsePushFile } from './pushFile';
 import { dueOn, localTime, reminderFor, testReminder } from './reminder';
 import { pushRequest } from './webpush';
@@ -18,30 +19,6 @@ const STATE_FILE = 'atpl-planner.json';
 const SUBJECT = 'https://jannisbotte.github.io/ATPL-Planner/';
 /** A reminder that cannot be delivered within two hours is dropped. */
 const TTL = 2 * 3600;
-
-interface GistFile {
-  content?: string;
-  truncated?: boolean;
-  raw_url?: string;
-}
-
-async function readGist(id: string, token?: string): Promise<Record<string, GistFile>> {
-  const headers: Record<string, string> = { Accept: 'application/vnd.github+json', 'User-Agent': 'atpl-planner-reminders' };
-  const url = `${process.env.GIST_API ?? 'https://api.github.com/gists'}/${encodeURIComponent(id)}`;
-  let r = await fetch(url, { headers });
-  if ((r.status === 403 || r.status === 429) && token)
-    r = await fetch(url, {
-      headers: { ...headers, Authorization: `Bearer ${token}` },
-    });
-  if (!r.ok) throw new Error(`GitHub answered ${r.status} for a gist`);
-  return (await r.json()).files ?? {};
-}
-
-async function text(f: GistFile | undefined): Promise<string | null> {
-  if (!f) return null;
-  if (f.truncated && f.raw_url) return (await fetch(f.raw_url)).text();
-  return f.content ?? null;
-}
 
 async function main() {
   const ids = (process.env.PLANNER_GISTS ?? '').split(/[\s,]+/).filter(Boolean);
@@ -56,9 +33,9 @@ async function main() {
   for (const [i, id] of ids.entries()) {
     const name = `planner ${i + 1}`;
     try {
-      const files = await readGist(id, process.env.GITHUB_TOKEN);
-      const push = parsePushFile(await text(files[PUSH_FILE]));
-      const stateText = await text(files[STATE_FILE]);
+      const files = await readGist(id, (s) => console.log(`${name}: ${s}.`));
+      const push = parsePushFile(files[PUSH_FILE] ?? null);
+      const stateText = files[STATE_FILE] ?? null;
       if (!push || !push.devices.length || !stateText) {
         console.log(`${name}: no devices with reminders.`);
         continue;
