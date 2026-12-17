@@ -3752,3 +3752,38 @@ b[data-sg],
   height: 15px;
   vertical-align: -2px;
 }
+
+/* Resting subjects (Today) */
+.resting {
+  display: grid;
+  gap: 8px;
+}
+.resting-head h2 {
+  color: color-mix(in oklab, var(--c-review) 80%, var(--ink));
+}
+.resting p {
+  margin: 0;
+}
+.resting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.resting-head h2 {
+  margin: 0;
+}
+.resting-item {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.resting-item summary {
+  cursor: pointer;
+}
+.resting-item .steps {
+  margin: 10px 0 8px;
+}
+.resting-item summary .mut {
+  font-weight: 400;
+}

@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseForecast, examReadiness, levelOf, nextDayPreview, ptForecast, scoreTrend, weakTopics, weekSummary } from './insights';
+import {
+  RESTING_DAYS,
+  courseForecast,
+  examReadiness,
+  levelOf,
+  nextDayPreview,
+  restingSubjects,
+  ptForecast,
+  scoreTrend,
+  weakTopics,
+  weekSummary,
+} from './insights';
 import { forecast } from './planner';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
@@ -237,5 +248,48 @@ describe('the next day', () => {
     expect(p.rest).toBe(true);
     expect(p.plan.tasks).toEqual([]);
     expect(p.minutes).toBe(0);
+  });
+});
+
+describe('resting subjects', () => {
+  const date = '2027-02-01';
+  const base = () => {
+    const s = defaultState();
+    s.subjectStatus = { '050': 'finished', '061': 'finished', '062': 'finished', '010': 'inClass' };
+    s.logs = [
+      log('050-07', 60, 20, { date: '2027-01-10' }),
+      log('050-09', 90, 20, { date: '2027-01-11', id: 'm2' }),
+      log('061-02', 80, 20, { date: '2027-01-02' }),
+      log('062-01', 80, 20, { date: '2027-01-28' }),
+      log('010-05', 80, 20, { date: '2027-01-01' }),
+    ];
+    return s;
+  };
+
+  it('lists finished subjects not practised for two weeks, the longest rest first', () => {
+    const r = restingSubjects(base(), date);
+    expect(r.map((x) => [x.subject, x.days])).toEqual([
+      ['061', 30],
+      ['050', 21],
+    ]);
+    expect(r[1].last).toBe('2027-01-11');
+  });
+
+  it('suggests a short ATPLQ review of the weakest topics, with its steps', () => {
+    const met = restingSubjects(base(), date).find((x) => x.subject === '050')!;
+    expect(met.set).toMatchObject({ bank: 'atplq', mode: 'review', subject: '050', questions: 20 });
+    expect(met.set.topics).toEqual(['050-07', '050-09']);
+    expect(met.set.minutes).toBeGreaterThan(0);
+    expect(met.set.steps[0]).toMatch(/ATPLQ/);
+  });
+
+  it('leaves out subjects in today’s plan, practised lately, in class or never practised', () => {
+    const s = base();
+    expect(restingSubjects(s, date, ['061']).map((x) => x.subject)).toEqual(['050']);
+    expect(restingSubjects(s, '2027-01-20').map((x) => x.subject)).toEqual(['061']);
+    // a lesson preview is not practice
+    s.logs.push(log('061-03', 0, 10, { date: '2027-01-30', mode: 'preview' }));
+    expect(restingSubjects(s, date).map((x) => x.subject)).toContain('061');
+    expect(RESTING_DAYS).toBe(14);
   });
 });
