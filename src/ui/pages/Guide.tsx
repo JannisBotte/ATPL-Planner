@@ -275,7 +275,10 @@ export default function Guide() {
           </dt>
           <dd>Dates, study time, speed, ATPLQ filters, extension status, sync and backup.</dd>
         </dl>
-        <p className="sm mut">On a phone, the tabs are at the bottom; History, Exams, Settings and this guide are under More.</p>
+        <p className="sm mut">
+          The tabs are for every day: Today, Calendar, Progress and History. Everything you set once (timetable, exams, question counts,
+          settings) and this guide are under Setup.
+        </p>
       </section>
 
       <section className="card" id="extension">

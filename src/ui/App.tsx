@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending } from '../store/useStore';
 import Icon from './components/Icon';
-import { PAGES } from './pages';
+import { DAILY, isSetupPage } from './pages';
 import { useCalendarRefresh } from './calendar';
 import SyncBadge from './components/SyncBadge';
 import SyncPrompt from './components/SyncPrompt';
@@ -17,14 +17,26 @@ import Exams from './pages/Exams';
 import Guide from './pages/Guide';
 import AddResult from './pages/AddResult';
 import History from './pages/History';
-import More from './pages/More';
+import Setup from './pages/Setup';
 import SettingsPage from './pages/Settings';
 import Subjects from './pages/Subjects';
 import Timetable from './pages/Timetable';
 import Today from './pages/Today';
 
-/** On phones: four main pages and "More" for the rest. */
-const TABS = PAGES.filter((p) => ['/', '/calendar', '/subjects', '/history'].includes(p.to));
+/** "Setup": everything you set once, apart from daily use; active on each of its pages. */
+function SetupLink({ className }: { className?: string }) {
+  const { pathname } = useLocation();
+  return (
+    <NavLink
+      to="/setup"
+      className={() => `${className ?? ''}${isSetupPage(pathname) ? ' active' : ''}`}
+      title="Timetable, exams, question counts, settings"
+    >
+      <Icon name="setup" />
+      <span>Setup</span>
+    </NavLink>
+  );
+}
 
 /** Listens for data from the browser extension (see extension/src/planner.ts); it waits for confirmation in SyncPrompt. */
 function useExtensionBridge() {
@@ -73,16 +85,13 @@ export default function App() {
             <span className="name">ATPL Planner</span>
           </NavLink>
           <nav className="nav" aria-label="Pages">
-            {PAGES.filter((p) => !p.menuOnly).map((p) => (
-              <NavLink key={p.to} to={p.to} end={p.to === '/'} className={p.main ? 'main' : 'extra'} title={p.what}>
+            {DAILY().map((p) => (
+              <NavLink key={p.to} to={p.to} end={p.to === '/'} title={p.what}>
                 <Icon name={p.icon} />
                 <span>{p.label}</span>
               </NavLink>
             ))}
-            <NavLink to="/more" className="more-link" title="All pages and what each is for">
-              <Icon name="more" />
-              <span>More</span>
-            </NavLink>
+            <SetupLink className="setup-link" />
           </nav>
           <SyncBadge />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
@@ -104,20 +113,18 @@ export default function App() {
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/guide" element={<Guide />} />
         <Route path="/counts" element={<Counts />} />
-        <Route path="/more" element={<More />} />
+        <Route path="/setup" element={<Setup />} />
+        <Route path="/more" element={<Navigate to="/setup" replace />} />
       </Routes>
       <Footer />
       <nav className="tabbar" aria-label="Pages">
-        {TABS.map((p) => (
+        {DAILY().map((p) => (
           <NavLink key={p.to} to={p.to} end={p.to === '/'}>
             <Icon name={p.icon} />
             {p.label}
           </NavLink>
         ))}
-        <NavLink to="/more">
-          <Icon name="more" />
-          More
-        </NavLink>
+        <SetupLink />
       </nav>
     </HashRouter>
   );
