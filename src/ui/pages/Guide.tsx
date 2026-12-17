@@ -205,6 +205,10 @@ export default function Guide() {
             only ATPLQ. Fall behind and it starts a little earlier by itself.
           </li>
           <li>
+            <b>After a progress test</b>, enter your results on Exams. The next days bring one ATPLQ set on your lowest subject (its wrong
+            answers), until you have practised it once; then the plan goes on as usual.
+          </li>
+          <li>
             <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,
             Today shows what comes next.
           </li>
