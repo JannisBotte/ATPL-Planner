@@ -149,7 +149,10 @@ export interface Settings {
   /** Speed relative to exam time per question (1 = exam pace). Replaced by measured speed once known. */
   speed: number;
   useMeasuredSpeed: boolean;
+  /** The first chosen country and authority (kept for older versions); `atplqCountries` holds them all. */
   atplqCountry: string;
+  /** Every country and authority chosen in ATPLQ's filter (several can be ticked there). */
+  atplqCountries?: string[];
   atplqFilter: string;
   /** Question counts per subject in the ATPLQ filter, if known. */
   atplqSubjectTotals: Partial<Record<SubjectCode, number>>;

@@ -83,3 +83,7 @@ export function reviewConfig(s: Pick<Settings, 'review'>): ReviewConfig {
     custom,
   };
 }
+
+/** The ATPLQ countries and authorities chosen: the list, or the single one older data has. */
+export const atplqCountriesOf = (s: Pick<Settings, 'atplqCountry' | 'atplqCountries'>): string[] =>
+  s.atplqCountries?.length ? s.atplqCountries : s.atplqCountry ? [s.atplqCountry] : [];

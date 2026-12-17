@@ -1903,3 +1903,13 @@ button.wide {
   font-weight: 500;
   color: var(--mut);
 }
+
+.grid > .field.full {
+  grid-column: 1 / -1;
+}
+.grid:has(> .field.full) {
+  align-items: start;
+}
+.field.full > label.f {
+  max-width: 420px;
+}

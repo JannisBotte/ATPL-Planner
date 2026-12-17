@@ -7,6 +7,8 @@ import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } from './phases';
 import { availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
+import { stepsFor } from './clickpath';
+import { atplqCountriesOf } from '../domain/defaults';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -394,5 +396,18 @@ describe('lessons without topics', () => {
     expect(new Set([...est.values()].flat())).toEqual(new Set(SUBJECT['050'].topics.map((t) => t.id)));
     expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeGreaterThan(1);
     expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeLessThan(SUBJECT['050'].topics.length);
+  });
+});
+
+describe('ATPLQ filters', () => {
+  it('names every chosen country and keeps older single-country data working', () => {
+    const s = defaultState().settings;
+    expect(atplqCountriesOf(s)).toEqual(['Germany (LBA)']);
+    s.atplqCountries = ['Germany (LBA)', 'Austria (Austro Control)'];
+    const steps = stepsFor(
+      { bank: 'atplq', subject: '050', mode: 'unseen', topics: ['050-09'], questions: 20, reason: '', minutes: 20 },
+      s,
+    );
+    expect(steps.find((x) => x.startsWith('Filters:'))).toBe('Filters: Germany (LBA), Austria (Austro Control) + Only real exam questions');
   });
 });

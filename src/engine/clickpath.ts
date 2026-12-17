@@ -1,4 +1,5 @@
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
+import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 
 const topicLabel = (id: string) => {
@@ -35,7 +36,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
   }
 
   const open = `Open ATPLQ › ${sub.short} ${sub.name}`;
-  const filters = `Filters: ${[settings.atplqCountry, settings.atplqFilter].filter(Boolean).join(' + ')}`;
+  const filters = `Filters: ${[atplqCountriesOf(settings).join(', '), settings.atplqFilter].filter(Boolean).join(' + ')}`;
   switch (task.mode) {
     case 'preview':
       return [

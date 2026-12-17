@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
-import { resultInputOf } from '../../domain/defaults';
+import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { measuredSpeed } from '../../engine/planner';
 import { exportState } from '../../import/jsonBackup';
@@ -88,6 +88,93 @@ function Choice({ label, options, value, onChange }: { label: string; options: s
           <span className="sm">Name as ATPLQ shows it</span>
           <input value={value} maxLength={80} autoFocus={!known ? undefined : true} onChange={(e) => onChange(e.target.value)} />
         </label>
+      )}
+    </div>
+  );
+}
+
+/** Several names from a list, shown as chips you can remove, plus a name typed in for one not listed. */
+function MultiChoice({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: string[];
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const [other, setOther] = useState('');
+  const add = (v: string) => {
+    const t = v.trim();
+    if (t && !value.includes(t)) onChange([...value, t]);
+  };
+  return (
+    <div className="field full">
+      <span className="lbl">{label}</span>
+      <div className="chips" role="group" aria-label={`${label}, chosen`}>
+        {value.length ? (
+          value.map((v) => (
+            <span key={v} className="chip">
+              {v}
+              <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(value.filter((x) => x !== v))}>
+                ×
+              </button>
+            </span>
+          ))
+        ) : (
+          <span className="sm mut">None chosen</span>
+        )}
+      </div>
+      <label className="f">
+        <span className="sm">Add one</span>
+        <select
+          value=""
+          onChange={(e) => {
+            if (e.target.value === OTHER) setOther(' ');
+            else add(e.target.value);
+          }}
+        >
+          <option value="">Add a country…</option>
+          {options
+            .filter((o) => !value.includes(o))
+            .map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          <option value={OTHER}>Other…</option>
+        </select>
+      </label>
+      {other && (
+        <div className="row" style={{ alignItems: 'end' }}>
+          <label className="f grow">
+            <span className="sm">Name as ATPLQ shows it</span>
+            <input
+              value={other.trimStart()}
+              maxLength={80}
+              autoFocus
+              onChange={(e) => setOther(e.target.value || ' ')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  add(other);
+                  setOther('');
+                }
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              add(other);
+              setOther('');
+            }}
+          >
+            Add
+          </button>
+        </div>
       )}
     </div>
   );
@@ -287,15 +374,15 @@ export default function SettingsPage() {
       <section className="card">
         <h2>ATPLQ</h2>
         <p className="sm mut" style={{ maxWidth: '75ch' }}>
-          The filters you use in ATPLQ. Each planned set reminds you to pick them, so the question counts match. Not in the list? Choose{' '}
-          <i>Other…</i> and type the name as ATPLQ shows it.
+          The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them, so
+          the question counts match. Not in the list? Choose <i>Other…</i> and type the name as ATPLQ shows it.
         </p>
         <div className="grid" style={{ marginTop: 10 }}>
-          <Choice
+          <MultiChoice
             label="Country and authority"
             options={ATPLQ_COUNTRIES}
-            value={st.atplqCountry}
-            onChange={(v) => set({ atplqCountry: v })}
+            value={atplqCountriesOf(st)}
+            onChange={(v) => set({ atplqCountries: v, atplqCountry: v[0] ?? '' })}
           />
           <Choice
             label="Question filter"

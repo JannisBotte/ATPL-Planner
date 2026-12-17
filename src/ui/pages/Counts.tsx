@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { atplqCountriesOf } from '../../domain/defaults';
 import { SUBJECTS, type SubjectDef } from '../../domain/syllabus';
 import type { Bank, PlannerState } from '../../domain/types';
 import { enteredTotal, subjectTotalOf, subtopicTotals, topicTotalOf, type TotalSource } from '../../engine/model';
@@ -102,7 +103,8 @@ export default function Counts() {
           {bank === 'atplq' ? (
             <>
               {' '}
-              with the filters from <Link to="/settings">Settings</Link> ({store.settings.atplqCountry}, {store.settings.atplqFilter})
+              with the filters from <Link to="/settings">Settings</Link> (
+              {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
             </>
           ) : null}
           . Topics and subtopics are optional: open a subject to enter them. Empty fields show an estimate (≈) from the syllabus weights.
