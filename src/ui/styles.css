@@ -3707,6 +3707,29 @@ b[data-sg],
 .timer-row.paused .timer-clock .icon {
   color: var(--c-pt);
 }
+.timer-row.break {
+  background: color-mix(in oklab, var(--c-ok) 8%, var(--surface));
+  border-color: color-mix(in oklab, var(--c-ok) 24%, var(--line));
+}
+.timer-row.break .timer-clock .icon {
+  color: var(--c-ok);
+}
+.timer-note {
+  flex-basis: 100%;
+}
+.timer-due {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+  font-size: 14px;
+}
+.timer-due > span {
+  margin-right: auto;
+}
 .timer-tag {
   --mc: var(--c-plan);
   font-variant-numeric: tabular-nums;

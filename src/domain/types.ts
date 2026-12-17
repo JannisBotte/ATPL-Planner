@@ -166,6 +166,8 @@ export interface Settings {
   restDays: ISODate[];
   /** A target for each week (Monday to Sunday) that you set yourself, shown against what you did. */
   weeklyGoal?: WeeklyGoal;
+  /** Minutes of focus before the set timer suggests a break: 25 (5 min break), 50 (10 min break) or 0 for none. Default 50. */
+  timerBreaks?: 0 | 25 | 50;
   /** Study minutes set for single days ("no time today"), instead of the day's usual time. */
   dayMinutes?: Record<ISODate, number>;
   /** Share of the coverage that should be reached before the mock weeks, 0..1. */
