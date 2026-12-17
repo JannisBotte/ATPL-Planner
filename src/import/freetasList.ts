@@ -1,19 +1,22 @@
 /**
  * FreeTAS question counts per topic, counted from the school's question bank exports
- * ("Question Bank Study Guide", all subjects) of the progress tests PT1, PT2, PT3_NEW and PT5,
- * as of 17 Dec 2026: 4941 questions, each counted once by its FreeTAS question ID and
- * placed in its topic by the export's syllabus reference (e.g. "050 09 04" → 050-09).
+ * ("Question Bank Study Guide", all subjects) of the progress tests PT1, PT2, PT3_NEW, PT4 and PT5,
+ * as of 17 Dec 2026: 6250 questions, each counted once by its FreeTAS question ID (the PT4 export
+ * also holds 38 PT3 questions, counted once) and placed in its topic by the export's syllabus
+ * reference (e.g. "050 09 04" → 050-09).
  * Counts only: the questions themselves are not part of the app.
  */
 import type { BankCount } from './bankTotals';
 
 export const FREETAS_LIST_DATE = '2026-12-17';
-export const FREETAS_LIST_PTS = ['PT1', 'PT2', 'PT3', 'PT5'];
+export const FREETAS_LIST_PTS = ['PT1', 'PT2', 'PT3', 'PT4', 'PT5'];
 
 export const FREETAS_LIST: Record<string, number> = {
   '010-01': 17,
   '010-02': 12,
   '010-04': 36,
+  '010-05': 63,
+  '010-06': 60,
   '010-07': 69,
   '021-01': 12,
   '021-02': 32,
@@ -30,6 +33,7 @@ export const FREETAS_LIST: Record<string, number> = {
   '022-02': 182,
   '022-03': 50,
   '022-04': 71,
+  '022-05': 87,
   '022-11': 48,
   '022-13': 28,
   '022-14': 6,
@@ -38,8 +42,9 @@ export const FREETAS_LIST: Record<string, number> = {
   '031-04': 24,
   '031-05': 5,
   '031-06': 4,
-  '032-01': 93,
-  '032-02': 21,
+  '032-01': 96,
+  '032-02': 24,
+  '032-03': 57,
   '033-01': 16,
   '033-02': 18,
   '040-01': 22,
@@ -50,21 +55,29 @@ export const FREETAS_LIST: Record<string, number> = {
   '050-03': 99,
   '050-04': 116,
   '050-05': 24,
-  '050-07': 24,
+  '050-06': 172,
+  '050-07': 56,
   '050-08': 83,
-  '050-09': 178,
+  '050-09': 208,
+  '050-10': 105,
   '061-01': 195,
   '061-02': 7,
   '061-03': 49,
   '061-04': 138,
+  '061-05': 47,
   '062-01': 74,
   '062-02': 269,
-  '081-01': 362,
+  '062-03': 63,
+  '062-06': 78,
+  '062-07': 69,
+  '081-01': 366,
   '081-02': 192,
-  '081-03': 88,
+  '081-03': 144,
   '081-04': 205,
   '081-05': 126,
-  '081-08': 146,
+  '081-06': 198,
+  '081-07': 148,
+  '081-08': 180,
 };
 
 /** The list as count rows, the way counts read from FreeTAS come in. */
