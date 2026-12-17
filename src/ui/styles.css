@@ -1858,3 +1858,48 @@ textarea:focus {
     padding-left: 8px;
   }
 }
+
+/* adding a result: pick the planned set first */
+.pick-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 14px;
+  min-height: 56px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.pick:hover {
+  border-color: var(--brand);
+}
+.pick .grow,
+.picked .grow {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.btn.wide,
+button.wide {
+  width: 100%;
+  justify-content: center;
+}
+.add .card.picked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.when-small summary {
+  font-weight: 500;
+  color: var(--mut);
+}
