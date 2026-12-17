@@ -3,10 +3,10 @@
  * topics score lowest. Pure: built from the same model the planner uses.
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
-import { addDays, daysBetween, weekday } from '../domain/dates';
+import { addDays, daysBetween, fmtMinutes, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
-import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, progressTests, subjectStatusOn } from './phases';
+import { entriesOn, examSubjects, lbaExams, lbaWindow, minutesAvailable, mockStart, progressTests, subjectStatusOn } from './phases';
 import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
@@ -694,4 +694,60 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
     }
     return { code, est: Math.round(est), low, high, coverage, mocks, outlook, gain };
   });
+}
+
+export interface WeekAdvice {
+  text: string;
+  /** Where to look or change it. */
+  link: string;
+}
+
+/** Sets done below this share of those planned in a week: the plan may be too full. */
+const WEEK_DONE_LOW = 0.6;
+/** A low LBA estimate is named once this share of the subject's bank is seen. */
+const WEEK_RISK_COVERAGE = 0.4;
+
+/**
+ * The week's check-in: one or two concrete things for the week ahead, the most pressing first. A subject
+ * at risk in the LBA estimate (with the topic that gains most), a subject behind the pace for the mock
+ * weeks (with the time a day that closes it), or a plan that was mostly not done. Empty when all is well.
+ */
+export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): WeekAdvice[] {
+  const m = model ?? buildModel(state, date, 'atplq');
+  const out: WeekAdvice[] = [];
+  const lbaSubjects = [...new Set(lbaExams(state).flatMap((e) => e.subjects))];
+  const risk = lbaForecast(state, lbaSubjects.length ? lbaSubjects : SUBJECTS.map((s) => s.code), m)
+    // early on every subject estimates low for want of questions seen: that is the pace advice below
+    .filter((r) => r.outlook === 'risk' && r.est != null && r.coverage >= WEEK_RISK_COVERAGE)
+    .sort((a, b) => a.est! - b.est!)[0];
+  if (risk)
+    out.push({
+      text: `${SUBJECT[risk.code].short}: LBA estimate ${risk.est} %, under the ${PASS_MARK} % pass mark.${
+        risk.gain ? ` ${risk.gain.title} (${risk.gain.topic}) gains the most.` : ''
+      }`,
+      link: '/exams',
+    });
+  const course = courseForecast(state, date, m);
+  const behind = (course?.rows ?? [])
+    .filter((r) => r.status === 'behind' && r.subject !== risk?.code)
+    .map((r) => ({ r, extra: (r.needed - r.pace) * minutesPerQuestion(state, r.subject, 'atplq') }))
+    .sort((a, b) => b.extra - a.extra)[0];
+  if (behind && behind.extra >= 5)
+    out.push({
+      text: `${SUBJECT[behind.r.subject].short} is behind for the mock weeks: about ${behind.r.needed} new questions a study day needed, ${behind.r.pace} lately. About ${fmtMinutes(Math.ceil(behind.extra / 5) * 5)} more a day closes it.`,
+      link: '/exams',
+    });
+  // questions answered against those planned: results do not always say which set they were for
+  const monday = addDays(date, -((weekday(date) + 6) % 7));
+  let planned = 0;
+  for (let d = monday; d <= date; d = addDays(d, 1)) planned += (state.plans[d]?.tasks ?? []).reduce((a, t) => a + t.questions, 0);
+  const done = counted(state)
+    .filter((l) => l.date >= monday && l.date <= date)
+    .reduce((a, l) => a + l.questions, 0);
+  if (out.length < 2 && planned >= 100 && done / planned < WEEK_DONE_LOW)
+    out.push({
+      text: `${done} of ${planned} planned questions done this week. If the plan is too full, set the time you really have per day under Settings; the planner also learns it per weekday.`,
+      link: '/settings',
+    });
+  return out.slice(0, 2);
 }

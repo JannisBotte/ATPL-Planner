@@ -209,6 +209,10 @@ export default function Guide() {
             answers), until you have practised it once; then the plan goes on as usual.
           </li>
           <li>
+            <b>On Sundays</b> the week card on Today adds one or two things for the week ahead: a subject behind for the mock weeks (and how
+            much more a day closes it), a subject whose LBA estimate is under the pass mark, or a plan that was mostly not done.
+          </li>
+          <li>
             <b>Missed a day or two?</b> Nothing piles up: the time left open is spread over the next days, at most a quarter more a day, and
             Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me.
           </li>
