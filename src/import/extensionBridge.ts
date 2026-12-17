@@ -11,7 +11,7 @@
  * in the figures, dated when they were read.
  */
 import { bigRead, plausibleAttempt, plausibleRead } from './checkResults';
-import { bankTotalChanges, takeTotals, type TotalChange } from './bankTotals';
+import { bankTotalChanges, takeTotals, type BankCount, type TotalChange } from './bankTotals';
 import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
@@ -230,10 +230,10 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     .filter((e) => !state.timetable.some((x) => x.id === e.id && x.date === e.date && x.subject === e.subject));
 
   // FreeTAS counts every question it keeps: its counts, newest read wins, to take over once you confirm
-  const ftRows = new Map<string, { id: string; subject: string; total: number }>();
+  const ftRows = new Map<string, BankCount>();
   for (const p of valid.filter((x) => x.source === 'freetas').sort((a, b) => (a.capturedAt < b.capturedAt ? -1 : 1)))
     for (const r of p.stats ?? []) ftRows.set(r.id, r);
-  const totals = bankTotalChanges(state, 'freetas', [...ftRows.values()]);
+  const totals = bankTotalChanges(state, 'freetas', [...ftRows.values()], date);
 
   const quiet = !rows.length && !baseline.length && !exams.length && !timetable.length && !totals.length;
   if (quiet && !changed) return null;
@@ -267,7 +267,14 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
       if (!refOf(row)) continue;
       const prev = stats[row.id];
       if (prev && prev.updatedAt >= p.capturedAt) continue;
-      stats[row.id] = { total: row.total, seen: row.seen, correctPct: row.correctPct, wrongOpen: row.wrongOpen, updatedAt: p.capturedAt };
+      stats[row.id] = {
+        total: row.total,
+        seen: row.seen,
+        correctPct: row.correctPct,
+        wrongOpen: row.wrongOpen,
+        pts: row.pts,
+        updatedAt: p.capturedAt,
+      };
     }
     bankStats[p.source] = stats;
     if (p.attempts && !historyFrom[p.source]) historyFrom[p.source] = state.lastSync[p.source] ?? p.capturedAt;

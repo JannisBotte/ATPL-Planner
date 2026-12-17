@@ -4,7 +4,7 @@ import type { PlannerState, ResultLog } from '../domain/types';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 import { plausibleAttempt, plausibleRead, suspectReasons } from './checkResults';
 import { acceptAll, acceptSync, proposeSync } from './extensionBridge';
-import { bankTotalChanges, takeTotals } from './bankTotals';
+import { bankTotalChanges, takeTotals, type BankCount } from './bankTotals';
 import { subjectTotalOf } from '../engine/model';
 
 const log = (o: Partial<ResultLog>): ResultLog => ({
@@ -197,5 +197,25 @@ describe('question counts from FreeTAS', () => {
     const mine = acceptSync(s, p, { ...acceptAll(p), totals: ['050-10'] });
     expect(mine.settings.questionTotals?.freetas?.['050-10']).toBe(30);
     expect(takeTotals(s, 'freetas', []).questionTotals?.freetas).toEqual({ '050-10': 20 });
+  });
+  it("takes the count of the subject's current PT block, as FreeTAS's filter shows it", () => {
+    const s: PlannerState = {
+      ...st(),
+      exams: [
+        { id: 'a', kind: 'pt', name: 'PT 2', date: '2027-01-10', endDate: '2027-01-10', subjects: ['050'], prepDays: 0 },
+        { id: 'b', kind: 'pt', name: 'Progress test 5', date: '2027-03-10', endDate: '2027-03-11', subjects: ['050'], prepDays: 0 },
+      ],
+    };
+    const ptRows: BankCount[] = [
+      { id: '050-09', subject: '050', total: 60, pts: { PT2: 10, PT5: 50 } },
+      { id: '050-10', subject: '050', total: 17, pts: { PT2: 17 } },
+      { id: '050-08', subject: '050', total: 36 },
+    ];
+    const to = (date: string) => Object.fromEntries(bankTotalChanges(s, 'freetas', ptRows, date).map((c) => [c.id, c.to]));
+    // before PT 2: its pool; a topic not in that PT keeps all its questions
+    expect(to('2027-01-05')).toEqual({ '050': 63, '050-09': 10, '050-08': 36, '050-10': 17 });
+    // after PT 2, up to PT 5 and beyond: PT 5's pool
+    expect(to('2027-02-01')).toMatchObject({ '050-09': 50, '050-10': 17 });
+    expect(to('2027-04-01')).toMatchObject({ '050-09': 50 });
   });
 });

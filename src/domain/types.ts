@@ -80,6 +80,8 @@ export interface BankStat {
   /** Percent correct over the answered questions, if the bank shows it. */
   correctPct?: number;
   wrongOpen?: number;
+  /** Questions per progress test, e.g. { PT5: 50 }, when the bank shows them. */
+  pts?: Record<string, number>;
   updatedAt: string; // ISO timestamp
 }
 

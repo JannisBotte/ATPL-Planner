@@ -144,7 +144,7 @@ function FromFreetas() {
       bankTotalChanges(
         state,
         'freetas',
-        Object.entries(store.bankStats.freetas).map(([id, r]) => ({ id, subject: id.slice(0, 3), total: r.total })),
+        Object.entries(store.bankStats.freetas).map(([id, r]) => ({ id, subject: id.slice(0, 3), total: r.total, pts: r.pts })),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [store.bankStats.freetas, store.settings],

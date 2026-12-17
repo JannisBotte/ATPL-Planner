@@ -2,8 +2,10 @@
  * Question counts a bank shows (FreeTAS counts every question it keeps), offered to take over as your
  * counts: what changed, checked for plausibility, and whether the count it replaces was typed by you.
  */
+import { today } from '../domain/dates';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
-import type { Bank, PlannerState, SubjectCode } from '../domain/types';
+import type { Bank, ISODate, PlannerState, SubjectCode } from '../domain/types';
+import { progressTests } from '../engine/phases';
 
 /** More questions than this for one subject, topic or subtopic is not a real count. */
 export const MAX_COUNT = 5000;
@@ -18,11 +20,41 @@ export interface TotalChange {
   mine: boolean;
 }
 
+/** A count row from the bank: all its questions, and per progress test when it shows them. */
+export interface BankCount {
+  id: string;
+  subject: string;
+  total: number;
+  pts?: Record<string, number>;
+}
+
+/** 'PT 5', 'Progress test 5' → 'PT5'. */
+const ptKey = (name: string) => {
+  const m = /(?:pt|progress\s*test)\s*(\d)/i.exec(name);
+  return m ? `PT${m[1]}` : undefined;
+};
+
+/**
+ * The progress test whose block a subject is in on a date: the next PT with that subject, or the last
+ * one when none is ahead. Its pool is what the bank's filter shows for that PT.
+ */
+export function ptOf(state: PlannerState, subject: SubjectCode, date: ISODate): string | undefined {
+  const pts = progressTests(state).filter((e) => e.subjects.includes(subject));
+  const pt = pts.find((e) => e.endDate >= date) ?? pts[pts.length - 1];
+  return pt ? ptKey(pt.name) : undefined;
+}
+
+/** The count for a row: the questions of the current PT block when the bank counts per PT, else all of them. */
+const countOf = (state: PlannerState, r: BankCount, subject: SubjectCode, date: ISODate) => {
+  const pt = r.pts ? ptOf(state, subject, date) : undefined;
+  return pt && r.pts?.[pt] ? r.pts[pt] : r.total;
+};
+
 const subjectOf = (id: string): SubjectCode | undefined =>
   /^\d{3}$/.test(id) && SUBJECT[id as SubjectCode] ? (id as SubjectCode) : (subtopicById(id) ?? topicById(id))?.subject.code;
 
 /** Counts of a bank's figures (topics and subtopics; a subject as the sum of the topics it shows) that differ from yours. */
-export function bankTotalChanges(state: PlannerState, bank: Bank, rows: { id: string; subject: string; total: number }[]): TotalChange[] {
+export function bankTotalChanges(state: PlannerState, bank: Bank, rows: BankCount[], date: ISODate = today()): TotalChange[] {
   const mine = state.settings.questionTotals?.[bank] ?? {};
   const from = state.settings.questionTotalsFrom?.[bank] ?? {};
   const declined = state.settings.questionTotalsDeclined?.[bank] ?? {};
@@ -31,9 +63,10 @@ export function bankTotalChanges(state: PlannerState, bank: Bank, rows: { id: st
   for (const r of rows) {
     const subject = subjectOf(r.id);
     if (!subject || subject !== r.subject || /^\d{3}$/.test(r.id)) continue;
-    if (!Number.isInteger(r.total) || r.total < 1 || r.total > MAX_COUNT) continue;
-    counts.set(r.id, { subject, to: r.total });
-    if (topicById(r.id) && !subtopicById(r.id)) topicSum.set(subject, (topicSum.get(subject) ?? 0) + r.total);
+    const to = countOf(state, r, subject, date);
+    if (!Number.isInteger(to) || to < 1 || to > MAX_COUNT) continue;
+    counts.set(r.id, { subject, to });
+    if (topicById(r.id) && !subtopicById(r.id)) topicSum.set(subject, (topicSum.get(subject) ?? 0) + to);
   }
   // a topic with no questions in the bank is missing from its figures: the subject is the sum of what it shows
   for (const [code, n] of topicSum) if (n <= MAX_COUNT) counts.set(code, { subject: code, to: n });

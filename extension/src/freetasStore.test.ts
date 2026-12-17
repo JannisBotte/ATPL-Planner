@@ -85,6 +85,31 @@ describe('FreeTAS quiz history', () => {
   });
 });
 
+describe('FreeTAS question counts', () => {
+  it('counts like its topic filter: pool place first, per PT, without switched-off or deleted questions', () => {
+    const qs = [
+      // the pool puts it in 021 07, whatever the old topic code says
+      {
+        id: 'p1',
+        subjectId: 'AFS',
+        topicCode: '021 06',
+        subtopicCode: '021 06 01',
+        poolPath: ['021', '021 07', '021 07 01'],
+        progressTest: 'PT5',
+      },
+      { id: 'p2', subjectId: 'AFS', topicCode: '021 07', progressTest: 'PT5', additionalProgressTests: ['PT6'] },
+      { id: 'p3', subjectId: 'AFS', topicCode: '021 07', progressTest: 'PT5', inactive: true },
+      { id: 'p4', subjectId: 'AFS', topicCode: '021 07', progressTest: 'PT5' },
+      { id: 'p5', subjectId: 'AFS', topicCode: '021.07', progressTest: 3 },
+    ];
+    const idx = questionIndex(qs, new Set(['p4']));
+    expect(idx.get('p1')).toMatchObject({ topic: '021-07', subtopic: '021-07-01', pts: ['PT5'] });
+    expect(idx.get('p4')).toMatchObject({ topic: '021-07', inactive: true });
+    const rows = statsFromFreetas({ p2: { timesAnswered: 1, isLastCorrect: true } }, idx);
+    expect(rows.find((r) => r.id === '021-07')).toMatchObject({ total: 3, seen: 1, pts: { PT5: 2, PT6: 1, PT3: 1 } });
+  });
+});
+
 describe('FreeTAS short names and codes', () => {
   it('knows its subject abbreviations and topic codes', () => {
     const idx = questionIndex([{ id: 'x', subjectId: 'POF', topicCode: '081 04', topicName: 'Stability' }]);
