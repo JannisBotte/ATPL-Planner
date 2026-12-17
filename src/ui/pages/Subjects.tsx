@@ -79,7 +79,7 @@ export default function Subjects() {
         </section>
       )}
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
-      <HowYouStudy state={s} />
+      <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
       <section className="card" style={{ overflowX: 'auto' }}>
         <table>
           <thead>
