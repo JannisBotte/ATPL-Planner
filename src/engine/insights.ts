@@ -4,7 +4,7 @@
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, daysBetween, weekday } from '../domain/dates';
-import type { Bank, DayPlan, Exam, ISODate, PlannerState, SubjectCode, Task, TimetableEntry } from '../domain/types';
+import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
 import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
 import { forecast, minutesPerQuestion } from './planner';
@@ -420,12 +420,15 @@ export interface StudyTime {
   timedShare: number;
 }
 
+/** A result's minutes: as entered or timed, else estimated from its questions at your pace. */
+const logMinutes = (state: PlannerState, l: ResultLog) => l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank);
+
 /** How long you studied per day over the last `n` days up to the date (lesson previews left out). */
 export function studyTime(state: PlannerState, date: ISODate, n = TIME_DAYS): StudyTime {
   const per = new Map<ISODate, { minutes: number; timed: number }>();
   for (const l of counted(state)) {
     const d = per.get(l.date) ?? { minutes: 0, timed: 0 };
-    const m = l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank);
+    const m = logMinutes(state, l);
     d.minutes += m;
     if (l.minutes != null) d.timed += l.minutes;
     per.set(l.date, d);
@@ -457,5 +460,45 @@ export function studyTime(state: PlannerState, date: ISODate, n = TIME_DAYS): St
     prevWeek: sum(addDays(monday, -7), addDays(date, -7)),
     perStudyDay: studied.length ? Math.round(total / studied.length) : null,
     timedShare: total ? studied.reduce((a, d) => a + d.timed, 0) / total : 0,
+  };
+}
+
+export interface GoalProgress extends WeeklyGoal {
+  /** Done from Monday to the date. */
+  done: number;
+  left: number;
+  /** Days from the date to Sunday that are not rest days, the date included. */
+  daysLeft: number;
+  /** What is needed per day on those days to reach the goal, or null when reached or no day is left. */
+  perDay: number | null;
+  /** Done at least the share of the goal that the days already over stand for. */
+  onPace: boolean;
+}
+
+/** The week's own goal (minutes or questions) against what was done from Monday to the date; null without a goal. */
+export function goalProgress(state: PlannerState, date: ISODate): GoalProgress | null {
+  const g = state.settings.weeklyGoal;
+  if (!g || !(g.value > 0)) return null;
+  const monday = addDays(date, -((weekday(date) + 6) % 7));
+  const logs = counted(state).filter((l) => l.date >= monday && l.date <= date);
+  const done = Math.round(logs.reduce((a, l) => a + (g.kind === 'minutes' ? logMinutes(state, l) : l.questions), 0));
+  const rest = new Set(state.settings.restDays);
+  let past = 0;
+  let daysLeft = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(monday, i);
+    if (rest.has(d)) continue;
+    if (d < date) past++;
+    else daysLeft++;
+  }
+  const left = Math.max(0, g.value - done);
+  const all = past + daysLeft;
+  return {
+    ...g,
+    done,
+    left,
+    daysLeft,
+    perDay: left > 0 && daysLeft > 0 ? Math.ceil(left / daysLeft) : null,
+    onPace: all === 0 || done >= (g.value * past) / all,
   };
 }

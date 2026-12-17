@@ -150,6 +150,11 @@ export interface PlanChange {
 
 export type Phase = 'before' | 'course' | 'ptPrep' | 'pt' | 'sprint' | 'mock' | 'eve' | 'lba' | 'after';
 
+export interface WeeklyGoal {
+  kind: 'minutes' | 'questions';
+  value: number;
+}
+
 export interface Settings {
   name: string;
   planStart: ISODate;
@@ -159,6 +164,8 @@ export interface Settings {
   /** Weekdays (0 = Sunday) without school by default. */
   weekendDays: number[];
   restDays: ISODate[];
+  /** A target for each week (Monday to Sunday) that you set yourself, shown against what you did. */
+  weeklyGoal?: WeeklyGoal;
   /** Study minutes set for single days ("no time today"), instead of the day's usual time. */
   dayMinutes?: Record<ISODate, number>;
   /** Share of the coverage that should be reached before the mock weeks, 0..1. */

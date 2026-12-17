@@ -568,6 +568,47 @@ export default function SettingsPage() {
             onChange={(v) => set({ speed: v / 100 })}
           />
         </div>
+        <h3 style={{ marginTop: 16 }}>Weekly goal</h3>
+        <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
+          A target of your own for each week, Monday to Sunday. This week on Today and History shows how far you are and what is left per
+          day. It does not change the plan.
+        </p>
+        <div className="row" style={{ alignItems: 'end' }}>
+          <label className="f">
+            Goal
+            <select
+              value={st.weeklyGoal?.kind ?? ''}
+              onChange={(e) => {
+                const kind = e.target.value as 'minutes' | 'questions' | '';
+                set({ weeklyGoal: kind ? { kind, value: kind === 'minutes' ? 600 : 500 } : undefined });
+              }}
+            >
+              <option value="">No goal</option>
+              <option value="minutes">Hours of study</option>
+              <option value="questions">Questions</option>
+            </select>
+          </label>
+          {st.weeklyGoal?.kind === 'minutes' && (
+            <Num
+              label="Hours a week"
+              value={st.weeklyGoal.value / 60}
+              min={1}
+              max={80}
+              step={0.5}
+              onChange={(v) => set({ weeklyGoal: { kind: 'minutes', value: Math.round(v * 60) } })}
+            />
+          )}
+          {st.weeklyGoal?.kind === 'questions' && (
+            <Num
+              label="Questions a week"
+              value={st.weeklyGoal.value}
+              min={10}
+              max={10000}
+              step={50}
+              onChange={(v) => set({ weeklyGoal: { kind: 'questions', value: Math.round(v) } })}
+            />
+          )}
+        </div>
       </section>
 
       <section className="card">
