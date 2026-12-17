@@ -15,6 +15,8 @@ export interface StatRow {
   seen: number;
   correctPct?: number;
   wrongOpen?: number;
+  /** Questions per progress test, as the bank's filter shows them for that PT, e.g. { PT5: 50 }. */
+  pts?: Record<string, number>;
 }
 
 /** One finished quiz or test as the bank recorded it, for one subject (a mixed test gives one per subject). */

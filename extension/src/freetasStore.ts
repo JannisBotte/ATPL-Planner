@@ -17,6 +17,7 @@ const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !
 const ATTEMPTS = 'atpl_quiz_attempts_v1_';
 const DELETED = 'atpl_deleted_attempts_v1_';
 const BANK = 'atpl_questions_bank_v1';
+const DELETED_QS = 'atpl_deleted_questions_v1';
 const STATES = 'atpl_user_q_states_v1_';
 /** Attempts handed to the planner: the most recent ones are enough, older ones were offered before. */
 const KEEP = 200;
@@ -25,6 +26,33 @@ export interface QuestionInfo {
   subject?: SubjectCode;
   topic?: string;
   subtopic?: string;
+  /** Progress tests the question is in (its own and any it is repeated in), e.g. ['PT5']. */
+  pts?: string[];
+  /** Switched off or deleted in FreeTAS: still looked up for old quizzes, but not counted. */
+  inactive?: boolean;
+}
+
+/** 'PT5', 5 or 'pt 5' → 'PT5'. */
+export function ptName(v: unknown): string | undefined {
+  const m = /(\d)/.exec(String(v ?? ''));
+  return m && /^\s*(pt|progress\s*test)?\s*\d\s*$/i.test(String(v)) ? `PT${m[1]}` : undefined;
+}
+
+/** FreeTAS takes a question's topic and subtopic from its place in the pool first, like its filter does. */
+function poolCodes(path: unknown): string[] {
+  if (!Array.isArray(path)) return [];
+  return path
+    .map((p) =>
+      typeof p === 'string'
+        ? p
+            .replace(/\b00\b/g, '')
+            .replace(/[\s.]+/g, ' ')
+            .trim()
+        : '',
+    )
+    .filter(Boolean)
+    .slice(1, 3)
+    .reverse();
 }
 
 /** FreeTAS's own subject short names. */
@@ -60,22 +88,32 @@ export function subjectCode(v: unknown): SubjectCode | undefined {
 }
 
 /** Question id → subject, topic and subtopic, from the questions FreeTAS keeps in the browser. */
-export function questionIndex(bank: unknown): Map<string, QuestionInfo> {
+export function questionIndex(bank: unknown, deleted: Set<string> = new Set()): Map<string, QuestionInfo> {
   const out = new Map<string, QuestionInfo>();
   const list = Array.isArray(bank) ? bank : isObj(bank) ? Object.values(bank) : [];
   for (const q of list) {
     if (!isObj(q) || (typeof q.id !== 'string' && typeof q.id !== 'number')) continue;
     const subject = subjectCode(q.subjectId) ?? (typeof q.subjectName === 'string' ? findSubject(q.subjectName) : undefined);
     const info: QuestionInfo = { subject };
-    for (const k of ['subtopicCode', 'topicCode', 'reference', 'subsubtopicName', 'subtopicName', 'topicName']) {
-      const v = q[k];
+    const pts = [q.progressTest, ...(Array.isArray(q.additionalProgressTests) ? q.additionalProgressTests : [])]
+      .map(ptName)
+      .filter((x): x is string => !!x);
+    if (pts.length) info.pts = [...new Set(pts)];
+    if (q.inactive === true || deleted.has(String(q.id))) info.inactive = true;
+    const texts = [
+      ...poolCodes(q.poolPath),
+      ...['subtopicCode', 'topicCode', 'reference', 'subsubtopicName', 'subtopicName', 'topicName'].map((k) => q[k]),
+    ];
+    for (const v of texts) {
       if (typeof v !== 'string' || !v.trim()) continue;
       const ref = refFromText(v, subject);
       if (!ref || (subject && ref.subject !== subject)) continue;
       info.subject ??= ref.subject;
       const parts = ref.id.split('-');
+      const topic = parts.slice(0, 2).join('-');
+      if (info.topic && info.topic !== topic) continue;
       if (parts.length >= 3 && !info.subtopic) info.subtopic = parts.slice(0, 3).join('-');
-      info.topic ??= parts.slice(0, 2).join('-');
+      info.topic ??= topic;
       if (info.subtopic) break;
     }
     out.set(String(q.id), info);
@@ -179,10 +217,14 @@ export function statsFromFreetas(states: unknown, index: Map<string, QuestionInf
   const byQ = new Map<string, Obj>();
   for (const st of list)
     if (isObj(st) && (typeof st.questionId === 'string' || typeof st.questionId === 'number')) byQ.set(String(st.questionId), st);
-  const rows = new Map<string, { subject: SubjectCode; total: number; seen: number; right: number; wrong: number }>();
-  const add = (id: string, subject: SubjectCode, st: Obj | undefined) => {
-    const r = rows.get(id) ?? { subject, total: 0, seen: 0, right: 0, wrong: 0 };
+  const rows = new Map<
+    string,
+    { subject: SubjectCode; total: number; seen: number; right: number; wrong: number; pts: Record<string, number> }
+  >();
+  const add = (id: string, subject: SubjectCode, st: Obj | undefined, pts: string[] = []) => {
+    const r = rows.get(id) ?? { subject, total: 0, seen: 0, right: 0, wrong: 0, pts: {} };
     r.total++;
+    for (const pt of pts) r.pts[pt] = (r.pts[pt] ?? 0) + 1;
     if (st && Number(st.timesAnswered) > 0) {
       r.seen++;
       if (st.isLastCorrect === true) r.right++;
@@ -191,10 +233,11 @@ export function statsFromFreetas(states: unknown, index: Map<string, QuestionInf
     rows.set(id, r);
   };
   for (const [qid, q] of index) {
-    if (!q.subject || !q.topic) continue;
+    // FreeTAS counts only questions that are switched on and not deleted
+    if (!q.subject || !q.topic || q.inactive) continue;
     const st = byQ.get(qid);
-    add(q.topic, q.subject, st);
-    if (q.subtopic) add(q.subtopic, q.subject, st);
+    add(q.topic, q.subject, st, q.pts);
+    if (q.subtopic) add(q.subtopic, q.subject, st, q.pts);
   }
   return [...rows].map(([id, r]) => ({
     subject: r.subject,
@@ -203,6 +246,7 @@ export function statsFromFreetas(states: unknown, index: Map<string, QuestionInf
     seen: r.seen,
     correctPct: r.seen ? Math.round((r.right / r.seen) * 1000) / 10 : undefined,
     wrongOpen: r.wrong,
+    pts: Object.keys(r.pts).length ? r.pts : undefined,
   }));
 }
 
@@ -308,18 +352,21 @@ export async function readFreetasStore(): Promise<StoreRead> {
 
     // the questions are only needed to split mixed quizzes and name topics; looked up once per page
     const bankKeys = keys.filter((k) => k.startsWith(BANK));
-    if (bankKeys.length && cachedIndex?.keyCount !== keys.length) {
+    const gone = keys.includes(DELETED_QS) ? parse(await req(store().get(DELETED_QS))) : [];
+    const deletedQs = new Set(Array.isArray(gone) ? gone.map(String) : []);
+    const keyCount = keys.length * 100_000 + deletedQs.size;
+    if (bankKeys.length && cachedIndex?.keyCount !== keyCount) {
       const index = new Map<string, QuestionInfo>();
       try {
         for (const k of bankKeys) {
           const raw = await req(store().get(k));
           if (typeof raw === 'string' && raw.length > MAX_BANK) continue;
-          for (const [id, q] of questionIndex(parse(raw))) index.set(id, q);
+          for (const [id, q] of questionIndex(parse(raw), deletedQs)) index.set(id, q);
         }
       } catch {
         /* without the questions: quizzes of one subject still count */
       }
-      cachedIndex = { keyCount: keys.length, index };
+      cachedIndex = { keyCount, index };
     }
     const index = cachedIndex?.index;
     // one user's states (the signed-in one when known)
