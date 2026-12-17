@@ -22,7 +22,7 @@ import {
   phaseOf,
   usualMinutes,
 } from './phases';
-import { availableTopics, forecast, minutesPerQuestion, planDay, refreshPlan } from './planner';
+import { LBA_HEAVY, availableTopics, forecast, lbaWeight, minutesPerQuestion, planDay, refreshPlan } from './planner';
 import { ptPool, ptWindow } from './ptPool';
 import { ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -499,6 +499,61 @@ describe('lessons without topics', () => {
     // the guess is only shown: no questions on guessed topics while the block runs, all once it is over
     expect(availableTopics(s, '050', addDays(D0, 4))).toEqual([]);
     expect(availableTopics(s, '050', addDays(D0, 9))).toHaveLength(SUBJECT['050'].topics.length);
+  });
+});
+
+describe('ATPLQ aimed at the LBA', () => {
+  const ts = SUBJECT['022'].topics;
+  const heavy = [...ts].sort((a, b) => b.weight - a.weight)[0].id;
+  const s22 = (over: (s: PlannerState) => void = () => {}) =>
+    fixture((x) => {
+      x.timetable = [];
+      x.subjectStatus = { '022': 'finished' };
+      x.exams = x.exams.filter((e) => e.kind === 'lba');
+      x.settings.questionTotals = { atplq: Object.fromEntries(ts.map((t) => [t.id, 100])) };
+      over(x);
+    });
+  const unseen = (s: PlannerState) => planDay(D0, s).tasks.filter((t) => t.bank === 'atplq' && t.mode === 'unseen' && t.subject === '022');
+
+  it('puts new questions first on the topic that counts most in the exam, and says so', () => {
+    expect(lbaWeight(heavy)).toBeGreaterThanOrEqual(LBA_HEAVY);
+    // a bit of every topic done, a little more of the heavy one: coverage alone would pick another topic
+    const s = s22((x) => {
+      for (const t of ts)
+        x.logs.push({
+          id: t.id,
+          date: addDays(D0, -2),
+          bank: 'atplq',
+          subject: '022',
+          topics: [t.id],
+          mode: 'unseen',
+          questions: t.id === heavy ? 15 : 10,
+          pct: 80,
+          source: 'manual',
+        });
+    });
+    const first = unseen(s)[0];
+    expect(first.topics).toEqual([heavy]);
+    expect(first.reason).toContain('counts a lot in the LBA');
+  });
+
+  it('still starts an untouched topic before a heavy one you have nearly done', () => {
+    const s = s22((x) => {
+      x.logs.push({
+        id: 'h',
+        date: addDays(D0, -2),
+        bank: 'atplq',
+        subject: '022',
+        topics: [heavy],
+        mode: 'unseen',
+        questions: 90,
+        pct: 85,
+        source: 'manual',
+      });
+    });
+    const first = unseen(s)[0];
+    expect(first.topics).not.toEqual([heavy]);
+    expect(first.reason).not.toContain('% of this topic seen');
   });
 });
 

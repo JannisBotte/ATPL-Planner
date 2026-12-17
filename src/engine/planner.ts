@@ -238,17 +238,29 @@ export function focusPT(state: PlannerState, date: ISODate) {
   return progressTests(state).find((e) => e.date > date && daysBetween(date, e.date) <= days) ?? null;
 }
 
-/** Topics in the order unseen questions should go: least covered first, unstarted before started. */
+/** From this share of the average topic on, a topic is named as counting a lot in the LBA. */
+export const LBA_HEAVY = 1.5;
+
+const weightOf = (t: string) => topicById(t)?.topic.weight || 1;
+
+/** A topic's share of its subject's LBA questions against the average topic's: 2 counts twice as much. */
+export function lbaWeight(t: string): number {
+  const ts = SUBJECT[t.slice(0, 3) as SubjectCode]?.topics ?? [];
+  const mean = ts.length ? ts.reduce((a, x) => a + (x.weight || 1), 0) / ts.length : 1;
+  return weightOf(t) / mean;
+}
+
+/**
+ * Topics in the order unseen questions should go: least covered first, unstarted before started. In ATPLQ,
+ * the bank for the LBA, a topic that counts more in the exam comes earlier, so the biggest gaps close first.
+ */
 function topicOrder(model: Model, topics: string[]): string[] {
-  return topics
-    .filter((t) => unseenLeft(model.topics[t]) >= 3)
-    .sort((a, b) => {
-      const A = model.topics[a],
-        B = model.topics[b];
-      const sa = (1 - coverageOf(A)) ** 2 * (A.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(A.score));
-      const sb = (1 - coverageOf(B)) ** 2 * (B.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(B.score));
-      return sb - sa || topicById(b)!.topic.weight - topicById(a)!.topic.weight;
-    });
+  const urge = (t: string) => {
+    const m = model.topics[t];
+    const u = (1 - coverageOf(m)) ** 2 * (m.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(m.score));
+    return model.bank === 'atplq' ? u * Math.sqrt(lbaWeight(t)) : u;
+  };
+  return topics.filter((t) => unseenLeft(model.topics[t]) >= 3).sort((a, b) => urge(b) - urge(a) || weightOf(b) - weightOf(a));
 }
 
 /** Subtopics in syllabus order with unseen questions left, up to n questions. */
@@ -299,7 +311,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
         topics: [t],
         subtopics: bank === 'atplq' ? subtopicsFor(m, n) : undefined,
         questions: n,
-        reason: `${cov ? `${cov} % of this topic seen so far` : 'Not started yet'}${exam ? `; ${exam.name} on ${fmtDate(exam.date)}` : ''}${m.score != null && m.score < PASS_MARK ? `; recent score ${Math.round(m.score)} %, read every explanation` : ''}.`,
+        reason: `${cov ? `${cov} % of this topic seen so far` : 'Not started yet'}${bank === 'atplq' && lbaWeight(t) >= LBA_HEAVY ? '; counts a lot in the LBA' : ''}${exam ? `; ${exam.name} on ${fmtDate(exam.date)}` : ''}${m.score != null && m.score < PASS_MARK ? `; recent score ${Math.round(m.score)} %, read every explanation` : ''}.`,
       });
       if (task) {
         q -= n;
