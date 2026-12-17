@@ -28,6 +28,7 @@ import {
   LBA_HEAVY,
   availableTopics,
   catchUpFor,
+  focusPT,
   forecast,
   lbaWeight,
   minutesPerQuestion,
@@ -35,8 +36,9 @@ import {
   refreshPlan,
 } from './planner';
 import { ptPool, ptWindow } from './ptPool';
-import { ptStatus, PT_STATUS_AHEAD } from './insights';
+import { ptForecast, ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
+import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
@@ -456,13 +458,13 @@ describe('following the course', () => {
       x.exams = x.exams.filter((e) => e.kind === 'lba');
     });
     const withPt = structuredClone(base);
-    withPt.exams.push({ id: 'p', kind: 'pt', name: 'PT6', date: addDays(D0, 4), endDate: addDays(D0, 4), subjects: ['040'], prepDays: 0 });
+    withPt.exams.push({ id: 'p', kind: 'pt', name: 'PT5', date: addDays(D0, 4), endDate: addDays(D0, 4), subjects: ['040'], prepDays: 0 });
     const q = (s: PlannerState) =>
       planDay(D0, s)
         .tasks.filter((t) => t.subject === '040')
         .reduce((a, t) => a + t.questions, 0);
     expect(q(withPt)).toBeGreaterThan(q(base));
-    expect(planDay(D0, withPt).notes.join()).toMatch(/PT6/);
+    expect(planDay(D0, withPt).notes.join()).toMatch(/PT5/);
   });
 });
 
@@ -880,12 +882,92 @@ describe('FreeTAS only before a progress test', () => {
     for (const t of ft) for (const id of t.topics) expect(inPool(id)).toBe(true);
   });
 
+  describe('PT6, which asks all progress tests', () => {
+    const PT6 = '2027-03-15';
+    const all = (topic: string) => Object.values(FREETAS_PT_POOLS).reduce((a, p) => a + (p[topic] ?? 0), 0);
+    const pt6 = (over: (s: PlannerState) => void = () => {}) =>
+      pt3((x) => {
+        x.exams = x.exams.map((e) => (e.id === 'p3' ? { ...e, id: 'p6', name: 'PT 6', date: PT6, endDate: PT6, subjects: [] } : e));
+        over(x);
+      });
+    const ft = (s: PlannerState, d: string) => planDay(d, s).tasks.filter((t) => t.bank === 'freetas');
+    // wrong answers in two MET topics from earlier tests
+    const mistakes = (x: PlannerState) => {
+      for (const [i, topic] of ['050-01', '050-04'].entries())
+        x.logs.push({
+          id: 'm' + i,
+          date: '2027-01-02',
+          bank: 'freetas',
+          subject: '050',
+          topics: [topic],
+          mode: 'unseen',
+          questions: 80,
+          pct: 40,
+          source: 'manual',
+        });
+    };
+
+    it('asks every export’s questions, and what you did for earlier tests counts for it too', () => {
+      const s = pt6(mistakes);
+      const pool = ptPool(
+        s,
+        s.exams.find((e) => e.id === 'p6')!,
+        buildModel(s, D0, 'freetas'),
+      );
+      expect(pool.reduce((a, p) => a + p.count, 0)).toBe(6250);
+      expect(pool.find((p) => p.topic === '050-04')).toMatchObject({ count: all('050-04'), left: all('050-04') - 80 });
+      expect(pool.find((p) => p.topic === '050-04')!.wrong).toBeGreaterThan(20);
+    });
+
+    it('starts early enough for your wrong answers and puts them first, then what is not seen yet', () => {
+      // many mistakes from earlier tests: more than the prep days hold
+      const s = pt6((x) => {
+        for (const [i, topic] of Object.keys(FREETAS_LIST)
+          .filter((t) => /^(050|061|081)/.test(t))
+          .entries())
+          x.logs.push({
+            id: 'w' + i,
+            date: '2027-01-02',
+            bank: 'freetas',
+            subject: topic.slice(0, 3) as SubjectCode,
+            topics: [topic],
+            mode: 'unseen',
+            questions: 60,
+            pct: 40,
+            source: 'manual',
+          });
+      });
+      let first: string | null = null;
+      for (let d = D0; d < PT6; d = addDays(d, 1))
+        if (ft(s, d).length) {
+          first = d;
+          break;
+        }
+      // before the prep days, but not weeks ahead for 6,000 unseen questions
+      expect(first! < addDays(PT6, -4)).toBe(true);
+      expect(first! > addDays(PT6, -30)).toBe(true);
+      const sets = ft(s, first!);
+      expect(sets[0]).toMatchObject({ mode: 'wrong', subject: '050' });
+      expect(sets[0].reason).toContain('asks all progress tests');
+      expect(planDay(first!, s).notes.join(' ')).toContain('open wrong answers first');
+      // no subjects of its own to put first in ATPLQ
+      expect(focusPT(s, addDays(PT6, -10))).toBeNull();
+    });
+
+    it('without wrong answers waits for the prep days, and has no pace line', () => {
+      const s = pt6();
+      expect(ft(s, addDays(PT6, -6))).toEqual([]);
+      expect(ft(s, addDays(PT6, -3)).length).toBeGreaterThan(0);
+      expect(ptForecast(s, D0, { from: PT6, subjects: ['050'], name: 'PT 6' })).toBeNull();
+    });
+  });
+
   it('takes the test’s subjects when the exports do not have it', () => {
     const s = pt3();
     const pt6 = {
       id: 'p6',
       kind: 'pt' as const,
-      name: 'PT 6',
+      name: 'PT 7',
       date: '2027-03-15',
       endDate: '2027-03-15',
       subjects: ['033' as SubjectCode],

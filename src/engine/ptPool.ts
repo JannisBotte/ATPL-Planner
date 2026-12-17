@@ -4,7 +4,7 @@
  * test's questions by its first day, and ATPLQ on every other day. Pure.
  */
 import { addDays } from '../domain/dates';
-import { FREETAS_PT_POOLS, ptKey, ptPoolOf } from '../domain/freetasPts';
+import { FREETAS_PT_POOLS, isCumulativePt, ptKey, ptPoolOf } from '../domain/freetasPts';
 import { SUBJECT } from '../domain/syllabus';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { topicTotalOf, unseenLeft, type Model } from './model';
@@ -17,6 +17,8 @@ export interface PoolTopic {
   count: number;
   /** Of those, not answered yet. */
   left: number;
+  /** Wrong FreeTAS answers on the topic still open (not answered right again). */
+  wrong: number;
 }
 
 /**
@@ -33,7 +35,8 @@ const earlierTests = (topic: string, key: string | undefined) =>
  */
 export function ptPool(state: PlannerState, pt: Exam, model: Model): PoolTopic[] {
   const known = ptPoolOf(pt.name);
-  const key = ptKey(pt.name);
+  // the test over all others shares their questions: nothing done counts for another test first
+  const key = isCumulativePt(pt.name) ? undefined : ptKey(pt.name);
   // subjects you set for the test narrow its pool down (not ones guessed from the timetable)
   const set = state.exams.find((e) => e.id === pt.id)?.subjects ?? pt.subjects;
   const only = set.length ? new Set<string>(set) : null;
@@ -47,7 +50,7 @@ export function ptPool(state: PlannerState, pt: Exam, model: Model): PoolTopic[]
     .map(([topic, count]) => {
       const m = model.topics[topic];
       const seen = known ? Math.max(0, m.seen - earlierTests(topic, key)) : count - unseenLeft(m);
-      return { topic, subject: m.subject, count, left: Math.max(0, Math.round(count - seen)) };
+      return { topic, subject: m.subject, count, left: Math.max(0, Math.round(count - seen)), wrong: Math.round(m.wrongOpen) };
     });
 }
 
@@ -65,6 +68,11 @@ export interface PtWindow {
   need: number;
   /** In the prep days set for the test (rather than started early for its pool). */
   prep: boolean;
+  /**
+   * The test asks all the others' content (PT6): your wrong answers come first, and the window starts
+   * early enough for them; questions not seen yet fill the rest of FreeTAS's time.
+   */
+  cumulative: boolean;
 }
 
 /**
@@ -81,9 +89,10 @@ export function ptWindow(
   const pt = progressTests(state).find((e) => e.date > date);
   if (!pt || addDays(date, PT_LOOKAHEAD) < pt.date) return null;
   const pool = ptPool(state, pt, model);
-  const need = pool.reduce((a, p) => a + p.left * minutesPerQuestion(p.subject), 0);
+  const cumulative = isCumulativePt(pt.name);
+  const need = pool.reduce((a, p) => a + (cumulative ? p.wrong : p.left) * minutesPerQuestion(p.subject), 0);
   const prep = phaseOf(date, state).phase === 'ptPrep';
-  if (prep) return { pt, pool, need, prep };
+  if (prep) return { pt, pool, need, prep, cumulative };
   if (need <= 0) return null;
   const share = state.settings.ptPrepShare;
   let room = 0;
@@ -92,5 +101,5 @@ export function ptWindow(
     room += minutesAvailable(d, state) * share * (phaseOf(d, state).phase === 'ptPrep' ? 1 - PREP_REVIEW : 1);
     if (room >= need * PT_BUFFER) return null;
   }
-  return { pt, pool, need, prep };
+  return { pt, pool, need, prep, cumulative };
 }
