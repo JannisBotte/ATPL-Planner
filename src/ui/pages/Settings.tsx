@@ -6,9 +6,12 @@ import { SUBJECTS } from '../../domain/syllabus';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { measuredSpeed } from '../../engine/planner';
 import { exportState } from '../../import/jsonBackup';
-import { loadGistConfig, saveGistConfig, syncWithGist } from '../../sync/gistSync';
-import { snapshot, useStore } from '../../store/useStore';
+import { syncNow, useSyncStatus } from '../../sync/autoSync';
+import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
+import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
+import Icon from '../components/Icon';
+import { ago } from '../time';
 import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
@@ -45,56 +48,68 @@ function Num({
 }
 
 function SyncCard() {
-  const replaceAll = useStore((s) => s.replaceAll);
+  const status = useSyncStatus();
   const [cfg, setCfg] = useState(loadGistConfig);
   const [token, setToken] = useState('');
-  const [msg, setMsg] = useState('');
-  const [busy, setBusy] = useState(false);
-  const run = async (c = cfg) => {
-    if (!c) return;
-    setBusy(true);
-    setMsg('Syncing…');
-    try {
-      const { state, cfg: next } = await syncWithGist(c, snapshot(useStore.getState()));
-      replaceAll(state);
-      saveGistConfig(next);
-      setCfg(next);
-      setMsg(`Synced at ${new Date().toLocaleTimeString('en-GB')}.`);
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : 'Sync failed.');
-    }
-    setBusy(false);
-  };
+  const [note, setNote] = useState('');
+  const on = !!cfg && status.state !== 'off';
+  const line =
+    status.state === 'syncing'
+      ? 'Syncing…'
+      : status.state === 'error' || status.state === 'offline'
+        ? status.message
+        : status.at
+          ? `Last synced ${ago(status.at)}.`
+          : '';
   return (
-    <section className="card">
+    <section className="card sync-card">
       <h2>Sync between devices</h2>
-      <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
-        Keeps laptop and iPad in step through one private GitHub gist. Create a token at GitHub → Settings → Developer settings → Personal
-        access tokens (classic) with only the <b>gist</b> scope, and paste it here on each device. The token stays in this browser; it is
-        not part of backups.
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        Keeps laptop, iPad and iPhone in step through one private GitHub gist: results, plans, exams, timetable and all settings. It runs by
+        itself when you open the planner, a few seconds after each change and every 5 minutes. On each device you connect once with a GitHub
+        token (classic, only the <b>gist</b> scope: GitHub → Settings → Developer settings → Personal access tokens). The token stays in
+        this browser; it is not part of the synced data or backups.
       </p>
-      {cfg ? (
-        <div className="row">
-          <button className="pri" disabled={busy} onClick={() => run()}>
-            Sync now
-          </button>
-          <button
-            className="danger"
-            onClick={() => {
-              saveGistConfig(null);
-              setCfg(null);
-              setMsg('Sync switched off on this device.');
-            }}
-          >
-            Switch off
-          </button>
-          <span className="sm mut" role="status">
-            {msg}
-          </span>
-        </div>
+      {on ? (
+        <>
+          <p className={`sync-line ${status.state}`} role="status">
+            <Icon name="cloud" /> <b>{status.state === 'error' ? 'Not syncing.' : 'On.'}</b> {line}
+          </p>
+          <div className="row">
+            <button className="pri" disabled={status.state === 'syncing'} onClick={() => void syncNow()}>
+              Sync now
+            </button>
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(cfg!.token);
+                  setNote(
+                    'Token copied. Paste it on your other device under Settings → Sync, then clear the clipboard. Treat it like a password.',
+                  );
+                } catch {
+                  setNote('Copying is not allowed here. Use the token you created on GitHub.');
+                }
+              }}
+            >
+              Copy token for another device
+            </button>
+            <button
+              className="danger"
+              onClick={() => {
+                saveGistConfig(null);
+                setCfg(null);
+                useSyncStatus.setState({ state: 'off', at: undefined, message: undefined });
+                setNote('Sync switched off on this device. Your data stays here and in the gist.');
+              }}
+            >
+              Switch off
+            </button>
+          </div>
+        </>
       ) : (
         <form
           className="row"
+          style={{ alignItems: 'end' }}
           onSubmit={(e) => {
             e.preventDefault();
             const c = { token: token.trim() };
@@ -102,7 +117,8 @@ function SyncCard() {
             saveGistConfig(c);
             setCfg(c);
             setToken('');
-            run(c);
+            setNote('');
+            void syncNow();
           }}
         >
           <label className="f" style={{ flex: '1 1 280px' }}>
@@ -112,11 +128,13 @@ function SyncCard() {
           <button className="pri" type="submit">
             Connect and sync
           </button>
-          <span className="sm mut" role="status">
-            {msg}
-          </span>
         </form>
       )}
+      {note && <p className="sm">{note}</p>}
+      <p className="sm mut">
+        A new device: open the planner, connect here with the same token, and everything from your other devices comes over. If two devices
+        changed the same setting, the later change wins; results from both are kept.
+      </p>
     </section>
   );
 }
@@ -320,7 +338,14 @@ export default function SettingsPage() {
           <button
             className="danger"
             onClick={() => {
-              if (confirm('Delete all results, exams and settings on this device?')) reset();
+              if (
+                confirm(
+                  loadGistConfig()
+                    ? 'Delete all results, exams and settings on this device? Sync is on: at the next sync your data comes back from the gist. Switch sync off first to start empty.'
+                    : 'Delete all results, exams and settings on this device?',
+                )
+              )
+                reset();
             }}
           >
             Delete everything

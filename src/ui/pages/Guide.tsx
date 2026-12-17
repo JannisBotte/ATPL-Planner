@@ -394,13 +394,16 @@ export default function Guide() {
             Open <Link to="/settings">Settings → Sync between devices</Link>, paste the token and press <b>Connect and sync</b>.
           </li>
           <li>
-            Do the same on your iPad and iPhone (Safari). Tip: in Safari use <b>Share → Add to Home Screen</b>, then the planner opens like
-            an app.
-          </li>
-          <li>
-            Press <b>Sync now</b> when you start and when you finish studying on a device. Results from both devices are combined.
+            Do the same on your iPad and iPhone (Safari). On a Mac and iPhone with the same Apple ID, <b>Copy token for another device</b>{' '}
+            on the laptop and paste it on the iPhone (Universal Clipboard).
           </li>
         </ol>
+        <p>
+          That is all. Everything else comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every
+          setting, including the review settings. Sync runs when you open the planner, a few seconds after each change, when you are back
+          online and every 5 minutes. The cloud at the top shows its state; tap it to sync at once. If two devices change the same setting,
+          the later change wins; results from all devices are kept.
+        </p>
         <p className="mut sm">
           Keep the token to yourself: don’t send it in chats or emails. It stays in the browser where you entered it and is never part of a
           backup. If it leaks, delete it on GitHub and create a new one.
@@ -436,7 +439,11 @@ export default function Guide() {
           <dt>The planner doesn’t pick up the extension’s data.</dt>
           <dd>Open the planner in the same browser and profile where the extension is installed, and reload the page.</dd>
           <dt>My iPad shows old data.</dt>
-          <dd>Press Sync now on the device where you studied, then on the iPad.</dd>
+          <dd>
+            Look at the cloud at the top on both devices: it should say “Synced” (tap it to sync at once). A red cloud means the token was
+            refused: connect again in Settings with a valid token. The device where you studied syncs a few seconds after each change, as
+            long as it is online.
+          </dd>
         </dl>
       </section>
     </main>

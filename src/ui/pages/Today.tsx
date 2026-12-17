@@ -4,6 +4,7 @@ import { daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { lbaWindow, phaseOf } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
+import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
@@ -29,6 +30,15 @@ function Setup() {
           {done} of {steps.length} done
         </span>
       </div>
+      {!loadGistConfig() && (
+        <p className="callout">
+          <Icon name="cloud" />
+          <span>
+            <b>Already set up on another device?</b> Connect <Link to="/settings">sync</Link> with your GitHub token and everything comes
+            over: dates, timetable, results and settings. No need to set it up again.
+          </span>
+        </p>
+      )}
       <div className="progress" aria-hidden="true">
         <i style={{ width: `${(done / steps.length) * 100}%` }} />
       </div>
