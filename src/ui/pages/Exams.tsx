@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
-import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
+import { PASS_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
-import { PASS_MARK, blockScores, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
+import { blockScores, examBoost, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -647,6 +647,14 @@ function PastExams() {
               ) : (
                 <span className="sm mut">{p.subjects.length ? shorts(p.subjects) : 'subjects not set'}</span>
               )}
+              {(() => {
+                const lifted = codes.filter((c) => examBoost(s, c, t));
+                return lifted.length > 0 ? (
+                  <span className="sm mut">
+                    The plan brings {lifted.map((c) => SUBJECT[c].short).join(', ')} up more often for the next weeks.
+                  </span>
+                ) : null;
+              })()}
               {open === p.key && <ScoreForm past={p} onDone={() => setOpen(null)} />}
             </li>
           );

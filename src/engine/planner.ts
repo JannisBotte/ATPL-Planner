@@ -10,6 +10,8 @@ import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, subjectTotalOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
   dayTypeOf,
+  examBoost,
+  ptBlocks,
   lbaExams,
   lbaWindow,
   blockDone,
@@ -152,6 +154,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   const due: (DueReview & { m: TopicModel; prio: number })[] = [];
   const phase = phaseOf(date, state).phase;
   const cfg = reviewConfig(state.settings);
+  const boosts = new Map(SUBJECTS.map((x) => [x.code, examBoost(state, x.code, date)?.factor ?? 1]));
   for (const s of SUBJECTS) {
     if (subjects && !subjects.includes(s.code)) continue;
     const exam = nextExamFor(state, s.code, date)?.date ?? null;
@@ -165,7 +168,8 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
       const prio =
         (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen, 40) / 8) *
         Math.sqrt(t.weight / s.examQuestions) *
-        weakFactor(m.score);
+        weakFactor(m.score) *
+        (boosts.get(s.code) ?? 1);
       due.push({ ...d, m, prio });
     }
   }
@@ -241,7 +245,13 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
   const focus = pt?.subjects.includes(code)
     ? 1 + (PT_FOCUS_BOOST - 1) * (1 - daysBetween(date, pt.date) / ((state.settings.ptFocusDays ?? 21) + 1))
     : 1;
-  return { rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near * focus, pace: left / days };
+  // a subject you scored under the pass mark in an exam comes up more often for a while
+  const weakExam = examBoost(state, code, date)?.factor ?? 1;
+  return {
+    rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near * focus * weakExam,
+    // and gets a bigger share of the minutes: its pace counts as if more were left
+    pace: (left / days) * weakExam ** 2,
+  };
 }
 
 /** Extra weight for the subjects of a progress test in the weeks before it. */
@@ -739,6 +749,14 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     );
   const plan = (): DayPlan => {
     if (info.phase === 'course' || info.phase === 'sprint' || info.phase === 'ptPrep') byTimeOfDay(ctx);
+    // say so when a weak exam result moved a subject up today
+    const lifted = [...new Set(ctx.tasks.map((t) => t.subject))]
+      .map((c) => ({ c, b: examBoost(state, c, date) }))
+      .filter((x): x is { c: SubjectCode; b: NonNullable<ReturnType<typeof examBoost>> } => !!x.b && x.b.factor >= 1.1);
+    if (lifted.length)
+      ctx.notes.push(
+        `From your exam results: ${lifted.map((x) => `${SUBJECT[x.c].short} (${x.b.score} % in ${ptBlocks(state).find((b) => b.days.some((d) => d.id === x.b.exam.id))?.name ?? x.b.exam.name})`).join(', ')} under ${PASS_MARK} %, so ${lifted.length > 1 ? 'they come' : 'it comes'} up more often.`,
+      );
     return {
       date,
       phase: info.phase,
