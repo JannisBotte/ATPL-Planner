@@ -132,7 +132,7 @@ export default function Today() {
   const logs = useStore((s) => s.logs);
   const s = usePlanner();
   const t = today();
-  const plan = s.plans[t] ?? planDay(t, s);
+  const plan = s.plans[t] ?? planDay(t, s, [], t);
   const info = phaseOf(t, s);
   const w = lbaWindow(s);
   // the next exam: a progress test as one block over its days, or the LBA as one period
@@ -179,7 +179,7 @@ export default function Today() {
           <span>Time left</span>
           <b>{fmtMinutes(left)}</b>
           <small>
-            {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable)} planned
+            {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))} planned
           </small>
         </div>
         <div className="stat">

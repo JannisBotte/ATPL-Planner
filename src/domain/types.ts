@@ -137,6 +137,8 @@ export interface DayPlan {
   createdAt: string;
   /** Share of the study time planned because of how much you usually do on this weekday (1 or missing: all of it). */
   learnedShare?: number;
+  /** Minutes added to the day to catch up on what the last days left undone. */
+  catchUp?: number;
   /** The last time the open sets changed after the plan was first made that day: which sets came in and which went. */
   changes?: { at: string; added: PlanChange[]; removed: PlanChange[] };
 }
@@ -216,7 +218,7 @@ export interface Settings {
   /** How reviews (spaced repetition) are spaced. Missing: the standard preset. */
   review?: ReviewSettings;
   /** What the planner learns from how you study and uses for the plan; each part is on unless set to false. */
-  learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean };
+  learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean };
 }
 
 export type ReviewPreset = 'gentle' | 'standard' | 'intense';

@@ -21,7 +21,7 @@ export interface Reminder {
 /** Today's plan as it stands now, and which of its sets are done. */
 export function dayStatus(state: PlannerState, date: ISODate): { open: Task[]; done: number } | null {
   if (date < state.settings.planStart) return null;
-  const fresh = planDay(date, state);
+  const fresh = planDay(date, state, [], date);
   // with no plan made yet today, the fresh one stands in, so work done outside a plan still counts
   const plan = refreshPlan(state.plans[date] ?? fresh, state, fresh);
   const logged = new Set(state.logs.filter((l) => l.date === date && l.taskId).map((l) => l.taskId));

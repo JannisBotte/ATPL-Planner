@@ -673,7 +673,66 @@ function byTimeOfDay(ctx: Ctx) {
 
 /* ---------- entry points ---------- */
 
-export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog[] = []): DayPlan {
+/** How far back missed study time is looked for. */
+export const CATCH_UP_DAYS = 7;
+/** Missed time under this is not worth catching up. */
+const CATCH_UP_MIN = 45;
+/** At most this share of a day is added, and the missed time is spread over about this many days. */
+const CATCH_UP_SHARE = 0.25;
+const CATCH_UP_SPREAD = 4;
+
+export interface CatchUp {
+  /** Study time the last days left undone, net of what you did on top of the plan since. */
+  missed: number;
+  /** Minutes added to this day. */
+  extra: number;
+}
+
+/**
+ * Time missed days left undone (days with a planned time and nothing done), less what you did on top of
+ * the plan since, and the part of it this day takes on: spread over the next days, at most a quarter of
+ * the day. Only once you log results, so a new user is not "behind". What a past day planned is its
+ * saved plan, else your usual time for it.
+ */
+export function catchUpFor(state: PlannerState, date: ISODate, budget: number): CatchUp | null {
+  if (!learnSwitches(state).catchUp || budget <= 0) return null;
+  const from = addDays(date, -CATCH_UP_DAYS);
+  const first = state.logs.reduce<string | null>((a, l) => (!a || l.date < a ? l.date : a), null);
+  if (!first || !state.logs.some((l) => l.date >= addDays(date, -14) && l.date < date)) return null;
+  let net = 0;
+  for (let d = from > first ? from : first; d < date; d = addDays(d, 1)) {
+    if (d < state.settings.planStart || state.settings.restDays.includes(d)) continue;
+    const info = phaseOf(d, state);
+    if (!['course', 'sprint', 'ptPrep'].includes(info.phase)) continue;
+    // what you usually do on that weekday, so days you always do less do not count as missed
+    const usual = Math.round(
+      minutesAvailable(d, state, info) * (learnSwitches(state).weekdays ? Math.min(1, weekdayShare(state, d)?.share ?? 1) : 1),
+    );
+    const saved = state.plans[d];
+    const planned = saved
+      ? Math.min(
+          usual,
+          saved.tasks.reduce((a, t) => a + t.minutes, 0),
+        )
+      : usual;
+    const done = state.logs
+      .filter((l) => l.date === d && l.mode !== 'preview')
+      .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
+    // a day with nothing done counts whole; a day with more than planned makes up for it. A day with only
+    // part done counts neither way: results often reach the planner only in part
+    net += done <= 0 ? planned : -Math.max(0, done - planned);
+  }
+  const missed = Math.round(net);
+  if (missed < CATCH_UP_MIN) return null;
+  const extra = Math.round(Math.min(missed / CATCH_UP_SPREAD, budget * CATCH_UP_SHARE) / 5) * 5;
+  return extra >= 10 ? { missed, extra } : null;
+}
+
+/**
+ * The plan for a day. `now` is the day it is: only the plan for today catches up on the last days (a day
+ * further ahead, or one in the forecast, does not know yet what the days before it will leave undone).
+ */
+export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog[] = [], now?: ISODate): DayPlan {
   const info = phaseOf(date, state);
   const dayType = dayTypeOf(date, state, info);
   const minutes = minutesAvailable(date, state, info);
@@ -696,6 +755,17 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     daysCache: new Map(),
   };
   if (setForDay && minutes > 0) ctx.notes.push(`You set ${fmtMinutes(minutes)} for this day; what does not fit goes to the next days.`);
+  // the last days left time undone: a little more today, the rest on the next days
+  const catchUp =
+    now === date && (info.phase === 'course' || info.phase === 'sprint') && !setForDay && !state.settings.restDays.includes(date)
+      ? catchUpFor(state, date, ctx.budget)
+      : null;
+  if (catchUp) {
+    ctx.budget += catchUp.extra;
+    ctx.notes.push(
+      `Catching up: about ${fmtMinutes(catchUp.missed)} from the last days stayed open, spread over the next days (+${fmtMinutes(catchUp.extra)} today).`,
+    );
+  }
   if (share !== 1 && !state.settings.restDays.includes(date))
     ctx.notes.push(
       share < 1
@@ -721,6 +791,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       notes: ctx.notes,
       createdAt: new Date().toISOString(),
       ...(share !== 1 ? { learnedShare: share } : {}),
+      ...(catchUp ? { catchUp: catchUp.extra } : {}),
     };
   };
 
@@ -831,7 +902,11 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
   const outside = todays
     .filter((l) => !l.taskId || !doneIds.has(l.taskId))
     .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
-  let room = Math.round(fresh.minutesAvailable * (fresh.learnedShare ?? 1)) - kept.reduce((a, t) => a + t.minutes, 0) - Math.round(outside);
+  let room =
+    Math.round(fresh.minutesAvailable * (fresh.learnedShare ?? 1)) +
+    (fresh.catchUp ?? 0) -
+    kept.reduce((a, t) => a + t.minutes, 0) -
+    Math.round(outside);
   const open: Task[] = [];
   for (const t of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
     // a done set counts against the day: what no longer fits is left out, the later sets first

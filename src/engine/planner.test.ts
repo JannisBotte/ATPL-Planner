@@ -23,7 +23,17 @@ import {
   progressTests,
   usualMinutes,
 } from './phases';
-import { DEBRIEF_DAYS, LBA_HEAVY, availableTopics, forecast, lbaWeight, minutesPerQuestion, planDay, refreshPlan } from './planner';
+import {
+  DEBRIEF_DAYS,
+  LBA_HEAVY,
+  availableTopics,
+  catchUpFor,
+  forecast,
+  lbaWeight,
+  minutesPerQuestion,
+  planDay,
+  refreshPlan,
+} from './planner';
 import { ptPool, ptWindow } from './ptPool';
 import { ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -500,6 +510,67 @@ describe('lessons without topics', () => {
     // the guess is only shown: no questions on guessed topics while the block runs, all once it is over
     expect(availableTopics(s, '050', addDays(D0, 4))).toEqual([]);
     expect(availableTopics(s, '050', addDays(D0, 9))).toHaveLength(SUBJECT['050'].topics.length);
+  });
+});
+
+describe('catching up after missed days', () => {
+  const day = (d: string, s: PlannerState): ResultLog => ({
+    id: 'c' + d,
+    date: d,
+    bank: 'atplq',
+    subject: '050',
+    topics: ['050-01'],
+    mode: 'unseen',
+    questions: 20,
+    pct: 80,
+    minutes: minutesAvailable(d, s),
+    source: 'manual',
+  });
+  // three full days, then two days with nothing done
+  const missed = (over: (s: PlannerState) => void = () => {}) =>
+    fixture((x) => {
+      for (const i of [0, 1, 2]) x.logs.push(day(addDays(D0, i), x));
+      over(x);
+    });
+  const TODAY = addDays(D0, 5);
+
+  it('adds a little time today for what the last days left open, and says so', () => {
+    const s = missed();
+    const p = planDay(TODAY, s, [], TODAY);
+    const open = minutesAvailable(addDays(D0, 3), s) + minutesAvailable(addDays(D0, 4), s);
+    expect(p.catchUp).toBeGreaterThan(0);
+    expect(p.catchUp).toBeLessThanOrEqual(Math.round(p.minutesAvailable * 0.25) + 5);
+    expect(catchUpFor(s, TODAY, p.minutesAvailable)!.missed).toBe(open);
+    expect(p.notes.join(' ')).toContain('Catching up');
+    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeGreaterThan(planDay(TODAY, s).tasks.reduce((a, t) => a + t.minutes, 0));
+  });
+
+  it('counts only days with nothing done: a day done in part may just not be logged in full', () => {
+    const s = missed((x) => x.logs.push({ ...day(addDays(D0, 3), x), id: 'part', minutes: 10 }));
+    expect(catchUpFor(s, TODAY, 300)!.missed).toBe(minutesAvailable(addDays(D0, 4), s));
+  });
+
+  it('only today: a day ahead or the forecast does not count days not lived yet as missed', () => {
+    const s = missed();
+    expect(planDay(TODAY, s).catchUp).toBeUndefined();
+    expect(planDay(addDays(TODAY, 3), s, [], TODAY).catchUp).toBeUndefined();
+  });
+
+  it('not without results, when switched off, or once you made up for it', () => {
+    expect(planDay(TODAY, fixture(), [], TODAY).catchUp).toBeUndefined();
+    expect(
+      planDay(
+        TODAY,
+        missed((x) => (x.settings.learn = { catchUp: false })),
+        [],
+        TODAY,
+      ).catchUp,
+    ).toBeUndefined();
+    const made = missed((x) => {
+      const extra = day(addDays(D0, 2), x);
+      x.logs.push({ ...extra, id: 'more', minutes: (extra.minutes ?? 0) * 2 + 60 });
+    });
+    expect(planDay(TODAY, made, [], TODAY).catchUp).toBeUndefined();
   });
 });
 

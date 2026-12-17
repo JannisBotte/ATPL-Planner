@@ -85,7 +85,7 @@ export const useStore = create<Store>()(
           const s = get();
           if (t < s.settings.planStart) return;
           const old = s.plans[t];
-          const next = refreshPlan(old, pick(s), planDay(t, pick(s)));
+          const next = refreshPlan(old, pick(s), planDay(t, pick(s), [], t));
           if (next === old) return;
           const now = new Date().toISOString();
           set({ plans: { ...s.plans, [t]: next }, updatedAt: now, changed: { [`plan.${t}`]: now } });
