@@ -24,6 +24,7 @@ import {
 } from './phases';
 import { availableTopics, forecast, minutesPerQuestion, planDay, refreshPlan } from './planner';
 import { ptPool, ptWindow } from './ptPool';
+import { ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
@@ -521,6 +522,37 @@ describe('FreeTAS only before a progress test', () => {
     return null;
   };
   const inPool = (topic: string) => (FREETAS_PT_POOLS.PT3[topic] ?? 0) > 0;
+
+  it('tells when FreeTAS for the test starts, then how far along you are', () => {
+    const s = pt3();
+    const first = start(s)!;
+    expect(ptStatus(s, addDays(first, -(PT_STATUS_AHEAD + 1)))).toBeNull();
+    const before = ptStatus(s, addDays(first, -3))!;
+    expect(before).toMatchObject({ on: false, start: first, seen: 0, pct: null });
+    const total = Object.entries(FREETAS_PT_POOLS.PT3)
+      .filter(([id]) => ['050', '061', '081'].includes(id.slice(0, 3)))
+      .reduce((a, [, n]) => a + n, 0);
+    expect(before.total).toBe(total);
+    // a topic only PT 3 asks about, so no earlier test's questions count first
+    const only3 = (id: string) => Object.entries(FREETAS_PT_POOLS).every(([k, p]) => k === 'PT3' || !p[id]);
+    const topic = Object.keys(FREETAS_PT_POOLS.PT3).find((id) => ['050', '061', '081'].includes(id.slice(0, 3)) && only3(id))!;
+    const done = pt3((x) => {
+      x.logs.push({
+        id: 'ft1',
+        date: addDays(first, -5),
+        bank: 'freetas',
+        subject: topic.slice(0, 3) as SubjectCode,
+        topics: [topic],
+        mode: 'unseen',
+        questions: 20,
+        pct: 70,
+        source: 'manual',
+      });
+    });
+    const on = ptStatus(done, addDays(first, -3))!;
+    expect(on.seen).toBe(20);
+    expect(on.pct).toBe(70);
+  });
 
   it('plans no FreeTAS on a course day far from a progress test, even after a lesson', () => {
     const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 37 } }));

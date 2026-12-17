@@ -4150,3 +4150,30 @@ b[data-sg],
 .wrong-card .resting-item p {
   margin: 10px 0 0;
 }
+
+/* Today: the next progress test's FreeTAS questions, one slim line */
+.pt-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 2px 10px;
+}
+.pt-line .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.pt-progress {
+  display: grid;
+  gap: 6px;
+  margin: 4px 2px 12px;
+  font-size: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+.pt-progress .progress {
+  height: 5px;
+}
+.pt-progress .progress i {
+  background: var(--brand);
+}
