@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { ISODate, ResultLog, Task } from '../../domain/types';
@@ -130,9 +131,16 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
                 {log ? 'Update' : 'Mark as done'}
               </button>
             </form>
-          ) : (
+          ) : null}
+          {canSave && !preview ? (
+            <p className="sm">
+              <Link to={`/add?task=${encodeURIComponent(task.id)}&date=${date}`}>
+                Enter full result (correct answers, unanswered, time)
+              </Link>
+            </p>
+          ) : !canSave ? (
             <p className="sm mut">You can save the result on that day.</p>
-          )}
+          ) : null}
         </div>
       )}
     </li>

@@ -5,7 +5,6 @@ import { lbaWindow, phaseOf } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import BankStatus from '../components/BankStatus';
-import ExtraForm from '../components/ExtraForm';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -120,12 +119,10 @@ export default function Today() {
       <SchoolLine date={t} />
       <PlanView plan={plan} date={t} canSave />
 
-      <details className="card">
-        <summary>Did more than planned? Save extra questions</summary>
-        <div style={{ marginTop: 12 }}>
-          <ExtraForm date={t} />
-        </div>
-      </details>
+      <Link className="btn big add-btn" to="/add">
+        <Icon name="plus" />
+        Add a result
+      </Link>
       <div className="row sm mut">
         <span>Changed exams, timetable or settings?</span>
         <button onClick={rebuild}>

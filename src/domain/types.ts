@@ -98,6 +98,10 @@ export interface ResultLog {
   at?: string;
   /** The bank's name for it, e.g. a progress test. */
   name?: string;
+  /** Correct answers, when known (questions are the answered ones). */
+  correct?: number;
+  /** Questions of the test left unanswered (not counted as done). */
+  skipped?: number;
 }
 
 export interface Task {

@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
 import { useStore } from '../../store/useStore';
-import ExtraForm from '../components/ExtraForm';
+import Icon from '../components/Icon';
 import Hero from '../components/Hero';
 import { scoreClass } from '../components/SyncPrompt';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
@@ -57,7 +56,7 @@ export default function History() {
         <h1>History</h1>
         <p className="lede">
           Everything you practised: when, where, which topic, how many questions and your score. Results come from the extension (after you
-          confirm them) and from what you save on <Link to="/">Today</Link>.
+          confirm them) and from what you add by hand. Tap ✎ to correct a result.
         </p>
       </Hero>
 
@@ -76,12 +75,10 @@ export default function History() {
         </div>
       </div>
 
-      <details className="card">
-        <summary>Add a result by hand</summary>
-        <div style={{ marginTop: 12 }}>
-          <ExtraForm date={today()} pickDate />
-        </div>
-      </details>
+      <Link className="btn big add-btn" to="/add">
+        <Icon name="plus" />
+        Add a result
+      </Link>
 
       <div className="row filters">
         <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">
@@ -156,6 +153,9 @@ export default function History() {
                     <span className={`hist-num ${scoreClass(l.pct)}`}>
                       <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
                     </span>
+                    <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
+                      ✎
+                    </Link>
                     <button
                       className="ghost sm"
                       aria-label="Delete this result"

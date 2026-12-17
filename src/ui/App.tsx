@@ -11,6 +11,7 @@ import Calendar from './pages/Calendar';
 import DayPage from './pages/DayPage';
 import Exams from './pages/Exams';
 import Guide from './pages/Guide';
+import AddResult from './pages/AddResult';
 import History from './pages/History';
 import More from './pages/More';
 import SettingsPage from './pages/Settings';
@@ -96,6 +97,7 @@ export default function App() {
         <Route path="/day/:date" element={<DayPage />} />
         <Route path="/subjects" element={<Subjects />} />
         <Route path="/history" element={<History />} />
+        <Route path="/add" element={<AddResult />} />
         <Route path="/exams" element={<Exams />} />
         <Route path="/timetable" element={<Timetable />} />
         <Route path="/settings" element={<SettingsPage />} />

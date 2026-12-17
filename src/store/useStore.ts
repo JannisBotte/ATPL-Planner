@@ -21,6 +21,8 @@ interface Actions {
   upsertEntry: (e: TimetableEntry) => void;
   removeEntry: (id: string) => void;
   addLog: (l: Omit<ResultLog, 'id'>) => void;
+  /** Saves results entered by hand, replacing the one edited and any earlier result of the same set. */
+  saveResults: (logs: Omit<ResultLog, 'id'>[], opts?: { replaceId?: string; replaceTask?: { taskId: string; date: string } }) => void;
   removeLog: (id: string) => void;
   toggleRestDay: (d: ISODate) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
@@ -85,6 +87,17 @@ export const useStore = create<Store>()(
           ],
           ...stamp(),
         })),
+      saveResults: (logs, opts = {}) =>
+        set((s) => {
+          const drop = (x: ResultLog) =>
+            x.id === opts.replaceId || (!!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date);
+          // an edited result keeps its id and origin, so a sync or the extension does not bring the old one back
+          const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
+          const keep = old && logs.length === 1;
+          const added = logs.map((l) => (keep ? { ...l, id: old.id, source: old.source } : { ...l, id: uid('l') }));
+          const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
+          return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
+        }),
       removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
       toggleRestDay: (d) =>
         set((s) => {
