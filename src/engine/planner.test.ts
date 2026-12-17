@@ -822,3 +822,36 @@ describe('today’s plan follows every change', () => {
     expect(next.notes.join(' ')).toContain('outside the plan');
   });
 });
+
+describe('the note that today’s plan changed', () => {
+  const day = '2027-02-16';
+  it('names the sets that came in and went, and nothing when only the notes or nothing changed', () => {
+    const s = fixture();
+    const old = planDay(day, s);
+    expect(refreshPlan(old, s, planDay(day, s)).changes).toBeUndefined();
+    const changed: PlannerState = { ...s, subjectStatus: { ...s.subjectStatus, '062': 'finished', '040': 'finished' } };
+    const next = refreshPlan(old, changed, planDay(day, changed));
+    expect(next.changes).toBeDefined();
+    const keys = (xs: { subject: string; mode: string }[]) => xs.map((x) => `${x.subject} ${x.mode}`);
+    const was = old.tasks.map((t) => `${t.subject} ${t.mode}`);
+    const now = next.tasks.map((t) => `${t.subject} ${t.mode}`);
+    for (const a of keys(next.changes!.added)) expect(was).not.toContain(a);
+    for (const r of keys(next.changes!.removed)) expect(now).not.toContain(r);
+    expect(next.changes!.added.length + next.changes!.removed.length).toBeGreaterThan(0);
+    // the same data again: no new change, the note stays as it was
+    expect(refreshPlan(next, changed, planDay(day, changed))).toBe(next);
+  });
+
+  it('leaves out the sets already done', () => {
+    const s = fixture();
+    const old = planDay(day, s);
+    const done = old.tasks[0];
+    const withDone: PlannerState = { ...s, logs: [log({ date: day, taskId: done.id, subject: done.subject, topics: done.topics })] };
+    const changed: PlannerState = { ...withDone, subjectStatus: { ...withDone.subjectStatus, '062': 'finished' } };
+    const next = refreshPlan(old, changed, planDay(day, changed));
+    const k = `${done.subject} ${done.mode} ${done.bank}`;
+    expect([...(next.changes?.added ?? []), ...(next.changes?.removed ?? [])].map((x) => `${x.subject} ${x.mode} ${x.bank}`)).not.toContain(
+      k,
+    );
+  });
+});

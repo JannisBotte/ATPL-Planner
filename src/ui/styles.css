@@ -3360,3 +3360,13 @@ b[data-sg],
   width: 16px;
   height: 16px;
 }
+
+/* the note that today's plan followed a change */
+.callout.plan-changed {
+  --tone: var(--c-pt);
+  align-items: center;
+}
+.callout.plan-changed > span {
+  flex: 1;
+  min-width: 0;
+}
