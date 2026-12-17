@@ -135,12 +135,36 @@ export function minutesAvailable(date: ISODate, state: PlannerState, info = phas
   return base;
 }
 
-/** Topics of today's lessons (class or self-study) that name topics. */
-export function lessonTopicsOn(state: PlannerState, date: ISODate): { topic: string; entry: TimetableEntry }[] {
+/** Whether lesson topics may be guessed from the lesson order (only to show them or for a short read). */
+export interface TopicOpts {
+  estimate?: boolean;
+}
+
+/** Topics of a day's lessons (class or self-study): those you set, or also guessed ones with `estimate`. */
+export function lessonTopicsOn(state: PlannerState, date: ISODate, o: TopicOpts = {}): { topic: string; entry: TimetableEntry }[] {
   const out: { topic: string; entry: TimetableEntry }[] = [];
   for (const e of entriesOn(state, date).filter(isLesson))
-    for (const t of topicsOf(state, e)) if (!out.some((x) => x.topic === t)) out.push({ topic: t, entry: e });
+    for (const t of topicsOf(state, e, o)) if (!out.some((x) => x.topic === t)) out.push({ topic: t, entry: e });
   return out;
+}
+
+/**
+ * A subject's block before its next progress test is over: it had lessons, and none is left before
+ * that test (or none at all when no test is ahead). The lesson on `date` itself counts as done.
+ */
+export function blockDone(state: PlannerState, code: SubjectCode, date: ISODate): { pt: Exam | null; last: ISODate } | null {
+  const lessons = state.timetable.filter((e) => e.kind === 'class' && e.subject === code);
+  const past = lessons.filter((e) => e.date <= date);
+  if (!past.length) return null;
+  const pt =
+    state.exams
+      .filter((e) => e.kind === 'pt' && e.date > date)
+      .map((e) => withSubjects(state, e))
+      .filter((e) => e.subjects.includes(code))
+      .sort(byDate)[0] ?? null;
+  if (lessons.some((e) => e.date > date && (!pt || e.date < pt.date))) return null;
+  const last = past.reduce((m, e) => (e.date > m ? e.date : m), past[0].date);
+  return { pt, last };
 }
 
 /** The next exam (PT or LBA) on or after a date that includes the subject. */
@@ -194,14 +218,14 @@ export function estimatedTopics(state: PlannerState): Map<string, string[]> {
   return out;
 }
 
-/** The topics of a lesson: named in the timetable, or estimated from the lesson order. */
-export const topicsOf = (state: PlannerState, e: TimetableEntry): string[] =>
-  e.topics?.length ? e.topics : (estimatedTopics(state).get(e.id) ?? []);
+/** The topics of a lesson as you set them (none when not set), or with `estimate` guessed from the lesson order. */
+export const topicsOf = (state: PlannerState, e: TimetableEntry, o: TopicOpts = {}): string[] =>
+  e.topics?.length ? e.topics : o.estimate ? (estimatedTopics(state).get(e.id) ?? []) : [];
 
-/** Topics taught by a date: from timetable lessons. */
-export function taughtTopics(state: PlannerState, date: ISODate): Map<string, ISODate> {
+/** Topics taught by a date: from timetable lessons whose topics you set (or guessed ones with `estimate`). */
+export function taughtTopics(state: PlannerState, date: ISODate, o: TopicOpts = {}): Map<string, ISODate> {
   const m = new Map<string, ISODate>();
   for (const e of state.timetable)
-    if (isLesson(e) && e.date <= date) for (const t of topicsOf(state, e)) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
+    if (isLesson(e) && e.date <= date) for (const t of topicsOf(state, e, o)) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
   return m;
 }

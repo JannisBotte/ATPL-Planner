@@ -48,9 +48,10 @@ function askedIn(state: PlannerState, topicId: string, bank: Bank) {
 export function lessonPreview(state: PlannerState, date: ISODate): LessonPreview | null {
   for (let i = 1; i <= PREVIEW_LOOKAHEAD; i++) {
     const day = addDays(date, i);
-    const lessons = lessonTopicsOn(state, day);
+    // a short read: a guess from the lesson order is fine here
+    const lessons = lessonTopicsOn(state, day, { estimate: true });
     if (!lessons.length) continue;
-    const taught = taughtTopics(state, date);
+    const taught = taughtTopics(state, date, { estimate: true });
     const items = lessons.slice(0, PREVIEW_TOPICS).map(({ topic, entry }): PreviewItem => {
       const ref = topicById(topic);
       const ft = askedIn(state, topic, 'freetas');

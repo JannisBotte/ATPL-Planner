@@ -174,11 +174,19 @@ export default function Guide() {
         <h3>How the plan follows your lessons</h3>
         <ul>
           <li>
-            <b>The evening of a lesson</b>: the school’s whole FreeTAS pool on that topic first, at the top of the day, then the ATPLQ set.
-            If the pool is bigger than your time, what is left comes first again the next days until it is done.
+            <b>The calendar only knows the subject</b>, not what a lesson covered, so the planner does not guess topics for questions.
           </li>
           <li>
-            <b>The day after</b>: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
+            <b>A subject’s block is over</b> (its last lesson before the progress test): the school’s FreeTAS questions on the whole subject
+            come first each day, until they are done or the test comes. Then the subject is open for ATPLQ too.
+          </li>
+          <li>
+            <b>Want a lesson’s questions earlier?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and tick
+            what it covered, down to subtopics. That evening the school’s whole FreeTAS pool on it comes first, then the ATPLQ set. If the
+            pool is bigger than your time, what is left comes first again the next days.
+          </li>
+          <li>
+            <b>The day after</b> a lesson with topics set: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
           </li>
           <li>
             <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,

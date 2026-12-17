@@ -1,24 +1,68 @@
 import { useState } from 'react';
+import { today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
-import type { DayPlan, ISODate } from '../../domain/types';
-import { entriesOn, topicsOf } from '../../engine/phases';
+import type { DayPlan, ISODate, TimetableEntry } from '../../domain/types';
+import { entriesOn } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import { LESSON_LABEL } from '../labels';
 import Icon from './Icon';
 import TaskCard from './TaskCard';
+import TopicPicker, { type PickedTopics } from './TopicPicker';
 
-/** What is on at school that day, in time order. */
+/** Set what a lesson covered: then it gets its own FreeTAS and ATPLQ sets. */
+function LessonTopics({ entry, date, onDone }: { entry: TimetableEntry; date: ISODate; onDone: () => void }) {
+  const upsert = useStore((s) => s.upsertEntry);
+  const rebuild = useStore((s) => s.rebuildToday);
+  const [v, setV] = useState<PickedTopics>({ topics: entry.topics ?? [], subtopics: entry.subtopics ?? [] });
+  const save = (p: PickedTopics) => {
+    upsert({ ...entry, topics: p.topics, subtopics: p.subtopics.length ? p.subtopics : undefined });
+    // today's plan follows, unless a set of it is already ticked off
+    const s = useStore.getState();
+    const plan = s.plans[date];
+    const ticked = plan && s.logs.some((l) => l.date === date && plan.tasks.some((t) => t.id === l.taskId));
+    if (date === today() && !ticked) rebuild();
+    onDone();
+  };
+  return (
+    <div className="lesson-topics">
+      <p className="sm mut">
+        What did this lesson cover? Tick topics, or open a topic to pick subtopics. Its FreeTAS questions then come first, then ATPLQ.
+      </p>
+      <TopicPicker subject={entry.subject!} value={v} onChange={setV} />
+      <div className="row">
+        <button type="button" className="pri" onClick={() => save(v)}>
+          Save
+        </button>
+        {(entry.topics?.length ?? 0) > 0 && (
+          <button type="button" onClick={() => save({ topics: [], subtopics: [] })}>
+            Clear
+          </button>
+        )}
+        <button type="button" className="ghost" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** What is on at school that day, in time order, with a way to set what each lesson covered. */
 export function SchoolLine({ date }: { date: ISODate }) {
   const state = usePlanner();
+  const [editing, setEditing] = useState<string | null>(null);
   const es = entriesOn(state, date).sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
   if (!es.length) return null;
+  const edited = es.find((e) => e.id === editing);
+  const plan = state.plans[date];
+  const ticked = date === today() && plan && state.logs.some((l) => l.date === date && plan.tasks.some((t) => t.id === l.taskId));
   return (
     <div className="callout">
       <Icon name="school" />
       <div className="school">
         {es.map((e) => {
-          const topics = topicsOf(state, e);
+          const set = e.subtopics?.length ? e.subtopics : (e.topics ?? []);
+          const canSet = e.kind === 'class' && !!e.subject;
           return (
             <span key={e.id}>
               {e.start && (
@@ -29,10 +73,23 @@ export function SchoolLine({ date }: { date: ISODate }) {
               )}
               {e.subject ? SUBJECT[e.subject].name : LESSON_LABEL[e.kind]}
               {e.title && e.subject ? <span className="mut"> · {e.title}</span> : e.title ? ` · ${e.title}` : ''}
-              {topics.length ? <span className="mut"> ({topics.join(', ')})</span> : null}
+              {set.length ? (
+                <span className="mut"> ({set.join(', ')})</span>
+              ) : canSet ? (
+                <span className="mut sm"> · topics not set</span>
+              ) : null}
+              {canSet && editing !== e.id && (
+                <button type="button" className="ghost sm set-topics" onClick={() => setEditing(e.id)}>
+                  {set.length ? 'Edit topics' : 'Set topics'}
+                </button>
+              )}
             </span>
           );
         })}
+        {edited && <LessonTopics entry={edited} date={date} onDone={() => setEditing(null)} />}
+        {ticked && editing && (
+          <p className="sm mut">A set of today is done already: press “Rebuild today’s plan” below to use the new topics.</p>
+        )}
       </div>
     </div>
   );

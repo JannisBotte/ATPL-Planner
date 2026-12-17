@@ -129,6 +129,16 @@ function addCoverage(m: TopicModel, subIds: string[], amount: number) {
   if (left > 1e-9 && subIds.length) for (const id of subIds) m.subSeen[id] = (m.subSeen[id] ?? 0) + left / subIds.length;
 }
 
+/** Shares of a whole-subject set per topic: by the questions each has left, else by its size; null for even shares. */
+function spread(ms: (TopicModel | undefined)[] | null): number[] | null {
+  if (!ms) return null;
+  const left = ms.map((m) => (m ? Math.max(0, m.total - Object.values(m.subSeen).reduce((a, b) => a + b, 0)) : 0));
+  const sizes = ms.map((m) => m?.total ?? 0);
+  const w = left.some((x) => x > 0) ? left : sizes;
+  const sum = w.reduce((a, b) => a + b, 0);
+  return sum > 0 ? w.map((x) => x / sum) : null;
+}
+
 /** Logged sets before `upto` (exclusive), or all when upto is null. */
 export const logsBefore = (state: PlannerState, upto: ISODate | null) =>
   state.logs.filter((l) => !upto || l.date < upto).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -167,10 +177,12 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       if (log.mode === 'mock') continue;
     }
     const tids = log.topics.length ? log.topics : SUBJECT[log.subject].topics.map((t) => t.id);
-    const per = log.questions / tids.length;
-    for (const tid of tids) {
+    // a set on the whole subject draws its questions from where most are left, not evenly from every topic
+    const share = spread(log.topics.length ? null : tids.map((t) => topics[t]));
+    for (const [i, tid] of tids.entries()) {
       const m = topics[tid];
       if (!m) continue;
+      const per = share ? log.questions * share[i] : log.questions / tids.length;
       // coverage: only this bank
       const counts = log.bank === bank;
       if (counts && COVERAGE[log.mode] > 0) {
