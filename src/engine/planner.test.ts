@@ -147,6 +147,15 @@ describe('spaced repetition', () => {
     expect(plan.tasks.findIndex((t) => t.mode === 'unseen')).toBeGreaterThan(i);
   });
 
+  it('plans no after-lesson review for a lesson more than 3 days ago', () => {
+    const s = fixture();
+    const late = planDay(addDays(D0, 4), s);
+    expect(late.tasks.some((x) => x.mode === 'afterLesson')).toBe(false);
+    expect(planDay(addDays(D0, 3), s).tasks.some((x) => x.mode === 'afterLesson')).toBe(true);
+    // the forecast leaves old lessons out too
+    expect(reviewForecast(s, addDays(D0, 10), 7).topics.some((t) => t.afterLesson)).toBe(false);
+  });
+
   it('plans an after-lesson review for a topic taught yesterday', () => {
     const plan = planDay(addDays(D0, 1), fixture());
     const t = plan.tasks.find((x) => x.mode === 'afterLesson');

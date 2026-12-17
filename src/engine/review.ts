@@ -15,6 +15,13 @@ import { nextExamFor, taughtTopics } from './phases';
 
 const STANDARD = reviewConfig({});
 
+/** A lesson brings an "after the lesson" review only for this many days; older ones are covered by new questions and the ladder. */
+export const AFTER_LESSON_DAYS = 3;
+
+/** The lesson, if it is recent enough on `date` to call for an after-lesson review. */
+export const recentLesson = (lesson: ISODate | null, date: ISODate): ISODate | null =>
+  lesson && daysBetween(lesson, date) <= AFTER_LESSON_DAYS ? lesson : null;
+
 export function stepOf(m: Pick<TopicModel, 'practices'>, cfg: ReviewConfig = STANDARD): number {
   const iv = cfg.intervals;
   const L = iv.length - 1;
@@ -81,7 +88,7 @@ export function dueOn(
   cfg: ReviewConfig = STANDARD,
   exam: ISODate | null = null,
 ): DueReview | null {
-  const n = nextDue(m, lesson, cfg, exam);
+  const n = nextDue(m, recentLesson(lesson, date), cfg, exam);
   if (!n || n.date > date) return null;
   // a lesson today is reviewed tomorrow, not today
   if (n.afterLesson && n.afterLesson >= date) return null;
@@ -129,8 +136,9 @@ export function reviewForecast(
     for (const t of s.topics) {
       const m = model.topics[t.id];
       if (!m) continue;
+      // lessons of the last days before `from` and in the coming days; older ones no longer call for a review
       const lesson = taught.get(t.id) ?? null;
-      const n = nextDue(m, lesson, cfg, exam);
+      const n = nextDue(m, lesson && lesson >= addDays(from, -AFTER_LESSON_DAYS) ? lesson : null, cfg, exam);
       if (!n || n.date > last) continue;
       const scored = m.practices.filter((p) => p.pct != null).at(-1);
       topics.push({
