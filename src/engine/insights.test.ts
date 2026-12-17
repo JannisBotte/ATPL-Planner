@@ -3,6 +3,8 @@ import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
 import {
   RESTING_DAYS,
+  TIME_DAYS,
+  studyTime,
   courseForecast,
   examReadiness,
   levelOf,
@@ -291,5 +293,58 @@ describe('resting subjects', () => {
     s.logs.push(log('061-03', 0, 10, { date: '2027-01-30', mode: 'preview' }));
     expect(restingSubjects(s, date).map((x) => x.subject)).toContain('061');
     expect(RESTING_DAYS).toBe(14);
+  });
+});
+
+describe('study time', () => {
+  // 2027-01-06 is a Wednesday
+  const date = '2027-01-06';
+  const base = () => {
+    const s = defaultState();
+    s.logs = [
+      log('050-07', 80, 20, { date: '2027-01-04', minutes: 30 }),
+      log('050-08', 80, 20, { date: '2027-01-04', minutes: 15, id: 'b' }),
+      log('061-02', 80, 40, { date: '2027-01-06' }),
+      log('050-07', 80, 20, { date: '2026-12-29', minutes: 25, id: 'c' }),
+      log('050-07', 0, 30, { date: '2027-01-05', mode: 'preview', minutes: 20, id: 'p' }),
+    ];
+    s.settings.restDays = ['2027-01-05'];
+    return s;
+  };
+
+  it('adds up the minutes per day, entered or estimated, without previews', () => {
+    const t = studyTime(base(), date);
+    expect(t.days).toHaveLength(TIME_DAYS);
+    expect(t.days.at(-1)!.date).toBe(date);
+    const mon = t.days.find((d) => d.date === '2027-01-04')!;
+    expect(mon).toMatchObject({ minutes: 45, timed: 45, planned: null });
+    expect(t.days.find((d) => d.date === '2027-01-05')).toMatchObject({ minutes: 0, planned: 0 });
+    const wed = t.days.at(-1)!;
+    expect(wed.minutes).toBeGreaterThan(0);
+    expect(wed.timed).toBe(0);
+  });
+
+  it('compares the week so far with the same days before, and averages the days studied', () => {
+    const t = studyTime(base(), date);
+    const wed = t.days.at(-1)!.minutes;
+    expect(t.week).toBe(45 + wed);
+    expect(t.prevWeek).toBe(25);
+    expect(t.perStudyDay).toBe(Math.round((45 + wed + 25) / 3));
+    expect(t.timedShare).toBeCloseTo(70 / (70 + wed));
+  });
+
+  it('shows the planned minutes of days with a plan', () => {
+    const s = base();
+    s.plans['2027-01-04'] = {
+      date: '2027-01-04',
+      phase: 'course',
+      dayType: 'study',
+      minutesAvailable: 120,
+      tasks: [{ minutes: 50 }, { minutes: 40 }] as never,
+      notes: [],
+      createdAt: '',
+    };
+    expect(studyTime(s, date).days.find((d) => d.date === '2027-01-04')!.planned).toBe(90);
+    expect(studyTime(defaultState(), date).perStudyDay).toBeNull();
   });
 });

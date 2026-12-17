@@ -395,3 +395,67 @@ export function restingSubjects(state: PlannerState, date: ISODate, planned: Sub
   }
   return out.sort((a, b) => b.days - a.days);
 }
+
+/** Days shown in the study-time chart. */
+export const TIME_DAYS = 28;
+
+export interface StudyDay {
+  date: ISODate;
+  /** Minutes studied: as entered or timed, else estimated from the questions at your pace. */
+  minutes: number;
+  /** Of those, the minutes that were entered or timed. */
+  timed: number;
+  /** Minutes of the day's plan, if one was made; 0 on a rest day. */
+  planned: number | null;
+}
+
+export interface StudyTime {
+  days: StudyDay[];
+  /** Minutes from Monday to the date, and on the same days of the week before. */
+  week: number;
+  prevWeek: number;
+  /** Average over the days studied in the window, or null with none. */
+  perStudyDay: number | null;
+  /** Share of the minutes in the window that were entered or timed, 0..1. */
+  timedShare: number;
+}
+
+/** How long you studied per day over the last `n` days up to the date (lesson previews left out). */
+export function studyTime(state: PlannerState, date: ISODate, n = TIME_DAYS): StudyTime {
+  const per = new Map<ISODate, { minutes: number; timed: number }>();
+  for (const l of counted(state)) {
+    const d = per.get(l.date) ?? { minutes: 0, timed: 0 };
+    const m = l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank);
+    d.minutes += m;
+    if (l.minutes != null) d.timed += l.minutes;
+    per.set(l.date, d);
+  }
+  const at = (d: ISODate) => per.get(d) ?? { minutes: 0, timed: 0 };
+  const days: StudyDay[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = addDays(date, -i);
+    const plan = state.plans[d];
+    const v = at(d);
+    days.push({
+      date: d,
+      minutes: Math.round(v.minutes),
+      timed: Math.round(v.timed),
+      planned: state.settings.restDays.includes(d) ? 0 : plan ? plan.tasks.reduce((a, t) => a + t.minutes, 0) : null,
+    });
+  }
+  const monday = addDays(date, -((weekday(date) + 6) % 7));
+  const sum = (from: ISODate, to: ISODate) => {
+    let m = 0;
+    for (let d = from; d <= to; d = addDays(d, 1)) m += at(d).minutes;
+    return Math.round(m);
+  };
+  const studied = days.filter((d) => d.minutes > 0);
+  const total = studied.reduce((a, d) => a + d.minutes, 0);
+  return {
+    days,
+    week: sum(monday, date),
+    prevWeek: sum(addDays(monday, -7), addDays(date, -7)),
+    perStudyDay: studied.length ? Math.round(total / studied.length) : null,
+    timedShare: total ? studied.reduce((a, d) => a + d.timed, 0) / total : 0,
+  };
+}
