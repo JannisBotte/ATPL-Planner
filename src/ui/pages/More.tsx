@@ -1,34 +1,36 @@
 import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
-import Icon, { type IconName } from '../components/Icon';
+import Icon from '../components/Icon';
+import { GROUPS, PAGES } from '../pages';
 
-const ITEMS: [string, IconName, string, string][] = [
-  ['/history', 'history', 'History', 'Every result with time, topic and score'],
-  ['/exams', 'exams', 'Exams', 'Progress tests and LBA exam days'],
-  ['/settings', 'settings', 'Settings', 'Study time, ATPLQ filters, sync between devices, backup'],
-  ['/guide', 'guide', 'Guide', 'How the planner works, step by step'],
-];
-
-/** The menu behind "More" in the tab bar on phones. */
+/** All pages with what each is for, grouped: behind "More" in the bar on tablets and phones. */
 export default function More() {
   return (
     <main>
       <Hero>
-        <h1>More</h1>
+        <h1>All pages</h1>
+        <p className="lede">What each part of the planner is for.</p>
       </Hero>
-      <nav className="menu" aria-label="More pages">
-        {ITEMS.map(([to, icon, title, text]) => (
-          <Link key={to} to={to} className="card">
-            <Icon name={icon} />
-            <span>
-              <b>{title}</b>
-              <br />
-              <span className="sm mut">{text}</span>
-            </span>
-            <Icon name="right" />
-          </Link>
-        ))}
-      </nav>
+      {GROUPS.map((g) => (
+        <section key={g.id} aria-labelledby={`grp-${g.id}`}>
+          <h2 id={`grp-${g.id}`} className="grp-title">
+            {g.title}
+          </h2>
+          <nav className="menu" aria-label={g.title}>
+            {PAGES.filter((p) => p.group === g.id).map((p) => (
+              <Link key={p.to} to={p.to} className="card">
+                <Icon name={p.icon} />
+                <span>
+                  <b>{p.label}</b>
+                  <br />
+                  <span className="sm mut">{p.what}</span>
+                </span>
+                <Icon name="right" />
+              </Link>
+            ))}
+          </nav>
+        </section>
+      ))}
     </main>
   );
 }

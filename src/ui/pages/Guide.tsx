@@ -24,7 +24,7 @@ export default function Guide() {
   }, [hash]);
   return (
     <main className="guide">
-      <Hero>
+      <Hero page="/guide">
         <h1>How to use the ATPL Planner</h1>
         <p className="lede">
           The planner tells you every day what to practise in ATPLQ and FreeTAS: which subject, which topic, which filter to click and how

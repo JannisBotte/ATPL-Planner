@@ -299,7 +299,7 @@ export default function Timetable() {
 
   return (
     <main>
-      <Hero>
+      <Hero page="/timetable">
         <h1>Timetable</h1>
         <p className="lede">
           Your lessons shape the plan: new questions on a topic the evening it is taught, a short preview the day before, a review the day
