@@ -4,7 +4,7 @@ import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../d
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
-import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } from './phases';
+import { classMinutes, dayTypeOf, estimatedTopics, examSubjects, minutesAvailable, nextExamFor, phaseOf } from './phases';
 import { availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
@@ -448,5 +448,46 @@ describe('ATPLQ filters', () => {
       s,
     );
     expect(steps.find((x) => x.startsWith('Filters:'))).toBe('Filters: Germany (LBA), Austria (Austro Control) + Only real exam questions');
+  });
+});
+
+describe('exams with subjects not known yet', () => {
+  it('takes a progress test’s subjects from the lessons since the test before it', () => {
+    const s = fixture((x) => {
+      x.exams = x.exams.filter((e) => e.kind === 'lba');
+      x.exams.push({ id: 'p5', kind: 'pt', name: 'PT5', date: '2027-01-25', endDate: '2027-01-25', subjects: [], prepDays: 3 });
+      x.exams.push({ id: 'p4', kind: 'pt', name: 'PT4', date: '2027-01-08', endDate: '2027-01-08', subjects: ['061'], prepDays: 0 });
+      x.timetable = [
+        { id: 'a', date: '2027-01-05', kind: 'class', subject: '061' }, // before PT4: not in PT5
+        { id: 'b', date: '2027-01-11', kind: 'class', subject: '050' },
+        { id: 'c', date: '2027-01-12', kind: 'class', subject: '050' },
+        { id: 'd', date: '2027-01-13', kind: 'class', subject: '040' },
+      ];
+    });
+    const pt5 = s.exams.find((e) => e.id === 'p5')!;
+    expect(examSubjects(s, pt5)).toEqual({ subjects: ['050', '040'], estimated: true });
+    expect(
+      examSubjects(
+        s,
+        s.exams.find((e) => e.id === 'p4')!,
+      ),
+    ).toEqual({ subjects: ['061'], estimated: false });
+    // the PT prep days plan FreeTAS for those subjects
+    const prep = planDay('2027-01-22', s);
+    expect(prep.tasks.some((t) => t.bank === 'freetas' && (t.subject === '050' || t.subject === '040'))).toBe(true);
+  });
+
+  it('gives an LBA day without subjects every subject not set for another day', () => {
+    const s = fixture((x) => {
+      x.exams = x.exams.map((e) => (e.id === 'l1' || e.id === 'l3' ? { ...e, subjects: [] } : e));
+    });
+    const l1 = examSubjects(
+      s,
+      s.exams.find((e) => e.id === 'l1')!,
+    );
+    expect(l1.estimated).toBe(true);
+    expect(l1.subjects).toContain('010');
+    expect(l1.subjects).not.toContain('021'); // set for day 2
+    expect(nextExamFor(s, '040', '2027-05-01')?.id).toBe('l1');
   });
 });

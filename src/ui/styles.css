@@ -1949,3 +1949,134 @@ button.wide {
 .preview-points li {
   margin: 2px 0;
 }
+
+/* exams: coming up as cards, past ones folded away */
+.exam-list {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.exam-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  margin: 0;
+}
+.exam-date {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  padding: 6px 0;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  line-height: 1.1;
+}
+.exam-item.kind-lba .exam-date {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.exam-date b {
+  font-size: 22px;
+}
+.exam-date span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.exam-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.exam-title h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.exam-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.exam-subjects .subj {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.exam-unknown {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px dashed var(--line);
+  font-size: 14px;
+}
+.exam-unknown .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+.exam-ready {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+}
+.exam-item .exam-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+.past-exams ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.past-exams li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.past-exams li button {
+  margin-left: auto;
+}
+.exam-form h2 {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .exam-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .exam-item .exam-actions {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 600px) {
+  .exam-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .exam-date {
+    display: inline-flex;
+    gap: 6px;
+    width: auto;
+    padding: 3px 10px;
+    justify-self: start;
+    align-items: baseline;
+  }
+  .exam-date b {
+    font-size: 16px;
+  }
+}

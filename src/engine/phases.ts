@@ -1,9 +1,47 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
-import { SUBJECT } from '../domain/syllabus';
+import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { DayType, Exam, ISODate, Phase, PlannerState, Settings, SubjectCode, TimetableEntry } from '../domain/types';
 
-export const lbaExams = (state: PlannerState) => state.exams.filter((e) => e.kind === 'lba').sort((a, b) => (a.date < b.date ? -1 : 1));
-export const progressTests = (state: PlannerState) => state.exams.filter((e) => e.kind === 'pt').sort((a, b) => (a.date < b.date ? -1 : 1));
+const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+/**
+ * The subjects of an exam. When they are not known yet (none entered): a progress test takes the
+ * subjects taught since the test before it (from the timetable), else the ones in class now; an LBA
+ * day takes every subject not set for another LBA day, so all of them are ready for the first day.
+ */
+export function examSubjects(state: PlannerState, exam: Exam): { subjects: SubjectCode[]; estimated: boolean } {
+  if (exam.subjects.length) return { subjects: exam.subjects, estimated: false };
+  if (exam.kind === 'lba') {
+    const taken = new Set(state.exams.filter((e) => e.kind === 'lba' && e.id !== exam.id).flatMap((e) => e.subjects));
+    return { subjects: SUBJECTS.map((x) => x.code).filter((c) => !taken.has(c)), estimated: true };
+  }
+  const before = state.exams
+    .filter((e) => e.kind === 'pt' && e.id !== exam.id && e.endDate < exam.date)
+    .sort(byDate)
+    .at(-1);
+  const from = before ? before.endDate : addDays(exam.date, -84);
+  const count = new Map<SubjectCode, number>();
+  for (const e of state.timetable)
+    if (isLesson(e) && e.subject && e.date > from && e.date < exam.date) count.set(e.subject, (count.get(e.subject) ?? 0) + 1);
+  let subjects = [...count.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  if (!subjects.length) subjects = SUBJECTS.map((x) => x.code).filter((c) => state.subjectStatus[c] === 'inClass');
+  return { subjects, estimated: true };
+}
+
+/** The exam with its subjects filled in where they are not known yet. */
+export const withSubjects = (state: PlannerState, e: Exam): Exam =>
+  e.subjects.length ? e : { ...e, subjects: examSubjects(state, e).subjects };
+
+export const lbaExams = (state: PlannerState) =>
+  state.exams
+    .filter((e) => e.kind === 'lba')
+    .map((e) => withSubjects(state, e))
+    .sort(byDate);
+export const progressTests = (state: PlannerState) =>
+  state.exams
+    .filter((e) => e.kind === 'pt')
+    .map((e) => withSubjects(state, e))
+    .sort(byDate);
 
 export function lbaWindow(state: PlannerState): { start: ISODate; end: ISODate } | null {
   const l = lbaExams(state);
@@ -107,7 +145,13 @@ export function lessonTopicsOn(state: PlannerState, date: ISODate): { topic: str
 
 /** The next exam (PT or LBA) on or after a date that includes the subject. */
 export function nextExamFor(state: PlannerState, code: SubjectCode, date: ISODate): Exam | null {
-  return state.exams.filter((e) => e.endDate >= date && e.subjects.includes(code)).sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
+  return (
+    state.exams
+      .filter((e) => e.endDate >= date)
+      .map((e) => withSubjects(state, e))
+      .filter((e) => e.subjects.includes(code))
+      .sort(byDate)[0] ?? null
+  );
 }
 
 /** Subject status on a date: an explicit status, or "in class" from its first lesson in the timetable. */
