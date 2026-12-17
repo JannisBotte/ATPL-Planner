@@ -447,11 +447,52 @@ const windowOf = (ctx: Ctx) => ptWindow(ctx.state, ctx.date, ctx.freetas, (c) =>
 
 /* ---------- phases ---------- */
 
+/** Days after a progress test in which its lowest result gets a set of its own. */
+export const DEBRIEF_DAYS = 7;
+/** A result at or over this leaves nothing to follow up. */
+const DEBRIEF_MARK = 90;
+
+/**
+ * After a progress test with your results entered: one ATPLQ set on its lowest subject, the wrong answers
+ * there (or a mixed set when there are none), until you have practised that subject in ATPLQ since the test.
+ */
+function ptDebrief(ctx: Ctx) {
+  const { state, date } = ctx;
+  const pt = progressTests(state)
+    .filter((e) => e.endDate < date && daysBetween(e.endDate, date) <= DEBRIEF_DAYS)
+    .at(-1);
+  if (!pt?.scores) return;
+  const low = (Object.entries(pt.scores) as [SubjectCode, number][])
+    .filter(([c, v]) => SUBJECT[c] && v != null && v < DEBRIEF_MARK)
+    .sort((a, b) => a[1] - b[1])[0];
+  if (!low) return;
+  const [code, pct] = low;
+  if (state.logs.some((l) => l.bank === 'atplq' && l.subject === code && l.date > pt.endDate && l.date < date)) return;
+  const topics = SUBJECT[code].topics
+    .map((t) => ctx.atplq.topics[t.id])
+    .filter((m) => m && m.wrongOpen >= 1)
+    .sort((a, b) => b.wrongOpen - a.wrongOpen);
+  const wrong = topics.reduce((a, m) => a + m.wrongOpen, 0);
+  const q = Math.min(25, qForMinutes(ctx, code, ctx.budget * 0.35));
+  if (q < 10) return;
+  addTask(ctx, {
+    bank: 'atplq',
+    subject: code,
+    mode: wrong >= 10 ? 'wrong' : 'mixed',
+    topics: wrong >= 10 ? topics.slice(0, 3).map((m) => m.id) : [],
+    questions: wrong >= 10 ? Math.min(q, down5(Math.max(10, wrong))) : q,
+    reason: `${pt.name}: ${SUBJECT[code].short} was your lowest result (${Math.round(pct)} %). ${
+      wrong >= 10 ? 'Its wrong answers in ATPLQ' : 'A mixed ATPLQ set to find the gaps'
+    }, while the test is fresh.`,
+  });
+}
+
 function standardDay(ctx: Ctx, sprint: boolean) {
   const cfg = reviewConfig(ctx.state.settings);
   const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < cfg.keepMark);
   // the share set for reviews; more while a topic is weak, less in the sprint where coverage comes first
   const cap = ctx.budget * Math.min(0.8, Math.max(0.15, cfg.share + (weak ? 0.15 : 0) - (sprint ? 0.1 : 0)));
+  ptDebrief(ctx);
   const pt = focusPT(ctx.state, ctx.date);
   if (pt)
     ctx.notes.push(
@@ -473,6 +514,7 @@ function standardDay(ctx: Ctx, sprint: boolean) {
 function ptPrepDay(ctx: Ctx) {
   const win = windowOf(ctx)!;
   const pt = win.pt;
+  ptDebrief(ctx);
   const ft = ctx.budget * ctx.state.settings.ptPrepShare;
   ptNote(ctx, win);
   const before = ctx.budget;

@@ -22,7 +22,7 @@ import {
   phaseOf,
   usualMinutes,
 } from './phases';
-import { LBA_HEAVY, availableTopics, forecast, lbaWeight, minutesPerQuestion, planDay, refreshPlan } from './planner';
+import { DEBRIEF_DAYS, LBA_HEAVY, availableTopics, forecast, lbaWeight, minutesPerQuestion, planDay, refreshPlan } from './planner';
 import { ptPool, ptWindow } from './ptPool';
 import { ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -499,6 +499,59 @@ describe('lessons without topics', () => {
     // the guess is only shown: no questions on guessed topics while the block runs, all once it is over
     expect(availableTopics(s, '050', addDays(D0, 4))).toEqual([]);
     expect(availableTopics(s, '050', addDays(D0, 9))).toHaveLength(SUBJECT['050'].topics.length);
+  });
+});
+
+describe('after a progress test', () => {
+  const AFTER = '2027-01-27'; // PT5 in the fixture is on 25–26 Jan
+  const scored = (over: (s: PlannerState) => void = () => {}) =>
+    fixture((x) => {
+      x.exams = x.exams.map((e) => (e.id === 'pt5' ? { ...e, scores: { '050': 64, '010': 82 } } : e));
+      x.logs.push({
+        id: 'w',
+        date: '2027-01-10',
+        bank: 'atplq',
+        subject: '050',
+        topics: ['050-01'],
+        mode: 'unseen',
+        questions: 60,
+        pct: 50,
+        source: 'manual',
+      });
+      over(x);
+    });
+  const debrief = (s: PlannerState, d = AFTER) => planDay(d, s).tasks.find((t) => t.reason.includes('lowest result'));
+
+  it('puts one ATPLQ set on the lowest result the day after, on its wrong answers', () => {
+    const t = debrief(scored())!;
+    expect(t).toMatchObject({ bank: 'atplq', subject: '050', mode: 'wrong' });
+    expect(t.topics).toContain('050-01');
+    expect(t.reason).toContain('PT5: MET was your lowest result (64 %)');
+  });
+
+  it('goes once you have practised the subject in ATPLQ, after a week, or without results', () => {
+    const done = scored((x) =>
+      x.logs.push({
+        id: 'd',
+        date: AFTER,
+        bank: 'atplq',
+        subject: '050',
+        topics: ['050-01'],
+        mode: 'wrong',
+        questions: 20,
+        pct: 70,
+        source: 'manual',
+      }),
+    );
+    expect(debrief(done, addDays(AFTER, 1))).toBeUndefined();
+    expect(debrief(scored(), addDays('2027-01-26', DEBRIEF_DAYS + 1))).toBeUndefined();
+    expect(debrief(fixture())).toBeUndefined();
+    expect(debrief(scored((x) => (x.exams = x.exams.map((e) => (e.id === 'pt5' ? { ...e, scores: { '050': 92 } } : e)))))).toBeUndefined();
+  });
+
+  it('gives a mixed set when there are no wrong answers to go over', () => {
+    const t = debrief(scored((x) => (x.logs = x.logs.filter((l) => l.id !== 'w'))))!;
+    expect(t.mode).toBe('mixed');
   });
 });
 
