@@ -54,6 +54,7 @@ export default function Calendar() {
     const body = (
       <>
         <span className="dn">
+          <span className="dw">{fmtDate(d, { weekday: 'short' })}</span>
           {+d.slice(8)}
           {d.endsWith('-01') || d === start ? <span className="sm mut"> {fmtDate(d, { month: 'short' })}</span> : null}
         </span>
