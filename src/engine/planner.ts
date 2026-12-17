@@ -27,6 +27,7 @@ import {
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
 import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
+import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
@@ -232,10 +233,14 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
 /** Extra weight for the subjects of a progress test in the weeks before it. */
 export const PT_FOCUS_BOOST = 1.8;
 
-/** The next progress test whose focus window (settings.ptFocusDays, default 21) includes the date. */
+/**
+ * The next progress test whose focus window (settings.ptFocusDays, default 21) includes the date. Not the
+ * test over all others (PT6): it has no subjects of its own to put first.
+ */
 export function focusPT(state: PlannerState, date: ISODate) {
   const days = state.settings.ptFocusDays ?? 21;
-  return progressTests(state).find((e) => e.date > date && daysBetween(date, e.date) <= days) ?? null;
+  const pt = progressTests(state).find((e) => e.date > date && daysBetween(date, e.date) <= days) ?? null;
+  return pt && !isCumulativePt(pt.name) ? pt : null;
 }
 
 /** From this share of the average topic on, a topic is named as counting a lot in the LBA. */
@@ -433,9 +438,61 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
   }
 }
 
+/**
+ * Wrong FreeTAS answers on the test's topics, the most first: up to three subjects, three topics a set.
+ * For the test over all others (PT6), where going over your mistakes is worth more than every question once.
+ */
+function ptWrong(ctx: Ctx, win: PtWindow, minutes: number) {
+  const { state } = ctx;
+  const bySubject = new Map<SubjectCode, PoolTopic[]>();
+  for (const p of [...win.pool].filter((p) => p.wrong >= 3).sort((a, b) => b.wrong - a.wrong))
+    bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
+  const subjects = [...bySubject.entries()]
+    .sort((a, b) => b[1].reduce((x, p) => x + p.wrong, 0) - a[1].reduce((x, p) => x + p.wrong, 0))
+    .slice(0, 3);
+  let left = minutes;
+  for (const [i, [code, ps]] of subjects.entries()) {
+    const picked = ps.slice(0, 3);
+    const open = ps.reduce((a, p) => a + p.wrong, 0);
+    const room = left / (subjects.length - i);
+    const n = Math.min(down5(picked.reduce((a, p) => a + p.wrong, 0)), down5(room / minutesPerQuestion(state, code, 'freetas')));
+    if (n < 5) continue;
+    const task = addTask(
+      ctx,
+      {
+        bank: 'freetas',
+        subject: code,
+        mode: 'wrong',
+        topics: picked.map((p) => p.topic),
+        questions: n,
+        reason: `${win.pt.name} on ${fmtDate(win.pt.date)} asks all progress tests: your wrong FreeTAS answers first (${n} of the ${open} open in ${SUBJECT[code].short}).`,
+      },
+      n,
+    );
+    if (task) left -= task.minutes;
+  }
+}
+
+/** FreeTAS for the test over all others: wrong answers, then reviews of its topics, then what is not seen yet. */
+function ptCumulative(ctx: Ctx, win: PtWindow, minutes: number) {
+  const before = ctx.budget;
+  ptWrong(ctx, win, minutes);
+  const spent = () => before - ctx.budget;
+  const subjects = [...new Set(win.pool.map((p) => p.subject))];
+  if (minutes - spent() >= 15) reviewsFor(ctx, (minutes - spent()) * 0.5, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
+  if (minutes - spent() >= 15) ptFreetas(ctx, win, minutes - spent());
+}
+
 /** The note for a day with FreeTAS for a progress test. */
 function ptNote(ctx: Ctx, win: PtWindow) {
   const left = win.pool.reduce((a, p) => a + p.left, 0);
+  if (win.cumulative) {
+    const wrong = win.pool.reduce((a, p) => a + p.wrong, 0);
+    ctx.notes.push(
+      `${win.pt.name} on ${fmtDate(win.pt.date)} asks all progress tests: FreeTAS for it${win.prep ? '' : ' from now on'}, your ${wrong.toLocaleString('en-GB')} open wrong answers first, then reviews and the ${left.toLocaleString('en-GB')} questions not seen yet as time allows. ATPLQ for the rest of the day.`,
+    );
+    return;
+  }
   ctx.notes.push(
     win.prep
       ? `${win.pt.name} on ${fmtDate(win.pt.date)}: the school question bank (FreeTAS) comes first${left ? ` (${left} questions left, about ${fmtMinutes(Math.round(win.need))})` : ''}, ATPLQ keeps your LBA subjects warm.`
@@ -502,7 +559,8 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   const win = windowOf(ctx);
   if (win) {
     ptNote(ctx, win);
-    ptFreetas(ctx, win, ctx.budget * ctx.state.settings.ptPrepShare);
+    if (win.cumulative) ptCumulative(ctx, win, ctx.budget * ctx.state.settings.ptPrepShare);
+    else ptFreetas(ctx, win, ctx.budget * ctx.state.settings.ptPrepShare);
   }
   reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
   todaysLessons(ctx, 0.6);
@@ -519,10 +577,13 @@ function ptPrepDay(ctx: Ctx) {
   ptNote(ctx, win);
   const before = ctx.budget;
   const subjects = [...new Set(win.pool.map((p) => p.subject))];
-  // the test's own questions: reviews and wrong answers on its topics, then the ones not answered yet
-  reviewsFor(ctx, ft * PREP_REVIEW, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
-  const rest = ft - (before - ctx.budget);
-  if (rest > 0) ptFreetas(ctx, win, rest);
+  if (win.cumulative) ptCumulative(ctx, win, ft);
+  else {
+    // the test's own questions: reviews and wrong answers on its topics, then the ones not answered yet
+    reviewsFor(ctx, ft * PREP_REVIEW, 'freetas', subjects, new Set(win.pool.map((p) => p.topic)));
+    const rest = ft - (before - ctx.budget);
+    if (rest > 0) ptFreetas(ctx, win, rest);
+  }
   // whatever FreeTAS could not use (all seen) goes to practice in the test's weakest subject
   const spent = before - ctx.budget;
   if (ft - spent >= 15 && subjects.length) {

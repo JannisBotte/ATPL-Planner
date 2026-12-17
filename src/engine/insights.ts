@@ -10,7 +10,7 @@ import { entriesOn, examSubjects, lbaExams, lbaWindow, minutesAvailable, mockSta
 import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
-import { ptPoolOf } from '../domain/freetasPts';
+import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -263,7 +263,8 @@ export function ptForecast(
   test: { from: ISODate; subjects: SubjectCode[]; name?: string },
   model?: Model,
 ): PtForecast | null {
-  if (test.from <= date || !test.subjects.length) return null;
+  // the test over all others is about your mistakes, not every question once: no pace to keep (see ptStatus)
+  if (test.from <= date || !test.subjects.length || (test.name && isCumulativePt(test.name))) return null;
   const m = model ?? buildModel(state, date, 'freetas');
   let sizes: Map<SubjectCode, { total: number; left: number }> | undefined;
   if (test.name && ptPoolOf(test.name)) {
@@ -298,6 +299,8 @@ export interface PtStatus {
   total: number;
   /** Recent FreeTAS score on its topics, weighted by questions seen, or null. */
   pct: number | null;
+  /** The test asks all progress tests (PT6): open wrong FreeTAS answers on its topics. */
+  wrong: number | null;
 }
 
 /** How far FreeTAS shows the start of a test's window ahead of time. */
@@ -332,7 +335,8 @@ export function ptStatus(state: PlannerState, date: ISODate, model?: Model): PtS
     n += k;
     sum += tm.score * k;
   }
-  return { pt, on: start === date, start, seen, total, pct: n ? Math.round(sum / n) : null };
+  const wrong = isCumulativePt(pt.name) ? pool.reduce((a, p) => a + p.wrong, 0) : null;
+  return { pt, on: start === date, start, seen, total, pct: n ? Math.round(sum / n) : null, wrong };
 }
 
 export interface TrendPoint {

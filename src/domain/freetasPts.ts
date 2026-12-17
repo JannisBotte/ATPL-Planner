@@ -5,6 +5,8 @@
  * tagged PT3: they are part of PT4's pool). Counts only: the questions are not part of the app.
  */
 
+import { FREETAS_LIST } from '../import/freetasList';
+
 export type PtKey = 'PT1' | 'PT2' | 'PT3' | 'PT4' | 'PT5';
 
 export const FREETAS_PT_POOLS: Record<PtKey, Record<string, number>> = {
@@ -112,9 +114,18 @@ export const ptKey = (name: string): string | undefined => {
   return m ? `PT${m[1]}` : undefined;
 };
 
-/** The FreeTAS pool of a progress test by its name, if the exports had it. */
+/**
+ * The last progress test asks the content of all the ones before it (the school's plan): its pool is every
+ * export's questions, and questions done for an earlier test count for it as well.
+ */
+export const CUMULATIVE_PT = 'PT6';
+export const isCumulativePt = (name: string) => ptKey(name) === CUMULATIVE_PT;
+
+/** The FreeTAS pool of a progress test by its name, if the exports had it (PT6: all of them). */
 export const ptPoolOf = (name: string): Record<string, number> | undefined => {
   const k = ptKey(name);
+  // every question of the exports once (the PT4 export repeats 38 of PT3's)
+  if (k === CUMULATIVE_PT) return FREETAS_LIST;
   return k && k in FREETAS_PT_POOLS ? FREETAS_PT_POOLS[k as PtKey] : undefined;
 };
 

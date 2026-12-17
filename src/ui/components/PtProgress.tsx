@@ -22,7 +22,9 @@ export default function PtProgress({ date }: { date: ISODate }) {
   return (
     <Link to="/exams" className="pt-progress" aria-label={`${name}: ${st.seen} of ${st.total} FreeTAS questions done`}>
       <span>
-        <b>{name}</b> · {st.seen} of {st.total} questions done{st.pct != null ? ` · ${st.pct} % right` : ''}
+        <b>{name}</b>
+        {st.wrong != null ? ` · ${st.wrong} wrong answers open` : ''} · {st.seen.toLocaleString('en-GB')} of{' '}
+        {st.total.toLocaleString('en-GB')} questions done{st.pct != null ? ` · ${st.pct} % right` : ''}
       </span>
       <div className="progress" aria-hidden="true">
         <i style={{ width: `${Math.round(share * 100)}%` }} />
