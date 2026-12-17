@@ -209,4 +209,10 @@ export interface PlannerState {
    * answers taken from its figures. Quizzes after are offered once each, by id, however late they arrive.
    */
   historyFrom?: Partial<Record<Bank, string>>;
+  /**
+   * When parts were last changed on this device (ISO timestamps), so a sync keeps the newest of each part:
+   * `settings.<key>`, `status.<subject>`, `exams`, `timetable`, `plan.<date>` (a rebuilt plan). `*` is the
+   * time of the copy before these stamps were kept; a part without its own stamp counts from then.
+   */
+  changed?: Record<string, string>;
 }

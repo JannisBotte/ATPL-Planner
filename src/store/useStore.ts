@@ -9,6 +9,7 @@ import { acceptSync, applySync, type Choice, type Proposal } from '../import/ext
 import { importState } from '../import/jsonBackup';
 import { mergeAttempts, type SyncPayload } from '../shared/schema';
 import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
+import { stampChanges } from '../sync/merge';
 
 interface Actions {
   /** Fix today's plan the first time it is looked at, so it does not change during the day. */
@@ -51,6 +52,7 @@ const pick = (s: Store): PlannerState => ({
   lastSync: s.lastSync,
   deletedLogs: s.deletedLogs,
   ...(s.historyFrom ? { historyFrom: s.historyFrom } : {}),
+  ...(s.changed ? { changed: s.changed } : {}),
 });
 export const snapshot = pick;
 
@@ -59,79 +61,89 @@ const dropFuturePlans = (plans: PlannerState['plans']) => Object.fromEntries(Obj
 
 export const useStore = create<Store>()(
   persist(
-    (set, get) => ({
-      ...defaultState(),
-      freezeToday: () => {
-        const t = today();
-        const s = get();
-        if (s.plans[t] || t < s.settings.planStart) return;
-        set({ plans: { ...s.plans, [t]: planDay(t, pick(s)) }, ...stamp() });
-      },
-      rebuildToday: () => {
-        const t = today();
-        const s = get();
-        const { [t]: _old, ...rest } = s.plans;
-        set({ plans: { ...rest, [t]: planDay(t, { ...pick(s), plans: rest }) }, ...stamp() });
-      },
-      updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
-      setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
-      upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
-      removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
-      upsertEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
-      removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
-      addLog: (l) =>
-        set((s) => ({
-          logs: [
-            ...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)),
-            { at: new Date().toISOString(), ...l, id: uid('l') },
-          ],
-          ...stamp(),
-        })),
-      saveResults: (logs, opts = {}) =>
-        set((s) => {
-          const drop = (x: ResultLog) =>
-            x.id === opts.replaceId || (!!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date);
-          // an edited result keeps its id and origin, so a sync or the extension does not bring the old one back
-          const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
-          const keep = old && logs.length === 1;
-          const added = logs.map((l) => (keep ? { ...l, id: old.id, source: old.source } : { ...l, id: uid('l') }));
-          const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
-          return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
-        }),
-      removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
-      toggleRestDay: (d) =>
-        set((s) => {
-          const on = s.settings.restDays.includes(d);
-          const { [d]: _p, ...plans } = s.plans;
-          return {
-            settings: { ...s.settings, restDays: on ? s.settings.restDays.filter((x) => x !== d) : [...s.settings.restDays, d] },
-            plans: d >= today() ? plans : s.plans,
-            ...stamp(),
-          };
-        }),
-      importTimetable: (rows, source) => {
-        const s = get();
-        const r = applyRows(pick(s), rows, source, uid);
-        const corrections = correctionsFrom(rows);
-        set({
-          timetable: r.timetable,
-          exams: r.exams,
-          settings: {
-            ...s.settings,
-            lessonMap: { ...s.settings.lessonMap, ...corrections },
-            ...(source === 'ical' ? { calendarSyncedAt: new Date().toISOString() } : {}),
-          },
-          plans: dropFuturePlans(s.plans),
-          ...stamp(),
+    (rawSet, get) => {
+      // every change records which parts it touched, so a sync with another device keeps the newest of each
+      const set = (p: Partial<Store> | ((s: Store) => Partial<Store>)) =>
+        rawSet((s) => {
+          const patch = typeof p === 'function' ? p(s) : p;
+          return { ...patch, changed: { ...stampChanges(pick(s), patch), ...patch.changed } };
         });
-        return { added: r.added, removed: r.removed, newExams: r.newExams };
-      },
-      applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
-      acceptProposal: (p, c) => set((s) => ({ ...acceptSync(pick(s), p, c), ...stamp() })),
-      replaceAll: (state) => set({ ...state }),
-      restore: (text) => set({ ...importState(text), ...stamp() }),
-      reset: () => set({ ...defaultState(), ...stamp() }),
-    }),
+      return {
+        ...defaultState(),
+        freezeToday: () => {
+          const t = today();
+          const s = get();
+          if (s.plans[t] || t < s.settings.planStart) return;
+          set({ plans: { ...s.plans, [t]: planDay(t, pick(s)) }, ...stamp() });
+        },
+        rebuildToday: () => {
+          const t = today();
+          const s = get();
+          const { [t]: _old, ...rest } = s.plans;
+          const now = new Date().toISOString();
+          set({ plans: { ...rest, [t]: planDay(t, { ...pick(s), plans: rest }) }, updatedAt: now, changed: { [`plan.${t}`]: now } });
+        },
+        updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
+        setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
+        upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
+        removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
+        upsertEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
+        removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
+        addLog: (l) =>
+          set((s) => ({
+            logs: [
+              ...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)),
+              { at: new Date().toISOString(), ...l, id: uid('l') },
+            ],
+            ...stamp(),
+          })),
+        saveResults: (logs, opts = {}) =>
+          set((s) => {
+            const drop = (x: ResultLog) =>
+              x.id === opts.replaceId || (!!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date);
+            // an edited result keeps its id and origin, so a sync or the extension does not bring the old one back
+            const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
+            const keep = old && logs.length === 1;
+            const added = logs.map((l) => (keep ? { ...l, id: old.id, source: old.source } : { ...l, id: uid('l') }));
+            const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
+            return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
+          }),
+        removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
+        toggleRestDay: (d) =>
+          set((s) => {
+            const on = s.settings.restDays.includes(d);
+            const { [d]: _p, ...plans } = s.plans;
+            return {
+              settings: { ...s.settings, restDays: on ? s.settings.restDays.filter((x) => x !== d) : [...s.settings.restDays, d] },
+              plans: d >= today() ? plans : s.plans,
+              ...stamp(),
+            };
+          }),
+        importTimetable: (rows, source) => {
+          const s = get();
+          const r = applyRows(pick(s), rows, source, uid);
+          const corrections = correctionsFrom(rows);
+          set({
+            timetable: r.timetable,
+            exams: r.exams,
+            settings: {
+              ...s.settings,
+              lessonMap: { ...s.settings.lessonMap, ...corrections },
+              ...(source === 'ical' ? { calendarSyncedAt: new Date().toISOString() } : {}),
+            },
+            plans: dropFuturePlans(s.plans),
+            ...stamp(),
+          });
+          return { added: r.added, removed: r.removed, newExams: r.newExams };
+        },
+        applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
+        acceptProposal: (p, c) => set((s) => ({ ...acceptSync(pick(s), p, c), ...stamp() })),
+        replaceAll: (state) => rawSet({ ...state }),
+        restore: (text) => set({ ...importState(text), changed: undefined, ...stamp() }),
+        // this device starts like a new one: with sync on, the data of your other devices comes back
+        reset: () => rawSet({ ...defaultState(), changed: undefined }),
+      };
+    },
     {
       name: 'atplPlanner.v1',
       version: 1,

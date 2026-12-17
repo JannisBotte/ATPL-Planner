@@ -4,7 +4,9 @@ import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema'
 import { usePending } from '../store/useStore';
 import Icon, { type IconName } from './components/Icon';
 import { useCalendarRefresh } from './calendar';
+import SyncBadge from './components/SyncBadge';
 import SyncPrompt from './components/SyncPrompt';
+import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
 import Calendar from './pages/Calendar';
@@ -67,6 +69,7 @@ function Footer() {
 export default function App() {
   useExtensionBridge();
   useCalendarRefresh();
+  useEffect(() => startAutoSync(), []);
   return (
     <HashRouter>
       <header className="appbar">
@@ -84,6 +87,7 @@ export default function App() {
               </NavLink>
             ))}
           </nav>
+          <SyncBadge />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
             <Icon name="guide" />
           </NavLink>
