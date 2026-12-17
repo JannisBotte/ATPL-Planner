@@ -450,6 +450,9 @@ details > summary {
   --mc: var(--ink);
   background: var(--surface-2);
 }
+.tag.when {
+  --mc: var(--accent);
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1310,6 +1313,56 @@ fieldset.choice input {
 }
 .weak li:last-child {
   border-bottom: 0;
+}
+
+/* ---------- how you study (Progress) ---------- */
+.habits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px 28px;
+  margin-top: 10px;
+}
+.habits h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) 1fr 64px;
+  gap: 10px;
+  align-items: center;
+  font-size: 13px;
+}
+.bars .track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.bars .fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+.bars .fill.low {
+  background: var(--mut);
+}
+.bars .v {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.bars li.best .v,
+.bars li.best > span:first-child {
+  color: var(--accent);
 }
 
 /* ---------- add a result (built for phones and tablets first) ---------- */

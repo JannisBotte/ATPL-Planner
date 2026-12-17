@@ -121,6 +121,8 @@ export interface Task {
   steps: string[];
   /** Questions of the FreeTAS lesson pool left after this set, when the day's time cut it. */
   more?: number;
+  /** Part of the day it fits best, learned from when you score best. */
+  when?: 'morning' | 'afternoon' | 'evening' | 'late';
 }
 
 export interface DayPlan {
@@ -131,6 +133,8 @@ export interface DayPlan {
   tasks: Task[];
   notes: string[];
   createdAt: string;
+  /** Share of the study time planned because of how much you usually do on this weekday (1 or missing: all of it). */
+  learnedShare?: number;
 }
 
 export type Phase = 'before' | 'course' | 'ptPrep' | 'pt' | 'sprint' | 'mock' | 'eve' | 'lba' | 'after';
@@ -189,6 +193,8 @@ export interface Settings {
   resultInput?: ResultInput;
   /** How reviews (spaced repetition) are spaced. Missing: the standard preset. */
   review?: ReviewSettings;
+  /** What the planner learns from how you study and uses for the plan; each part is on unless set to false. */
+  learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean };
 }
 
 export type ReviewPreset = 'gentle' | 'standard' | 'intense';
