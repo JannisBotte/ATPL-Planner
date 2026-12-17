@@ -3584,3 +3584,8 @@ b[data-sg],
   left: 0;
   max-width: min(100%, calc(100vw - 64px));
 }
+
+/* while a page loads: keep the space, so the footer does not jump */
+.page-loading {
+  min-height: 60vh;
+}
