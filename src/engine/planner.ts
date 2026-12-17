@@ -2,7 +2,7 @@
  * The daily plan: which bank, subject, topic, mode and how many questions, sized to the
  * minutes the day has. Pure: planDay(date, state) depends only on its arguments.
  */
-import { addDays, daysBetween, eachDay, fmtDate } from '../domain/dates';
+import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, Exam, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
@@ -409,27 +409,31 @@ function lessonPools(ctx: Ctx, share: number, carried: number, only?: SubjectCod
   const what = (n: number, pool: number) =>
     n < pool ? `${n} of the ${pool} questions left; the rest comes first in the next days` : `all ${n} question${n > 1 ? 's' : ''} left`;
 
-  // 1. today's lessons
+  // 1. today's lessons: the whole pool, whatever the time (the first pass right after the lesson)
+  let first = 0;
   for (const { topic, entry } of lessonItems(ctx)) {
     const m = ctx.freetas.topics[topic];
     if (!m || (only && !only.includes(m.subject))) continue;
     const subs = lessonSubs(ctx, topic, date);
-    const pool = poolOf(ctx, topic, subs);
-    const n = sized(pool, m.subject, left);
-    if (!n) continue;
-    add(
+    const n = poolOf(ctx, topic, subs);
+    if (n < 1) continue;
+    const t = add(
       {
         subject: m.subject,
         mode: 'unseen',
         topics: [topic],
         subtopics: subs,
         questions: n,
-        more: pool - n || undefined,
-        reason: `Today’s lesson${entry.start ? ` at ${entry.start}` : ''}: FreeTAS first, the school’s whole pool on it (${what(n, pool)}), then ATPLQ.`,
+        reason: `Today’s lesson${entry.start ? ` at ${entry.start}` : ''}: FreeTAS first, the school’s whole pool on it (all ${n} question${n > 1 ? 's' : ''} left), then ATPLQ.`,
       },
       false,
     );
+    if (t) first += t.minutes;
   }
+  if (ctx.budget < 0)
+    ctx.notes.push(
+      `Today’s lesson pools on FreeTAS take about ${fmtMinutes(first)}, more than your study time: the other sets move to the next days.`,
+    );
 
   // 2. blocks that are over, nearest test first
   const blocks = SUBJECTS.map((s) => ({ code: s.code, b: blockDone(state, s.code, date) }))

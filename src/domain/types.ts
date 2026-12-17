@@ -161,11 +161,15 @@ export interface Settings {
   /** Question counts per subject in the ATPLQ filter, if known. */
   atplqSubjectTotals: Partial<Record<SubjectCode, number>>;
   /**
-   * Question counts you entered, per bank, by subject code ('050'), topic id ('050-09') or subtopic id
-   * ('050-09-01'). The only source of totals: figures a bank shows are not used for them. What is not
-   * entered is estimated from the syllabus weights.
+   * Question counts per bank, by subject code ('050'), topic id ('050-09') or subtopic id ('050-09-01'):
+   * typed by you, or taken over from the bank's figures once you confirmed them (questionTotalsFrom).
+   * The only source of totals; what is not here is estimated from the syllabus weights.
    */
   questionTotals?: Partial<Record<Bank, Record<string, number>>>;
+  /** Counts in questionTotals taken over from the bank's own figures (after you confirmed them), not typed by you. */
+  questionTotalsFrom?: Partial<Record<Bank, Record<string, 'bank'>>>;
+  /** Counts of the bank's figures you chose not to take over, by id: not offered again while they stay the same. */
+  questionTotalsDeclined?: Partial<Record<Bank, Record<string, number>>>;
   /** Calendar subscription link (iCal) of the school timetable, if set. */
   calendarUrl?: string;
   /** When the calendar link was last read (ISO timestamp). */
