@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
-import { defaultState } from '../domain/defaults';
+import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel } from './model';
 import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } from './phases';
 import { availableTopics, forecast, planDay } from './planner';
-import { INTERVALS, stepOf } from './review';
+import { nextDue, reviewForecast, stepOf } from './review';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -63,13 +63,79 @@ describe('phases and capacity', () => {
 });
 
 describe('spaced repetition', () => {
-  it('resets under 75 %, steps on at 75-84 % and skips at 85 % or more', () => {
-    const p = (pct: number | null) => ({ date: D0, pct, questions: 10 });
-    expect(stepOf({ practices: [p(80)] })).toBe(0);
-    expect(stepOf({ practices: [p(80), p(80)] })).toBe(1);
-    expect(stepOf({ practices: [p(80), p(90)] })).toBe(2);
-    expect(stepOf({ practices: [p(80), p(90), p(60)] })).toBe(0);
-    expect(stepOf({ practices: [p(90), p(90), p(90), p(90)] })).toBe(INTERVALS.length - 1);
+  // practices on the days given, with the gap the ladder expects, so each one counts as a review
+  const at = (...xs: [number, number | null][]) => xs.map(([day, pct]) => ({ date: addDays(D0, day), pct, questions: 10 }));
+  const std = reviewConfig({});
+
+  it('steps on from the keep mark, skips a step 10 points above and goes back one step after a miss', () => {
+    expect(stepOf({ practices: at([0, 80]) })).toBe(0);
+    expect(stepOf({ practices: at([0, 80], [1, 80]) })).toBe(1);
+    expect(stepOf({ practices: at([0, 80], [1, 90]) })).toBe(2);
+    expect(stepOf({ practices: at([0, 80], [1, 90], [8, 60]) })).toBe(1);
+    expect(stepOf({ practices: at([0, 90], [3, 90], [10, 90], [24, 90], [54, 90]) })).toBe(REVIEW_PRESETS.standard.length - 1);
+  });
+
+  it('starts again after a miss when set so', () => {
+    const cfg = reviewConfig({ review: { preset: 'standard', afterMiss: 'restart' } });
+    expect(stepOf({ practices: at([0, 80], [1, 90], [8, 60]) }, cfg)).toBe(0);
+  });
+
+  it('does not count practice long before the review is due', () => {
+    // step 2 waits 7 days: practice after 1 and 2 days keeps the step, after 4 days it counts
+    expect(stepOf({ practices: at([0, 80], [1, 90], [2, 90], [3, 90]) })).toBe(2);
+    expect(stepOf({ practices: at([0, 80], [1, 90], [5, 80]) })).toBe(3);
+  });
+
+  it('gives a step extra for a pass that came late', () => {
+    expect(stepOf({ practices: at([0, 80], [1, 80], [7, 80]) })).toBe(3);
+  });
+
+  it('uses the keep mark, the presets and own gaps', () => {
+    const strict = reviewConfig({ review: { preset: 'standard', keepMark: 80 } });
+    expect(stepOf({ practices: at([0, 80], [1, 78]) }, strict)).toBe(0);
+    expect(stepOf({ practices: at([0, 80], [1, 78]) })).toBe(1);
+    expect(reviewConfig({ review: { preset: 'gentle' } }).intervals).toEqual([2, 5, 12, 25, 45]);
+    expect(reviewConfig({ review: { preset: 'intense', intervals: [1, 2, 5, 10] } }).intervals).toEqual([1, 2, 5, 10]);
+    // gaps that make no sense fall back to the preset
+    expect(reviewConfig({ review: { preset: 'intense', intervals: [3, 2, 5] } }).intervals).toEqual(REVIEW_PRESETS.intense);
+    expect(validIntervals([1, 3])).toBe(false);
+    // settings saved before there were any behave like the standard preset
+    expect(std).toMatchObject({ intervals: REVIEW_PRESETS.standard, keepMark: 75, afterMiss: 'back', share: 0.45, beforeExams: true });
+  });
+
+  it('brings a topic back before its exam', () => {
+    const s = fixture((x) =>
+      x.logs.push(log({ pct: 95 }), log({ pct: 95, date: addDays(D0, 3) }), log({ pct: 95, date: addDays(D0, 10) })),
+    );
+    const m = buildModel(s, null).topics['050-09'];
+    // step 4 would wait 30 days; PT5 is 11 days after the last practice, so it comes back after 5 (half the days left)
+    expect(nextDue(m, null, std)?.date).toBe(addDays(D0, 40));
+    expect(nextDue(m, null, std, '2027-01-25')?.date).toBe(addDays(D0, 15));
+    expect(nextDue(m, null, { ...std, beforeExams: false }, '2027-01-25')?.date).toBe(addDays(D0, 40));
+  });
+
+  it('gives reviews the share of the day that is set', () => {
+    const minutes = (share: number) => {
+      const s = fixture((x) => {
+        x.settings.review = { preset: 'standard', share };
+        for (const t of SUBJECT['050'].topics) x.logs.push(log({ topics: [t.id], pct: 80 }));
+      });
+      const plan = planDay(addDays(D0, 1), s);
+      return plan.tasks.filter((t) => t.mode === 'review').reduce((a, t) => a + t.minutes, 0);
+    };
+    expect(minutes(0.2)).toBeLessThan(minutes(0.7));
+  });
+
+  it('forecasts the reviews of the next days', () => {
+    const s = fixture((x) => x.logs.push(log({ pct: 80 }), log({ topics: ['050-01'], pct: 90, date: addDays(D0, 1) })));
+    const f = reviewForecast(s, addDays(D0, 1), 7);
+    expect(f.days).toHaveLength(7);
+    // 050-09 is due today, the Air Law lesson brings 010-07 in today, 050-01 (strong start: step 1, 3 days) on day 4
+    expect(f.days[0].topics).toBe(2);
+    expect(f.days[3].topics).toBe(1);
+    expect(f.days.reduce((a, d) => a + d.topics, 0)).toBe(3);
+    expect(f.topics.map((t) => t.topic)).toEqual(['010-07', '050-09', '050-01']);
+    expect(f.topics[1]).toMatchObject({ step: 0, steps: 5, lastPct: 80, overdue: 0 });
   });
 
   it('brings a topic back the next day after a weak score, before unseen questions', () => {

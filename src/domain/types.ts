@@ -168,6 +168,24 @@ export interface Settings {
    * read by the extension without asking ('auto'), or only what you enter yourself ('manual').
    */
   resultInput?: ResultInput;
+  /** How reviews (spaced repetition) are spaced. Missing: the standard preset. */
+  review?: ReviewSettings;
+}
+
+export type ReviewPreset = 'gentle' | 'standard' | 'intense';
+
+export interface ReviewSettings {
+  preset: ReviewPreset;
+  /** Score needed to move a topic on, %. Default 75 (the exam pass mark). */
+  keepMark?: number;
+  /** After a score under keepMark: go back one step (default) or start again. */
+  afterMiss?: 'back' | 'restart';
+  /** Most of a normal day's time for reviews, 0..1. Default 0.45. */
+  share?: number;
+  /** Own gaps in days, used instead of the preset's. */
+  intervals?: number[];
+  /** Shorten gaps so a subject's topics come back before its next exam. Default true. */
+  beforeExams?: boolean;
 }
 
 export interface PlannerState {
