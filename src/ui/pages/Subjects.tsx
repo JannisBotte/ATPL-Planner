@@ -41,7 +41,7 @@ export default function Subjects() {
         <p className="lede">
           Set each subject to <b>Finished</b>, <b>In class now</b> or <b>To come</b>; open a subject for its topics.{' '}
           <b>{Math.round(seen)}</b> of {total} ATPLQ questions seen ({Math.round((seen / Math.max(1, total)) * 100)} %) · {ready} of 13
-          subjects exam-ready
+          subjects exam-ready · <Link to="/counts">question counts</Link>
         </p>
       </Hero>
       <section className="kpis">

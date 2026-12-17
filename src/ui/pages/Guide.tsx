@@ -193,6 +193,13 @@ export default function Guide() {
             comes first.
           </li>
         </ul>
+        <h3>Question counts</h3>
+        <p>
+          How many questions a subject, topic or subtopic has is what you enter under <Link to="/counts">Question counts</Link>, for ATPLQ
+          (with your filters) and FreeTAS. Enter the subjects once; topics and subtopics are optional. The planner does not take these
+          numbers from the banks, so they stay as you set them. Empty fields are estimated from the syllabus weights and marked as an
+          estimate.
+        </p>
         <h3>Reviews (spaced repetition)</h3>
         <p>
           Every topic you practise comes back as a review, at growing gaps: by default after 1, 3, 7, 14 and 30 days. A score at the mark

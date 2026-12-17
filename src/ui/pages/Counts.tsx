@@ -1,0 +1,226 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { SUBJECTS, type SubjectDef } from '../../domain/syllabus';
+import type { Bank, PlannerState } from '../../domain/types';
+import { enteredTotal, subjectTotalOf, subtopicTotals, topicTotalOf, type TotalSource } from '../../engine/model';
+import { snapshot, useStore } from '../../store/useStore';
+import Hero from '../components/Hero';
+import Icon from '../components/Icon';
+import { BANK_LABEL } from '../labels';
+
+const SOURCE: Record<TotalSource, { text: string; color: string }> = {
+  entered: { text: 'Entered', color: 'var(--ok)' },
+  parts: { text: 'Sum of parts', color: 'var(--accent)' },
+  estimate: { text: 'Estimate', color: 'var(--mut)' },
+};
+
+/** A count: free typing, saved when you leave the field or press Enter; empty removes it. */
+function CountInput({ value, estimate, label, onSave }: { value?: number; estimate: number; label: string; onSave: (v?: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    if (text == null) return;
+    const v = Math.round(+text.replace(/[^\d]/g, ''));
+    onSave(text.trim() === '' || !(v > 0) ? undefined : Math.min(20000, v));
+    setText(null);
+  };
+  return (
+    <input
+      className="count-in"
+      type="text"
+      inputMode="numeric"
+      enterKeyHint="done"
+      aria-label={label}
+      placeholder={`≈ ${Math.round(estimate)}`}
+      value={text ?? (value != null ? String(value) : '')}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+    />
+  );
+}
+
+const Source = ({ s }: { s: TotalSource }) => (
+  <span className="tag" style={{ ['--mc' as string]: SOURCE[s].color }}>
+    {SOURCE[s].text}
+  </span>
+);
+
+/**
+ * Question counts per bank, subject, topic and subtopic, entered by hand: the planner takes totals only
+ * from here. Empty fields are estimated from the syllabus weights.
+ */
+export default function Counts() {
+  const store = useStore();
+  const update = useStore((s) => s.updateSettings);
+  const state = snapshot(store);
+  const [bank, setBank] = useState<Bank>('atplq');
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !o[id] }));
+
+  const save = (id: string, v?: number) => {
+    const all = store.settings.questionTotals ?? {};
+    const next = { ...(all[bank] ?? {}) };
+    if (v == null) delete next[id];
+    else next[id] = v;
+    const patch: Parameters<typeof update>[0] = { questionTotals: { ...all, [bank]: next } };
+    // the old ATPLQ subject field would still count: an entry here replaces it
+    if (bank === 'atplq' && /^\d{3}$/.test(id) && store.settings.atplqSubjectTotals?.[id as SubjectDef['code']] != null) {
+      const old = { ...store.settings.atplqSubjectTotals };
+      delete old[id as SubjectDef['code']];
+      patch.atplqSubjectTotals = old;
+    }
+    update(patch);
+  };
+
+  const done = SUBJECTS.filter((x) => subjectTotalOf(state, x.code, bank).source !== 'estimate').length;
+
+  return (
+    <main>
+      <Hero page="/counts">
+        <h1>Question counts</h1>
+        <p className="lede">
+          How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner uses only what you enter here: enter it
+          once, it syncs to your other devices.
+        </p>
+      </Hero>
+
+      <section className="card">
+        <div className="row wrap" style={{ justifyContent: 'space-between' }}>
+          <div className="seg" role="group" aria-label="Question bank">
+            {(['atplq', 'freetas'] as Bank[]).map((b) => (
+              <button key={b} type="button" aria-pressed={bank === b} onClick={() => setBank(b)}>
+                {BANK_LABEL[b]}
+              </button>
+            ))}
+          </div>
+          <span className="sm mut">
+            {done} of {SUBJECTS.length} subjects entered
+          </span>
+        </div>
+        <p className="sm mut" style={{ maxWidth: '75ch' }}>
+          Start with the subjects: the number {BANK_LABEL[bank]} shows for each
+          {bank === 'atplq' ? (
+            <>
+              {' '}
+              with the filters from <Link to="/settings">Settings</Link> ({store.settings.atplqCountry}, {store.settings.atplqFilter})
+            </>
+          ) : null}
+          . Topics and subtopics are optional: open a subject to enter them. Empty fields show an estimate (≈) from the syllabus weights.
+          Clear a field to go back to the estimate.
+        </p>
+
+        <ul className="counts">
+          {SUBJECTS.map((x) => (
+            <SubjectRow key={x.code} x={x} bank={bank} state={state} open={open} toggle={toggle} save={save} />
+          ))}
+        </ul>
+      </section>
+    </main>
+  );
+}
+
+function SubjectRow({
+  x,
+  bank,
+  state,
+  open,
+  toggle,
+  save,
+}: {
+  x: SubjectDef;
+  bank: Bank;
+  state: PlannerState;
+  open: Record<string, boolean>;
+  toggle: (id: string) => void;
+  save: (id: string, v?: number) => void;
+}) {
+  const tot = subjectTotalOf(state, x.code, bank);
+  const own = enteredTotal(state, x.code, bank);
+  const topicSum = x.topics.reduce((a, t) => {
+    const k = topicTotalOf(state, t.id, bank);
+    return a + (k.source === 'estimate' ? 0 : k.v);
+  }, 0);
+  const key = `${bank}:${x.code}`;
+  return (
+    <li className="count-subject">
+      <div className="count-row">
+        <span className="count-name">
+          <b>{x.short}</b> <span className="mut">{x.code}</span> <span className="count-title">{x.name}</span>
+        </span>
+        <Source s={tot.source} />
+        <CountInput
+          key={`${key}:${own ?? ''}`}
+          value={own}
+          estimate={tot.v}
+          label={`${x.name}, questions`}
+          onSave={(v) => save(x.code, v)}
+        />
+        <button type="button" className="ghost count-open" aria-expanded={!!open[key]} onClick={() => toggle(key)}>
+          Topics <Icon name="chevron" />
+        </button>
+      </div>
+      {own != null && topicSum > own && (
+        <p className="sm warn-text">
+          The topics you entered add up to {topicSum}, more than the {own} for the subject.
+        </p>
+      )}
+      {open[key] && (
+        <ul className="count-topics">
+          {x.topics.map((t) => {
+            const tt = topicTotalOf(state, t.id, bank);
+            const tOwn = enteredTotal(state, t.id, bank);
+            const subs = subtopicTotals(state, t.id, bank);
+            const tk = `${bank}:${t.id}`;
+            return (
+              <li key={t.id}>
+                <div className="count-row">
+                  <span className="count-name">
+                    <span className="mut">{t.id}</span> <span className="count-title">{t.title}</span>
+                  </span>
+                  <Source s={tt.source} />
+                  <CountInput
+                    key={`${tk}:${tOwn ?? ''}`}
+                    value={tOwn}
+                    estimate={tt.v}
+                    label={`${t.id} ${t.title}, questions`}
+                    onSave={(v) => save(t.id, v)}
+                  />
+                  {t.subtopics.length ? (
+                    <button type="button" className="ghost count-open" aria-expanded={!!open[tk]} onClick={() => toggle(tk)}>
+                      Subtopics <Icon name="chevron" />
+                    </button>
+                  ) : (
+                    <span className="count-open" />
+                  )}
+                </div>
+                {open[tk] && (
+                  <ul className="count-subs">
+                    {t.subtopics.map((st) => {
+                      const sOwn = enteredTotal(state, st.id, bank);
+                      return (
+                        <li key={st.id} className="count-row">
+                          <span className="count-name">
+                            <span className="mut">{st.id}</span> <span className="count-title">{st.title}</span>
+                          </span>
+                          <Source s={sOwn != null ? 'entered' : 'estimate'} />
+                          <CountInput
+                            key={`${bank}:${st.id}:${sOwn ?? ''}`}
+                            value={sOwn}
+                            estimate={subs[st.id] ?? 0}
+                            label={`${st.id} ${st.title}, questions`}
+                            onSave={(v) => save(st.id, v)}
+                          />
+                          <span className="count-open" />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}

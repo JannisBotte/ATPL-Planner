@@ -3,7 +3,7 @@ import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
-import { buildModel } from './model';
+import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import { classMinutes, dayTypeOf, estimatedTopics, minutesAvailable, phaseOf } from './phases';
 import { availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
@@ -233,11 +233,51 @@ describe('model', () => {
 
   it('uses extension snapshots as the base and adds only manual logs after them', () => {
     const s = fixture((x) => {
+      x.settings.questionTotals = { atplq: { '050-09-01': 100 } };
       x.bankStats.atplq['050-09-01'] = { total: 100, seen: 40, updatedAt: '2027-01-02T10:00:00Z' };
       x.logs.push(log({ date: '2027-01-01', subtopics: ['050-09-01'], questions: 30 }));
       x.logs.push(log({ date: '2027-01-03', subtopics: ['050-09-01'], questions: 10 }));
     });
     expect(buildModel(s, null).topics['050-09'].subSeen['050-09-01']).toBe(50);
+  });
+});
+
+describe('question counts', () => {
+  it('uses only the counts you entered, never the totals a bank shows', () => {
+    const s = fixture((x) => {
+      x.bankStats.atplq['050-09'] = { total: 999, seen: 10, updatedAt: '2027-01-02T10:00:00Z' };
+    });
+    const est = buildModel(s, null).topics['050-09'].total;
+    expect(est).not.toBe(999);
+    s.settings.questionTotals = { atplq: { '050-09': 240 } };
+    expect(buildModel(s, null).topics['050-09'].total).toBe(240);
+    expect(topicTotalOf(s, '050-09', 'atplq').source).toBe('entered');
+  });
+
+  it('adds up entered parts and shares out the rest of an entered subject by weight', () => {
+    const met = SUBJECT['050'];
+    const s = fixture((x) => {
+      x.settings.questionTotals = { atplq: { '050': 1000, [met.topics[0].id]: 100 }, freetas: { '050': 300 } };
+    });
+    const m = buildModel(s, null);
+    expect(m.subjects['050'].total).toBeGreaterThanOrEqual(995);
+    expect(m.subjects['050'].total).toBeLessThanOrEqual(1005);
+    expect(m.topics[met.topics[0].id].total).toBe(100);
+    // FreeTAS keeps its own counts
+    const ft = buildModel(s, null, 'freetas');
+    expect(Math.abs(ft.subjects['050'].total - 300)).toBeLessThanOrEqual(met.topics.length);
+    // every subtopic entered: the topic is their sum, the subject the sum of its topics once all are known
+    const t = met.topics[1];
+    s.settings.questionTotals = { atplq: Object.fromEntries(t.subtopics.map((x, i) => [x.id, 10 + i])) };
+    const sum = t.subtopics.reduce((a, _, i) => a + 10 + i, 0);
+    expect(topicTotalOf(s, t.id, 'atplq')).toEqual({ v: sum, source: 'parts' });
+    expect(buildModel(s, null).topics[t.id].subTotal[t.subtopics[0].id]).toBe(10);
+    expect(subjectTotalOf(s, '050', 'atplq').source).toBe('estimate');
+  });
+
+  it('still reads the old ATPLQ subject counts', () => {
+    const s = fixture((x) => (x.settings.atplqSubjectTotals = { '050': 777 }));
+    expect(subjectTotalOf(s, '050', 'atplq')).toEqual({ v: 777, source: 'entered' });
   });
 });
 
