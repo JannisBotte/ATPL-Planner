@@ -4,6 +4,8 @@ import type { PlannerState, ResultLog } from '../domain/types';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 import { plausibleAttempt, plausibleRead, suspectReasons } from './checkResults';
 import { acceptAll, acceptSync, proposeSync } from './extensionBridge';
+import { bankTotalChanges, takeTotals } from './bankTotals';
+import { subjectTotalOf } from '../engine/model';
 
 const log = (o: Partial<ResultLog>): ResultLog => ({
   id: 'freetas-a',
@@ -136,5 +138,64 @@ describe('checking what the extension reads', () => {
     expect(p.rows[0]).toMatchObject({ answered: 60, taskId: 't1' });
     const after = acceptSync(s, p, acceptAll(p));
     expect(after.logs).toMatchObject([{ taskId: 't1', questions: 60, pct: 75 }]);
+  });
+});
+
+describe('question counts from FreeTAS', () => {
+  const st = (totals?: Record<string, number>, from?: Record<string, 'bank'>): PlannerState => ({
+    ...defaultState(),
+    settings: {
+      ...defaultState().settings,
+      questionTotals: totals ? { freetas: totals } : undefined,
+      questionTotalsFrom: from ? { freetas: from } : undefined,
+    },
+  });
+  const rows = [
+    { id: '050-09', subject: '050', total: 40 },
+    { id: '050-09-01', subject: '050', total: 25 },
+    { id: '050-10', subject: '050', total: 30 },
+    { id: '050-11', subject: '050', total: 99999 }, // not a real count
+    { id: '062-01', subject: '050', total: 10 }, // another subject's topic
+  ];
+
+  it('offers what differs, and leaves counts you typed unticked', () => {
+    const ch = bankTotalChanges(st({ '050-09': 40, '050-10': 20 }, {}), 'freetas', rows);
+    expect(ch.map((c) => [c.id, c.from ?? null, c.to, c.mine])).toEqual([
+      ['050', null, 70, false],
+      ['050-09-01', null, 25, false],
+      ['050-10', 20, 30, true],
+    ]);
+    // a count taken over from FreeTAS before is not yours: it follows FreeTAS
+    expect(bankTotalChanges(st({ '050-10': 20 }, { '050-10': 'bank' }), 'freetas', rows).find((c) => c.id === '050-10')?.mine).toBe(false);
+  });
+
+  it('asks before taking them over, and remembers what you left out', () => {
+    const at = (h: number) => `2027-01-05T${String(h).padStart(2, '0')}:00:00Z`;
+    const s: PlannerState = {
+      ...st({ '050-10': 20 }),
+      lastSync: { freetas: at(6) },
+      bankStats: { ...defaultState().bankStats, freetas: { '050-09': { total: 40, seen: 5, updatedAt: at(6) } } },
+    };
+    const pay: SyncPayload = {
+      schema: SYNC_SCHEMA,
+      source: 'freetas',
+      capturedAt: at(9),
+      stats: rows.map((r) => ({ ...r, subject: r.subject as '050', seen: 5 })),
+    };
+    const p = proposeSync(s, [pay], '2027-01-05')!;
+    expect(p.quiet).toBe(false);
+    expect(p.totals.map((t) => t.id)).toEqual(['050', '050-09', '050-09-01', '050-10']);
+    const after = acceptSync(s, p, acceptAll(p));
+    expect(after.settings.questionTotals?.freetas).toEqual({ '050': 70, '050-09': 40, '050-09-01': 25, '050-10': 20 });
+    expect(after.settings.questionTotalsFrom?.freetas).toEqual({ '050': 'bank', '050-09': 'bank', '050-09-01': 'bank' });
+    // the subject's count is the sum of the topics FreeTAS shows
+    expect(subjectTotalOf(after, '050', 'freetas')).toEqual({ v: 70, source: 'entered' });
+    expect(after.settings.questionTotalsFrom?.freetas?.['050-10']).toBeUndefined();
+    // the one you kept is not offered again while FreeTAS shows the same
+    expect(proposeSync(after, [{ ...pay, capturedAt: at(10) }], '2027-01-05')?.totals ?? []).toEqual([]);
+    // ticked by hand: taken over
+    const mine = acceptSync(s, p, { ...acceptAll(p), totals: ['050-10'] });
+    expect(mine.settings.questionTotals?.freetas?.['050-10']).toBe(30);
+    expect(takeTotals(s, 'freetas', []).questionTotals?.freetas).toEqual({ '050-10': 20 });
   });
 });

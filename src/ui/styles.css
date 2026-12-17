@@ -2149,3 +2149,10 @@ button.wide {
   margin: 2px 0 6px 28px;
   padding: 0;
 }
+
+.totals-pick p {
+  margin: 0 0 6px;
+}
+.totals-pick .ext-list {
+  max-height: 40vh;
+}

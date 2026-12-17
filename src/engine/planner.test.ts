@@ -369,19 +369,21 @@ describe('following the course', () => {
     expect(planDay(addDays(D0, POOL_DAYS + 1), s).tasks.some((x) => x.bank === 'freetas' && x.topics.includes('010-07'))).toBe(false);
   });
 
-  it('cuts a pool bigger than the day and carries the rest over', () => {
+  it('plans a lesson’s whole pool that evening, whatever the time, and carries a rest over later', () => {
     const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 400 } }));
     const p = planDay(D0, s);
     const t = p.tasks[0];
-    expect(t).toMatchObject({ bank: 'freetas', topics: ['010-07'] });
-    expect(t.questions).toBeLessThan(400);
-    expect(t.more).toBe(400 - t.questions);
-    expect(t.reason).toMatch(/rest comes first in the next days/);
-    expect(t.steps.join(' ')).toMatch(new RegExp(`${t.more} more in this pool`));
-    // some time stays for ATPLQ
-    expect(p.tasks.some((x) => x.bank === 'atplq')).toBe(true);
-    expect(p.tasks.reduce((a, x) => a + x.minutes, 0)).toBeLessThanOrEqual(minutesAvailable(D0, s));
-    expect(planDay(addDays(D0, 1), s).tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'unseen' });
+    expect(t).toMatchObject({ bank: 'freetas', topics: ['010-07'], questions: 400 });
+    expect(t.more).toBeUndefined();
+    expect(t.minutes).toBeGreaterThan(minutesAvailable(D0, s));
+    expect(p.notes.join(' ')).toMatch(/more than your study time/);
+    // not done that evening: on the next days the rest is cut to the time and carried on
+    const next = planDay(addDays(D0, 1), s).tasks[0];
+    expect(next).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'unseen' });
+    expect(next.questions).toBeLessThan(400);
+    expect(next.more).toBe(400 - next.questions);
+    expect(next.reason).toMatch(/rest comes first in the next days/);
+    expect(next.steps.join(' ')).toMatch(new RegExp(`${next.more} more in this pool`));
   });
 
   it('plans no question set for tomorrow’s lesson: the preview is a short read', () => {

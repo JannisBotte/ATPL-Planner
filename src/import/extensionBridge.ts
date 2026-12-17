@@ -11,6 +11,7 @@
  * in the figures, dated when they were read.
  */
 import { bigRead, plausibleAttempt, plausibleRead } from './checkResults';
+import { bankTotalChanges, takeTotals, type TotalChange } from './bankTotals';
 import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
@@ -53,6 +54,8 @@ export interface Proposal {
   timetable: (TimetableEntry & { source: Bank })[];
   /** Sets of the days the rows belong to that they can be counted as. */
   tasks: (Task & { date: ISODate })[];
+  /** Question counts FreeTAS shows that differ from yours, to take over. */
+  totals: TotalChange[];
   /** Only figures changed (e.g. a bank's totals): nothing to ask. */
   quiet: boolean;
   payloads: SyncPayload[];
@@ -65,6 +68,8 @@ export interface Choice {
   timetable: boolean;
   /** Banks read for the first time whose figures are not taken over yet. */
   skipBanks?: Bank[];
+  /** Ids of the question counts to take over from FreeTAS. */
+  totals?: string[];
 }
 
 const refOf = (row: StatRow) => {
@@ -224,7 +229,13 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     .flatMap((p) => (p.timetable ?? []).map((e) => ({ ...e, source: p.source })))
     .filter((e) => !state.timetable.some((x) => x.id === e.id && x.date === e.date && x.subject === e.subject));
 
-  const quiet = !rows.length && !baseline.length && !exams.length && !timetable.length;
+  // FreeTAS counts every question it keeps: its counts, newest read wins, to take over once you confirm
+  const ftRows = new Map<string, { id: string; subject: string; total: number }>();
+  for (const p of valid.filter((x) => x.source === 'freetas').sort((a, b) => (a.capturedAt < b.capturedAt ? -1 : 1)))
+    for (const r of p.stats ?? []) ftRows.set(r.id, r);
+  const totals = bankTotalChanges(state, 'freetas', [...ftRows.values()]);
+
+  const quiet = !rows.length && !baseline.length && !exams.length && !timetable.length && !totals.length;
   if (quiet && !changed) return null;
   rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
   const tasks = [...days].sort().flatMap((d) =>
@@ -232,7 +243,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
       .filter((t) => t.mode !== 'preview')
       .map((t) => ({ ...t, date: d })),
   );
-  return { date, rows, baseline, exams, timetable, tasks, quiet, payloads: valid };
+  return { date, rows, baseline, exams, timetable, tasks, totals, quiet, payloads: valid };
 }
 
 /** Everything as suggested: every row with its matched set, exams and lessons. */
@@ -241,6 +252,7 @@ export function acceptAll(p: Proposal): Choice {
     rows: Object.fromEntries(p.rows.filter((r) => !r.big).map((r) => [r.key, { taskId: r.taskId ?? null }])),
     exams: true,
     timetable: true,
+    totals: p.totals.filter((t) => !t.mine).map((t) => t.id),
   };
 }
 
@@ -333,8 +345,18 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     const days = new Set(proposal.timetable.map((e) => `${e.source}:${e.date}`));
     timetable = [...timetable.filter((e) => !days.has(`${e.source}:${e.date}`)), ...proposal.timetable];
   }
+  const take = new Set(choice.totals ?? []);
+  const settings = choice.skipBanks?.includes('freetas')
+    ? state.settings
+    : takeTotals(
+        state,
+        'freetas',
+        proposal.totals.filter((t) => take.has(t.id)),
+        proposal.totals.filter((t) => !take.has(t.id)),
+      );
   return {
     ...state,
+    settings,
     bankStats,
     lastSync,
     logs: [...state.logs.filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`))), ...logs],

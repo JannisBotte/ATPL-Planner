@@ -198,6 +198,8 @@ describe('quizzes from the bank history', () => {
   const atDay = (d: string, hh: number) => new Date(`${d}T${String(hh).padStart(2, '0')}:00:00`).toISOString();
   const base = (): PlannerState => {
     const s = defaultState();
+    // FreeTAS's counts are already yours: nothing to offer there
+    s.settings.questionTotals = { freetas: { '050': 200, '050-09': 200 } };
     const plan: DayPlan = {
       date: '2027-01-04',
       phase: 'course',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { atplqCountriesOf } from '../../domain/defaults';
 import { SUBJECTS, type SubjectDef } from '../../domain/syllabus';
@@ -8,6 +8,8 @@ import { snapshot, useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { BANK_LABEL } from '../labels';
+import { useTotalsPick } from '../components/TotalsPick';
+import { bankTotalChanges, takeTotals } from '../../import/bankTotals';
 
 const SOURCE: Record<TotalSource, { text: string; color: string }> = {
   entered: { text: 'Entered', color: 'var(--ok)' },
@@ -40,15 +42,18 @@ function CountInput({ value, estimate, label, onSave }: { value?: number; estima
   );
 }
 
-const Source = ({ s }: { s: TotalSource }) => (
+const Source = ({ s, bank }: { s: TotalSource; bank?: boolean }) => (
   <span className="tag" style={{ ['--mc' as string]: SOURCE[s].color }}>
-    {SOURCE[s].text}
+    {bank && s === 'entered' ? 'From FreeTAS' : SOURCE[s].text}
   </span>
 );
+const fromBank = (state: PlannerState, bank: Bank, id: string) =>
+  state.settings.questionTotalsFrom?.[bank]?.[id] === 'bank' && hasOwn(state, bank, id);
+const hasOwn = (state: PlannerState, bank: Bank, id: string) => state.settings.questionTotals?.[bank]?.[id] != null;
 
 /**
- * Question counts per bank, subject, topic and subtopic, entered by hand: the planner takes totals only
- * from here. Empty fields are estimated from the syllabus weights.
+ * Question counts per bank, subject, topic and subtopic, entered by hand or taken over from FreeTAS once
+ * you confirm: the planner takes totals only from here. Empty fields are estimated from the syllabus weights.
  */
 export default function Counts() {
   const store = useStore();
@@ -63,7 +68,13 @@ export default function Counts() {
     const next = { ...(all[bank] ?? {}) };
     if (v == null) delete next[id];
     else next[id] = v;
-    const patch: Parameters<typeof update>[0] = { questionTotals: { ...all, [bank]: next } };
+    // typed by you now, no longer the bank's count
+    const marks = { ...(store.settings.questionTotalsFrom?.[bank] ?? {}) };
+    delete marks[id];
+    const patch: Parameters<typeof update>[0] = {
+      questionTotals: { ...all, [bank]: next },
+      questionTotalsFrom: { ...store.settings.questionTotalsFrom, [bank]: marks },
+    };
     // the old ATPLQ subject field would still count: an entry here replaces it
     if (bank === 'atplq' && /^\d{3}$/.test(id) && store.settings.atplqSubjectTotals?.[id as SubjectDef['code']] != null) {
       const old = { ...store.settings.atplqSubjectTotals };
@@ -80,8 +91,8 @@ export default function Counts() {
       <Hero page="/counts">
         <h1>Question counts</h1>
         <p className="lede">
-          How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner uses only what you enter here: enter it
-          once, it syncs to your other devices.
+          How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner uses only the counts here: typed by you,
+          or taken over from FreeTAS after you confirm. They sync to your other devices.
         </p>
       </Hero>
 
@@ -111,6 +122,8 @@ export default function Counts() {
           Clear a field to go back to the estimate.
         </p>
 
+        {bank === 'freetas' && <FromFreetas />}
+
         <ul className="counts">
           {SUBJECTS.map((x) => (
             <SubjectRow key={x.code} x={x} bank={bank} state={state} open={open} toggle={toggle} save={save} />
@@ -118,6 +131,52 @@ export default function Counts() {
         </ul>
       </section>
     </main>
+  );
+}
+
+/** The counts FreeTAS showed at the last read, where they differ from yours: to take over in one go. */
+function FromFreetas() {
+  const store = useStore();
+  const update = useStore((s) => s.updateSettings);
+  const state = snapshot(store);
+  const changes = useMemo(
+    () =>
+      bankTotalChanges(
+        state,
+        'freetas',
+        Object.entries(store.bankStats.freetas).map(([id, r]) => ({ id, subject: id.slice(0, 3), total: r.total })),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [store.bankStats.freetas, store.settings],
+  );
+  const pick = useTotalsPick(changes);
+  if (!changes.length) return null;
+  return (
+    <div className="callout from-bank">
+      <Icon name="upload" />
+      <div className="grow">
+        {pick.view}
+        <div className="row">
+          <button
+            type="button"
+            className="pri"
+            disabled={!pick.chosen.length}
+            onClick={() =>
+              update(
+                takeTotals(
+                  state,
+                  'freetas',
+                  pick.chosen,
+                  changes.filter((c) => !pick.chosen.includes(c)),
+                ),
+              )
+            }
+          >
+            Take over ticked ({pick.chosen.length})
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -149,7 +208,7 @@ function SubjectRow({
         <span className="count-name">
           <b>{x.short}</b> <span className="mut">{x.code}</span> <span className="count-title">{x.name}</span>
         </span>
-        <Source s={tot.source} />
+        <Source s={tot.source} bank={own != null && fromBank(state, bank, x.code)} />
         <CountInput
           key={`${key}:${own ?? ''}`}
           value={own}
@@ -179,7 +238,7 @@ function SubjectRow({
                   <span className="count-name">
                     <span className="mut">{t.id}</span> <span className="count-title">{t.title}</span>
                   </span>
-                  <Source s={tt.source} />
+                  <Source s={tt.source} bank={tOwn != null && fromBank(state, bank, t.id)} />
                   <CountInput
                     key={`${tk}:${tOwn ?? ''}`}
                     value={tOwn}
@@ -204,7 +263,7 @@ function SubjectRow({
                           <span className="count-name">
                             <span className="mut">{st.id}</span> <span className="count-title">{st.title}</span>
                           </span>
-                          <Source s={sOwn != null ? 'entered' : 'estimate'} />
+                          <Source s={sOwn != null ? 'entered' : 'estimate'} bank={sOwn != null && fromBank(state, bank, st.id)} />
                           <CountInput
                             key={`${bank}:${st.id}:${sOwn ?? ''}`}
                             value={sOwn}

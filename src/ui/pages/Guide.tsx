@@ -182,8 +182,8 @@ export default function Guide() {
           </li>
           <li>
             <b>Want a lesson’s questions earlier?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and tick
-            what it covered, down to subtopics. That evening the school’s whole FreeTAS pool on it comes first, then the ATPLQ set. If the
-            pool is bigger than your time, what is left comes first again the next days.
+            what it covered, down to subtopics. That evening the school’s whole FreeTAS pool on it comes first, however long it takes, then
+            the ATPLQ set. Whatever you don’t finish comes first again the next days.
           </li>
           <li>
             <b>The day after</b> a lesson with topics set: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
@@ -209,9 +209,10 @@ export default function Guide() {
         <h3>Question counts</h3>
         <p>
           How many questions a subject, topic or subtopic has is what you enter under <Link to="/counts">Question counts</Link>, for ATPLQ
-          (with your filters) and FreeTAS. Enter the subjects once; topics and subtopics are optional. The planner does not take these
-          numbers from the banks, so they stay as you set them. Empty fields are estimated from the syllabus weights and marked as an
-          estimate.
+          (with your filters) and FreeTAS. Enter the subjects once; topics and subtopics are optional. FreeTAS counts every question it
+          keeps: when the extension reads other counts there, the planner offers them in the confirm dialog (and on the Question counts
+          page) to take over; counts you typed yourself are left as they are unless you tick them. Empty fields are estimated from the
+          syllabus weights and marked as an estimate.
         </p>
         <h3>Reviews (spaced repetition)</h3>
         <p>

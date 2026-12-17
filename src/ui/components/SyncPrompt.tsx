@@ -7,6 +7,7 @@ import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import
 import { snapshot, useStore, usePending } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
 import Icon from './Icon';
+import { useTotalsPick } from './TotalsPick';
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -50,7 +51,13 @@ export default function SyncPrompt() {
   if (!proposal || proposal.quiet || !ask || later === key) return null;
 
   const answered = proposal.rows.reduce((a, r) => a + r.answered, 0);
-  const banks = [...new Set([...proposal.rows.map((r) => r.bank), ...proposal.baseline.map((b) => b.bank)])];
+  const banks = [
+    ...new Set([
+      ...proposal.rows.map((r) => r.bank),
+      ...proposal.baseline.map((b) => b.bank),
+      ...(proposal.totals.length ? (['freetas'] as const) : []),
+    ]),
+  ];
   const parts: string[] = [];
   const quizzes = proposal.rows.filter((r) => r.attempt).length;
   if (quizzes) parts.push(`${plural(quizzes, 'test')} with ${plural(answered, 'answer')}`);
@@ -58,6 +65,7 @@ export default function SyncPrompt() {
   for (const b of proposal.baseline) parts.push(`first read of ${BANK_LABEL[b.bank]}`);
   if (proposal.exams.length) parts.push(plural(proposal.exams.length, 'exam'));
   if (proposal.timetable.length) parts.push(plural(proposal.timetable.length, 'lesson'));
+  if (proposal.totals.length) parts.push(`${plural(proposal.totals.length, 'question count')} from FreeTAS`);
 
   return (
     <div className="syncbar">
@@ -97,6 +105,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
   const [skip, setSkip] = useState<Bank[]>([]);
   const [exams, setExams] = useState(true);
   const [lessons, setLessons] = useState(true);
+  const totals = useTotalsPick(proposal.totals);
   const big = new Set(proposal.rows.filter((r) => r.big).map((r) => r.key));
   const taken = (k: string) => take[k] ?? !big.has(k);
   const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
@@ -108,6 +117,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
     exams,
     timetable: lessons,
     skipBanks: skip,
+    totals: totals.chosen.map((t) => t.id),
   });
   const count = proposal.rows.filter((r) => taken(r.key)).reduce((a, r) => a + r.answered, 0);
 
@@ -195,6 +205,8 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
         </div>
       )}
 
+      {proposal.totals.length > 0 && totals.view}
+
       {proposal.exams.length > 0 && (
         <label className="chk">
           <input type="checkbox" checked={exams} onChange={(e) => setExams(e.target.checked)} />
@@ -216,7 +228,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
           {count ? `Add ${plural(count, 'answer')}` : 'Save'}
         </button>
         {proposal.rows.length > 0 && (
-          <button onClick={() => onDone({ rows: {}, exams: false, timetable: false, skipBanks: skip })}>Don’t add any answers</button>
+          <button onClick={() => onDone({ ...choice(), rows: {}, exams: false, timetable: false })}>Don’t add any answers</button>
         )}
       </div>
     </section>
