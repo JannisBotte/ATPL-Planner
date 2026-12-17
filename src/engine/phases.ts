@@ -363,3 +363,31 @@ export function ptBlocks(state: PlannerState): PtBlock[] {
   }
   return blocks;
 }
+
+/** The pass mark of a progress test or LBA exam, in per cent. */
+export const PASS_MARK = 75;
+
+/** The scores of an exam over its days (one entry each), taken together. */
+export function blockScores(days: Exam[]): Partial<Record<SubjectCode, number>> {
+  const out: Partial<Record<SubjectCode, number>> = {};
+  for (const d of days) Object.assign(out, d.scores ?? {});
+  return out;
+}
+
+/**
+ * Scores for an exam over several days, written back to its days: each subject's score goes to the day
+ * that has the subject, or to the first day when no day has it set. Empty scores are taken out.
+ */
+export function withScores(days: Exam[], scores: Partial<Record<SubjectCode, number>>): Exam[] {
+  const out = days.map((d) => ({ ...d, scores: {} as Partial<Record<SubjectCode, number>> }));
+  for (const [code, v] of Object.entries(scores) as [SubjectCode, number | undefined][]) {
+    if (v == null || !Number.isFinite(v)) continue;
+    const day = out.find((d) => d.subjects.includes(code)) ?? out[0];
+    day.scores![code] = Math.max(0, Math.min(100, Math.round(v)));
+  }
+  return out.map((d) => {
+    if (Object.keys(d.scores!).length) return d;
+    const { scores: _drop, ...rest } = d;
+    return rest;
+  });
+}

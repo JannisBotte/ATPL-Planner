@@ -8,6 +8,8 @@ import {
   lbaEntries,
   lbaPeriod,
   ptBlocks,
+  blockScores,
+  withScores,
   timeline,
   blockDone,
   classMinutes,
@@ -704,5 +706,28 @@ describe('progress tests in blocks', () => {
       x.exams = [pt('a', 'Meteo exam', '2027-03-08', ['050']), pt('b', 'Nav exam', '2027-03-09', ['061'])];
     });
     expect(ptBlocks(s).map((b) => b.name)).toEqual(['Meteo exam']);
+  });
+});
+
+describe('exam scores', () => {
+  const day = (id: string, date: string, subjects: SubjectCode[]) => ({
+    id,
+    kind: 'pt' as const,
+    name: 'PT 6',
+    date,
+    endDate: date,
+    subjects,
+    prepDays: 0,
+  });
+  it('writes each score to the day of its subject and reads them back together', () => {
+    const days = [day('a', '2027-03-08', ['050']), day('b', '2027-03-09', ['040'])];
+    const out = withScores(days, { '050': 81.4, '040': 70, '061': 90, '010': undefined });
+    expect(out[0].scores).toEqual({ '050': 81, '061': 90 });
+    expect(out[1].scores).toEqual({ '040': 70 });
+    expect(blockScores(out)).toEqual({ '050': 81, '061': 90, '040': 70 });
+    // cleared scores leave no empty field behind
+    const cleared = withScores(out, {});
+    expect(cleared.every((d) => !('scores' in d))).toBe(true);
+    expect(withScores(days, { '050': 140 })[0].scores).toEqual({ '050': 100 });
   });
 });
