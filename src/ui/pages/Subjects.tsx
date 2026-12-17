@@ -1,10 +1,12 @@
 import { Fragment, useMemo, useState } from 'react';
-import { fmtDate, today } from '../../domain/dates';
+import { daysBetween, fmtDate, today } from '../../domain/dates';
+import { Link } from 'react-router-dom';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { weakTopics } from '../../engine/insights';
 import { subjectStatusOn } from '../../engine/phases';
+import { reviewForecast } from '../../engine/review';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import { usePlanner } from '../hooks';
@@ -19,6 +21,8 @@ export default function Subjects() {
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
   const weak = useMemo(() => weakTopics(s, 5, m), [s, m]);
+  const coming = useMemo(() => reviewForecast(s, today(), 7), [s]);
+  const [allComing, setAllComing] = useState(false);
   const seen = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].seen, 0);
   const total = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].total, 0);
   const ready = SUBJECTS.filter((x) => {
@@ -73,6 +77,7 @@ export default function Subjects() {
           </ul>
         </section>
       )}
+      <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
       <section className="card" style={{ overflowX: 'auto' }}>
         <table>
           <thead>
@@ -182,5 +187,66 @@ export default function Subjects() {
         them under Settings.
       </p>
     </main>
+  );
+}
+
+const dayName = (d: string, i: number) => (i === 0 ? 'Today' : new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' }));
+
+function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof reviewForecast>; all: boolean; onAll: () => void }) {
+  const t = today();
+  const shown = all ? coming.topics : coming.topics.slice(0, 8);
+  return (
+    <section className="card">
+      <h2>Coming reviews</h2>
+      <p className="sm mut">
+        Topics that come back in the next 7 days if you practise nothing else. Overdue ones count for today. Change how often in{' '}
+        <Link to="/settings">Settings → Reviews</Link>.
+      </p>
+      <div className="coming" role="list" aria-label="Reviews per day">
+        {coming.days.map((d, i) => (
+          <div
+            key={d.date}
+            role="listitem"
+            className={`day${i === 0 ? ' today' : ''}`}
+            aria-label={`${dayName(d.date, i)}: ${d.topics} topics`}
+          >
+            <span>{dayName(d.date, i)}</span>
+            <b>{d.topics}</b>
+          </div>
+        ))}
+      </div>
+      {coming.topics.length === 0 ? (
+        <p className="sm mut">Nothing due this week. Topics join once you practise them or have a lesson.</p>
+      ) : (
+        <ul className="coming-list">
+          {shown.map((c) => (
+            <li key={c.topic}>
+              <span>
+                <b>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
+                <br />
+                <span className="sm mut">
+                  {c.afterLesson ? 'after a lesson' : `review ${c.step + 1} of ${c.steps}`}
+                  {c.lastPct != null ? ` · ${c.lastPct} % last time` : ''}
+                </span>
+              </span>
+              <span className={`when${c.overdue ? ' warn' : ''}`}>
+                {c.overdue
+                  ? `${c.overdue} day${c.overdue > 1 ? 's' : ''} overdue`
+                  : c.due === t
+                    ? 'today'
+                    : daysBetween(t, c.due) === 1
+                      ? 'tomorrow'
+                      : fmtDate(c.due)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!all && coming.topics.length > shown.length && (
+        <button type="button" className="link" onClick={onAll}>
+          Show all {coming.topics.length}
+        </button>
+      )}
+    </section>
   );
 }

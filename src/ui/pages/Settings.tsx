@@ -9,6 +9,7 @@ import { exportState } from '../../import/jsonBackup';
 import { loadGistConfig, saveGistConfig, syncWithGist } from '../../sync/gistSync';
 import { snapshot, useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
+import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 
@@ -216,6 +217,8 @@ export default function SettingsPage() {
             : '(save minutes with your sets to measure it)'}
         </label>
       </section>
+
+      <ReviewCard settings={st} onChange={set} />
 
       <section className="card">
         <h2>ATPLQ</h2>

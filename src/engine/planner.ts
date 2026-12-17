@@ -5,6 +5,7 @@
 import { addDays, daysBetween, eachDay, fmtDate } from '../domain/dates';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
@@ -116,14 +117,16 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   const taught = taughtTopics(state, addDays(date, -1));
   const due: (DueReview & { m: TopicModel; prio: number })[] = [];
   const phase = phaseOf(date, state).phase;
+  const cfg = reviewConfig(state.settings);
   for (const s of SUBJECTS) {
     if (subjects && !subjects.includes(s.code)) continue;
+    const exam = nextExamFor(state, s.code, date)?.date ?? null;
     const avail = new Set(availableTopics(state, s.code, date, phase));
     for (const t of s.topics) {
       const m = model.topics[t.id];
       const lesson = taught.get(t.id) ?? null;
       if (!avail.has(t.id) && !m.lastPractice) continue;
-      const d = dueOn(m, lesson, date);
+      const d = dueOn(m, lesson, date, cfg, exam);
       if (!d) continue;
       const prio =
         (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen, 40) / 8) *
@@ -137,7 +140,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   const groups = new Map<string, { code: SubjectCode; mode: Mode; items: { d: DueReview; m: TopicModel; n: number }[] }>();
   for (const d of due) {
     if (left < 10 || groups.size >= 5) break;
-    const n = Math.min(reviewSize(d.m, d.step), down5(left / minutesPerQuestion(state, d.m.subject)));
+    const n = Math.min(reviewSize(d.m, d.step, cfg.keepMark), down5(left / minutesPerQuestion(state, d.m.subject)));
     if (n < 5) continue;
     const mode: Mode = d.afterLesson ? 'afterLesson' : 'review';
     const key = d.m.subject + mode;
@@ -153,7 +156,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     const why = g.items.map(({ d, m }) => {
       if (d.afterLesson) return `${label(m.id)}: lesson on ${fmtDate(d.afterLesson)}`;
       const last = m.practices.filter((p) => p.pct != null).at(-1);
-      return `${label(m.id)}: ${last ? `${Math.round(last.pct!)} % last time` : 'practised before'}, review ${d.step + 1} of 5${d.overdue ? `, ${d.overdue} day${d.overdue > 1 ? 's' : ''} overdue` : ''}`;
+      return `${label(m.id)}: ${last ? `${Math.round(last.pct!)} % last time` : 'practised before'}, review ${d.step + 1} of ${cfg.intervals.length}${d.overdue ? `, ${d.overdue} day${d.overdue > 1 ? 's' : ''} overdue` : ''}`;
     });
     addTask(
       ctx,
@@ -166,7 +169,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
         reason:
           (g.mode === 'afterLesson'
             ? 'The day after a lesson is the best moment to fix it. '
-            : 'Spaced repetition: each review comes a little later while you stay above 75 %. ') +
+            : `Spaced repetition: each review comes a little later while you stay at ${cfg.keepMark} % or more. `) +
           why.join('; ') +
           '.',
       },
@@ -378,8 +381,10 @@ const subtopicTitle = (id: string) => subtopicById(id)?.subtopic.title ?? '';
 /* ---------- phases ---------- */
 
 function standardDay(ctx: Ctx, sprint: boolean) {
-  const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < PASS_MARK);
-  const cap = ctx.budget * (sprint ? (weak ? 0.5 : 0.35) : weak ? 0.6 : 0.45);
+  const cfg = reviewConfig(ctx.state.settings);
+  const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < cfg.keepMark);
+  // the share set for reviews; more while a topic is weak, less in the sprint where coverage comes first
+  const cap = ctx.budget * Math.min(0.8, Math.max(0.15, cfg.share + (weak ? 0.15 : 0) - (sprint ? 0.1 : 0)));
   const pt = focusPT(ctx.state, ctx.date);
   if (pt)
     ctx.notes.push(
