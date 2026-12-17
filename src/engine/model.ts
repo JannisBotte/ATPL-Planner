@@ -78,7 +78,29 @@ function topicKnown(state: PlannerState, topicId: string, bank: Bank): { v: numb
   return undefined;
 }
 
-export function subjectTotalOf(state: PlannerState, code: SubjectCode, bank: Bank): { v: number; source: TotalSource } {
+type Total = { v: number; source: TotalSource };
+const NONE = {};
+const TOTALS = new WeakMap<object, WeakMap<object, Map<string, unknown>>>();
+/**
+ * Counts depend only on what you entered (`questionTotals`, the old `atplqSubjectTotals`), which the store
+ * replaces rather than changes: so they are worked out once per entry and reused while it stands.
+ */
+function cached<T>(state: PlannerState, key: string, f: () => T): T {
+  const a = state.settings.questionTotals ?? NONE;
+  const b = state.settings.atplqSubjectTotals ?? NONE;
+  let inner = TOTALS.get(a);
+  if (!inner) TOTALS.set(a, (inner = new WeakMap()));
+  let m = inner.get(b);
+  if (!m) inner.set(b, (m = new Map()));
+  let v = m.get(key) as T | undefined;
+  if (v === undefined) m.set(key, (v = f()));
+  return v;
+}
+
+export const subjectTotalOf = (state: PlannerState, code: SubjectCode, bank: Bank): Total =>
+  cached(state, `s|${bank}|${code}`, () => subjectTotalRaw(state, code, bank));
+
+function subjectTotalRaw(state: PlannerState, code: SubjectCode, bank: Bank): Total {
   const own = enteredTotal(state, code, bank);
   if (own) return { v: own, source: 'entered' };
   const known = SUBJECT[code].topics.map((t) => topicKnown(state, t.id, bank));
@@ -86,7 +108,10 @@ export function subjectTotalOf(state: PlannerState, code: SubjectCode, bank: Ban
   return { v: bank === 'atplq' ? SUBJECT[code].defaultBank : Math.round(SUBJECT[code].defaultBank * 0.4), source: 'estimate' };
 }
 
-export function topicTotalOf(state: PlannerState, topicId: string, bank: Bank): { v: number; source: TotalSource } {
+export const topicTotalOf = (state: PlannerState, topicId: string, bank: Bank): Total =>
+  cached(state, `t|${bank}|${topicId}`, () => topicTotalRaw(state, topicId, bank));
+
+function topicTotalRaw(state: PlannerState, topicId: string, bank: Bank): Total {
   const ref = topicById(topicId);
   if (!ref) return { v: 0, source: 'estimate' };
   const k = topicKnown(state, topicId, bank);
@@ -108,8 +133,11 @@ export function topicTotalOf(state: PlannerState, topicId: string, bank: Bank): 
 
 export const topicTotal = (state: PlannerState, topicId: string, bank: Bank = 'atplq') => topicTotalOf(state, topicId, bank).v;
 
-/** Subtopic counts: entered ones, the rest of the topic shared out evenly. */
-export function subtopicTotals(state: PlannerState, topicId: string, bank: Bank): Record<string, number> {
+/** Subtopic counts: entered ones, the rest of the topic shared out evenly. Shared: read, do not change. */
+export const subtopicTotals = (state: PlannerState, topicId: string, bank: Bank): Readonly<Record<string, number>> =>
+  cached(state, `u|${bank}|${topicId}`, () => subtopicTotalsRaw(state, topicId, bank));
+
+function subtopicTotalsRaw(state: PlannerState, topicId: string, bank: Bank): Record<string, number> {
   const ref = topicById(topicId)!;
   const subs = ref.topic.subtopics;
   const total = topicTotal(state, topicId, bank);

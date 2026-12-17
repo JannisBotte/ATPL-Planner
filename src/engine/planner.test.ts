@@ -513,6 +513,30 @@ describe('lessons without topics', () => {
   });
 });
 
+describe('kept results stay right', () => {
+  it('works counts out again once you enter new ones, and tests again once exams change', () => {
+    const s = fixture();
+    const before = topicTotalOf(s, '050-01', 'atplq').v;
+    expect(topicTotalOf(s, '050-01', 'atplq').v).toBe(before);
+    s.settings = { ...s.settings, questionTotals: { atplq: { '050-01': 123 } } };
+    expect(topicTotalOf(s, '050-01', 'atplq')).toMatchObject({ v: 123, source: 'entered' });
+    expect(progressTests(s).map((e) => e.id)).toEqual(['pt5']);
+    s.exams = [
+      ...s.exams,
+      { id: 'pt6', kind: 'pt', name: 'PT6', date: '2027-03-01', endDate: '2027-03-01', subjects: ['050'], prepDays: 0 },
+    ];
+    expect(progressTests(s).map((e) => e.id)).toEqual(['pt5', 'pt6']);
+  });
+
+  it('adds days across months, years and clock changes', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2027-03-28', 1)).toBe('2027-03-29');
+    expect(addDays('2027-10-31', -1)).toBe('2027-10-30');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays(addDays('2027-01-04', 400), -400)).toBe('2027-01-04');
+  });
+});
+
 describe('catching up after missed days', () => {
   const day = (d: string, s: PlannerState): ResultLog => ({
     id: 'c' + d,

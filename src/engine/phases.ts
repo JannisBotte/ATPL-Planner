@@ -37,11 +37,28 @@ export const lbaExams = (state: PlannerState) =>
     .filter((e) => e.kind === 'lba')
     .map((e) => withSubjects(state, e))
     .sort(byDate);
-export const progressTests = (state: PlannerState) =>
-  state.exams
-    .filter((e) => e.kind === 'pt')
-    .map((e) => withSubjects(state, e))
-    .sort(byDate);
+const PTS = new WeakMap<Exam[], WeakMap<TimetableEntry[], WeakMap<object, Exam[]>>>();
+
+/**
+ * The progress tests by date, with their subjects filled in. Asked for thousands of times while planning:
+ * kept while the exams, the timetable and the subject statuses stand (the store replaces them on a change).
+ */
+export function progressTests(state: PlannerState): Exam[] {
+  let a = PTS.get(state.exams);
+  if (!a) PTS.set(state.exams, (a = new WeakMap()));
+  let b = a.get(state.timetable);
+  if (!b) a.set(state.timetable, (b = new WeakMap()));
+  let v = b.get(state.subjectStatus);
+  if (!v)
+    b.set(
+      state.subjectStatus,
+      (v = state.exams
+        .filter((e) => e.kind === 'pt')
+        .map((e) => withSubjects(state, e))
+        .sort(byDate)),
+    );
+  return v;
+}
 
 export function lbaWindow(state: PlannerState): { start: ISODate; end: ISODate } | null {
   const l = lbaExams(state);
