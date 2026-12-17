@@ -1310,3 +1310,145 @@ fieldset.choice input {
 .weak li:last-child {
   border-bottom: 0;
 }
+
+/* ---------- add a result (built for phones and tablets first) ---------- */
+.add form {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+}
+.add .card {
+  display: grid;
+  gap: 14px;
+}
+.field {
+  display: grid;
+  gap: 6px;
+}
+.lbl {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.add .seg {
+  display: flex;
+}
+.add .seg button {
+  flex: 1 1 auto;
+  min-height: 42px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.chip {
+  min-height: 40px;
+  border-radius: 999px;
+  padding: 0 12px;
+  font-size: 14px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.chip b {
+  color: var(--mut);
+}
+.chip[aria-pressed='true'] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--ink);
+  font-weight: 600;
+}
+.chip[aria-pressed='true'] b {
+  color: var(--brand);
+}
+.nums {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.nums.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.nums input {
+  font-size: 20px;
+  font-weight: 600;
+  min-height: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.nums input[type='date'],
+.nums input[type='time'] {
+  font-size: 16px;
+  font-weight: 500;
+}
+.figures {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  min-height: 64px;
+}
+.figures .big {
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.split table {
+  width: 100%;
+  margin-top: 8px;
+}
+.split td input {
+  width: 72px;
+  text-align: center;
+}
+/* keep a focused field clear of the sticky save bar */
+html:has(.save-bar) {
+  scroll-padding-bottom: calc(var(--tabbar) + 96px);
+}
+.save-bar {
+  position: sticky;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  background: linear-gradient(transparent, var(--bg) 30%);
+}
+.save-bar .row {
+  flex-wrap: nowrap;
+}
+.done-card {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+}
+.add-btn {
+  justify-self: start;
+}
+@media (max-width: 560px) {
+  .nums {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .add .card {
+    padding: 14px;
+  }
+  .add-btn {
+    justify-self: stretch;
+  }
+}
+/* iOS zooms into any field under 16px when it gets focus */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  label.f > input,
+  label.f > select {
+    font-size: max(16px, 1em);
+  }
+}

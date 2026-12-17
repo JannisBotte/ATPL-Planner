@@ -2,7 +2,6 @@ import { Link, useParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, isISODate, today } from '../../domain/dates';
 import { planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
-import ExtraForm from '../components/ExtraForm';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -66,12 +65,10 @@ export default function DayPage() {
         </div>
       )}
       {date <= today() && (
-        <details className="card">
-          <summary>Save extra questions for this day</summary>
-          <div style={{ marginTop: 12 }}>
-            <ExtraForm date={date} />
-          </div>
-        </details>
+        <Link className="btn big add-btn" to={`/add?date=${date}`}>
+          <Icon name="plus" />
+          Add a result for this day
+        </Link>
       )}
     </main>
   );

@@ -253,8 +253,8 @@ export default function Guide() {
           nowhere except to this planner page.
         </p>
         <p>
-          It works in <b>Chrome, Edge and Firefox on a computer</b>. Browsers on iPad and iPhone can’t run it; there you use{' '}
-          <a href="#sync">sync</a>.
+          It works in <b>Chrome, Edge and Firefox on a computer</b>. Browsers on iPad and iPhone can’t run it; there you enter results with{' '}
+          <Link to="/add">Add a result</Link> and use <a href="#sync">sync</a> to see what the laptop read.
         </p>
         <p>
           <a className="btn pri" href={EXTENSION_ZIP} download>
@@ -315,7 +315,7 @@ export default function Guide() {
             shows each topic with the number of new answers, your score and the set of today it counts as; tick what you want and press{' '}
             <b>Add</b>. Added sets are ticked off on Today, and everything appears on the <Link to="/history">History</Link> page with time
             and score. In <Link to="/settings">Settings → Browser extension</Link> you choose how results get in: after you confirm them,
-            straight away, or only what you enter yourself (on Today, or with <i>Add a result by hand</i> on History).
+            straight away, or only what you enter yourself (with <Link to="/add">Add a result</Link> on Today and History).
           </li>
         </ol>
         <div className="tip">
@@ -324,7 +324,7 @@ export default function Guide() {
             The extension knows topics by their syllabus code (<code>050-09-01</code>) or their exact name (<i>Icing</i>) next to your
             counts. If a site shows them differently, open <i>Outline for the developer</i> in the extension’s window: it lists the
             structure of what the site loaded, without your figures. Look it over, remove anything personal and send it to whoever maintains
-            the planner, so the reader can learn the layout. Until then, save your results by hand on Today.
+            the planner, so the reader can learn the layout. Until then, save your results with <i>Add a result</i>.
           </p>
         </div>
 
@@ -357,6 +357,14 @@ export default function Guide() {
           On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an app,
           full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
           browser’s menu.
+        </p>
+        <h3>Enter results on the iPad or iPhone</h3>
+        <p>
+          Tap <Link to="/add">Add a result</Link> on Today or History, or <i>Enter full result</i> on a planned set. Pick the bank, the kind
+          of set, the subject and the topics you practised, then type what the bank shows at the end: the number of questions, the correct
+          answers (or the score in %), the questions left unanswered and the minutes. The score, wrong answers, the 75 % pass mark and the
+          seconds per question appear while you type. For a test over several topics you can enter the score per topic, so weak topics show
+          up on Progress. Tap ✎ on History to correct a result.
         </p>
         <h3>Create a token (once)</h3>
         <ol className="big">
