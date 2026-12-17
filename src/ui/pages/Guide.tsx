@@ -136,8 +136,8 @@ export default function Guide() {
           <b>Good to know</b>
           <ul>
             <li>
-              Today’s plan is fixed for the day, so it doesn’t change under your hands. After changing exams, subjects or settings, press{' '}
-              <b>Rebuild today’s plan</b>. Future days always update by themselves.
+              The plan follows every change by itself: a result, an exam, a lesson, a setting or an import, also from your other devices.
+              Sets you have done today stay as they are; the open ones and the days ahead adjust.
             </li>
             <li>
               Results drive the plan: below 75 % a topic comes back the next day, from 85 % the gaps get longer (1, 3, 7, 14, 30 days).
@@ -453,7 +453,7 @@ export default function Guide() {
             marked <i>To come</i> on the Progress page. Rest days and exam days are free on purpose.
           </dd>
           <dt>The plan is too much or too little.</dt>
-          <dd>Change the study time per day type in Settings, then press Rebuild today’s plan.</dd>
+          <dd>Change the study time per day type in Settings: today’s open sets and the days ahead follow at once.</dd>
           <dt>The click instructions don’t match ATPLQ.</dt>
           <dd>Check the country and question filter in Settings → ATPLQ.</dd>
           <dt>The extension says “not read yet”.</dt>

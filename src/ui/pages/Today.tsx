@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
@@ -13,7 +13,6 @@ import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import { MiniTimeline } from '../components/TimelineBar';
 import { usePlanner } from '../hooks';
-import { BUILD } from '../version';
 import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 
 /** All sets done and time to spare: the first sets of tomorrow, to start on now if you like. */
@@ -88,18 +87,9 @@ function Setup() {
 }
 
 export default function Today() {
-  const freeze = useStore((s) => s.freezeToday);
-  const rebuild = useStore((s) => s.rebuildToday);
   const logs = useStore((s) => s.logs);
   const s = usePlanner();
   const t = today();
-  useEffect(() => {
-    // a plan fixed by an older version of the planner, with nothing ticked off yet, is made again with the current rules
-    const p = useStore.getState().plans[today()];
-    const ticked = p && useStore.getState().logs.some((l) => l.date === p.date && p.tasks.some((x) => x.id === l.taskId));
-    if (p && !ticked && p.createdAt < BUILD.builtAt) rebuild();
-    else freeze();
-  }, [freeze, rebuild]);
   const plan = s.plans[t] ?? planDay(t, s);
   const info = phaseOf(t, s);
   const w = lbaWindow(s);
@@ -188,13 +178,12 @@ export default function Today() {
         <Icon name="plus" />
         Add a result
       </Link>
-      <div className="row sm mut">
-        <span>Changed exams, timetable or settings?</span>
-        <button onClick={rebuild}>
-          <Icon name="refresh" />
-          Rebuild today’s plan
-        </button>
-      </div>
+      <p className="sm mut live-note">
+        <Icon name="refresh" />
+        <span>
+          The plan follows every change by itself: results, exams, timetable, settings and imports. Sets you have done stay as they are.
+        </span>
+      </p>
     </main>
   );
 }

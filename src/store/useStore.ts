@@ -4,7 +4,7 @@ import { today } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import { uid } from '../domain/id';
 import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
-import { planDay } from '../engine/planner';
+import { planDay, refreshPlan } from '../engine/planner';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
 import { mergeAttempts, type SyncPayload } from '../shared/schema';
@@ -12,9 +12,11 @@ import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '.
 import { stampChanges } from '../sync/merge';
 
 interface Actions {
-  /** Fix today's plan the first time it is looked at, so it does not change during the day. */
-  freezeToday: () => void;
-  rebuildToday: () => void;
+  /**
+   * Brings today's plan up to date with everything saved so far: the first time it is looked at, and after
+   * every change. Sets already done stay as they were. Does nothing when the plan stays the same.
+   */
+  refreshToday: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setSubjectStatus: (code: SubjectCode, status: SubjectStatus) => void;
   upsertExam: (e: Exam) => void;
@@ -73,18 +75,15 @@ export const useStore = create<Store>()(
         });
       return {
         ...defaultState(),
-        freezeToday: () => {
+        refreshToday: () => {
           const t = today();
           const s = get();
-          if (s.plans[t] || t < s.settings.planStart) return;
-          set({ plans: { ...s.plans, [t]: planDay(t, pick(s)) }, ...stamp() });
-        },
-        rebuildToday: () => {
-          const t = today();
-          const s = get();
-          const { [t]: _old, ...rest } = s.plans;
+          if (t < s.settings.planStart) return;
+          const old = s.plans[t];
+          const next = refreshPlan(old, pick(s), planDay(t, pick(s)));
+          if (next === old) return;
           const now = new Date().toISOString();
-          set({ plans: { ...rest, [t]: planDay(t, { ...pick(s), plans: rest }) }, updatedAt: now, changed: { [`plan.${t}`]: now } });
+          set({ plans: { ...s.plans, [t]: next }, updatedAt: now, changed: { [`plan.${t}`]: now } });
         },
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
         setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
