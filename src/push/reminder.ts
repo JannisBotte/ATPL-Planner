@@ -5,7 +5,7 @@
 import { daysBetween, fmtDate, fmtMinutes } from '../domain/dates';
 import { SUBJECT } from '../domain/syllabus';
 import type { ISODate, PlannerState, Task } from '../domain/types';
-import { lbaWindow, ptBlocks } from '../engine/phases';
+import { entriesOn, isLesson, lbaWindow, ptBlocks } from '../engine/phases';
 import { planDay, refreshPlan } from '../engine/planner';
 import { BANK_LABEL, MODE_LABEL } from '../ui/labels';
 import type { PushDevice } from './pushFile';
@@ -33,17 +33,43 @@ export function dayStatus(state: PlannerState, date: ISODate): { open: Task[]; d
 const setName = (t: Task) =>
   `${SUBJECT[t.subject]?.short ?? t.subject} ${MODE_LABEL[t.mode].toLowerCase()}${t.bank === 'freetas' ? ` (${BANK_LABEL.freetas})` : ''}`;
 
+/** The first sets by name, alike ones counted once ("LAW new questions ×2"), and how many more there are. */
+export function setNames(tasks: Task[], max = 3): string {
+  const counts = new Map<string, number>();
+  for (const t of tasks) counts.set(setName(t), (counts.get(setName(t)) ?? 0) + 1);
+  const names = [...counts].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
+  const shown = names.slice(0, max);
+  const rest = [...counts.values()].slice(max).reduce((a, c) => a + c, 0);
+  if (rest) shown.push(`${rest} more`);
+  return shown.join(' · ');
+}
+
+/** The day's lessons as one short line, e.g. "School 08:30–12:00: HPL, MET". */
+function schoolLine(state: PlannerState, date: ISODate): string | null {
+  const es = entriesOn(state, date).filter(isLesson);
+  if (!es.length) return null;
+  const starts = es
+    .map((e) => e.start)
+    .filter(Boolean)
+    .sort() as string[];
+  const ends = es
+    .map((e) => e.end)
+    .filter(Boolean)
+    .sort() as string[];
+  const subjects = [...new Set(es.map((e) => (e.subject ? (SUBJECT[e.subject]?.short ?? e.subject) : null)).filter(Boolean))];
+  const time = starts.length && ends.length ? ` ${starts[0]}–${ends[ends.length - 1]}` : '';
+  return `School${time}${subjects.length ? `: ${subjects.join(', ')}` : ''}.`;
+}
+
 export function reminderFor(state: PlannerState, date: ISODate): Reminder | null {
   const s = dayStatus(state, date);
   if (!s || !s.open.length) return null;
   const n = s.open.length;
   const minutes = s.open.reduce((a, t) => a + t.minutes, 0);
-  const names = s.open.slice(0, 3).map(setName);
-  if (n > 3) names.push(`${n - 3} more`);
   const title = s.done
     ? `${n} of ${n + s.done} sets still open today`
     : `Today: ${n} ${n === 1 ? 'set' : 'sets'}, about ${fmtMinutes(minutes)}`;
-  const body = (s.done ? `About ${fmtMinutes(minutes)} left: ` : '') + names.join(' · ');
+  const body = (s.done ? `About ${fmtMinutes(minutes)} left: ` : '') + setNames(s.open);
   return { title, body, url: '#/', tag: `atpl-${date}` };
 }
 
@@ -67,14 +93,13 @@ export function morningPreview(state: PlannerState, date: ISODate): Reminder | n
   const n = s.open.length;
   const minutes = s.open.reduce((a, t) => a + t.minutes, 0);
   const title = n ? `Good morning: ${n} ${n === 1 ? 'set' : 'sets'} today, about ${fmtMinutes(minutes)}` : 'Good morning: no sets today';
-  const lines: string[] = [];
-  if (n) {
-    const names = s.open.slice(0, 3).map(setName);
-    if (n > 3) names.push(`${n - 3} more`);
-    lines.push(names.join(' · '));
-  } else lines.push(s.done ? 'Everything is done already.' : 'A day off from questions.');
   const e = nextExam(state, date);
   const d = e ? daysBetween(date, e.date) : Infinity;
+  const lines: string[] = [];
+  if (n) lines.push(setNames(s.open));
+  else if (d > 0) lines.push(s.done ? 'Everything is done already.' : 'A day off from questions.');
+  const school = schoolLine(state, date);
+  if (school) lines.push(school);
   if (e && d <= PREVIEW_EXAM_DAYS)
     lines.push(
       d <= 0 ? `${e.name} is today. Good luck!` : d === 1 ? `${e.name} is tomorrow.` : `${e.name} in ${d} days (${fmtDate(e.date)}).`,

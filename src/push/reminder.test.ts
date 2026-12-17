@@ -3,7 +3,7 @@ import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { parsePushFile, pushFileText, type PushDevice } from './pushFile';
-import { dueOn, localTime, morningDue, morningPreview, reminderFor, testReminder } from './reminder';
+import { dueOn, localTime, morningDue, morningPreview, reminderFor, setNames, testReminder } from './reminder';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -65,6 +65,13 @@ describe('reminders', () => {
     expect(reminderFor(s, D0)).toBeNull();
   });
 
+  it('counts alike sets once', () => {
+    const [t] = planDay(D0, fixture()).tasks;
+    const u = { ...t, id: 'b', topics: ['x'] };
+    expect(setNames([t, u])).toMatch(/ ×2$/);
+    expect(setNames([t, u, { ...t, id: 'c', subject: '061' as const }], 1)).toMatch(/×2 · 1 more$/);
+  });
+
   it('says nothing on a rest day or before the plan starts', () => {
     const s = fixture();
     s.settings.restDays = [D0];
@@ -106,6 +113,12 @@ describe('reminders', () => {
     expect(r.title).toMatch(new RegExp(`^Good morning: ${n} sets? today, about `));
     expect(r.body).toMatch(/\nPT5 in 10 days \(/);
     expect(r.tag).toBe(`atpl-morning-${D0}`);
+    s.timetable = [
+      { id: 't1', date: D0, kind: 'class', subject: '050', start: '08:30', end: '10:00' },
+      { id: 't2', date: D0, kind: 'class', subject: '061', start: '10:15', end: '12:00' },
+    ];
+    expect(morningPreview(s, D0)!.body).toContain('\nSchool 08:30–12:00: MET, GNAV.');
+    s.timetable = [];
     s.settings.restDays = [D0];
     expect(morningPreview(s, D0)).toMatchObject({ title: 'Good morning: no sets today' });
     expect(morningPreview(s, D0)!.body).toMatch(/^A day off from questions\./);
@@ -113,6 +126,9 @@ describe('reminders', () => {
     s.exams = [{ ...s.exams[0], date: '2027-03-01', endDate: '2027-03-01' }];
     expect(morningPreview(s, D0)!.body).not.toContain('PT5');
     expect(morningPreview(fixture(), '2027-01-03')).toBeNull();
+    // on the exam day itself only the wish
+    s.exams = [{ ...s.exams[0], date: D0, endDate: D0 }];
+    expect(morningPreview(s, D0)!.body).toBe('PT5 is today. Good luck!');
   });
 
   it('is due for the morning preview at its own hour only', () => {
