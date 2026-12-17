@@ -43,6 +43,8 @@ export interface TimetableEntry {
   subject?: SubjectCode;
   /** Topic ids taught in this lesson, e.g. ['050-08']. */
   topics?: string[];
+  /** Subtopic ids taught in this lesson, when you narrowed it down, e.g. ['050-08-02']. */
+  subtopics?: string[];
   title?: string;
   /** Lesson times as HH:MM, if known (calendar import). */
   start?: string;

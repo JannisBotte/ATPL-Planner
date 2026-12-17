@@ -13,6 +13,7 @@ import { refreshCalendar } from '../calendar';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ImportReview from '../components/ImportReview';
+import TopicPicker from '../components/TopicPicker';
 import { usePlanner } from '../hooks';
 import { LESSON_LABEL } from '../labels';
 
@@ -33,6 +34,7 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
           ...e,
           subject: lesson ? subject : undefined,
           topics: lesson ? (e.topics ?? []) : undefined,
+          subtopics: lesson && e.subtopics?.length ? e.subtopics : undefined,
           title: e.title || undefined,
           start: e.start || undefined,
           end: e.end || undefined,
@@ -67,7 +69,7 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
         {lesson && (
           <label className="f">
             Subject
-            <select value={subject} onChange={(x) => set({ subject: x.target.value as SubjectCode, topics: [] })}>
+            <select value={subject} onChange={(x) => set({ subject: x.target.value as SubjectCode, topics: [], subtopics: [] })}>
               {SUBJECTS.map((s) => (
                 <option key={s.code} value={s.code}>
                   {s.short} · {s.name}
@@ -84,23 +86,11 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
       {lesson && (
         <>
           <p className="sm mut" style={{ margin: '14px 0 6px' }}>
-            Topics of this lesson. They open for questions that evening, get a preview the day before and a review the day after. Leave
-            empty to let the planner estimate them from the lesson order.
+            Topics of this lesson, or just some subtopics. That evening they get the school’s FreeTAS questions first, then ATPLQ, and a
+            review the days after. Left empty, the lesson gets no question sets of its own: FreeTAS on the whole subject comes once its
+            block before the progress test is over.
           </p>
-          <div className="chips">
-            {SUBJECT[subject].topics.map((t) => (
-              <label key={t.id} className="chip">
-                <input
-                  type="checkbox"
-                  checked={(e.topics ?? []).includes(t.id)}
-                  onChange={(x) =>
-                    set({ topics: x.target.checked ? [...(e.topics ?? []), t.id] : (e.topics ?? []).filter((y) => y !== t.id) })
-                  }
-                />
-                {t.id} {t.title}
-              </label>
-            ))}
-          </div>
+          <TopicPicker subject={subject} value={{ topics: e.topics ?? [], subtopics: e.subtopics ?? [] }} onChange={(v) => set(v)} />
         </>
       )}
       <div className="row" style={{ marginTop: 14 }}>
@@ -364,7 +354,7 @@ export default function Timetable() {
               <div className="entries">
                 {on(d).length ? (
                   on(d).map((e) => {
-                    const topics = e.topics?.length ? e.topics : (est.get(e.id) ?? []);
+                    const topics = e.subtopics?.length ? e.subtopics : e.topics?.length ? e.topics : (est.get(e.id) ?? []);
                     return (
                       <div key={e.id} className="entry">
                         <span className="time">{e.start ? `${e.start}${e.end ? `–${e.end}` : ''}` : LESSON_LABEL[e.kind]}</span>
@@ -398,7 +388,8 @@ export default function Timetable() {
           ))}
         </div>
         <p className="sm mut" style={{ marginTop: 10 }}>
-          ≈ topics are estimated from the order of the lessons. Set them under Edit if you know them.
+          ≈ topics are only a guess from the order of the lessons: no questions are planned on them. Set the real ones under Edit, or with
+          “Set topics” on the lesson on Today.
         </p>
       </section>
     </main>

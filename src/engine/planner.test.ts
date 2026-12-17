@@ -4,7 +4,7 @@ import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../d
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
-import { classMinutes, dayTypeOf, estimatedTopics, examSubjects, minutesAvailable, nextExamFor, phaseOf } from './phases';
+import { blockDone, classMinutes, dayTypeOf, estimatedTopics, examSubjects, minutesAvailable, nextExamFor, phaseOf } from './phases';
 import { POOL_DAYS, availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
@@ -25,7 +25,11 @@ function fixture(over: (s: PlannerState) => void = () => {}): PlannerState {
     { id: 'l2', kind: 'lba', name: 'LBA day 2', date: '2027-06-08', endDate: '2027-06-08', subjects: ['021', '022', '031', '032', '033'] },
     { id: 'l3', kind: 'lba', name: 'LBA day 3', date: '2027-06-09', endDate: '2027-06-09', subjects: ['040', '062', '070'] },
   ].map((e) => ({ prepDays: 0, ...e })) as PlannerState['exams'];
-  s.timetable = [{ id: 'c1', date: D0, kind: 'class', subject: '010', topics: ['010-07'], title: 'Air Law 8' }];
+  s.timetable = [
+    { id: 'c1', date: D0, kind: 'class', subject: '010', topics: ['010-07'], title: 'Air Law 8' },
+    // a later lesson whose topics are not set: the Air Law block for PT5 is still running
+    { id: 'c2', date: addDays(D0, 14), kind: 'class', subject: '010', title: 'Air Law 9' },
+  ];
   over(s);
   return s;
 }
@@ -444,6 +448,70 @@ describe('following the course', () => {
 });
 
 describe('lessons without topics', () => {
+  const noTopics = (over: (s: PlannerState) => void = () => {}) =>
+    fixture((x) => {
+      // the first Air Law lesson without topics too: the planner can't know what it covered
+      x.timetable[0] = { ...x.timetable[0], topics: undefined };
+      over(x);
+    });
+
+  it('plans no lesson set on guessed topics', () => {
+    const p = planDay(D0, noTopics());
+    expect(p.tasks.some((t) => t.subject === '010' && t.topics.length)).toBe(false);
+    expect(p.tasks.some((t) => t.bank === 'freetas')).toBe(false);
+    // finished subjects still get their questions
+    expect(p.tasks.some((t) => t.bank === 'atplq' && t.mode === 'unseen')).toBe(true);
+  });
+
+  it('knows when a subject’s block before its progress test is over', () => {
+    const s = noTopics();
+    expect(blockDone(s, '010', addDays(D0, -1))).toBeNull();
+    expect(blockDone(s, '010', D0)).toBeNull();
+    // the evening of the last lesson before PT5, and after it
+    expect(blockDone(s, '010', addDays(D0, 14))).toMatchObject({ pt: { id: 'pt5' }, last: addDays(D0, 14) });
+    expect(blockDone(s, '010', addDays(D0, 16))?.pt?.id).toBe('pt5');
+    expect(availableTopics(s, '010', addDays(D0, 13))).toEqual([]);
+    expect(availableTopics(s, '010', addDays(D0, 14))).toHaveLength(SUBJECT['010'].topics.length);
+  });
+
+  it('puts FreeTAS on the whole subject first once its block is over, until the test', () => {
+    const s = noTopics((x) => (x.settings.questionTotals = { freetas: { '010': 60 } }));
+    const day = addDays(D0, 15);
+    const p = planDay(day, s);
+    expect(p.tasks[0]).toMatchObject({ bank: 'freetas', subject: '010', mode: 'unseen', topics: [], questions: 60 });
+    expect(p.tasks[0].reason).toMatch(/block for PT5 .* is over/);
+    expect(p.tasks[0].steps.join(' ')).toMatch(/All topics/);
+    // done: nothing more on FreeTAS for it
+    const done = { ...s, logs: [log({ bank: 'freetas', subject: '010', topics: [], questions: 60, pct: 80, date: day })] };
+    expect(planDay(addDays(day, 1), done).tasks.some((t) => t.bank === 'freetas' && t.mode === 'unseen')).toBe(false);
+    // a big pool is cut and goes on the next days
+    const big = noTopics((x) => (x.settings.questionTotals = { freetas: { '010': 900 } }));
+    const cut = planDay(day, big).tasks[0];
+    expect(cut).toMatchObject({ bank: 'freetas', topics: [] });
+    expect(cut.more).toBe(900 - cut.questions);
+    // PT prep days: the FreeTAS new questions are on the whole subject, never on guessed topics
+    const prep = planDay('2027-01-21', s);
+    expect(prep.phase).toBe('ptPrep');
+    expect(prep.tasks.filter((t) => t.bank === 'freetas' && t.mode === 'unseen' && t.topics.length)).toEqual([]);
+    expect(prep.tasks.some((t) => t.bank === 'freetas' && t.subject === '010' && !t.topics.length)).toBe(true);
+    // after the test: no block set
+    expect(planDay('2027-01-27', s).tasks.some((t) => t.bank === 'freetas' && t.subject === '010')).toBe(false);
+  });
+
+  it('plans the pool of the subtopics you set for a lesson', () => {
+    const subs = SUBJECT['010'].topics
+      .find((t) => t.id === '010-07')!
+      .subtopics.slice(0, 2)
+      .map((x) => x.id);
+    const s = fixture((x) => {
+      x.timetable[0] = { ...x.timetable[0], subtopics: subs };
+      x.settings.questionTotals = { freetas: { [subs[0]]: 12, [subs[1]]: 9 } };
+    });
+    const t = planDay(D0, s).tasks[0];
+    expect(t).toMatchObject({ bank: 'freetas', topics: ['010-07'], subtopics: subs, questions: 21 });
+    expect(t.steps.join(' ')).toMatch(/Subtopics:/);
+  });
+
   it('estimates topics from the lesson order', () => {
     const s = fixture((x) => {
       x.subjectStatus = {};
@@ -458,8 +526,9 @@ describe('lessons without topics', () => {
     expect(est.get('m0')).toEqual(['050-01']);
     expect([...est.keys()]).toHaveLength(10);
     expect(new Set([...est.values()].flat())).toEqual(new Set(SUBJECT['050'].topics.map((t) => t.id)));
-    expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeGreaterThan(1);
-    expect(availableTopics(s, '050', addDays(D0, 4)).length).toBeLessThan(SUBJECT['050'].topics.length);
+    // the guess is only shown: no questions on guessed topics while the block runs, all once it is over
+    expect(availableTopics(s, '050', addDays(D0, 4))).toEqual([]);
+    expect(availableTopics(s, '050', addDays(D0, 9))).toHaveLength(SUBJECT['050'].topics.length);
   });
 });
 

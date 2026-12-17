@@ -101,6 +101,8 @@ export function applyRows(state: PlannerState, rows: ImportRow[], source: Import
         kind: r.kind,
         subject: lesson ? r.subject : undefined,
         topics: lesson ? (r.topics.length ? r.topics : (p?.topics ?? [])) : undefined,
+        // subtopics you set stay while the lesson keeps the same topics
+        subtopics: lesson && p?.subtopics?.length && (!r.topics.length || r.topics.join() === p.topics?.join()) ? p.subtopics : undefined,
         title: r.title.slice(0, 80) || undefined,
         start: r.start,
         end: r.end,

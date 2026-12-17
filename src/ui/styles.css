@@ -2112,3 +2112,40 @@ button.wide {
 .more-todo li {
   margin: 3px 0;
 }
+
+/* setting what a lesson covered */
+.set-topics {
+  margin-left: 6px;
+  padding: 2px 8px;
+  min-height: 0;
+}
+.lesson-topics {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.topic-pick {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.topic-pick > li {
+  border-top: 1px solid var(--line);
+  padding: 4px 0;
+}
+.tp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tp-row .ghost {
+  flex: none;
+}
+.tp-subs {
+  list-style: none;
+  margin: 2px 0 6px 28px;
+  padding: 0;
+}
