@@ -5,6 +5,7 @@ import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import Icon from '../components/Icon';
 import Hero from '../components/Hero';
+import WeekCard from '../components/WeekCard';
 import ExtensionCheck from '../components/ExtensionCheck';
 import { scoreClass } from '../components/SyncPrompt';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
@@ -76,6 +77,8 @@ export default function History() {
           <span>days with practice</span>
         </div>
       </div>
+
+      <WeekCard />
 
       <Link className="btn big add-btn" to="/add">
         <Icon name="plus" />

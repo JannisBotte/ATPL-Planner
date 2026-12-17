@@ -3,6 +3,7 @@
  * topics score lowest. Pure: built from the same model the planner uses.
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT } from '../domain/syllabus';
+import { addDays, weekday } from '../domain/dates';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { buildModel, type Model } from './model';
 import { examSubjects } from './phases';
@@ -65,4 +66,65 @@ export function weakTopics(state: PlannerState, n = 5, model?: Model): WeakTopic
       score: Math.round(t.score!),
       lastPractice: t.lastPractice,
     }));
+}
+
+export interface WeekFigures {
+  /** Monday of the week. */
+  from: ISODate;
+  /** The last day counted: Sunday, or the date asked for in the running week. */
+  to: ISODate;
+  planned: number;
+  done: number;
+  questions: number;
+  /** Score over all results with one, weighted by questions. */
+  avg: number | null;
+  studyDays: number;
+}
+
+export interface WeekSummary extends WeekFigures {
+  prev: WeekFigures;
+  /** Days in a row with a result, up to today (or yesterday while today is still open); rest days do not break it. */
+  streak: number;
+}
+
+const counted = (state: PlannerState) => state.logs.filter((l) => l.mode !== 'preview');
+
+function weekFigures(state: PlannerState, from: ISODate, to: ISODate): WeekFigures {
+  const logs = counted(state).filter((l) => l.date >= from && l.date <= to);
+  let planned = 0;
+  let done = 0;
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const plan = state.plans[d];
+    if (!plan) continue;
+    planned += plan.tasks.length;
+    done += plan.tasks.filter((t) => logs.some((l) => l.date === d && l.taskId === t.id)).length;
+  }
+  const scored = logs.filter((l) => l.pct != null && l.questions > 0);
+  const n = scored.reduce((a, l) => a + l.questions, 0);
+  return {
+    from,
+    to,
+    planned,
+    done,
+    questions: logs.reduce((a, l) => a + l.questions, 0),
+    avg: n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : null,
+    studyDays: new Set(logs.map((l) => l.date)).size,
+  };
+}
+
+/** This week from Monday to the date, against the same days of the week before. */
+export function weekSummary(state: PlannerState, date: ISODate): WeekSummary {
+  const monday = addDays(date, -((weekday(date) + 6) % 7));
+  const days = new Set(counted(state).map((l) => l.date));
+  let d = days.has(date) ? date : addDays(date, -1);
+  let streak = 0;
+  for (let i = 0; i < 400; i++, d = addDays(d, -1)) {
+    if (days.has(d)) streak++;
+    else if (!state.settings.restDays.includes(d)) break;
+  }
+  return {
+    ...weekFigures(state, monday, date),
+    prev: weekFigures(state, addDays(monday, -7), addDays(date, -7)),
+    streak,
+  };
 }
