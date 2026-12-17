@@ -233,6 +233,12 @@ export interface ReviewSettings {
   beforeExams?: boolean;
 }
 
+export interface TopicNote {
+  text: string;
+  /** When it was last changed (ISO): the newest wins in a sync. */
+  at: string;
+}
+
 export interface PlannerState {
   version: 1;
   updatedAt: string;
@@ -254,6 +260,8 @@ export interface PlannerState {
    * answers taken from its figures. Quizzes after are offered once each, by id, however late they arrive.
    */
   historyFrom?: Partial<Record<Bank, string>>;
+  /** Your own notes per topic id ('050-07'); an empty text is a note deleted, kept so a sync does not bring it back. */
+  notes?: Record<string, TopicNote>;
   /**
    * When parts were last changed on this device (ISO timestamps), so a sync keeps the newest of each part:
    * `settings.<key>`, `status.<subject>`, `exams`, `timetable`, `plan.<date>` (a rebuilt plan). `*` is the

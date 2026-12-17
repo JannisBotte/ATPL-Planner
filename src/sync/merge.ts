@@ -87,8 +87,17 @@ export function mergeStates(a: PlannerState, b: PlannerState): PlannerState {
     lastSync,
     deletedLogs: [...deleted].sort(),
     ...historyFrom(a, b),
+    ...mergeNotes(a, b),
     changed,
   };
+}
+
+/** Notes from both copies, the newer one of each topic (a deleted note included, so it stays deleted). */
+function mergeNotes(a: PlannerState, b: PlannerState): Pick<PlannerState, 'notes'> {
+  if (!a.notes && !b.notes) return {};
+  const out = { ...b.notes };
+  for (const [k, v] of Object.entries(a.notes ?? {})) if (!out[k] || v.at >= out[k].at) out[k] = v;
+  return { notes: out };
 }
 
 /** The earlier start of each bank's quiz history: on both devices, quizzes after it are offered by id. */
