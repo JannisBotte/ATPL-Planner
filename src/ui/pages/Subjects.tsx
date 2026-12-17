@@ -9,6 +9,7 @@ import { subjectStatusOn } from '../../engine/phases';
 import { reviewForecast } from '../../engine/review';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
+import HowYouStudy from '../components/HowYouStudy';
 import { usePlanner } from '../hooks';
 
 const pct = (v: number | null) => (v == null ? '–' : `${Math.round(v)} %`);
@@ -78,6 +79,7 @@ export default function Subjects() {
         </section>
       )}
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
+      <HowYouStudy state={s} />
       <section className="card" style={{ overflowX: 'auto' }}>
         <table>
           <thead>

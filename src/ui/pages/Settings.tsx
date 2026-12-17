@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
-import { measuredSpeed } from '../../engine/planner';
+import { learnSwitches, logHabits } from '../../engine/habits';
 import { exportState } from '../../import/jsonBackup';
 import { syncNow, useSyncStatus } from '../../sync/autoSync';
 import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
@@ -282,7 +282,8 @@ export default function SettingsPage() {
   const st = s.settings;
   const set = (p: Partial<Settings>) => update(p);
   const setDay = (k: keyof DayProfiles, v: number) => set({ dayProfiles: { ...st.dayProfiles, [k]: v } });
-  const sp = measuredSpeed(s);
+  const sp = logHabits(s).overall;
+  const learn = learnSwitches(s);
   return (
     <main>
       <Hero page="/settings">
@@ -360,12 +361,32 @@ export default function SettingsPage() {
             onChange={(v) => set({ speed: v / 100 })}
           />
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Learn from me</h2>
+        <p className="sm mut" style={{ maxWidth: '75ch' }}>
+          The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
+          <Link to="/subjects">Progress</Link> page. Plans already fixed for today stay as they are.
+        </p>
         <label className="chk" style={{ marginTop: 10 }}>
-          <input type="checkbox" checked={st.useMeasuredSpeed} onChange={(e) => set({ useMeasuredSpeed: e.target.checked })} />
-          Use my measured speed{' '}
+          <input
+            type="checkbox"
+            checked={learn.pace}
+            onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
+          />
+          My pace per subject: set sizes follow how long you really take{' '}
           {sp
             ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
             : '(save minutes with your sets to measure it)'}
+        </label>
+        <label className="chk">
+          <input type="checkbox" checked={learn.weekdays} onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })} />
+          What I really do per weekday: plan less on days I usually do less, the rest on other days
+        </label>
+        <label className="chk">
+          <input type="checkbox" checked={learn.timeOfDay} onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })} />
+          My best time of day: new and hard topics when I score best
         </label>
       </section>
 

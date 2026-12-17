@@ -24,6 +24,7 @@ import {
   taughtTopics,
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
+import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
 const weakFactor = (score: number | null) =>
@@ -43,7 +44,9 @@ export function measuredSpeed(state: PlannerState): { factor: number; sets: numb
 
 export const speedFactor = (state: PlannerState) =>
   (state.settings.useMeasuredSpeed && measuredSpeed(state)?.factor) || state.settings.speed || 1;
-export const minutesPerQuestion = (state: PlannerState, code: SubjectCode) => examMinutesPerQuestion(code) * speedFactor(state);
+/** Minutes per question: your learned pace in the subject (and bank) when that is on, else your speed setting. */
+export const minutesPerQuestion = (state: PlannerState, code: SubjectCode, bank?: Bank) =>
+  examMinutesPerQuestion(code) * ((learnSwitches(state).pace && learnedPace(state, code, bank)) || speedFactor(state));
 
 /** Topics open for unseen questions on a date. */
 export function availableTopics(state: PlannerState, code: SubjectCode, date: ISODate, phase = phaseOf(date, state).phase): string[] {
@@ -88,7 +91,7 @@ interface Ctx {
 
 function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
   if (t.questions < least) return null;
-  const minutes = t.minutes ?? Math.round(t.questions * minutesPerQuestion(ctx.state, t.subject));
+  const minutes = t.minutes ?? Math.round(t.questions * minutesPerQuestion(ctx.state, t.subject, t.bank));
   // the same set twice (a second pass on the same topic) becomes one bigger set
   const same = ctx.tasks.find(
     (x) => x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && x.mode !== 'mock' && x.topics.join() === t.topics.join(),
@@ -668,12 +671,56 @@ function lbaDay(ctx: Ctx, next: SubjectCode[], label: string) {
     });
 }
 
+/* ---------- time of day ---------- */
+
+/**
+ * Hard work at the time of day you score best: new questions, sets after a lesson and weak topics there,
+ * reviews and the rest at your other usual times. The school's sets right after a lesson stay first.
+ */
+function byTimeOfDay(ctx: Ctx) {
+  const { state, date } = ctx;
+  if (!ctx.tasks.length || !learnSwitches(state).timeOfDay) return;
+  const h = logHabits(state);
+  if (!h.best || h.average == null) return;
+  const pctOf = (p: DayPart) => h.parts.find((x) => x.part === p)?.pct ?? 0;
+  // before school only if the lessons leave the morning free
+  const school = state.timetable.some((e) => e.date === date && isLesson(e) && (!e.start || e.start < '12:00'));
+  const usable = (p: DayPart) => !(school && p === 'morning');
+  const order = [...new Set([h.best, ...h.usual])].filter(usable).sort((a, b) => pctOf(b) - pctOf(a));
+  const best = order[0];
+  if (!best) return;
+  const other = order[1] ?? best;
+  const keep = state.settings.review?.keepMark ?? 75;
+  const hardIds = new Set(h.hard.map((t) => t.id));
+  const hard = (t: Task) =>
+    t.mode === 'unseen' ||
+    t.mode === 'afterLesson' ||
+    t.topics.some((id) => {
+      const m = (t.bank === 'atplq' ? ctx.atplq : ctx.freetas).topics[id];
+      return hardIds.has(id) || (m?.score != null && m.score < keep);
+    });
+  const front = ctx.front ?? 0;
+  ctx.tasks.forEach((t, i) => {
+    if (i >= front) t.when = hard(t) ? best : other;
+  });
+  const rest = ctx.tasks.slice(front).sort((a, b) => DAY_PARTS.indexOf(a.when!) - DAY_PARTS.indexOf(b.when!));
+  ctx.tasks.splice(front, rest.length, ...rest);
+  if (ctx.tasks.some((t) => t.when === best))
+    ctx.notes.push(
+      `Learned from you: you score best in the ${DAY_PART_LABEL[best].toLowerCase()} (${Math.round(pctOf(best))} % against ${Math.round(h.average)} % on average), so new and hard topics go there.`,
+    );
+}
+
 /* ---------- entry points ---------- */
 
 export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog[] = []): DayPlan {
   const info = phaseOf(date, state);
   const dayType = dayTypeOf(date, state, info);
   const minutes = minutesAvailable(date, state, info);
+  // on normal study days: as much as you usually manage on this weekday
+  const week =
+    (info.phase === 'course' || info.phase === 'sprint') && minutes > 0 && learnSwitches(state).weekdays ? weekdayShare(state, date) : null;
+  const share = week && Math.abs(week.share - 1) >= 0.05 ? week.share : 1;
   const ctx: Ctx = {
     state,
     date,
@@ -681,18 +728,28 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     freetas: buildModel(state, date, 'freetas', extraLogs),
     tasks: [],
     notes: [],
-    budget: minutes,
+    budget: Math.round(minutes * share),
     daysCache: new Map(),
   };
-  const plan = (): DayPlan => ({
-    date,
-    phase: info.phase,
-    dayType,
-    minutesAvailable: minutes,
-    tasks: ctx.tasks,
-    notes: ctx.notes,
-    createdAt: new Date().toISOString(),
-  });
+  if (share !== 1 && !state.settings.restDays.includes(date))
+    ctx.notes.push(
+      share < 1
+        ? `Learned from you: on ${WEEKDAY[week!.day]}s you usually do about ${Math.round(share * 100)} % of the plan, so ${fmtMinutes(ctx.budget)} is planned instead of ${fmtMinutes(minutes)}. The rest goes to the other days.`
+        : `Learned from you: on ${WEEKDAY[week!.day]}s you usually do more than planned, so ${fmtMinutes(ctx.budget)} is planned instead of ${fmtMinutes(minutes)}.`,
+    );
+  const plan = (): DayPlan => {
+    if (info.phase === 'course' || info.phase === 'sprint' || info.phase === 'ptPrep') byTimeOfDay(ctx);
+    return {
+      date,
+      phase: info.phase,
+      dayType,
+      minutesAvailable: minutes,
+      tasks: ctx.tasks,
+      notes: ctx.notes,
+      createdAt: new Date().toISOString(),
+      ...(share !== 1 ? { learnedShare: share } : {}),
+    };
+  };
 
   if (state.settings.restDays.includes(date)) {
     ctx.notes.push('Rest day. Due reviews move to the next days.');

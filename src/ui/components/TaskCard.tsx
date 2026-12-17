@@ -1,3 +1,4 @@
+import { DAY_PART_HOURS, DAY_PART_LABEL } from '../../engine/habits';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
@@ -59,6 +60,11 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
           <span className="tags">
             <span className="tag">{MODE_LABEL[task.mode]}</span>
             <span className="tag bank">{BANK_LABEL[task.bank]}</span>
+            {task.when && (
+              <span className="tag when" title={`Planned for the ${DAY_PART_LABEL[task.when].toLowerCase()}, ${DAY_PART_HOURS[task.when]}`}>
+                {DAY_PART_LABEL[task.when]}
+              </span>
+            )}
             {next && (
               <span className="tag" style={{ ['--mc' as string]: 'var(--accent)' }}>
                 Up next
@@ -93,6 +99,12 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
           </ol>
           <p className="why">
             <b>Why today:</b> {task.reason}
+            {task.when && (
+              <>
+                {' '}
+                <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
+              </>
+            )}
           </p>
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
