@@ -837,6 +837,9 @@ details > summary {
   position: relative;
   height: 22px;
 }
+.tl-marks.two {
+  height: 38px;
+}
 .tl-mark {
   position: absolute;
   bottom: 2px;
@@ -845,6 +848,18 @@ details > summary {
   font-weight: 700;
   white-space: nowrap;
   color: var(--accent);
+  text-decoration: none;
+}
+.tl-mark:hover {
+  text-decoration: underline;
+}
+.tl-mark.up {
+  bottom: 18px;
+}
+.tl-mark.up::after {
+  height: 24px;
+  bottom: -24px;
+  width: 1px;
 }
 .tl-mark::after {
   content: '';
@@ -864,16 +879,35 @@ details > summary {
 }
 .tl-bar {
   position: relative;
-  height: 14px;
+  height: 20px;
   border-radius: 999px;
   background: var(--surface-2);
   overflow: hidden;
+}
+.tl-bar.small {
+  height: 8px;
+  margin: 6px 0 2px;
+}
+.tl-mini {
+  display: block;
 }
 .tl-sec {
   position: absolute;
   top: 0;
   bottom: 0;
   background: var(--tc);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.tl-sec em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff;
+  padding-left: 8px;
+  white-space: nowrap;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 25%);
 }
 .tl-sec.past {
   opacity: 0.45;
@@ -948,12 +982,31 @@ details > summary {
 }
 .tl-next {
   list-style: none;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
   font-size: 13px;
+}
+.tl-next li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+}
+.tl-next li.lba {
+  border-left-color: var(--bad);
+}
+.tl-next li .mut {
+  grid-column: 1 / -1;
+}
+.tl-next .tl-in {
+  grid-column: 1 / -1;
+  font-weight: 700;
 }
 .stack {
   display: flex;
@@ -2456,4 +2509,94 @@ button.wide {
     gap: 8px;
     font-size: 13px;
   }
+}
+
+/* exams: readiness folded into one line, the LBA days as a sub-option */
+.push {
+  margin-left: auto;
+}
+.exam-ready summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.exam-ready summary::-webkit-details-marker {
+  display: none;
+}
+.exam-ready summary::after {
+  content: '›';
+  color: var(--mut);
+  transition: transform 0.15s;
+}
+.exam-ready[open] summary::after {
+  transform: rotate(90deg);
+}
+.exam-ready[open] {
+  gap: 6px;
+}
+.ready-bar {
+  display: inline-flex;
+  gap: 3px;
+}
+.ready-bar i {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.ready-bar i.lv-ready {
+  background: var(--ok);
+}
+.ready-bar i.lv-close {
+  background: var(--warn);
+}
+.ready-bar i.lv-behind {
+  background: var(--bad);
+}
+.lba-days {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.lba-days summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 600;
+}
+.lba-days ul,
+.lba-pick {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+.lba-days li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.lba-pick li {
+  display: grid;
+  gap: 6px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 600px) {
+  .exam-item {
+    position: relative;
+  }
+  .exam-item .exam-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+  .exam-ready summary {
+    flex-wrap: wrap;
+  }
+}
+.cal .ev .icon.inline {
+  margin-right: 3px;
 }

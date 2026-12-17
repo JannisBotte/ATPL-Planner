@@ -19,6 +19,8 @@ interface Actions {
   setSubjectStatus: (code: SubjectCode, status: SubjectStatus) => void;
   upsertExam: (e: Exam) => void;
   removeExam: (id: string) => void;
+  /** Replaces every LBA exam day with these (the LBA is edited as one). */
+  setLba: (days: Exam[]) => void;
   upsertEntry: (e: TimetableEntry) => void;
   removeEntry: (id: string) => void;
   addLog: (l: Omit<ResultLog, 'id'>) => void;
@@ -88,6 +90,7 @@ export const useStore = create<Store>()(
         setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
         upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
         removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
+        setLba: (days) => set((s) => ({ exams: [...s.exams.filter((x) => x.kind !== 'lba'), ...days], ...stamp() })),
         upsertEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
         removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
         addLog: (l) =>

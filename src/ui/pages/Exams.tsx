@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
-import { SUBJECT } from '../../domain/syllabus';
-import type { Exam, ExamKind, PlannerState } from '../../domain/types';
+import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
+import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
-import { examSubjects } from '../../engine/phases';
+import { examSubjects, lbaEntries, lbaPeriod } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -37,6 +37,7 @@ function guessLine(s: PlannerState, e: Exam) {
 
 function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
   const upsert = useStore((s) => s.upsertExam);
+  const remove = useStore((s) => s.removeExam);
   const s = usePlanner();
   const [e, setE] = useState(initial);
   const [known, setKnown] = useState(initial.subjects.length > 0);
@@ -52,13 +53,6 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
     >
       <h2>{initial.name && s.exams.some((x) => x.id === initial.id) ? `Edit ${initial.name}` : `New ${KIND[e.kind].toLowerCase()}`}</h2>
       <div className="grid">
-        <label className="f">
-          Type
-          <select value={e.kind} onChange={(x) => set({ kind: x.target.value as ExamKind })}>
-            <option value="pt">Progress test (school)</option>
-            <option value="lba">LBA exam day</option>
-          </select>
-        </label>
         <label className="f">
           Name
           <input value={e.name} maxLength={30} onChange={(x) => set({ name: x.target.value })} />
@@ -121,20 +115,45 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
         <button type="button" onClick={onDone}>
           Cancel
         </button>
+        {s.exams.some((x) => x.id === initial.id) && (
+          <button
+            type="button"
+            className="danger ghost push"
+            onClick={() => {
+              if (!window.confirm(`Remove ${initial.name}?`)) return;
+              remove(initial.id);
+              onDone();
+            }}
+          >
+            Remove
+          </button>
+        )}
       </div>
     </form>
   );
 }
 
 const LEVEL: Record<Readiness, string> = { ready: 'ready', close: 'nearly', behind: 'behind', open: 'not started' };
+const LEVELS: Readiness[] = ['ready', 'close', 'behind', 'open'];
+const countdown = (days: number) => (days < 0 ? 'running' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`);
+const range = (a: string, b: string) => (a === b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 
-/** Per subject of an upcoming exam: how much of its bank you have seen and your recent score. */
+/** Per subject of an upcoming exam: a one-line summary, and how much of its bank you have seen and your score when opened. */
 function Readiness({ exam, models }: { exam: Exam; models: { atplq: Model; freetas: Model } }) {
   const s = usePlanner();
   const rows = examReadiness(s, exam, models);
   if (!rows.length) return null;
+  const by = LEVELS.map((l) => [l, rows.filter((r) => r.level === l).length] as const).filter(([, n]) => n > 0);
   return (
-    <div className="exam-ready">
+    <details className="exam-ready">
+      <summary>
+        <span className="ready-bar" aria-hidden="true">
+          {rows.map((r) => (
+            <i key={r.code} className={`lv-${r.level}`} />
+          ))}
+        </span>
+        <span className="sm">{by.map(([l, n]) => `${n} ${LEVEL[l]}`).join(' · ')}</span>
+      </summary>
       <span className="sm mut">{exam.kind === 'pt' ? 'FreeTAS seen · score' : 'ATPLQ seen · score · mocks'}</span>
       <span className="chips">
         {rows.map((r) => (
@@ -144,41 +163,46 @@ function Readiness({ exam, models }: { exam: Exam; models: { atplq: Model; freet
           </span>
         ))}
       </span>
-    </div>
+    </details>
   );
 }
 
-function ExamCard({ e, models, onEdit }: { e: Exam; models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
+const DateBlock = ({ d, kind }: { d: string; kind: ExamKind }) => (
+  <div className={`exam-date kind-${kind}`} aria-hidden="true">
+    <b>{new Date(d + 'T12:00:00').getDate()}</b>
+    <span>{new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' })}</span>
+  </div>
+);
+
+const Subjects = ({ codes }: { codes: string[] }) => (
+  <p className="exam-subjects">
+    {codes.map((c) => (
+      <span key={c} className="subj" title={SUBJECT[c as keyof typeof SUBJECT]?.name}>
+        {SUBJECT[c as keyof typeof SUBJECT]?.short ?? c}
+      </span>
+    ))}
+  </p>
+);
+
+function PtCard({ e, models, onEdit }: { e: Exam; models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
   const s = usePlanner();
-  const remove = useStore((x) => x.removeExam);
-  const t = today();
-  const days = daysBetween(t, e.date);
-  const known = e.subjects.length > 0;
+  const days = daysBetween(today(), e.date);
   return (
-    <li className={`card exam-item kind-${e.kind}`}>
-      <div className="exam-date" aria-hidden="true">
-        <b>{new Date(e.date + 'T12:00:00').getDate()}</b>
-        <span>{new Date(e.date + 'T12:00:00').toLocaleDateString('en-GB', { month: 'short' })}</span>
-      </div>
+    <li className="card exam-item kind-pt">
+      <DateBlock d={e.date} kind="pt" />
       <div className="exam-main">
         <div className="exam-title">
           <h3>{e.name}</h3>
-          <span className="tag">{KIND[e.kind]}</span>
           <span className="sm mut">
-            {fmtDate(e.date, { weekday: 'short', day: 'numeric', month: 'short' })}
-            {e.endDate !== e.date ? ` – ${fmtDate(e.endDate, { weekday: 'short', day: 'numeric', month: 'short' })}` : ''} ·{' '}
-            {days <= 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}
-            {e.kind === 'pt' && e.prepDays > 0 ? ` · ${e.prepDays} prep days${e.noSchoolDuringPrep ? ', no school' : ''}` : ''}
+            {range(e.date, e.endDate)} · <b>{countdown(days)}</b>
+            {e.prepDays > 0 ? ` · ${e.prepDays} prep days${e.noSchoolDuringPrep ? ', no school' : ''}` : ''}
           </span>
         </div>
-        {known ? (
-          <p className="exam-subjects">
-            {e.subjects.map((c) => (
-              <span key={c} className="subj" title={SUBJECT[c].name}>
-                {SUBJECT[c].short}
-              </span>
-            ))}
-          </p>
+        {e.subjects.length ? (
+          <>
+            <Subjects codes={e.subjects} />
+            <Readiness exam={e} models={models} />
+          </>
         ) : (
           <p className="exam-unknown">
             <Icon name="info" />
@@ -190,19 +214,175 @@ function ExamCard({ e, models, onEdit }: { e: Exam; models: { atplq: Model; free
             </span>
           </p>
         )}
-        {known && <Readiness exam={e} models={models} />}
       </div>
       <div className="exam-actions">
         <button onClick={onEdit}>Edit</button>
-        <button
-          className="danger ghost"
-          aria-label={`Remove ${e.name}`}
-          onClick={() => window.confirm(`Remove ${e.name}?`) && remove(e.id)}
-        >
-          Remove
-        </button>
       </div>
     </li>
+  );
+}
+
+/** The LBA as one card: its period, all its subjects, and the days with their subjects folded away. */
+function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
+  const s = usePlanner();
+  const p = lbaPeriod(s);
+  if (!p) return null;
+  const entries = s.exams.filter((e) => e.kind === 'lba').sort((a, b) => (a.date < b.date ? -1 : 1));
+  const all = [...new Set(entries.flatMap((e) => e.subjects))].sort();
+  // one entry per day once the days are set; one entry over the period while they are not
+  const known = Object.keys(p.perDay).length ? entries.map((e) => e.date) : [];
+  const whole: Exam = { id: 'lba', kind: 'lba', name: 'LBA', date: p.from, endDate: p.to, subjects: all, prepDays: 0 };
+  return (
+    <li className="card exam-item kind-lba">
+      <DateBlock d={p.from} kind="lba" />
+      <div className="exam-main">
+        <div className="exam-title">
+          <h3>LBA exams</h3>
+          <span className="sm mut">
+            {range(p.from, p.to)} · <b>{countdown(daysBetween(today(), p.from))}</b>
+            {known.length ? ` · ${known.length} exam day${known.length === 1 ? '' : 's'}` : ''}
+          </span>
+        </div>
+        {all.length ? (
+          <>
+            <Subjects codes={all} />
+            <Readiness exam={whole} models={models} />
+          </>
+        ) : (
+          <p className="exam-unknown">
+            <Icon name="info" />
+            <span>
+              <b>Which subject on which day is not set.</b> The plan gets every subject ready for the start of the LBA.{' '}
+              <button type="button" className="link" onClick={onEdit}>
+                Set the days
+              </button>
+            </span>
+          </p>
+        )}
+        {known.length > 0 && (
+          <details className="lba-days">
+            <summary>Days and subjects ({known.length})</summary>
+            <ul>
+              {known.map((d) => (
+                <li key={d}>
+                  <span className="mut">{fmtDate(d)}</span>
+                  <span className={p.perDay[d]?.length ? '' : 'mut'}>{p.perDay[d]?.length ? shorts(p.perDay[d]) : 'subjects open'}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      <div className="exam-actions">
+        <button onClick={onEdit}>Edit</button>
+      </div>
+    </li>
+  );
+}
+
+/** The LBA edited as one period; which subjects on which day is a sub-option. */
+function LbaForm({ onDone }: { onDone: () => void }) {
+  const s = usePlanner();
+  const setLba = useStore((x) => x.setLba);
+  const p = lbaPeriod(s);
+  const start = p?.from ?? addDays(today(), 120);
+  const [from, setFrom] = useState(start);
+  const [to, setTo] = useState(p?.to ?? addDays(start, 3));
+  const [perDay, setPerDay] = useState<Record<string, SubjectCode[]>>(p?.perDay ?? {});
+  const [byDay, setByDay] = useState(Object.keys(p?.perDay ?? {}).length > 0);
+  const end = to < from ? from : to;
+  const days: string[] = [];
+  for (let d = from; d <= end && days.length < 21; d = addDays(d, 1)) days.push(d);
+  const taken = (d: string) => new Set(days.filter((x) => x !== d).flatMap((x) => perDay[x] ?? []));
+  return (
+    <form
+      className="card exam-form"
+      onSubmit={(ev) => {
+        ev.preventDefault();
+        setLba(lbaEntries(from, end, byDay ? perDay : null, (i) => uid(`lba${i}`)));
+        onDone();
+      }}
+    >
+      <h2>{p ? 'Edit the LBA' : 'Add the LBA'}</h2>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        The first and last day of your LBA exams. The weeks before hold mock exams and the last-100 sets.
+      </p>
+      <div className="grid">
+        <label className="f">
+          First day
+          <input type="date" value={from} onChange={(x) => setFrom(x.target.value)} />
+        </label>
+        <label className="f">
+          Last day
+          <input type="date" value={to} min={from} onChange={(x) => setTo(x.target.value)} />
+        </label>
+      </div>
+      <div className="field" style={{ marginTop: 14 }}>
+        <span className="lbl">Subjects per day</span>
+        <div className="seg" role="group" aria-label="Subjects per day">
+          <button type="button" aria-pressed={!byDay} onClick={() => setByDay(false)}>
+            Not known yet
+          </button>
+          <button type="button" aria-pressed={byDay} onClick={() => setByDay(true)}>
+            Set per day
+          </button>
+        </div>
+        {byDay ? (
+          <ul className="lba-pick">
+            {days.map((d) => (
+              <li key={d}>
+                <b>{fmtDate(d)}</b>
+                <div className="chips" role="group" aria-label={`Subjects on ${fmtDate(d)}`}>
+                  {SUBJECTS.filter((x) => !taken(d).has(x.code)).map((x) => (
+                    <label key={x.code} className="chip">
+                      <input
+                        type="checkbox"
+                        style={{ minHeight: 0 }}
+                        checked={(perDay[d] ?? []).includes(x.code)}
+                        onChange={(e) =>
+                          setPerDay((m) => ({
+                            ...m,
+                            [d]: e.target.checked ? [...(m[d] ?? []), x.code] : (m[d] ?? []).filter((c) => c !== x.code),
+                          }))
+                        }
+                      />
+                      {x.short}
+                    </label>
+                  ))}
+                </div>
+              </li>
+            ))}
+            <li className="sm mut">
+              A weekday left empty stays an exam day whose subjects the plan guesses; a weekend day counts only with subjects. Subjects
+              already on another day are not offered again.
+            </li>
+          </ul>
+        ) : (
+          <p className="sm mut">The plan gets every subject ready for the first day. Set the days once the authority has sent them.</p>
+        )}
+      </div>
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="pri" type="submit">
+          Save
+        </button>
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+        {p && (
+          <button
+            type="button"
+            className="danger ghost push"
+            onClick={() => {
+              if (!window.confirm('Remove the LBA exams?')) return;
+              setLba([]);
+              onDone();
+            }}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
 
@@ -211,47 +391,69 @@ export default function Exams() {
   const planner = usePlanner();
   const models = useMemo(() => ({ atplq: buildModel(planner, null, 'atplq'), freetas: buildModel(planner, null, 'freetas') }), [planner]);
   const remove = useStore((s) => s.removeExam);
-  const [edit, setEdit] = useState<Exam | null>(null);
+  const [edit, setEdit] = useState<Exam | 'lba' | null>(null);
   const t = today();
   const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
-  const coming = sorted.filter((e) => e.endDate >= t);
-  const past = sorted.filter((e) => e.endDate < t).reverse();
-  const unknown = coming.filter((e) => !e.subjects.length).length;
+  const pts = sorted.filter((e) => e.kind === 'pt' && e.endDate >= t);
+  const lba = lbaPeriod(planner);
+  const lbaAhead = !!lba && lba.to >= t;
+  const past = sorted.filter((e) => e.endDate < t && (e.kind === 'pt' || !lbaAhead)).reverse();
+  const unknown = pts.filter((e) => !e.subjects.length).length;
   return (
     <main>
       <Hero page="/exams">
         <h1>Exams</h1>
         <p className="lede">
-          Progress tests and LBA exam days drive the plan: subjects with a close exam move up, PT prep puts FreeTAS first, and the weeks
-          before the LBA hold mock exams. Don’t know the subjects of a day yet? Leave them open: the plan makes a sensible guess.
+          Your progress tests and the LBA drive the plan: subjects with a close exam move up, PT prep puts FreeTAS first, and the weeks
+          before the LBA hold mock exams. Subjects not known yet? Leave them open: the plan makes a sensible guess.
         </p>
       </Hero>
-      {edit ? (
+      {edit === 'lba' ? (
+        <LbaForm onDone={() => setEdit(null)} />
+      ) : edit ? (
         <ExamForm key={edit.id} initial={edit} onDone={() => setEdit(null)} />
       ) : (
         <div className="row">
           <button className="pri" onClick={() => setEdit(blank('pt'))}>
             <Icon name="plus" /> Progress test
           </button>
-          <button onClick={() => setEdit(blank('lba'))}>
-            <Icon name="plus" /> LBA exam day
+          <button onClick={() => setEdit('lba')}>
+            <Icon name={lba ? 'exams' : 'plus'} /> {lba ? 'Edit the LBA' : 'Add the LBA'}
           </button>
         </div>
       )}
 
-      <section aria-labelledby="coming-h">
+      <section aria-labelledby="pt-h">
         <div className="shd">
-          <h2 id="coming-h">Coming up</h2>
+          <h2 id="pt-h">Progress tests</h2>
           {unknown > 0 && <span className="sm mut">{unknown} without subjects yet</span>}
         </div>
-        {coming.length ? (
+        {pts.length ? (
           <ul className="exam-list">
-            {coming.map((e) => (
-              <ExamCard key={e.id} e={e} models={models} onEdit={() => setEdit(e)} />
+            {pts.map((e) => (
+              <PtCard key={e.id} e={e} models={models} onEdit={() => setEdit(e)} />
             ))}
           </ul>
         ) : (
-          <p className="card mut">No exams ahead. Add your LBA exam days (one entry per day) and your progress tests.</p>
+          <p className="card mut">No progress tests ahead.</p>
+        )}
+      </section>
+
+      <section aria-labelledby="lba-h">
+        <div className="shd">
+          <h2 id="lba-h">LBA</h2>
+        </div>
+        {lbaAhead ? (
+          <ul className="exam-list">
+            <LbaCard models={models} onEdit={() => setEdit('lba')} />
+          </ul>
+        ) : (
+          <p className="card mut">
+            No LBA dates yet.{' '}
+            <button type="button" className="link" onClick={() => setEdit('lba')}>
+              Add the first and last day
+            </button>
+          </p>
         )}
       </section>
 
