@@ -75,7 +75,7 @@ const sameKey = (sub: PushSubscription, key: Uint8Array) => {
 };
 
 /** Turns reminders on here (or changes the hours), asking for permission to show notifications. */
-export async function enableReminders(hours: number[]): Promise<PushDevice> {
+export async function enableReminders(hours: number[], morning?: number): Promise<PushDevice> {
   const cfg = gist();
   if ((await Notification.requestPermission()) !== 'granted')
     throw new Error('Notifications are not allowed for the planner on this device.');
@@ -100,6 +100,7 @@ export async function enableReminders(hours: number[]): Promise<PushDevice> {
     auth: j.keys.auth,
     hours: [...new Set(hours)].sort((a, b) => a - b),
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ...(morning === undefined ? {} : { morning }),
     since: old?.since ?? new Date().toISOString(),
   };
   const devices = [...file.devices.filter((d) => d.id !== id && d.endpoint !== device.endpoint), device];

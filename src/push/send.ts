@@ -9,7 +9,7 @@
 import { importState } from '../import/jsonBackup';
 import { readGist } from './gist';
 import { PUSH_FILE, parsePushFile } from './pushFile';
-import { dueOn, localTime, reminderFor, testReminder } from './reminder';
+import { dueOn, localTime, morningDue, morningPreview, reminderFor, testReminder } from './reminder';
 import { pushRequest } from './webpush';
 
 declare const process: { env: Record<string, string | undefined>; exitCode?: number };
@@ -50,9 +50,11 @@ async function main() {
       }
       const state = importState(stateText);
       for (const d of push.devices) {
-        const date = test ? localTime(now, d.tz).date : dueOn(d, now);
+        // the morning preview takes the place of a reminder at the same hour
+        const morning = test ? null : morningDue(d, now);
+        const date = test ? localTime(now, d.tz).date : (morning ?? dueOn(d, now));
         if (!date) continue;
-        const msg = test ? testReminder(state, date) : reminderFor(state, date);
+        const msg = test ? testReminder(state, date) : morning ? morningPreview(state, date) : reminderFor(state, date);
         if (!msg) {
           console.log(`${name}, ${d.label}: nothing open, no reminder.`);
           continue;

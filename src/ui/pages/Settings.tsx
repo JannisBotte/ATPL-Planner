@@ -276,6 +276,8 @@ function SyncCard() {
 }
 
 const HOURS = [7, 8, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22];
+/** Hours offered for the morning preview of the day. */
+const MORNING = [6, 7, 8, 9];
 const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
 const hourList = (hs: number[]) =>
   hs
@@ -292,6 +294,7 @@ function RemindersCard() {
   const support = pushSupport();
   const [status, setStatus] = useState<{ devices: PushDevice[]; here: PushDevice | null; gistId: string } | null>(null);
   const [hours, setHours] = useState<number[]>([18]);
+  const [morning, setMorning] = useState<number | undefined>(8);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const ready = syncOn && !!loadGistConfig()?.gistId;
@@ -303,7 +306,10 @@ function RemindersCard() {
       .then((r) => {
         if (!live) return;
         setStatus(r);
-        if (r.here) setHours(r.here.hours);
+        if (r.here) {
+          setHours(r.here.hours);
+          setMorning(r.here.morning);
+        }
       })
       .catch((e) => live && setNote(e instanceof Error ? e.message : 'Could not read the reminders.'));
     return () => {
@@ -324,7 +330,7 @@ function RemindersCard() {
     }
   };
   const here = status?.here;
-  const changed = !!here && hours.join() !== here.hours.join();
+  const changed = !!here && (hours.join() !== here.hours.join() || morning !== here.morning);
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
@@ -332,7 +338,8 @@ function RemindersCard() {
       <h2>Reminders</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
-        everything is done. It reads your plan from sync, so every device you study on should sync.
+        everything is done. The morning preview names the day’s sets and the next exam when it is close. It reads your plan from sync, so
+        every device you study on should sync.
       </p>
       {!syncOn ? (
         <p className="sm">Turn on sync between devices above first.</p>
@@ -355,7 +362,8 @@ function RemindersCard() {
           <p className="sm" role="status">
             {here ? (
               <>
-                <b>On for this {here.label}</b> at {hourList(here.hours)}.
+                <b>On for this {here.label}</b> at {hourList(here.hours)}
+                {here.morning !== undefined && <>, a preview of the day at {hourLabel(here.morning)}</>}.
               </>
             ) : (
               <b>Off on this device.</b>
@@ -384,6 +392,23 @@ function RemindersCard() {
               })}
             </div>
           </div>
+          <div className="f">
+            <span className="sm">Morning preview</span>
+            <div className="chips" role="group" aria-label="Morning preview">
+              {[undefined, ...MORNING].map((h) => (
+                <button
+                  key={h ?? 'off'}
+                  type="button"
+                  className="chip"
+                  aria-pressed={morning === h}
+                  disabled={busy}
+                  onClick={() => setMorning(h)}
+                >
+                  {h === undefined ? 'Off' : hourLabel(h)}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="row">
             {(!here || changed) && (
               <button
@@ -391,12 +416,12 @@ function RemindersCard() {
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    await enableReminders(hours);
+                    await enableReminders(hours, morning);
                     return '';
                   })
                 }
               >
-                <Icon name="bell" /> {here ? 'Save hours' : 'Turn on reminders here'}
+                <Icon name="bell" /> {here ? 'Save' : 'Turn on reminders here'}
               </button>
             )}
             <button disabled={busy} onClick={() => void run(async () => (await showSample(), 'A sample notification was shown.'))}>
