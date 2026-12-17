@@ -3709,3 +3709,46 @@ b[data-sg],
   display: grid;
   gap: 8px;
 }
+
+/* Tomorrow (Today) */
+.tomorrow {
+  display: grid;
+  gap: 8px;
+}
+.tomorrow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.tomorrow-head h2 {
+  margin: 0;
+}
+.tomorrow p {
+  margin: 0;
+}
+.tomorrow-exam {
+  --tone: var(--c-pt);
+  padding: 6px 10px;
+  border-radius: 8px;
+  color: color-mix(in oklab, var(--tone) 80%, var(--ink));
+  background: color-mix(in oklab, var(--tone) 10%, var(--surface));
+}
+.tomorrow-exam.kind-lba {
+  --tone: var(--c-lba);
+}
+.tomorrow-school {
+  color: color-mix(in oklab, var(--c-school) 75%, var(--ink));
+}
+.tomorrow-sets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.tomorrow-school svg {
+  width: 15px;
+  height: 15px;
+  vertical-align: -2px;
+}

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseForecast, examReadiness, levelOf, ptForecast, scoreTrend, weakTopics, weekSummary } from './insights';
+import { courseForecast, examReadiness, levelOf, nextDayPreview, ptForecast, scoreTrend, weakTopics, weekSummary } from './insights';
+import { forecast } from './planner';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: topic + pct + (extra.mode ?? ''),
@@ -198,5 +199,43 @@ describe('progress test forecast', () => {
     const slow = base();
     slow.logs = [log('050-01', 80, 5, { bank: 'freetas', date: '2027-01-25' })];
     expect(ft(slow).status).toBe('behind');
+  });
+});
+
+describe('the next day', () => {
+  const base = () => {
+    const s = defaultState();
+    s.settings.planStart = '2027-01-04';
+    s.settings.courseEnd = '2027-04-30';
+    s.subjectStatus = { '050': 'finished', '061': 'finished' };
+    s.timetable = [
+      { id: 'b', date: '2027-01-05', kind: 'class', subject: '061', title: 'GNAV 4', start: '13:00', end: '16:00' },
+      { id: 'a', date: '2027-01-05', kind: 'class', subject: '050', title: 'MET 7', start: '08:30', end: '12:00' },
+      { id: 'c', date: '2027-01-06', kind: 'class', subject: '050', title: 'MET 8' },
+    ];
+    s.exams = [{ id: 'p', kind: 'pt', name: 'PT 2', date: '2027-01-05', endDate: '2027-01-06', subjects: ['050'], prepDays: 0 }];
+    return s;
+  };
+
+  it('shows the plan of tomorrow with its lessons in order and its exams', () => {
+    const s = base();
+    const p = nextDayPreview(s, '2027-01-04');
+    expect(p.date).toBe('2027-01-05');
+    expect(p.plan.tasks).toEqual(forecast(s, '2027-01-04', 2)[1].plan.tasks);
+    expect(p.minutes).toBe(p.plan.tasks.reduce((a, t) => a + t.minutes, 0));
+    expect(p.lessons.map((e) => e.id)).toEqual(['a', 'b']);
+    expect(p.exams.map((e) => e.id)).toEqual(['p']);
+    expect(p.rest).toBe(false);
+    // the second day of a two-day test counts too
+    expect(nextDayPreview(s, '2027-01-05').exams.map((e) => e.id)).toEqual(['p']);
+  });
+
+  it('marks a rest day, which has no sets', () => {
+    const s = base();
+    s.settings.restDays = ['2027-01-05'];
+    const p = nextDayPreview(s, '2027-01-04');
+    expect(p.rest).toBe(true);
+    expect(p.plan.tasks).toEqual([]);
+    expect(p.minutes).toBe(0);
   });
 });

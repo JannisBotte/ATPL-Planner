@@ -9,6 +9,7 @@ import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
 import Hero from '../components/Hero';
+import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -213,6 +214,7 @@ export default function Today() {
       <PlanView plan={plan} date={t} canSave />
       {allDone && <MoreToDo date={t} />}
       <PreviewCard date={t} />
+      {!allDone && <TomorrowCard date={t} />}
 
       <Link className="btn big add-btn" to="/add">
         <Icon name="plus" />

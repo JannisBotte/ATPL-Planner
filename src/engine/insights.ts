@@ -4,9 +4,10 @@
  */
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, weekday } from '../domain/dates';
-import type { Bank, Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
+import type { Bank, DayPlan, Exam, ISODate, PlannerState, SubjectCode, TimetableEntry } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
-import { examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
+import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
+import { forecast } from './planner';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -317,5 +318,31 @@ export function scoreTrend(state: PlannerState, code: SubjectCode, date: ISODate
     exams,
     last7: weighted(ls.filter((l) => l.date > addDays(date, -7))),
     prev7: weighted(ls.filter((l) => l.date > addDays(date, -14) && l.date <= addDays(date, -7))),
+  };
+}
+
+export interface DayPreview {
+  date: ISODate;
+  /** The day's plan, assuming today's open sets get done. */
+  plan: DayPlan;
+  minutes: number;
+  rest: boolean;
+  /** Lessons and other school entries, by start time. */
+  lessons: TimetableEntry[];
+  /** Exams on that day (a multi-day exam on each of its days). */
+  exams: Exam[];
+}
+
+/** What the day after `date` holds: its sets, school and exams, to see it coming the evening before. */
+export function nextDayPreview(state: PlannerState, date: ISODate): DayPreview {
+  const next = addDays(date, 1);
+  const plan = forecast(state, date, 2)[1].plan;
+  return {
+    date: next,
+    plan,
+    minutes: plan.tasks.reduce((a, t) => a + t.minutes, 0),
+    rest: state.settings.restDays.includes(next),
+    lessons: entriesOn(state, next).sort((a, b) => ((a.start ?? '~') < (b.start ?? '~') ? -1 : 1)),
+    exams: state.exams.filter((e) => e.date <= next && next <= e.endDate),
   };
 }
