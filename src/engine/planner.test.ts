@@ -21,7 +21,7 @@ import {
   nextExamFor,
   phaseOf,
 } from './phases';
-import { POOL_DAYS, availableTopics, forecast, planDay } from './planner';
+import { POOL_DAYS, availableTopics, forecast, planDay, refreshPlan } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
 import { lessonPreview } from './preview';
@@ -776,5 +776,49 @@ describe('weak exam results in the plan', () => {
     expect(q(base, '061')).toBe(0);
     expect(q(weak, '061')).toBeGreaterThan(0);
     expect(planDay(day, weak).notes.join(' ')).toContain('GNAV (50 % in PT 4)');
+  });
+});
+
+describe('today’s plan follows every change', () => {
+  const day = '2027-02-16';
+
+  it('stays the same when nothing changed', () => {
+    const s = fixture();
+    const old = planDay(day, s);
+    expect(refreshPlan(old, s, planDay(day, s))).toBe(old);
+  });
+
+  it('takes up a change, keeps the sets done and fits the rest into the time left', () => {
+    const s = fixture();
+    const old = planDay(day, s);
+    expect(old.tasks.length).toBeGreaterThan(1);
+    const done = old.tasks[0];
+    const withDone: PlannerState = {
+      ...s,
+      logs: [...s.logs, log({ date: day, taskId: done.id, subject: done.subject, topics: done.topics, questions: done.questions })],
+    };
+    // a change: GNAV is now finished, so its questions come into the plan
+    const changed: PlannerState = { ...withDone, subjectStatus: { ...withDone.subjectStatus, '062': 'finished', '040': 'finished' } };
+    const next = refreshPlan(old, changed, planDay(day, changed));
+    expect(next).not.toBe(old);
+    expect(next.tasks[0]).toEqual(done);
+    expect(new Set(next.tasks.map((t) => t.id)).size).toBe(next.tasks.length);
+    const total = next.tasks.reduce((a, t) => a + t.minutes, 0);
+    expect(total).toBeLessThanOrEqual(next.minutesAvailable + 5);
+    // a rest day: nothing open is left, the set done stays
+    const rest: PlannerState = { ...changed, settings: { ...changed.settings, restDays: [day] } };
+    expect(refreshPlan(next, rest, planDay(day, rest)).tasks).toEqual([done]);
+  });
+
+  it('counts practice outside the plan against the day', () => {
+    const s = fixture();
+    const old = planDay(day, s);
+    const extra: PlannerState = {
+      ...s,
+      logs: [...s.logs, log({ date: day, subject: '081', topics: ['081-01'], questions: 40, minutes: 60 })],
+    };
+    const next = refreshPlan(old, extra, planDay(day, extra));
+    expect(next.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThan(old.tasks.reduce((a, t) => a + t.minutes, 0));
+    expect(next.notes.join(' ')).toContain('outside the plan');
   });
 });

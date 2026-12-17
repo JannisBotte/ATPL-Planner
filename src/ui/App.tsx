@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
-import { usePending } from '../store/useStore';
+import { usePending, useStore } from '../store/useStore';
+import { today } from '../domain/dates';
 import Icon from './components/Icon';
 import { DAILY, isSetupPage } from './pages';
 import { useCalendarRefresh } from './calendar';
@@ -61,6 +62,33 @@ function useExtensionBridge() {
   }, [apply, setExt]);
 }
 
+/**
+ * Keeps today's plan in step with the data: after every saved change (shortly, so typing in a field
+ * does not plan on each key), when a new day starts while the app is open, and when it comes back to the front.
+ */
+function useLivePlan() {
+  const updatedAt = useStore((s) => s.updatedAt);
+  const refresh = useStore((s) => s.refreshToday);
+  useEffect(() => {
+    const id = setTimeout(refresh, 250);
+    return () => clearTimeout(id);
+  }, [updatedAt, refresh]);
+  useEffect(() => {
+    let day = today();
+    const check = () => {
+      if (document.visibilityState === 'hidden') return;
+      day = today();
+      refresh();
+    };
+    const id = setInterval(() => today() !== day && check(), 60_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [refresh]);
+}
+
 /** The version you are using, on every page. */
 function Footer() {
   const ext = useExtensionInfo((s) => s.version);
@@ -75,6 +103,7 @@ function Footer() {
 export default function App() {
   useExtensionBridge();
   useCalendarRefresh();
+  useLivePlan();
   useEffect(() => startAutoSync(), []);
   return (
     <HashRouter>

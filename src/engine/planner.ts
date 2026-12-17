@@ -857,3 +857,51 @@ export function forecast(state: PlannerState, from: ISODate, n: number): Forecas
   }
   return out;
 }
+
+const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}`;
+const sameDay = (a: DayPlan, b: DayPlan) => JSON.stringify({ ...a, createdAt: '' }) === JSON.stringify({ ...b, createdAt: '' });
+
+/**
+ * Today's plan after a change of any kind (exams, timetable, settings, results, a new version of the rules).
+ * Sets already done stay exactly as they were; the open sets follow the fresh plan, in the time that is left
+ * after what you have done today, also outside the plan. Returns `old` itself when nothing changes.
+ */
+export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh: DayPlan = planDay(old?.date ?? '', state)): DayPlan {
+  if (!old) return fresh;
+  const todays = state.logs.filter((l) => l.date === fresh.date && l.mode !== 'preview');
+  const doneIds = new Set(todays.map((l) => l.taskId).filter((id): id is string => !!id && old.tasks.some((t) => t.id === id)));
+  const kept = old.tasks.filter((t) => doneIds.has(t.id));
+  const keptKeys = new Set(kept.map(taskKey));
+  const outside = todays
+    .filter((l) => !l.taskId || !doneIds.has(l.taskId))
+    .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
+  let room = Math.round(fresh.minutesAvailable * (fresh.learnedShare ?? 1)) - kept.reduce((a, t) => a + t.minutes, 0) - Math.round(outside);
+  const open: Task[] = [];
+  for (const t of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
+    // a done set counts against the day: what no longer fits is left out, the later sets first
+    if (kept.length + Math.round(outside) > 0 && t.minutes > room) continue;
+    open.push(t);
+    room -= t.minutes;
+  }
+  // open sets keep their old number where they stay the same, new ones take a free number
+  const used = new Set(kept.map((t) => t.id));
+  const oldOpen = new Map(old.tasks.filter((t) => !doneIds.has(t.id)).map((t) => [taskKey(t), t.id]));
+  let n = 1;
+  const free = () => {
+    while (used.has(`t${n}`)) n++;
+    return `t${n}`;
+  };
+  const withIds = open.map((t) => {
+    const prev = oldOpen.get(taskKey(t));
+    const id = prev && !used.has(prev) ? prev : free();
+    used.add(id);
+    return { ...t, id };
+  });
+  const notes = [...fresh.notes];
+  if (outside >= 5)
+    notes.push(
+      `You have practised about ${fmtMinutes(Math.round(outside))} outside the plan today: that time counts, so the open sets are fewer.`,
+    );
+  const next: DayPlan = { ...fresh, tasks: [...kept, ...withIds], notes, createdAt: old.createdAt };
+  return sameDay(next, old) ? old : { ...next, createdAt: fresh.createdAt };
+}

@@ -3105,3 +3105,14 @@ html[data-theme='dark'] {
     font-size: 12px;
   }
 }
+
+/* the line under today's plan that it follows every change */
+.live-note {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.live-note .icon {
+  width: 16px;
+  height: 16px;
+}
