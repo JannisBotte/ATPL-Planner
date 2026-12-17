@@ -92,6 +92,19 @@ export default function AddResult() {
   }, [params, s, startDate]);
 
   const [d, setD] = useState<Draft>(() => draftFrom(editing, plannedTask, startDate, s.logs.at(-1)));
+  // open sets of today and yesterday, to pick from first: most results are a planned set
+  const open = useMemo(() => {
+    const out: { date: string; task: Task }[] = [];
+    for (const day of [today(), addDays(today(), -1)]) {
+      if (day < s.settings.planStart) continue;
+      const plan = s.plans[day] ?? (day === today() ? planDay(day, s) : undefined);
+      const done = new Set(s.logs.filter((l) => l.date === day && l.taskId).map((l) => l.taskId));
+      for (const t of plan?.tasks ?? []) if (t.mode !== 'preview' && !done.has(t.id)) out.push({ date: day, task: t });
+    }
+    return out;
+  }, [s]);
+  // 'pick': choose the set; 'set': a planned set, only the figures to fill in; 'full': everything
+  const [step, setStep] = useState<'pick' | 'set' | 'full'>(() => (editing ? 'full' : plannedTask ? 'set' : open.length ? 'pick' : 'full'));
   const [split, setSplit] = useState<Record<string, { q: string; c: string }>>({});
   const [msg, setMsg] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
@@ -161,6 +174,7 @@ export default function AddResult() {
                 setD({ ...d, total: '', correct: '', pct: '', skipped: '', minutes: '', name: '', taskId: '', time: clock() });
                 setSplit({});
                 setSaved(null);
+                setStep(open.length ? 'pick' : 'full');
               }}
             >
               Add another
@@ -178,6 +192,51 @@ export default function AddResult() {
 
   const topics = SUBJECT[d.subject].topics;
   const one = d.topics.length === 1 ? topics.find((t) => t.id === d.topics[0]) : undefined;
+  const setLine = (t: Task) =>
+    `${MODE_LABEL[t.mode]} · ${SUBJECT[t.subject].short} ${t.topics.length ? t.topics.join(', ') : 'all topics'} · ${t.questions} questions`;
+
+  if (step === 'pick')
+    return (
+      <main className="add">
+        <Hero>
+          <h1>Add a result</h1>
+          <p className="lede">Which set did you do? Tap it, then enter how it went.</p>
+        </Hero>
+        <section className="card">
+          <h2>Open sets from your plan</h2>
+          <ul className="pick-list">
+            {open.map(({ date, task }) => (
+              <li key={date + task.id}>
+                <button
+                  type="button"
+                  className="pick"
+                  onClick={() => {
+                    setD({ ...draftFrom(undefined, task, date), time: clock() });
+                    setStep('set');
+                  }}
+                >
+                  <span className="tag bank">{BANK_LABEL[task.bank]}</span>
+                  <span className="grow">
+                    <b>{SUBJECT[task.subject].name}</b>
+                    <br />
+                    <span className="sm mut">
+                      {date === today() ? '' : 'Yesterday · '}
+                      {setLine(task)}
+                    </span>
+                  </span>
+                  <Icon name="right" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="big wide" onClick={() => setStep('full')}>
+            <Icon name="plus" /> Something else (not in the plan)
+          </button>
+        </section>
+      </main>
+    );
+
+  const picked = step === 'set' ? (s.plans[d.date] ?? planDay(d.date, s)).tasks.find((t) => t.id === d.taskId) : undefined;
 
   return (
     <main className="add">
@@ -189,91 +248,109 @@ export default function AddResult() {
       </Hero>
 
       <form onSubmit={save} aria-label={editing ? 'Edit result' : 'Add a result'}>
-        <section className="card">
-          <h2>Where and what</h2>
-          <div className="field">
-            <span className="lbl">Question bank</span>
-            <div className="seg" role="group" aria-label="Question bank">
-              {(Object.keys(BANK_LABEL) as Bank[]).map((b) => (
-                <button key={b} type="button" aria-pressed={d.bank === b} onClick={() => set({ bank: b, taskId: '' })}>
-                  {BANK_LABEL[b]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="field">
-            <span className="lbl">Kind of set</span>
-            <div className="seg" role="group" aria-label="Kind of set">
-              {MODES.map((m) => (
-                <button key={m} type="button" aria-pressed={d.mode === m} onClick={() => set({ mode: m })}>
-                  {MODE_LABEL[m]}
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="f">
-            <span>
-              Name <span className="sm">(optional)</span>
-            </span>
-            <input value={d.name} maxLength={80} placeholder="e.g. PT 2 simulation" onChange={(e) => set({ name: e.target.value })} />
-          </label>
-        </section>
-
-        <section className="card">
-          <h2>Subject and topics</h2>
-          <label className="f">
-            Subject
-            <select
-              value={d.subject}
-              onChange={(e) => set({ subject: e.target.value as SubjectCode, topics: [], subtopic: '', taskId: '' })}
-            >
-              {SUBJECTS.map((x) => (
-                <option key={x.code} value={x.code}>
-                  {x.code} {x.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="field">
-            <span className="lbl">
-              Topics <span className="sm">{d.topics.length ? `${d.topics.length} chosen` : 'none chosen: the whole subject'}</span>
-            </span>
-            <div className="chips" role="group" aria-label="Topics">
-              {topics.map((t) => {
-                const on = d.topics.includes(t.id);
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    className="chip"
-                    aria-pressed={on}
-                    onClick={() => set({ topics: on ? d.topics.filter((x) => x !== t.id) : [...d.topics, t.id].sort(), subtopic: '' })}
-                  >
-                    <b>{t.id.slice(4)}</b> {t.title}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {one && one.subtopics.length > 0 && (
-            <label className="f">
-              <span>
-                Subtopic <span className="sm">(optional)</span>
+        {picked ? (
+          <section className="card picked">
+            <span className="tag bank">{BANK_LABEL[picked.bank]}</span>
+            <div className="grow">
+              <b>{SUBJECT[picked.subject].name}</b>
+              <br />
+              <span className="sm mut">
+                {d.date === today() ? 'Today' : fmtDate(d.date)} · {setLine(picked)}
               </span>
-              <select value={d.subtopic} onChange={(e) => set({ subtopic: e.target.value })}>
-                <option value="">Whole topic</option>
-                {one.subtopics.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.id} {x.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </section>
+            </div>
+            <button type="button" className="ghost" onClick={() => setStep(open.length ? 'pick' : 'full')}>
+              Change
+            </button>
+          </section>
+        ) : (
+          <>
+            <section className="card">
+              <h2>Where and what</h2>
+              <div className="field">
+                <span className="lbl">Question bank</span>
+                <div className="seg" role="group" aria-label="Question bank">
+                  {(Object.keys(BANK_LABEL) as Bank[]).map((b) => (
+                    <button key={b} type="button" aria-pressed={d.bank === b} onClick={() => set({ bank: b, taskId: '' })}>
+                      {BANK_LABEL[b]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <span className="lbl">Kind of set</span>
+                <div className="seg" role="group" aria-label="Kind of set">
+                  {MODES.map((m) => (
+                    <button key={m} type="button" aria-pressed={d.mode === m} onClick={() => set({ mode: m })}>
+                      {MODE_LABEL[m]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <label className="f">
+                <span>
+                  Name <span className="sm">(optional)</span>
+                </span>
+                <input value={d.name} maxLength={80} placeholder="e.g. PT 2 simulation" onChange={(e) => set({ name: e.target.value })} />
+              </label>
+            </section>
+
+            <section className="card">
+              <h2>Subject and topics</h2>
+              <label className="f">
+                Subject
+                <select
+                  value={d.subject}
+                  onChange={(e) => set({ subject: e.target.value as SubjectCode, topics: [], subtopic: '', taskId: '' })}
+                >
+                  {SUBJECTS.map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {x.code} {x.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="field">
+                <span className="lbl">
+                  Topics <span className="sm">{d.topics.length ? `${d.topics.length} chosen` : 'none chosen: the whole subject'}</span>
+                </span>
+                <div className="chips" role="group" aria-label="Topics">
+                  {topics.map((t) => {
+                    const on = d.topics.includes(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className="chip"
+                        aria-pressed={on}
+                        onClick={() => set({ topics: on ? d.topics.filter((x) => x !== t.id) : [...d.topics, t.id].sort(), subtopic: '' })}
+                      >
+                        <b>{t.id.slice(4)}</b> {t.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              {one && one.subtopics.length > 0 && (
+                <label className="f">
+                  <span>
+                    Subtopic <span className="sm">(optional)</span>
+                  </span>
+                  <select value={d.subtopic} onChange={(e) => set({ subtopic: e.target.value })}>
+                    <option value="">Whole topic</option>
+                    {one.subtopics.map((x) => (
+                      <option key={x.id} value={x.id}>
+                        {x.id} {x.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </section>
+          </>
+        )}
 
         <section className="card">
-          <h2>Result</h2>
+          <h2>{picked ? 'How did it go?' : 'Result'}</h2>
           <div className="field">
             <span className="lbl">I know</span>
             <div className="seg" role="group" aria-label="Result as">
@@ -399,39 +476,51 @@ export default function AddResult() {
           )}
         </section>
 
-        <section className="card">
-          <h2>When</h2>
-          <div className="seg" role="group" aria-label="Day">
-            {[today(), addDays(today(), -1)].map((x, i) => (
-              <button key={x} type="button" aria-pressed={d.date === x} onClick={() => set({ date: x, taskId: '' })}>
-                {i ? 'Yesterday' : 'Today'}
-              </button>
-            ))}
-          </div>
-          <div className="nums two">
-            <label className="f">
-              Date
-              <input type="date" value={d.date} max={today()} onChange={(e) => set({ date: e.target.value, taskId: '' })} />
-            </label>
+        {picked ? (
+          <details className="card when-small">
+            <summary>
+              Finished at {d.time} {d.date === today() ? 'today' : fmtDate(d.date)}
+            </summary>
             <label className="f">
               Finished at
               <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
             </label>
-          </div>
-          {tasks.length > 0 && (
-            <label className="f">
-              Counts as
-              <select value={taskOk ? d.taskId : ''} onChange={(e) => set({ taskId: e.target.value })}>
-                <option value="">Extra practice</option>
-                {tasks.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    Planned set: {MODE_LABEL[t.mode]}, {t.topics.join(', ') || 'all topics'}, {t.questions} questions
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-        </section>
+          </details>
+        ) : (
+          <section className="card">
+            <h2>When</h2>
+            <div className="seg" role="group" aria-label="Day">
+              {[today(), addDays(today(), -1)].map((x, i) => (
+                <button key={x} type="button" aria-pressed={d.date === x} onClick={() => set({ date: x, taskId: '' })}>
+                  {i ? 'Yesterday' : 'Today'}
+                </button>
+              ))}
+            </div>
+            <div className="nums two">
+              <label className="f">
+                Date
+                <input type="date" value={d.date} max={today()} onChange={(e) => set({ date: e.target.value, taskId: '' })} />
+              </label>
+              <label className="f">
+                Finished at
+                <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
+              </label>
+            </div>
+            {tasks.length > 0 && (
+              <label className="f">
+                Counts as
+                <select value={taskOk ? d.taskId : ''} onChange={(e) => set({ taskId: e.target.value })}>
+                  <option value="">Extra practice</option>
+                  {tasks.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      Planned set: {MODE_LABEL[t.mode]}, {t.topics.join(', ') || 'all topics'}, {t.questions} questions
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </section>
+        )}
 
         <div className="save-bar">
           {msg && (
