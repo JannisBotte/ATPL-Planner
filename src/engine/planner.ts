@@ -4,7 +4,7 @@
  */
 import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
-import type { Bank, DayPlan, Exam, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import type { Bank, DayPlan, Exam, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, subjectTotalOf, unseenLeft, type Model, type TopicModel } from './model';
@@ -859,7 +859,8 @@ export function forecast(state: PlannerState, from: ISODate, n: number): Forecas
 }
 
 const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}`;
-const sameDay = (a: DayPlan, b: DayPlan) => JSON.stringify({ ...a, createdAt: '' }) === JSON.stringify({ ...b, createdAt: '' });
+const sameDay = (a: DayPlan, b: DayPlan) =>
+  JSON.stringify({ ...a, createdAt: '', changes: undefined }) === JSON.stringify({ ...b, createdAt: '', changes: undefined });
 
 /**
  * Today's plan after a change of any kind (exams, timetable, settings, results, a new version of the rules).
@@ -903,5 +904,21 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
       `You have practised about ${fmtMinutes(Math.round(outside))} outside the plan today: that time counts, so the open sets are fewer.`,
     );
   const next: DayPlan = { ...fresh, tasks: [...kept, ...withIds], notes, createdAt: old.createdAt };
-  return sameDay(next, old) ? old : { ...next, createdAt: fresh.createdAt };
+  if (sameDay(next, old)) return old;
+  // which open sets came in and which went, by what they are (a set that only got bigger or smaller is neither)
+  const was = new Set(old.tasks.filter((t) => !doneIds.has(t.id)).map(taskKey));
+  const now = new Set(withIds.map(taskKey));
+  const ref = (t: Task): PlanChange => ({ bank: t.bank, subject: t.subject, mode: t.mode });
+  const added = withIds.filter((t) => !was.has(taskKey(t))).map(ref);
+  const removed = old.tasks.filter((t) => !doneIds.has(t.id) && !now.has(taskKey(t))).map(ref);
+  const { changes: _keep, ...rest } = next;
+  return {
+    ...rest,
+    createdAt: fresh.createdAt,
+    ...(added.length || removed.length
+      ? { changes: { at: fresh.createdAt, added, removed } }
+      : old.changes
+        ? { changes: old.changes }
+        : {}),
+  };
 }

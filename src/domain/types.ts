@@ -137,6 +137,15 @@ export interface DayPlan {
   createdAt: string;
   /** Share of the study time planned because of how much you usually do on this weekday (1 or missing: all of it). */
   learnedShare?: number;
+  /** The last time the open sets changed after the plan was first made that day: which sets came in and which went. */
+  changes?: { at: string; added: PlanChange[]; removed: PlanChange[] };
+}
+
+/** A set named by what it is, for the note that the plan changed. */
+export interface PlanChange {
+  bank: Bank;
+  subject: SubjectCode;
+  mode: Mode;
 }
 
 export type Phase = 'before' | 'course' | 'ptPrep' | 'pt' | 'sprint' | 'mock' | 'eve' | 'lba' | 'after';

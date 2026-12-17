@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import type { DayPlan, PlanChange } from '../../domain/types';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
@@ -36,6 +37,42 @@ function MoreToDo({ date }: { date: string }) {
       </ul>
       <Link to={`/day/${addDays(date, 1)}`}>See tomorrow’s plan</Link>
     </section>
+  );
+}
+
+const listOf = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : (xs[0] ?? ''));
+const nameOf = (c: PlanChange) =>
+  `${SUBJECT[c.subject].short} ${MODE_LABEL[c.mode].toLowerCase()}${c.bank === 'freetas' ? ' (FreeTAS)' : ''}`;
+
+/** When today's plan followed a change: what came in and what went, until you close it. */
+function PlanChanged({ plan }: { plan: DayPlan }) {
+  const c = plan.changes;
+  const key = `atplPlanner.seenChange.${plan.date}`;
+  const [closed, setClosed] = useState(() => sessionStorage.getItem(key));
+  if (!c || closed === c.at) return null;
+  const time = new Date(c.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const parts = [
+    c.added.length ? `${listOf(c.added.map(nameOf))} added` : '',
+    c.removed.length ? `${listOf(c.removed.map(nameOf))} out` : '',
+  ].filter(Boolean);
+  return (
+    <p className="callout plan-changed" role="status">
+      <Icon name="refresh" />
+      <span>
+        <b>Plan updated at {time}</b> after a change: {parts.join('; ')}.
+      </span>
+      <button
+        type="button"
+        className="ghost sm"
+        aria-label="Close"
+        onClick={() => {
+          sessionStorage.setItem(key, c.at);
+          setClosed(c.at);
+        }}
+      >
+        OK
+      </button>
+    </p>
   );
 }
 
@@ -170,6 +207,7 @@ export default function Today() {
       <Setup />
       <BankStatus />
       <SchoolLine date={t} />
+      <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
       {allDone && <MoreToDo date={t} />}
       <PreviewCard date={t} />
