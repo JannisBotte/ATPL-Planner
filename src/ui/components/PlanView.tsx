@@ -72,7 +72,12 @@ export function SchoolLine({ date }: { date: ISODate }) {
                 </b>
               )}
               {e.subject ? SUBJECT[e.subject].name : LESSON_LABEL[e.kind]}
-              {e.title && e.subject ? <span className="mut"> · {e.title}</span> : e.title ? ` · ${e.title}` : ''}
+              {/* the lesson's own title only where it says more than the subject's name */}
+              {e.title && e.subject
+                ? e.title.trim().toLowerCase() !== SUBJECT[e.subject].name.toLowerCase() && <span className="mut"> · {e.title}</span>
+                : e.title
+                  ? ` · ${e.title}`
+                  : ''}
               {set.length ? (
                 <span className="mut"> ({set.join(', ')})</span>
               ) : canSet ? (

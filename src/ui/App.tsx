@@ -6,6 +6,8 @@ import Icon from './components/Icon';
 import { DAILY, isSetupPage } from './pages';
 import { useCalendarRefresh } from './calendar';
 import SyncBadge from './components/SyncBadge';
+import Logo from './components/Logo';
+import ThemeToggle from './components/ThemeToggle';
 import SyncPrompt from './components/SyncPrompt';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
@@ -79,9 +81,7 @@ export default function App() {
       <header className="appbar">
         <div className="bar">
           <NavLink className="brand" to="/">
-            <span className="logo">
-              <Icon name="plane" />
-            </span>
+            <Logo />
             <span className="name">ATPL Planner</span>
           </NavLink>
           <nav className="nav" aria-label="Pages">
@@ -94,6 +94,7 @@ export default function App() {
             <SetupLink className="setup-link" />
           </nav>
           <SyncBadge />
+          <ThemeToggle />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
             <Icon name="guide" />
           </NavLink>

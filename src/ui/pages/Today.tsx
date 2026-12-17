@@ -152,7 +152,15 @@ export default function Today() {
         </div>
         <div className="stat">
           <span>Next exam</span>
-          <b>{next ? (daysBetween(t, next.date) <= 0 ? 'Now' : `T–${daysBetween(t, next.date)} D`) : '–'}</b>
+          <b>
+            {next
+              ? daysBetween(t, next.date) <= 0
+                ? 'Today'
+                : daysBetween(t, next.date) === 1
+                  ? 'Tomorrow'
+                  : `${daysBetween(t, next.date)} days`
+              : '–'}
+          </b>
           <small>
             {next ? (
               `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
