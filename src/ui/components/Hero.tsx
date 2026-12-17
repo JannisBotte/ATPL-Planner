@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { GROUPS, pageOf } from '../pages';
+import { Link } from 'react-router-dom';
 import Icon from './Icon';
 
 /**
@@ -15,7 +16,14 @@ export default function Hero({ children, page }: { children: ReactNode; page?: s
           <span className="page-icon" aria-hidden="true">
             <Icon name={p.icon} />
           </span>
-          <span className="eyebrow">{GROUPS.find((g) => g.id === p.group)?.title}</span>
+          {p.group === 'Daily' ? (
+            <span className="eyebrow">{GROUPS.find((g) => g.id === p.group)?.title}</span>
+          ) : (
+            // a setup page: back to the overview of everything to set up
+            <Link className="eyebrow back" to="/setup">
+              ‹ Setup
+            </Link>
+          )}
         </>
       )}
       {children}

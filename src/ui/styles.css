@@ -1606,27 +1606,22 @@ html:has(.save-bar) {
 }
 
 /* ---------- navigation by width ---------- */
-/* wide screens: every page, with icons; medium: labels only; tablets: the main pages and More */
+/* daily use and Setup only: icons on wide screens, labels only below */
 .nav .icon {
   display: none;
   width: 18px;
   height: 18px;
 }
-.nav .more-link {
-  display: none;
+.nav .setup-link {
+  margin-left: 10px;
+  border: 1px solid var(--line);
 }
-@media (min-width: 1300px) {
+@media (min-width: 1100px) {
   .nav .icon {
     display: block;
   }
 }
 @media (min-width: 761px) and (max-width: 1099px) {
-  .nav .extra {
-    display: none;
-  }
-  .nav .more-link {
-    display: flex;
-  }
   .nav a {
     padding: 8px 10px;
   }
@@ -2155,4 +2150,19 @@ button.wide {
 }
 .totals-pick .ext-list {
   max-height: 40vh;
+}
+
+.eyebrow.back {
+  text-decoration: none;
+}
+.eyebrow.back:hover {
+  text-decoration: underline;
+}
+.ok-text {
+  color: var(--ok);
+}
+.icon.inline {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
