@@ -123,6 +123,17 @@ export function minutesAvailable(date: ISODate, state: PlannerState, info = phas
   const s: Settings = state.settings;
   if (s.restDays.includes(date)) return 0;
   if (info.phase === 'before' || info.phase === 'after' || info.phase === 'pt') return 0;
+  // a time set for this day alone wins over the day's usual time
+  const set = s.dayMinutes?.[date];
+  if (set != null) return Math.max(0, Math.round(set));
+  return usualMinutes(date, state, info);
+}
+
+/** The study time a day gets from the settings, without a time set for that day alone. */
+export function usualMinutes(date: ISODate, state: PlannerState, info = phaseOf(date, state)): number {
+  const s: Settings = state.settings;
+  if (s.restDays.includes(date)) return 0;
+  if (info.phase === 'before' || info.phase === 'after' || info.phase === 'pt') return 0;
   const type = dayTypeOf(date, state, info);
   let base = s.dayProfiles[type];
   const cls = type === 'school' ? classMinutes(state, date) : null;

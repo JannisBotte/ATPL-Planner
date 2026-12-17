@@ -10,6 +10,7 @@ import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
 import Hero from '../components/Hero';
 import RestingCard from '../components/RestingCard';
+import DayTime from '../components/DayTime';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import Icon from '../components/Icon';
@@ -213,6 +214,7 @@ export default function Today() {
       <SchoolLine date={t} />
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
+      {!allDone && <DayTime date={t} />}
       {allDone && <MoreToDo date={t} />}
       <PreviewCard date={t} />
       <RestingCard plan={plan} />
