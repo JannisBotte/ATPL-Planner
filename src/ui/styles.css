@@ -3877,3 +3877,27 @@ b[data-sg],
   padding: 0 12px;
   font-variant-numeric: tabular-nums;
 }
+
+/* Weekly goal (This week) */
+.week-goal {
+  --tone: var(--c-plan);
+  margin-top: 8px;
+}
+.week-goal p {
+  margin: 0 0 6px;
+}
+.week-goal.reached {
+  --tone: var(--c-ok);
+}
+.week-goal.behind {
+  --tone: var(--c-pt);
+}
+.week-goal .progress i {
+  background: var(--tone);
+}
+.week-goal b {
+  color: color-mix(in oklab, var(--tone) 75%, var(--ink));
+}
+.nw {
+  white-space: nowrap;
+}

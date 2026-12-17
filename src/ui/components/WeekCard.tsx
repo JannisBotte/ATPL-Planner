@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { fmtDate, today } from '../../domain/dates';
-import { weekSummary } from '../../engine/insights';
+import { fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { goalProgress, weekSummary, type GoalProgress } from '../../engine/insights';
 import { usePlanner } from '../hooks';
 
 /** Up or down against the week before, in a few characters. */
@@ -25,11 +25,51 @@ export function Delta({
   );
 }
 
+const amount = (g: GoalProgress, n: number) => (g.kind === 'minutes' ? fmtMinutes(n) : `${n.toLocaleString('en-GB')} questions`);
+
+/** The week's own goal: how far, and what is left per day. */
+function Goal({ g }: { g: GoalProgress }) {
+  const reached = g.left === 0;
+  const state = reached ? 'reached' : g.onPace ? 'on' : 'behind';
+  return (
+    <div className={`week-goal ${state}`}>
+      <p className="sm">
+        <b>{reached ? 'Goal reached' : 'Goal'}</b>:{' '}
+        <span className="nw">{g.kind === 'minutes' ? fmtMinutes(g.done) : g.done.toLocaleString('en-GB')}</span> of{' '}
+        <span className="nw">{amount(g, g.value)}</span>
+        {!reached && (
+          <span className="mut">
+            {' '}
+            · <span className="nw">{amount(g, g.left)}</span> left
+            {g.perDay != null && g.daysLeft > 1 && (
+              <>
+                , about <span className="nw">{amount(g, g.kind === 'minutes' ? Math.ceil(g.perDay / 5) * 5 : g.perDay)}</span> a day
+              </>
+            )}
+            {g.daysLeft === 0 && ', no study day left this week'}
+          </span>
+        )}
+      </p>
+      <div
+        className="progress"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={g.value}
+        aria-valuenow={g.done}
+        aria-label="Weekly goal"
+      >
+        <i style={{ width: `${Math.min(100, (g.done / g.value) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
 /** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. */
 export default function WeekCard({ compact = false }: { compact?: boolean }) {
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
-  if (!w.questions && !w.prev.questions && !w.planned) return null;
+  const g = useMemo(() => goalProgress(s, today()), [s]);
+  if (!w.questions && !w.prev.questions && !w.planned && !g) return null;
   return (
     <section className={`card week${compact ? ' compact' : ''}`} aria-label="This week">
       <div className="shd">
@@ -44,6 +84,7 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
           )}
         </span>
       </div>
+      {g && <Goal g={g} />}
       <dl className="week-figs">
         <div className="wf sets">
           <dt>Sets done</dt>

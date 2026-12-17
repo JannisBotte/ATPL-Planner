@@ -3,6 +3,7 @@ import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
 import {
   RESTING_DAYS,
+  goalProgress,
   TIME_DAYS,
   studyTime,
   courseForecast,
@@ -346,5 +347,37 @@ describe('study time', () => {
     };
     expect(studyTime(s, date).days.find((d) => d.date === '2027-01-04')!.planned).toBe(90);
     expect(studyTime(defaultState(), date).perStudyDay).toBeNull();
+  });
+});
+
+describe('weekly goal', () => {
+  // 2027-01-06 is a Wednesday
+  const base = (kind: 'minutes' | 'questions', value: number) => {
+    const s = defaultState();
+    s.settings.weeklyGoal = { kind, value };
+    s.logs = [
+      log('050-07', 80, 50, { date: '2027-01-04', minutes: 60 }),
+      log('050-08', 80, 30, { date: '2027-01-05', minutes: 30, id: 'b' }),
+      log('050-07', 80, 99, { date: '2027-01-03', minutes: 99, id: 'sunday' }),
+      log('050-07', 0, 99, { date: '2027-01-06', mode: 'preview', minutes: 99, id: 'p' }),
+    ];
+    return s;
+  };
+
+  it('counts the week from Monday, without previews, and what is left per day', () => {
+    const g = goalProgress(base('minutes', 600), '2027-01-06')!;
+    expect(g).toMatchObject({ kind: 'minutes', value: 600, done: 90, left: 510, daysLeft: 5, perDay: 102 });
+    // two of seven days are over: 600 × 2/7 ≈ 171 would be on pace
+    expect(g.onPace).toBe(false);
+    const q = goalProgress(base('questions', 200), '2027-01-06')!;
+    expect(q).toMatchObject({ done: 80, left: 120, perDay: 24, onPace: true });
+  });
+
+  it('leaves rest days out and has nothing more to ask once reached', () => {
+    const s = base('questions', 70);
+    s.settings.restDays = ['2027-01-09', '2027-01-10'];
+    const g = goalProgress(s, '2027-01-06')!;
+    expect(g).toMatchObject({ done: 80, left: 0, daysLeft: 3, perDay: null, onPace: true });
+    expect(goalProgress(defaultState(), '2027-01-06')).toBeNull();
   });
 });
