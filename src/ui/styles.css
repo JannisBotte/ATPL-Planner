@@ -3787,3 +3787,82 @@ b[data-sg],
 .resting-item summary .mut {
   font-weight: 400;
 }
+
+/* Study time (History) */
+.week .week-figs.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.st-wrap {
+  margin-top: 12px;
+  min-width: 0;
+}
+.st-chart {
+  display: block;
+  max-width: 100%;
+}
+.st-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.st-base {
+  stroke: color-mix(in oklab, var(--mut) 60%, var(--line));
+  stroke-width: 1;
+}
+.st-t {
+  font-size: 10px;
+  fill: var(--mut);
+}
+.st-bar {
+  fill: var(--c-hist);
+}
+.st-plan {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.st-hit {
+  fill: transparent;
+}
+.st-day:hover .st-bar {
+  fill: color-mix(in oklab, var(--c-hist) 80%, var(--ink));
+}
+.st-day:hover .st-hit {
+  fill: color-mix(in oklab, var(--ink) 5%, transparent);
+}
+.st-key {
+  margin: 6px 0 0;
+}
+.st-key-bar,
+.st-key-plan {
+  display: inline-block;
+  width: 12px;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+.st-key-bar {
+  height: 10px;
+  border-radius: 3px 3px 0 0;
+  background: var(--c-hist);
+}
+.st-key-plan {
+  height: 2px;
+  margin-left: 10px;
+  background: var(--ink);
+  opacity: 0.55;
+}
+.st-table table {
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+.st-table th,
+.st-table td {
+  text-align: left;
+  padding: 3px 14px 3px 0;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .week .week-figs.three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

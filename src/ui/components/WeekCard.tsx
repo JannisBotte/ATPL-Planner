@@ -4,12 +4,22 @@ import { weekSummary } from '../../engine/insights';
 import { usePlanner } from '../hooks';
 
 /** Up or down against the week before, in a few characters. */
-function Delta({ now, before, unit = '' }: { now: number; before: number; unit?: string }) {
+export function Delta({
+  now,
+  before,
+  unit = '',
+  fmt = String,
+}: {
+  now: number;
+  before: number;
+  unit?: string;
+  fmt?: (n: number) => string;
+}) {
   const d = now - before;
   if (!before || !d) return null;
   return (
     <span className={`delta ${d > 0 ? 'up' : 'down'}`} title="Against the same days last week">
-      {d > 0 ? '▲' : '▼'} {Math.abs(d)}
+      {d > 0 ? '▲' : '▼'} {fmt(Math.abs(d))}
       {unit}
     </span>
   );
