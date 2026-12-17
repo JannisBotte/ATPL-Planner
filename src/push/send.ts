@@ -36,8 +36,16 @@ async function main() {
       const files = await readGist(id, (s) => console.log(`${name}: ${s}.`));
       const push = parsePushFile(files[PUSH_FILE] ?? null);
       const stateText = files[STATE_FILE] ?? null;
-      if (!push || !push.devices.length || !stateText) {
-        console.log(`${name}: no devices with reminders.`);
+      if (!push) {
+        console.log(`${name}: reminders were never turned on: Setup › Reminders › Turn on reminders here, on each device.`);
+        continue;
+      }
+      if (!push.devices.length) {
+        console.log(`${name}: no device has reminders on.`);
+        continue;
+      }
+      if (!stateText) {
+        console.log(`${name}: no plan in the gist yet: sync once.`);
         continue;
       }
       const state = importState(stateText);
