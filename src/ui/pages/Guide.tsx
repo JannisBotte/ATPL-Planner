@@ -394,6 +394,12 @@ export default function Guide() {
           full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
           browser’s menu.
         </p>
+        <h3>Without a network</h3>
+        <p>
+          Once you have opened the planner on a device, it also opens and works there without a network, on a plane or with poor school
+          Wi-Fi. A small <b>Offline</b> sign shows in the bar. Everything you save stays on the device; sync with your other devices catches
+          up as soon as you are online again.
+        </p>
         <h3>Enter results on the iPad or iPhone</h3>
         <p>
           Tap <Link to="/add">Add a result</Link> on Today or History, or <i>Enter full result</i> on a planned set. Pick the bank, the kind
