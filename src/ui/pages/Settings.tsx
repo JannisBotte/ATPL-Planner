@@ -32,17 +32,25 @@ function Num({
   max?: number;
   step?: number;
 }) {
+  // typing is free; the value is checked when you leave the field (or press Enter)
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    if (text == null) return;
+    const v = +text.replace(',', '.');
+    if (text.trim() !== '' && Number.isFinite(v)) onChange(Math.max(min, Math.min(max, v)));
+    setText(null);
+  };
   return (
     <label className="f">
       {label}
       <input
-        type="number"
-        inputMode="decimal"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => e.target.value !== '' && onChange(Math.max(min, Math.min(max, +e.target.value)))}
+        type="text"
+        inputMode={step < 1 || min < 0 ? 'decimal' : 'numeric'}
+        value={text ?? String(value)}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+        aria-description={`${min} to ${max}`}
       />
     </label>
   );
@@ -191,9 +199,9 @@ export default function SettingsPage() {
   const sp = measuredSpeed(s);
   return (
     <main>
-      <Hero>
+      <Hero page="/settings">
         <h1>Settings</h1>
-        <p className="lede">Your study time, dates, ATPLQ filters, sync and backup.</p>
+        <p className="lede">Your study time, how reviews are spaced, ATPLQ filters, sync between devices and backup.</p>
       </Hero>
 
       <section className="card">

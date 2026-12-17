@@ -52,7 +52,7 @@ export default function History() {
 
   return (
     <main>
-      <Hero>
+      <Hero page="/history">
         <h1>History</h1>
         <p className="lede">
           Everything you practised: when, where, which topic, how many questions and your score. Results come from the extension (after you
@@ -147,25 +147,27 @@ export default function History() {
                       {refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>}
                       {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
                     </span>
-                    <span className="hist-num">
+                    <span className="hist-num hist-q">
                       <b>{l.questions}</b> <span className="sm mut">questions</span>
                     </span>
                     <span className={`hist-num ${scoreClass(l.pct)}`}>
                       <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
                     </span>
-                    <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                      ✎
-                    </Link>
-                    <button
-                      className="ghost sm"
-                      aria-label="Delete this result"
-                      title="Delete"
-                      onClick={() => {
-                        if (confirm('Delete this result?')) removeLog(l.id);
-                      }}
-                    >
-                      ✕
-                    </button>
+                    <span className="hist-actions">
+                      <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
+                        ✎
+                      </Link>
+                      <button
+                        className="ghost sm"
+                        aria-label="Delete this result"
+                        title="Delete"
+                        onClick={() => {
+                          if (confirm('Delete this result?')) removeLog(l.id);
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </span>
                   </li>
                 );
               })}

@@ -36,7 +36,7 @@ export default function Subjects() {
   }).length;
   return (
     <main>
-      <Hero>
+      <Hero page="/subjects">
         <h1>Progress</h1>
         <p className="lede">
           Set each subject to <b>Finished</b>, <b>In class now</b> or <b>To come</b>; open a subject for its topics.{' '}
@@ -109,6 +109,7 @@ export default function Subjects() {
                     </td>
                     <td>
                       <select
+                        className="subj-status"
                         value={st}
                         onChange={(e) => setStatus(x.code, e.target.value as SubjectStatus)}
                         aria-label={`${x.short} status`}
@@ -207,7 +208,7 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
           <div
             key={d.date}
             role="listitem"
-            className={`day${i === 0 ? ' today' : ''}`}
+            className={`cday${i === 0 ? ' today' : ''}`}
             aria-label={`${dayName(d.date, i)}: ${d.topics} topics`}
           >
             <span>{dayName(d.date, i)}</span>

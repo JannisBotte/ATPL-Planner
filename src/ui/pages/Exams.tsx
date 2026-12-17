@@ -122,7 +122,7 @@ export default function Exams() {
   const sorted = [...exams].sort((a, b) => (a.date < b.date ? -1 : 1));
   return (
     <main>
-      <Hero>
+      <Hero page="/exams">
         <h1>Exams</h1>
         <p className="lede">
           Progress tests and LBA exam days drive the plan: subjects with a close exam move up, PT prep puts FreeTAS first, and the weeks

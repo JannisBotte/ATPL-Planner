@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending } from '../store/useStore';
-import Icon, { type IconName } from './components/Icon';
+import Icon from './components/Icon';
+import { PAGES } from './pages';
 import { useCalendarRefresh } from './calendar';
 import SyncBadge from './components/SyncBadge';
 import SyncPrompt from './components/SyncPrompt';
@@ -21,18 +22,8 @@ import Subjects from './pages/Subjects';
 import Timetable from './pages/Timetable';
 import Today from './pages/Today';
 
-const LINKS: [string, string, IconName][] = [
-  ['/', 'Today', 'today'],
-  ['/calendar', 'Calendar', 'calendar'],
-  ['/subjects', 'Progress', 'progress'],
-  ['/history', 'History', 'history'],
-  ['/timetable', 'Timetable', 'timetable'],
-  ['/exams', 'Exams', 'exams'],
-  ['/settings', 'Settings', 'settings'],
-  ['/guide', 'Guide', 'guide'],
-];
 /** On phones: four main pages and "More" for the rest. */
-const TABS: [string, string, IconName][] = [...LINKS.slice(0, 3), LINKS[4], ['/more', 'More', 'more']];
+const TABS = PAGES.filter((p) => ['/', '/calendar', '/subjects', '/history'].includes(p.to));
 
 /** Listens for data from the browser extension (see extension/src/planner.ts); it waits for confirmation in SyncPrompt. */
 function useExtensionBridge() {
@@ -78,14 +69,19 @@ export default function App() {
             <span className="logo">
               <Icon name="plane" />
             </span>
-            ATPL Planner
+            <span className="name">ATPL Planner</span>
           </NavLink>
           <nav className="nav" aria-label="Pages">
-            {LINKS.map(([to, l]) => (
-              <NavLink key={to} to={to} end={to === '/'}>
-                {l}
+            {PAGES.map((p) => (
+              <NavLink key={p.to} to={p.to} end={p.to === '/'} className={p.main ? 'main' : 'extra'} title={p.what}>
+                <Icon name={p.icon} />
+                <span>{p.label}</span>
               </NavLink>
             ))}
+            <NavLink to="/more" className="more-link" title="All pages and what each is for">
+              <Icon name="more" />
+              <span>More</span>
+            </NavLink>
           </nav>
           <SyncBadge />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
@@ -110,12 +106,16 @@ export default function App() {
       </Routes>
       <Footer />
       <nav className="tabbar" aria-label="Pages">
-        {TABS.map(([to, l, icon]) => (
-          <NavLink key={to} to={to} end={to === '/'}>
-            <Icon name={icon} />
-            {l}
+        {TABS.map((p) => (
+          <NavLink key={p.to} to={p.to} end={p.to === '/'}>
+            <Icon name={p.icon} />
+            {p.label}
           </NavLink>
         ))}
+        <NavLink to="/more">
+          <Icon name="more" />
+          More
+        </NavLink>
       </nav>
     </HashRouter>
   );
