@@ -728,8 +728,12 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
   const dayType = dayTypeOf(date, state, info);
   const minutes = minutesAvailable(date, state, info);
   // on normal study days: as much as you usually manage on this weekday
+  // a time you set for the day is taken as it is, not scaled by your weekday habits
+  const setForDay = state.settings.dayMinutes?.[date] != null && !state.settings.restDays.includes(date);
   const week =
-    (info.phase === 'course' || info.phase === 'sprint') && minutes > 0 && learnSwitches(state).weekdays ? weekdayShare(state, date) : null;
+    (info.phase === 'course' || info.phase === 'sprint') && minutes > 0 && !setForDay && learnSwitches(state).weekdays
+      ? weekdayShare(state, date)
+      : null;
   const share = week && Math.abs(week.share - 1) >= 0.05 ? week.share : 1;
   const ctx: Ctx = {
     state,
@@ -741,6 +745,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     budget: Math.round(minutes * share),
     daysCache: new Map(),
   };
+  if (setForDay && minutes > 0) ctx.notes.push(`You set ${fmtMinutes(minutes)} for this day; what does not fit goes to the next days.`);
   if (share !== 1 && !state.settings.restDays.includes(date))
     ctx.notes.push(
       share < 1

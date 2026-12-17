@@ -159,6 +159,8 @@ export interface Settings {
   /** Weekdays (0 = Sunday) without school by default. */
   weekendDays: number[];
   restDays: ISODate[];
+  /** Study minutes set for single days ("no time today"), instead of the day's usual time. */
+  dayMinutes?: Record<ISODate, number>;
   /** Share of the coverage that should be reached before the mock weeks, 0..1. */
   coverageTarget: number;
   /** Days before the first LBA exam day reserved for mock exams. */

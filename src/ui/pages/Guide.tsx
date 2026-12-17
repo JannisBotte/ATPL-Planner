@@ -131,6 +131,11 @@ export default function Guide() {
           <li>
             Did something extra? Open <b>Did more than planned?</b> at the bottom of Today so the planner knows.
           </li>
+          <li>
+            Less time than usual? Under the sets, <b>Different time today?</b> makes today a rest day or gives it 30 min, 1 h or more. The
+            sets shrink to fit, and the next days take up the rest. <b>As usual</b> undoes it. The same choice is on every coming day’s
+            page.
+          </li>
         </ol>
         <div className="tip">
           <b>Good to know</b>

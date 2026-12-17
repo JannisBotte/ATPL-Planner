@@ -20,6 +20,7 @@ import {
   minutesAvailable,
   nextExamFor,
   phaseOf,
+  usualMinutes,
 } from './phases';
 import { POOL_DAYS, availableTopics, forecast, planDay, refreshPlan } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
@@ -83,6 +84,35 @@ describe('phases and capacity', () => {
     expect(minutesAvailable('2027-01-25', s)).toBe(0);
     expect(minutesAvailable('2027-01-06', s)).toBe(0);
     expect(dayTypeOf('2027-05-03', s)).toBe('study');
+  });
+
+  it('takes a time set for a single day, and the next days take up what does not fit', () => {
+    const s = fixture();
+    const d = '2027-01-09'; // a Saturday
+    const usual = planDay(d, s);
+    const cut = fixture((x) => (x.settings.dayMinutes = { [d]: 30 }));
+    expect(minutesAvailable(d, cut)).toBe(30);
+    expect(usualMinutes(d, cut)).toBe(s.settings.dayProfiles.off);
+    const p = planDay(d, cut);
+    expect(p.minutesAvailable).toBe(30);
+    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(30);
+    expect(p.tasks.reduce((a, t) => a + t.questions, 0)).toBeLessThan(usual.tasks.reduce((a, t) => a + t.questions, 0));
+    expect(p.notes.join(' ')).toMatch(/You set 30 min for this day/);
+    // the following day plans more new questions than it would have
+    const next = '2027-01-10';
+    const newQs = (st: PlannerState) =>
+      forecast(st, d, 2)[1]
+        .plan.tasks.filter((t) => t.mode === 'unseen')
+        .reduce((a, t) => a + t.questions, 0);
+    expect(newQs(cut)).toBeGreaterThan(newQs(s));
+    expect(forecast(cut, d, 2)[1].date).toBe(next);
+    // a rest day stays a rest day; the PT stays free
+    const both = fixture((x) => {
+      x.settings.dayMinutes = { [d]: 30, '2027-01-25': 60 };
+      x.settings.restDays = [d];
+    });
+    expect(minutesAvailable(d, both)).toBe(0);
+    expect(minutesAvailable('2027-01-25', both)).toBe(0);
   });
 });
 

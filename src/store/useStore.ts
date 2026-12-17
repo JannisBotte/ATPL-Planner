@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { today } from '../domain/dates';
+import { addDays, today } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import { uid } from '../domain/id';
 import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
@@ -31,6 +31,8 @@ interface Actions {
   removeLog: (id: string) => void;
   removeLogs: (ids: string[]) => void;
   toggleRestDay: (d: ISODate) => void;
+  /** Sets the study minutes of one day, or (null) gives it its usual time back. */
+  setDayMinutes: (d: ISODate, minutes: number | null) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
@@ -121,6 +123,17 @@ export const useStore = create<Store>()(
             };
           }),
         removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
+        setDayMinutes: (d, minutes) =>
+          set((s) => {
+            // days long past are dropped, so the list stays short
+            const keep = Object.entries(s.settings.dayMinutes ?? {}).filter(([k]) => k !== d && k >= addDays(today(), -30));
+            const dayMinutes = Object.fromEntries(minutes == null ? keep : [...keep, [d, minutes]]);
+            return {
+              settings: { ...s.settings, dayMinutes, restDays: s.settings.restDays.filter((x) => x !== d) },
+              plans: dropFuturePlans(s.plans),
+              ...stamp(),
+            };
+          }),
         toggleRestDay: (d) =>
           set((s) => {
             const on = s.settings.restDays.includes(d);

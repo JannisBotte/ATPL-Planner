@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, isISODate, today } from '../../domain/dates';
 import { planDay } from '../../engine/planner';
-import { useStore } from '../../store/useStore';
+import DayTime from '../components/DayTime';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -11,7 +11,6 @@ import { DAY_LABEL, PHASE_LABEL } from '../labels';
 export default function DayPage() {
   const { date = today() } = useParams();
   const s = usePlanner();
-  const toggleRest = useStore((x) => x.toggleRestDay);
   const from = forecastFrom(s);
   const ahead = isISODate(date) && date >= from ? daysBetween(from, date) + 1 : 0;
   const fc = useForecast(Math.min(ahead, 120));
@@ -22,7 +21,6 @@ export default function DayPage() {
       </main>
     );
   const plan = s.plans[date] ?? (ahead && ahead <= 120 ? fc[fc.length - 1].plan : planDay(date, s));
-  const rest = s.settings.restDays.includes(date);
   const q = plan.tasks.reduce((a, x) => a + x.questions, 0);
   return (
     <main>
@@ -56,14 +54,7 @@ export default function DayPage() {
       </Hero>
       <SchoolLine date={date} />
       <PlanView plan={plan} date={date} canSave={date <= today()} />
-      {date >= today() && (
-        <div className="row">
-          <button onClick={() => toggleRest(date)}>
-            <Icon name="calendar" />
-            {rest ? 'Plan this day again' : 'Make this a rest day'}
-          </button>
-        </div>
-      )}
+      {date >= today() && <DayTime date={date} label="Study time for this day" />}
       {date <= today() && (
         <Link className="btn big add-btn" to={`/add?date=${date}`}>
           <Icon name="plus" />
