@@ -6,10 +6,10 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, daysBetween, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
-import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
+import { entriesOn, examSubjects, lbaWindow, minutesAvailable, mockStart, progressTests, subjectStatusOn } from './phases';
 import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
-import { ptPool } from './ptPool';
+import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { ptPoolOf } from '../domain/freetasPts';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
@@ -285,6 +285,54 @@ export function ptForecast(
   const subjects = sizes ? test.subjects.filter((c) => sizes!.has(c)) : test.subjects;
   const { days, rows } = paceRows(state, date, test.from, test.from, 'freetas', subjects, m, false, sizes);
   return { deadline: test.from, days, rows };
+}
+
+export interface PtStatus {
+  pt: Exam;
+  /** FreeTAS for the test is on today. */
+  on: boolean;
+  /** The first day of FreeTAS for it, if you do none before. */
+  start: ISODate;
+  /** The test's questions you have answered, and all of them. */
+  seen: number;
+  total: number;
+  /** Recent FreeTAS score on its topics, weighted by questions seen, or null. */
+  pct: number | null;
+}
+
+/** How far FreeTAS shows the start of a test's window ahead of time. */
+export const PT_STATUS_AHEAD = 14;
+
+/**
+ * Where you stand with the FreeTAS questions of the next progress test: how many of them you have done
+ * once its window is on, or the day it starts when that is close. Null when nothing is close. Pure.
+ */
+export function ptStatus(state: PlannerState, date: ISODate, model?: Model): PtStatus | null {
+  const pt = progressTests(state).find((e) => e.date > date);
+  if (!pt || addDays(date, PT_LOOKAHEAD) < pt.date) return null;
+  const m = model ?? buildModel(state, date, 'freetas');
+  const mpq = (c: SubjectCode) => minutesPerQuestion(state, c, 'freetas');
+  let start: ISODate | null = null;
+  for (let d = date; d < pt.date && daysBetween(date, d) <= PT_STATUS_AHEAD; d = addDays(d, 1))
+    if (ptWindow(state, d, m, mpq)?.pt.id === pt.id) {
+      start = d;
+      break;
+    }
+  if (!start) return null;
+  const pool = ptPool(state, pt, m);
+  const total = pool.reduce((a, p) => a + p.count, 0);
+  if (!total) return null;
+  const seen = pool.reduce((a, p) => a + p.count - p.left, 0);
+  let n = 0;
+  let sum = 0;
+  for (const p of pool) {
+    const tm = m.topics[p.topic];
+    const k = p.count - p.left;
+    if (tm?.score == null || k <= 0) continue;
+    n += k;
+    sum += tm.score * k;
+  }
+  return { pt, on: start === date, start, seen, total, pct: n ? Math.round(sum / n) : null };
 }
 
 export interface TrendPoint {

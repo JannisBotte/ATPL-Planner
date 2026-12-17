@@ -16,6 +16,7 @@ import WeekCard from '../components/WeekCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
+import PtProgress from '../components/PtProgress';
 import { MiniTimeline } from '../components/TimelineBar';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
@@ -211,6 +212,7 @@ export default function Today() {
       <Setup />
       <BankStatus />
       <SchoolLine date={t} />
+      <PtProgress date={t} />
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
       {!allDone && <DayTime date={t} folded />}
