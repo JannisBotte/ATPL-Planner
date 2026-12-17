@@ -8,7 +8,7 @@ import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import TopicNotes from './TopicNotes';
-import { clock, elapsedMs, minutesOf, useTimer } from '../timer';
+import { BREAK_MIN, breakDue, clock, elapsedMs, minutesOf, useTimer } from '../timer';
 
 interface Props {
   task: Task;
@@ -36,9 +36,11 @@ function useNow(on: boolean) {
 
 /** Start, pause and resume a timer for this set; its minutes go into the result when you mark it done. */
 function TimerRow({ date, taskId }: { date: string; taskId: string }) {
-  const { timer, start, pause, resume, stop } = useTimer();
+  const { timer, start, pause, resume, stop, takeBreak, skipBreak } = useTimer();
+  const every = useStore((s) => s.settings.timerBreaks ?? 50);
   const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
-  const now = useNow(!!mine && !mine.paused);
+  const onBreak = mine?.breakUntil != null;
+  const now = useNow(!!mine && (!mine.paused || onBreak));
   if (!mine)
     return (
       <div className="timer-row">
@@ -49,6 +51,24 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
         <span className="sm mut">{timer ? 'Stops the timer of your other set.' : 'Its minutes go into the result.'}</span>
       </div>
     );
+  if (onBreak) {
+    const left = mine.breakUntil! - now;
+    return (
+      <div className="timer-row on break" role="timer" aria-live="off">
+        <span className="timer-clock">
+          <Icon name="pause" />
+          {left > 0 ? `Break ${clock(left)}` : 'Break over'}
+        </span>
+        <button type="button" className={left > 0 ? '' : 'pri'} onClick={resume}>
+          <Icon name="play" />
+          Back to it
+        </button>
+        <span className="sm mut timer-note">{clock(elapsedMs(mine, now))} studied so far; the break does not count.</span>
+      </div>
+    );
+  }
+  const due = every > 0 && breakDue(mine, now, every);
+  const len = every > 0 ? BREAK_MIN[every as 25 | 50] : 0;
   return (
     <div className={`timer-row on${mine.paused ? ' paused' : ''}`} role="timer" aria-live="off">
       <span className="timer-clock">
@@ -69,6 +89,19 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
       <button type="button" className="ghost" onClick={stop}>
         Reset
       </button>
+      {due && (
+        <div className="timer-due" role="status">
+          <span>
+            {every} min of focus. Time for a {len} min break.
+          </span>
+          <button type="button" className="pri" onClick={() => takeBreak(len)}>
+            Take a break
+          </button>
+          <button type="button" className="link" onClick={skipBreak}>
+            Skip
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -77,8 +110,11 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
 function TimerChip({ date, taskId }: { date: string; taskId: string }) {
   const timer = useTimer((s) => s.timer);
   const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
-  const now = useNow(!!mine && !mine.paused);
+  const onBreak = mine?.breakUntil != null;
+  const now = useNow(!!mine && (!mine.paused || onBreak));
   if (!mine) return null;
+  if (onBreak)
+    return <span className="tag timer-tag paused">{mine.breakUntil! > now ? `Break ${clock(mine.breakUntil! - now)}` : 'Break over'}</span>;
   return (
     <span className={`tag timer-tag${mine.paused ? ' paused' : ''}`}>
       {mine.paused ? 'Paused' : 'Timer'} {clock(elapsedMs(mine, now))}

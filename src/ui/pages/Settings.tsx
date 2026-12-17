@@ -568,6 +568,18 @@ export default function SettingsPage() {
             onChange={(v) => set({ speed: v / 100 })}
           />
         </div>
+        <h3 style={{ marginTop: 16 }}>Breaks</h3>
+        <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
+          While a set’s timer runs, it suggests a short break after a block of focus. Breaks do not count as study time.
+        </p>
+        <label className="f" style={{ maxWidth: 320 }}>
+          Breaks in the timer
+          <select value={String(st.timerBreaks ?? 50)} onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}>
+            <option value="50">10 min after 50 min</option>
+            <option value="25">5 min after 25 min</option>
+            <option value="0">No break reminders</option>
+          </select>
+        </label>
         <h3 style={{ marginTop: 16 }}>Weekly goal</h3>
         <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
           A target of your own for each week, Monday to Sunday. This week on Today and History shows how far you are and what is left per

@@ -137,6 +137,10 @@ export default function Guide() {
             page.
           </li>
           <li>
+            <b>Start timer</b> in a set counts your study time; its minutes go into the result. After 50 minutes of focus it suggests a 10
+            min break (change it under Settings › Study time). Breaks do not count as study time.
+          </li>
+          <li>
             Want to remember something about a topic? Open a set and tap <b>Add a note</b>, or tap <b>✎</b> next to a topic on Progress. The
             note shows up whenever that topic is in a set again, and it syncs with your other devices.
           </li>

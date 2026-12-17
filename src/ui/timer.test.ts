@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, elapsedMs, minutesOf, pauseTimer, resumeTimer, startTimer } from './timer';
+import { breakDue, clock, elapsedMs, focusMs, minutesOf, pauseTimer, resumeTimer, skipBreak, startTimer, takeBreak } from './timer';
 
 describe('set timer', () => {
   it('counts while running, stands still while paused and goes on after resuming', () => {
@@ -17,5 +17,33 @@ describe('set timer', () => {
     expect(minutesOf(29 * 60_000 + 40_000)).toBe(30);
     expect(clock(65_000)).toBe('01:05');
     expect(clock(3_725_000)).toBe('1:02:05');
+  });
+
+  it('suggests a break after a focus block; the break is not study time and starts a new block', () => {
+    const min = 60_000;
+    const t = startTimer('2027-01-04', 't1', 0);
+    expect(breakDue(t, 49 * min, 50)).toBe(false);
+    expect(breakDue(t, 50 * min, 50)).toBe(true);
+    expect(breakDue(t, 50 * min, 0)).toBe(false);
+    const b = takeBreak(t, 50 * min, 10);
+    expect(b.paused).toBe(true);
+    expect(b.breakUntil).toBe(60 * min);
+    expect(breakDue(b, 55 * min, 50)).toBe(false);
+    expect(elapsedMs(b, 58 * min)).toBe(50 * min);
+    const r = resumeTimer(b, 61 * min);
+    expect(r.breakUntil).toBeUndefined();
+    expect(focusMs(r, 71 * min)).toBe(10 * min);
+    expect(elapsedMs(r, 71 * min)).toBe(60 * min);
+    expect(breakDue(r, 110 * min, 50)).toBe(false);
+    expect(breakDue(r, 111 * min, 50)).toBe(true);
+  });
+
+  it('skipping a break waits another full block; a plain pause keeps the block', () => {
+    const min = 60_000;
+    const s = skipBreak(startTimer('2027-01-04', 't1', 0), 26 * min);
+    expect(breakDue(s, 50 * min, 25)).toBe(false);
+    expect(breakDue(s, 51 * min, 25)).toBe(true);
+    const p = resumeTimer(pauseTimer(startTimer('2027-01-04', 't1', 0), 20 * min), 30 * min);
+    expect(focusMs(p, 35 * min)).toBe(25 * min);
   });
 });

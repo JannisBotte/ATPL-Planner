@@ -11,6 +11,10 @@ export interface SetTimer {
   /** Time counted before that, while it ran earlier. */
   doneMs: number;
   paused: boolean;
+  /** Time on the timer when the current focus block began (after the last break). */
+  blockFrom?: number;
+  /** While on a break: when it ends (ms since 1970). */
+  breakUntil?: number;
 }
 
 /** Time on the timer at `now`. */
@@ -32,13 +36,31 @@ export const startTimer = (date: ISODate, taskId: string, now: number): SetTimer
   paused: false,
 });
 export const pauseTimer = (t: SetTimer, now: number): SetTimer => (t.paused ? t : { ...t, doneMs: elapsedMs(t, now), paused: true });
-export const resumeTimer = (t: SetTimer, now: number): SetTimer => (t.paused ? { ...t, startedAt: now, paused: false } : t);
+/** Resume; after a break, a new focus block begins. */
+export const resumeTimer = (t: SetTimer, now: number): SetTimer =>
+  t.paused ? { ...t, startedAt: now, paused: false, breakUntil: undefined, ...(t.breakUntil != null ? { blockFrom: t.doneMs } : {}) } : t;
+
+/** Break length in minutes for each focus length. */
+export const BREAK_MIN: Record<25 | 50, number> = { 25: 5, 50: 10 };
+/** Focus time since the last break. */
+export const focusMs = (t: SetTimer, now: number) => elapsedMs(t, now) - (t.blockFrom ?? 0);
+/** A break is due once the focus block reaches `every` minutes (0 = never). */
+export const breakDue = (t: SetTimer, now: number, every: number) => every > 0 && !t.paused && focusMs(t, now) >= every * 60000;
+/** Take a break: the timer stops (a break is not study time) and a countdown starts. */
+export const takeBreak = (t: SetTimer, now: number, minutes: number): SetTimer => ({
+  ...pauseTimer(t, now),
+  breakUntil: now + minutes * 60000,
+});
+/** Skip this break: the next one comes after another full focus block. */
+export const skipBreak = (t: SetTimer, now: number): SetTimer => ({ ...t, blockFrom: elapsedMs(t, now) });
 
 interface TimerStore {
   timer: SetTimer | null;
   start: (date: ISODate, taskId: string) => void;
   pause: () => void;
   resume: () => void;
+  takeBreak: (minutes: number) => void;
+  skipBreak: () => void;
   stop: () => void;
 }
 
@@ -50,6 +72,8 @@ export const useTimer = create<TimerStore>()(
       start: (date, taskId) => set({ timer: startTimer(date, taskId, Date.now()) }),
       pause: () => set((s) => ({ timer: s.timer && pauseTimer(s.timer, Date.now()) })),
       resume: () => set((s) => ({ timer: s.timer && resumeTimer(s.timer, Date.now()) })),
+      takeBreak: (minutes) => set((s) => ({ timer: s.timer && takeBreak(s.timer, Date.now(), minutes) })),
+      skipBreak: () => set((s) => ({ timer: s.timer && skipBreak(s.timer, Date.now()) })),
       stop: () => set({ timer: null }),
     }),
     { name: 'atplPlanner.timer', version: 1, storage: createJSONStorage(() => localStorage) },
