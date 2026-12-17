@@ -553,3 +553,82 @@ export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: 
   }
   return out.sort((a, b) => b.wrong - a.wrong || (a.id < b.id ? -1 : 1)).slice(0, n);
 }
+
+export interface LbaGain {
+  topic: string;
+  title: string;
+  /** Exam points (percent of the subject's exam) to gain by getting this topic to GAIN_TARGET. */
+  points: number;
+}
+
+export interface LbaEstimate {
+  code: SubjectCode;
+  /** Estimated exam score in percent, or null without any results. */
+  est: number | null;
+  low: number;
+  high: number;
+  /** Share of the ATPLQ bank seen, weighted by the syllabus, 0..1. */
+  coverage: number;
+  /** Average of the last two mocks, if any. */
+  mocks: number | null;
+  /** pass: even the low end passes; close: the estimate passes but the low end does not; risk: below the pass mark. */
+  outlook: 'pass' | 'close' | 'risk' | 'open';
+  gain: LbaGain | null;
+}
+
+/** Questions you have not seen yet score lower: 60 % of the way from guessing one of four answers (25 %) to your level. */
+const GUESS = 25;
+/** The score a well-practised topic reaches; the gain of a topic is measured against it. */
+export const GAIN_TARGET = 90;
+const UNSEEN = 0.6;
+
+/**
+ * An estimated LBA score per subject. Each topic counts by its syllabus weight; within a topic the
+ * questions you have seen score at your recent level there, the rest lower (see UNSEEN). Mocks,
+ * the closest thing to the exam, pull the estimate towards their result. The range is wider the
+ * less of the bank you have seen and without mocks. Pure.
+ */
+export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?: Model): LbaEstimate[] {
+  const m = model ?? buildModel(state, null, 'atplq');
+  return subjects.map((code) => {
+    const sm = m.subjects[code];
+    const last2 = sm.mocks.slice(-2);
+    const mocks = last2.length ? last2.reduce((a, x) => a + x.pct, 0) / last2.length : null;
+    let wSum = 0;
+    let pSum = 0;
+    let cSum = 0;
+    const parts: { id: string; title: string; w: number; p: number }[] = [];
+    for (const t of SUBJECT[code].topics) {
+      const tm = m.topics[t.id];
+      const w = t.weight || 1;
+      const c = tm && tm.total > 0 ? Math.min(1, tm.seen / tm.total) : 0;
+      wSum += w;
+      cSum += w * c;
+      const s = tm?.score ?? sm.score;
+      if (s == null) continue;
+      const p = c * s + (1 - c) * (GUESS + UNSEEN * (s - GUESS));
+      pSum += w * p;
+      parts.push({ id: t.id, title: t.title, w, p });
+    }
+    const coverage = wSum ? cSum / wSum : 0;
+    // topics without a score of their own or of the subject: not practised, count them at guessing
+    const practiced = parts.length ? (pSum + (wSum - parts.reduce((a, x) => a + x.w, 0)) * GUESS) / wSum : null;
+    let est: number | null = practiced;
+    if (mocks != null) {
+      // mocks draw from the whole bank like the exam does: the best evidence there is
+      const k = last2.length >= 2 ? 0.7 : 0.5;
+      est = practiced == null ? mocks : (1 - k) * practiced + k * mocks;
+    }
+    if (est == null) return { code, est: null, low: 0, high: 0, coverage, mocks, outlook: 'open' as const, gain: null };
+    const half = 3 + 12 * (1 - coverage) + (mocks == null ? 3 : 0);
+    const low = Math.max(0, Math.round(est - half));
+    const high = Math.min(100, Math.round(est + half));
+    const outlook = est < PASS_MARK ? 'risk' : low >= PASS_MARK ? 'pass' : 'close';
+    let gain: LbaGain | null = null;
+    for (const x of parts) {
+      const points = (x.w / wSum) * (GAIN_TARGET - x.p);
+      if (points >= 1 && (!gain || points > gain.points)) gain = { topic: x.id, title: x.title, points: Math.round(points) };
+    }
+    return { code, est: Math.round(est), low, high, coverage, mocks, outlook, gain };
+  });
+}

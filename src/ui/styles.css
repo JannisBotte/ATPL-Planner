@@ -3752,6 +3752,106 @@ b[data-sg],
   margin: 6px 0 0;
 }
 
+/* LBA score forecast */
+.chip-s.fc-pass {
+  color: color-mix(in oklab, var(--c-ok) 80%, var(--ink));
+  background: color-mix(in oklab, var(--c-ok) 12%, var(--surface));
+}
+.chip-s.fc-close {
+  color: color-mix(in oklab, var(--c-pt) 75%, var(--ink));
+  background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
+}
+.chip-s.fc-risk {
+  color: color-mix(in oklab, var(--c-lba) 85%, var(--ink));
+  background: color-mix(in oklab, var(--c-lba) 11%, var(--surface));
+}
+.lf-row {
+  --fc: var(--mut);
+  display: grid;
+  grid-template-columns: 3.5rem minmax(4rem, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lf-row:last-child {
+  border-bottom: 0;
+}
+.lf-row.fc-pass {
+  --fc: var(--c-ok);
+}
+.lf-row.fc-close {
+  --fc: var(--c-pt);
+}
+.lf-row.fc-risk {
+  --fc: var(--c-lba);
+}
+.lf-bar {
+  position: relative;
+  height: 14px;
+  margin: 0 5px;
+}
+.lf-bar::before {
+  content: '';
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+.lf-range {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--fc) 35%, var(--surface));
+}
+.lf-pass {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  opacity: 0.5;
+}
+.lf-dot {
+  position: absolute;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--fc);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.lf-est {
+  justify-self: end;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.lf-gain {
+  grid-column: 2 / -1;
+}
+@media (max-width: 700px) {
+  .lf-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'subj est' 'bar bar' 'gain gain';
+    gap: 6px 10px;
+  }
+  .lf-row > b {
+    grid-area: subj;
+  }
+  .lf-bar {
+    grid-area: bar;
+  }
+  .lf-est {
+    grid-area: est;
+  }
+  .lf-gain {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Reminders (Settings) */
 .remind-card {
   display: grid;

@@ -16,7 +16,10 @@ import {
   scoreTrend,
   weakTopics,
   weekSummary,
+  lbaForecast,
 } from './insights';
+import { buildModel } from './model';
+import { SUBJECT } from '../domain/syllabus';
 import { forecast } from './planner';
 
 const log = (topic: string, pct: number, questions = 20, extra: Partial<ResultLog> = {}): ResultLog => ({
@@ -417,5 +420,63 @@ describe('wrong answers by topic', () => {
     const s = base();
     s.logs.push(log('050-07', 100, 20, { date: '2027-01-05', mode: 'wrong', id: 'fix' }));
     expect(wrongTopics(s, '2027-01-05').find((x) => x.id === '050-07')).toBeUndefined();
+  });
+});
+
+describe('LBA forecast', () => {
+  const ready = (pct: number, seenShare: number) => {
+    const m = buildModel(defaultState(), null, 'atplq');
+    for (const t of Object.values(m.topics))
+      if (t.subject === '010') {
+        t.seen = t.total * seenShare;
+        t.score = pct;
+      }
+    m.subjects['010'].score = pct;
+    return m;
+  };
+
+  it('has no estimate without results', () => {
+    expect(lbaForecast(defaultState(), ['010'])[0]).toMatchObject({ est: null, outlook: 'open', gain: null });
+  });
+
+  it('gives your level when you have seen the whole bank, with a narrow range', () => {
+    const [e] = lbaForecast(defaultState(), ['010'], ready(90, 1));
+    expect(e.est).toBe(90);
+    expect(e.coverage).toBeCloseTo(1);
+    expect(e.high - e.low).toBeLessThanOrEqual(12);
+    expect(e.outlook).toBe('pass');
+    expect(e.gain).toBeNull();
+  });
+
+  it('counts unseen questions lower and widens the range', () => {
+    const [e] = lbaForecast(defaultState(), ['010'], ready(80, 0.5));
+    // half seen at 80, half at 25 + 0.6 * (80 - 25) = 58
+    expect(e.est).toBe(69);
+    expect(e.outlook).toBe('risk');
+    expect(e.high - e.low).toBeGreaterThan(20);
+    expect(e.gain).not.toBeNull();
+  });
+
+  it('lets mocks pull the estimate, two of them more than one', () => {
+    const m = ready(90, 1);
+    m.subjects['010'].mocks = [{ date: '2027-01-02', pct: 72 }];
+    expect(lbaForecast(defaultState(), ['010'], m)[0].est).toBe(81);
+    m.subjects['010'].mocks.push({ date: '2027-01-03', pct: 72 });
+    const [e] = lbaForecast(defaultState(), ['010'], m);
+    // 0.3 * 90 + 0.7 * 72 = 77.4: passes, but the low end of the range does not
+    expect(e.est).toBe(77);
+    expect(e.mocks).toBe(72);
+    expect(e.outlook).toBe('close');
+  });
+
+  it('names the topic with the most to gain', () => {
+    const m = ready(90, 1);
+    const [weak, other] = SUBJECT['010'].topics.slice().sort((a, b) => b.weight - a.weight);
+    m.topics[weak.id].score = 50;
+    m.topics[other.id].score = 70;
+    const [e] = lbaForecast(defaultState(), ['010'], m);
+    expect(e.gain?.topic).toBe(weak.id);
+    expect(e.gain!.points).toBeGreaterThanOrEqual(1);
+    expect(e.est!).toBeLessThan(90);
   });
 });

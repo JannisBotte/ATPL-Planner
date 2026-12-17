@@ -3,7 +3,7 @@ import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { PASS_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
-import { examReadiness, PACE_DAYS, ptForecast, type Readiness } from '../../engine/insights';
+import { examReadiness, lbaForecast, PACE_DAYS, ptForecast, type LbaEstimate, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
 import { blockScores, examBoost, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
@@ -293,6 +293,76 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
 }
 
 /** The LBA as one card: its period, all its subjects, and the days with their subjects folded away. */
+/** Where a score sits on the forecast strip, which runs from 20 % to 100 %. */
+const lfX = (v: number) => `${Math.max(0, Math.min(1, (v - 20) / 80)) * 100}%`;
+const OUTLOOK: Record<LbaEstimate['outlook'], string> = {
+  pass: 'likely pass',
+  close: 'close call',
+  risk: 'at risk',
+  open: 'no results yet',
+};
+
+/** An estimated exam score per LBA subject, one line, the subjects folded away. */
+function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Model }) {
+  const s = usePlanner();
+  const rows = useMemo(() => lbaForecast(s, subjects, model), [s, subjects, model]);
+  const known = rows.filter((r) => r.est != null);
+  if (!known.length) return null;
+  const count = (o: LbaEstimate['outlook']) => rows.filter((r) => r.outlook === o).length;
+  return (
+    <details className="pt-pace lba-fc">
+      <summary>
+        Score forecast:{' '}
+        {(['pass', 'close', 'risk'] as const)
+          .filter((o) => count(o))
+          .map((o, i) => (
+            <span key={o}>
+              {i > 0 && ' · '}
+              <span className={`chip-s fc-${o}`}>
+                {count(o)} {OUTLOOK[o]}
+              </span>
+            </span>
+          ))}
+        {count('open') > 0 && <span className="sm mut"> · {count('open')} without results</span>}
+      </summary>
+      <p className="sm mut">
+        An estimate from your recent ATPLQ scores, how much of the bank you have seen and your last two mocks. Questions you have not seen
+        count lower than those you have seen, and mocks count most. The bar shows the likely range; the line is the pass mark, {PASS_MARK}{' '}
+        %.
+      </p>
+      <ul className="cf-list">
+        {known.map((r) => (
+          <li key={r.code} className={`lf-row fc-${r.outlook}`}>
+            <b data-sg={subjectGroup(r.code)} title={SUBJECT[r.code].name}>
+              {SUBJECT[r.code].short}
+            </b>
+            {r.est != null && (
+              <>
+                <span className="lf-bar" aria-hidden="true" title={`${r.low}–${r.high} %`}>
+                  <i className="lf-range" style={{ left: lfX(r.low), right: `calc(100% - ${lfX(r.high)})` }} />
+                  <i className="lf-pass" style={{ left: lfX(PASS_MARK) }} />
+                  <i className="lf-dot" style={{ left: lfX(r.est) }} />
+                </span>
+                <span className="lf-est">
+                  <b>about {r.est} %</b>{' '}
+                  <span className="mut nw">
+                    ({r.low}–{r.high})
+                  </span>
+                </span>
+                {r.gain && (
+                  <span className="lf-gain sm mut">
+                    Most to gain: {r.gain.topic} {r.gain.title} (+{r.gain.points})
+                  </span>
+                )}
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
   const s = usePlanner();
   const p = lbaPeriod(s);
@@ -317,6 +387,7 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
           <>
             <Subjects codes={all} />
             <Readiness exam={whole} models={models} />
+            <LbaForecast subjects={all} model={models.atplq} />
           </>
         ) : (
           <p className="exam-unknown">
