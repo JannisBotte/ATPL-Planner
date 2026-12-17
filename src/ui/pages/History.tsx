@@ -56,7 +56,8 @@ export default function History() {
         <h1>History</h1>
         <p className="lede">
           Everything you practised: when, where, which topic, how many questions and your score. Results come from the extension (after you
-          confirm them) and from what you add by hand. Tap ✎ to correct a result.
+          confirm them) and from what you add by hand. Tap ✎ to correct a result. Progress and the plan count exactly these results:
+          practised a lot before you started the planner? Add it once as a result under <i>Something else</i>.
         </p>
       </Hero>
 

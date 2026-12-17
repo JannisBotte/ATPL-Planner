@@ -235,14 +235,20 @@ describe('model', () => {
     expect(m.topics['050-09'].seen).toBe(m.topics['050-09'].total);
   });
 
-  it('uses extension snapshots as the base and adds only manual logs after them', () => {
+  it('counts only saved results, never the figures a bank shows', () => {
     const s = fixture((x) => {
       x.settings.questionTotals = { atplq: { '050-09-01': 100 } };
-      x.bankStats.atplq['050-09-01'] = { total: 100, seen: 40, updatedAt: '2027-01-02T10:00:00Z' };
+      x.bankStats.atplq['050-09-01'] = { total: 100, seen: 90, correctPct: 99, wrongOpen: 7, updatedAt: '2027-01-02T10:00:00Z' };
       x.logs.push(log({ date: '2027-01-01', subtopics: ['050-09-01'], questions: 30 }));
-      x.logs.push(log({ date: '2027-01-03', subtopics: ['050-09-01'], questions: 10 }));
+      x.logs.push(log({ date: '2027-01-03', subtopics: ['050-09-01'], questions: 10, source: 'extension' }));
     });
-    expect(buildModel(s, null).topics['050-09'].subSeen['050-09-01']).toBe(50);
+    const m = buildModel(s, null).topics['050-09'];
+    expect(m.subSeen['050-09-01']).toBe(40);
+    expect(m.score).toBeNull();
+    expect(m.wrongOpen).toBe(0);
+    // a result deleted in History counts nowhere
+    s.logs = s.logs.slice(0, 1);
+    expect(buildModel(s, null).topics['050-09'].subSeen['050-09-01']).toBe(30);
   });
 });
 
