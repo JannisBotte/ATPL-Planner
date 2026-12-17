@@ -139,9 +139,9 @@ export default function Exams() {
           <button onClick={() => setEdit(blank('lba'))}>+ LBA exam day</button>
         </div>
       )}
-      <section className="card" style={{ overflowX: 'auto' }}>
+      <section className="card exam-card" style={{ overflowX: 'auto' }}>
         {sorted.length ? (
-          <table>
+          <table className="exam-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -165,10 +165,12 @@ export default function Exams() {
                     <td>{e.subjects.map((c) => SUBJECT[c].short).join(', ') || <span className="bad">no subjects</span>}</td>
                     <td>{e.kind === 'pt' ? `${e.prepDays} days${e.noSchoolDuringPrep ? ', no school' : ''}` : '–'}</td>
                     <td className="r">
-                      <button onClick={() => setEdit(e)}>Edit</button>{' '}
-                      <button className="danger" onClick={() => remove(e.id)}>
-                        Remove
-                      </button>
+                      <div className="exam-actions">
+                        <button onClick={() => setEdit(e)}>Edit</button>
+                        <button className="danger" onClick={() => remove(e.id)}>
+                          Remove
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   {e.endDate >= today() && <ReadinessRow exam={e} models={models} />}
