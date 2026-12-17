@@ -10,6 +10,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import { usePlanner } from '../hooks';
+import { BUILD } from '../version';
 import { DAY_LABEL, PHASE_LABEL } from '../labels';
 
 function Setup() {
@@ -65,7 +66,13 @@ export default function Today() {
   const logs = useStore((s) => s.logs);
   const s = usePlanner();
   const t = today();
-  useEffect(() => freeze(), [freeze]);
+  useEffect(() => {
+    // a plan fixed by an older version of the planner, with nothing ticked off yet, is made again with the current rules
+    const p = useStore.getState().plans[today()];
+    const ticked = p && useStore.getState().logs.some((l) => l.date === p.date && p.tasks.some((x) => x.id === l.taskId));
+    if (p && !ticked && p.createdAt < BUILD.builtAt) rebuild();
+    else freeze();
+  }, [freeze, rebuild]);
   const plan = s.plans[t] ?? planDay(t, s);
   const info = phaseOf(t, s);
   const w = lbaWindow(s);
