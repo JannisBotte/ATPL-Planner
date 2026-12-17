@@ -25,6 +25,7 @@ interface Actions {
   /** Saves results entered by hand, replacing the one edited and any earlier result of the same set. */
   saveResults: (logs: Omit<ResultLog, 'id'>[], opts?: { replaceId?: string; replaceTask?: { taskId: string; date: string } }) => void;
   removeLog: (id: string) => void;
+  removeLogs: (ids: string[]) => void;
   toggleRestDay: (d: ISODate) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
@@ -107,6 +108,15 @@ export const useStore = create<Store>()(
             const added = logs.map((l) => (keep ? { ...l, id: old.id, source: old.source } : { ...l, id: uid('l') }));
             const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
             return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
+          }),
+        removeLogs: (ids) =>
+          set((s) => {
+            const gone = new Set(ids);
+            return {
+              logs: s.logs.filter((x) => !gone.has(x.id)),
+              deletedLogs: [...s.deletedLogs, ...ids.filter((id) => !s.deletedLogs.includes(id))],
+              ...stamp(),
+            };
           }),
         removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
         toggleRestDay: (d) =>

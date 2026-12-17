@@ -406,8 +406,11 @@ export default function SettingsPage() {
           <legend>How results get into the planner</legend>
           {(
             [
-              ['ask', 'Automatically, ask me first', 'The extension reads ATPLQ and FreeTAS; you confirm what is added.'],
-              ['auto', 'Automatically, without asking', 'Everything the extension reads is added straight away.'],
+              [
+                'ask',
+                'From the extension, after I check them',
+                'The extension reads ATPLQ and FreeTAS; you check and confirm what is added.',
+              ],
               ['manual', 'Only what I enter myself', 'You save results on Today and History; the extension’s readings are not used.'],
             ] as const
           ).map(([k, title, text]) => (

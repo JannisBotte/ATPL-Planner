@@ -2080,3 +2080,27 @@ button.wide {
     font-size: 16px;
   }
 }
+
+/* checking results from the extension */
+.ext-check.has-flags {
+  border-color: var(--bad);
+}
+.ext-check h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ext-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.ext-list li {
+  border-top: 1px solid var(--line);
+  padding: 6px 0;
+}
+.ext-list li.flag {
+  background: color-mix(in srgb, var(--bad) 6%, transparent);
+}
