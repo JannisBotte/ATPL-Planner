@@ -174,11 +174,15 @@ export default function Guide() {
         <h3>How the plan follows your lessons</h3>
         <ul>
           <li>
-            <b>The evening of a lesson</b>: new questions on exactly that topic, while it is fresh. The school’s FreeTAS questions on the
-            lesson come first, at the top of the day, then the ATPLQ set.
+            <b>The evening of a lesson</b>: the school’s whole FreeTAS pool on that topic first, at the top of the day, then the ATPLQ set.
+            If the pool is bigger than your time, what is left comes first again the next days until it is done.
           </li>
           <li>
             <b>The day after</b>: a short review of it (wrong answers first), again FreeTAS first, then ATPLQ.
+          </li>
+          <li>
+            <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,
+            Today shows what comes next.
           </li>
           <li>
             <b>The evening before</b>: <i>Tomorrow in class</i> on the Today page, a 2-minute read with no questions: what each topic of the

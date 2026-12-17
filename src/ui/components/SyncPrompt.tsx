@@ -97,7 +97,8 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
   const [skip, setSkip] = useState<Bank[]>([]);
   const [exams, setExams] = useState(true);
   const [lessons, setLessons] = useState(true);
-  const taken = (k: string) => take[k] !== false;
+  const big = new Set(proposal.rows.filter((r) => r.big).map((r) => r.key));
+  const taken = (k: string) => take[k] ?? !big.has(k);
   const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
   const taskName = (t: Proposal['tasks'][number]) =>
     `${dayName(t.date)}: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
@@ -168,6 +169,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                       <div className="sm mut">
                         {r.attempt ? `done ${r.date === today() ? '' : dayName(r.date) + ', '}${clock(r.at)}` : `read ${when(r.at)}`}
                       </div>
+                      {r.big && <div className="sm bad">Many answers at once: tick it if you really did this many.</div>}
                     </td>
                     <td className="r">{r.answered}</td>
                     <td className={`r ${scoreClass(r.pct)}`}>{r.pct == null ? '–' : `${r.pct} %`}</td>

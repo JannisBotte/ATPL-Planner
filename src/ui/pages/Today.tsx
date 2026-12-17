@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf } from '../../engine/phases';
-import { planDay } from '../../engine/planner';
+import { forecast, planDay } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
@@ -12,7 +13,31 @@ import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import { usePlanner } from '../hooks';
 import { BUILD } from '../version';
-import { DAY_LABEL, PHASE_LABEL } from '../labels';
+import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
+
+/** All sets done and time to spare: the first sets of tomorrow, to start on now if you like. */
+function MoreToDo({ date }: { date: string }) {
+  const s = usePlanner();
+  const next = useMemo(() => forecast(s, date, 2)[1]?.plan.tasks.slice(0, 2) ?? [], [s, date]);
+  if (!next.length) return null;
+  return (
+    <section className="card more-todo">
+      <h2>Want to do more?</h2>
+      <p className="sm mut">Go ahead: everything you answer counts, and the next days adjust. Next up:</p>
+      <ul>
+        {next.map((t) => (
+          <li key={t.id}>
+            <b>
+              {BANK_LABEL[t.bank]} · {MODE_LABEL[t.mode]} · {SUBJECT[t.subject].short} {t.topics.join(', ')}
+            </b>{' '}
+            <span className="mut">· {t.questions} questions</span>
+          </li>
+        ))}
+      </ul>
+      <Link to={`/day/${addDays(date, 1)}`}>See tomorrow’s plan</Link>
+    </section>
+  );
+}
 
 function Setup() {
   const s = usePlanner();
@@ -136,6 +161,7 @@ export default function Today() {
       <BankStatus />
       <SchoolLine date={t} />
       <PlanView plan={plan} date={t} canSave />
+      {allDone && <MoreToDo date={t} />}
       <PreviewCard date={t} />
 
       <Link className="btn big add-btn" to="/add">

@@ -3,7 +3,7 @@ import { defaultState, resultInputOf } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 import { plausibleAttempt, plausibleRead, suspectReasons } from './checkResults';
-import { proposeSync } from './extensionBridge';
+import { acceptAll, acceptSync, proposeSync } from './extensionBridge';
 
 const log = (o: Partial<ResultLog>): ResultLog => ({
   id: 'freetas-a',
@@ -31,6 +31,7 @@ describe('checking what the extension reads', () => {
     expect(plausibleAttempt({ subject: '050', questions: 0 })).toBe(false);
     expect(plausibleAttempt({ subject: '999', questions: 20 })).toBe(false);
     expect(plausibleRead(40, 70)).toBe(true);
+    expect(plausibleRead(200, 70)).toBe(true);
     expect(plausibleRead(400, 70)).toBe(false);
     expect(plausibleRead(10, 130)).toBe(false);
   });
@@ -54,6 +55,13 @@ describe('checking what the extension reads', () => {
     };
     const p = proposeSync(s, [pay(at('2027-01-05'), 610)], '2027-01-05');
     expect(p?.rows ?? []).toHaveLength(0);
+    // a long evening is offered, but only taken when you tick it yourself
+    const long = proposeSync(s, [pay(at('2027-01-05'), 210)], '2027-01-05')!;
+    expect(long.rows).toMatchObject([{ answered: 200, big: true }]);
+    expect(acceptAll(long).rows).toEqual({});
+    const usual = proposeSync(s, [pay(at('2027-01-05'), 90)], '2027-01-05')!;
+    expect(usual.rows[0].big).toBeUndefined();
+    expect(Object.keys(acceptAll(usual).rows)).toHaveLength(1);
     const q = proposeSync(
       s,
       [pay(at('2027-01-05'), 30, [{ id: 'x', at: at('2027-01-05'), subject: '050', questions: 20, correct: 35 }])],
@@ -82,5 +90,51 @@ describe('checking what the extension reads', () => {
   it('always asks before taking over what the extension read', () => {
     expect(resultInputOf({ ...defaultState().settings, resultInput: 'auto' })).toBe('ask');
     expect(resultInputOf({ ...defaultState().settings, resultInput: 'manual' })).toBe('manual');
+  });
+
+  it('counts a set in full when you did more than planned', () => {
+    const at = (h: number) => `2027-01-05T${String(h).padStart(2, '0')}:00:00Z`;
+    const plan = {
+      date: '2027-01-05',
+      phase: 'course' as const,
+      dayType: 'study' as const,
+      minutesAvailable: 120,
+      notes: [],
+      createdAt: '',
+      tasks: [
+        {
+          id: 't1',
+          bank: 'freetas' as const,
+          subject: '050' as const,
+          mode: 'unseen' as const,
+          topics: ['050-09'],
+          questions: 15,
+          minutes: 20,
+          reason: '',
+          steps: [],
+        },
+      ],
+    };
+    const s: PlannerState = {
+      ...defaultState(),
+      plans: { '2027-01-05': plan },
+      lastSync: { freetas: at(6) },
+      historyFrom: { freetas: at(6) },
+    };
+    const p = proposeSync(
+      s,
+      [
+        {
+          schema: SYNC_SCHEMA,
+          source: 'freetas',
+          capturedAt: at(20),
+          attempts: [{ id: 'q', at: at(19), subject: '050', questions: 60, correct: 45, topics: ['050-09'] }],
+        },
+      ],
+      '2027-01-05',
+    )!;
+    expect(p.rows[0]).toMatchObject({ answered: 60, taskId: 't1' });
+    const after = acceptSync(s, p, acceptAll(p));
+    expect(after.logs).toMatchObject([{ taskId: 't1', questions: 60, pct: 75 }]);
   });
 });

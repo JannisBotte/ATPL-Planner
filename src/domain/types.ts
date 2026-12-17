@@ -115,6 +115,8 @@ export interface Task {
   minutes: number;
   reason: string;
   steps: string[];
+  /** Questions of the FreeTAS lesson pool left after this set, when the day's time cut it. */
+  more?: number;
 }
 
 export interface DayPlan {

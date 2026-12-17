@@ -11,6 +11,9 @@ const subLabel = (id: string) => {
   return s ? `${s.subtopic.id} ${s.subtopic.title}` : id;
 };
 
+/** Doing more than planned is fine: whatever you answer is counted. */
+export const MORE = 'Want more? Keep going: every question you answer counts, and tomorrow’s plan adjusts';
+
 /** Step-by-step instructions for one task in the bank's interface. */
 export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, wrongEstimate = 0): string[] {
   const sub = SUBJECT[task.subject];
@@ -32,7 +35,11 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         `Test 2 · New questions, the rest (about ${Math.max(0, task.questions - w)})`,
       ];
     }
-    return [...base, `${task.questions} questions, read every explanation you got wrong`];
+    return [
+      ...base,
+      `${task.questions} new questions${task.more ? ` (${task.more} more in this pool)` : ''}, read every explanation you got wrong`,
+      MORE,
+    ];
   }
 
   const open = `Open ATPLQ › ${sub.short} ${sub.name}`;
@@ -77,6 +84,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         'My progress: Previously unseen questions',
         `${task.questions} questions, then read the explanation of every wrong one`,
+        MORE,
       ];
   }
 }

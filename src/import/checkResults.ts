@@ -8,7 +8,7 @@ import type { PlannerState, ResultLog } from '../domain/types';
 
 /** More questions than this in one finished set is not a real set. */
 export const MAX_SET = 300;
-/** More answers than this between two reads of a bank's figures is not believable. */
+/** More answers than this between two reads of a bank's figures is a long session, or a wrong read: offered unticked. */
 export const MAX_READ = 150;
 
 /** A finished quiz from a bank's history that can be offered. */
@@ -22,7 +22,10 @@ export function plausibleAttempt(a: { questions: number; correct?: number; minut
 
 /** A change in a bank's figures (answers since the last read) that can be offered. */
 export const plausibleRead = (answered: number, pct?: number) =>
-  Number.isFinite(answered) && answered > 0 && answered <= MAX_READ && (pct == null || (pct >= 0 && pct <= 100));
+  Number.isFinite(answered) && answered > 0 && answered <= MAX_SET && (pct == null || (pct >= 0 && pct <= 100));
+
+/** So many answers between two reads that you tick them yourself if you really did them. */
+export const bigRead = (answered: number) => answered > MAX_READ;
 
 /** A result made from a change in a bank's figures, not from a finished quiz of its history. */
 export const fromFigures = (l: ResultLog) => l.source === 'extension' && !l.id.startsWith(`${l.bank}-`);
@@ -34,10 +37,7 @@ export function suspectReasons(state: PlannerState, l: ResultLog, all: ResultLog
   if (!Number.isInteger(l.questions) || l.questions < 1) out.push('Odd number of questions');
   if (l.questions > MAX_SET) out.push(`More than ${MAX_SET} questions in one set`);
   if (l.pct != null && (l.pct < 0 || l.pct > 100)) out.push('Score outside 0–100 %');
-  if (fromFigures(l)) {
-    if (l.bank === 'freetas') out.push('Made from a change in the FreeTAS figures, not from a finished quiz');
-    if (l.questions > MAX_READ) out.push('Big jump in the figures');
-  }
+  if (fromFigures(l) && l.bank === 'freetas') out.push('Made from a change in the FreeTAS figures, not from a finished quiz');
   if (
     l.topics.some((t) => topicById(t)?.subject.code !== l.subject) ||
     l.subtopics?.some((t) => subtopicById(t)?.subject.code !== l.subject)

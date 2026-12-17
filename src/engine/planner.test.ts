@@ -5,7 +5,7 @@ import { SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import { classMinutes, dayTypeOf, estimatedTopics, examSubjects, minutesAvailable, nextExamFor, phaseOf } from './phases';
-import { availableTopics, forecast, planDay } from './planner';
+import { POOL_DAYS, availableTopics, forecast, planDay } from './planner';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { stepsFor } from './clickpath';
 import { lessonPreview } from './preview';
@@ -148,7 +148,7 @@ describe('spaced repetition', () => {
     const i = plan.tasks.findIndex((t) => t.mode === 'review' && t.subject === '050');
     expect(i).toBeGreaterThanOrEqual(0);
     expect(plan.tasks[i].topics).toContain('050-09');
-    expect(plan.tasks.findIndex((t) => t.mode === 'unseen')).toBeGreaterThan(i);
+    expect(plan.tasks.findIndex((t) => t.mode === 'unseen' && t.bank === 'atplq')).toBeGreaterThan(i);
   });
 
   it('plans no after-lesson review for a lesson more than 3 days ago', () => {
@@ -176,7 +176,8 @@ describe('daily plan', () => {
     expect(used).toBeLessThanOrEqual(plan.minutesAvailable + 5);
     expect(used).toBeGreaterThan(plan.minutesAvailable * 0.6);
     for (const t of plan.tasks) {
-      expect(t.questions % 5).toBe(0);
+      // a lesson's FreeTAS pool is planned whole, whatever its size
+      if (!(t.bank === 'freetas' && t.mode === 'unseen')) expect(t.questions % 5).toBe(0);
       expect(t.steps.length).toBeGreaterThan(2);
     }
   });
@@ -337,22 +338,46 @@ describe('following the course', () => {
     expect(t?.reason).toMatch(/Today’s lesson/);
   });
 
-  it('puts the FreeTAS set on a lesson first, before any ATPLQ set', () => {
+  it('puts the whole FreeTAS pool on a lesson first, before any ATPLQ set', () => {
     // the evening of the lesson
-    const p = planDay(D0, fixture());
-    expect(p.tasks[0]).toMatchObject({ bank: 'freetas', subject: '010', topics: ['010-07'], mode: 'unseen' });
-    expect(p.tasks[0].reason).toMatch(/FreeTAS first/);
+    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 37 } }));
+    const p = planDay(D0, s);
+    expect(p.tasks[0]).toMatchObject({ bank: 'freetas', subject: '010', topics: ['010-07'], mode: 'unseen', questions: 37 });
+    expect(p.tasks[0].more).toBeUndefined();
+    expect(p.tasks[0].reason).toMatch(/whole pool.*all 37 questions/);
+    expect(p.tasks[0].steps.join(' ')).toMatch(/Want more\?/);
     const atplq = p.tasks.findIndex((x) => x.bank === 'atplq' && x.topics.includes('010-07'));
     expect(atplq).toBeGreaterThan(0);
     // the FreeTAS sets come out of the day's time, not on top of it
-    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(minutesAvailable(D0, fixture()));
-    // the day after: the FreeTAS review on the lesson before the ATPLQ after-lesson review
-    const next = planDay(addDays(D0, 1), fixture());
-    expect(next.tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'afterLesson' });
-    expect(next.tasks[0].steps.join(' ')).toMatch(/answered wrong/);
-    expect(next.tasks.findIndex((x) => x.bank === 'atplq' && x.mode === 'afterLesson')).toBeGreaterThan(0);
-    // no lesson set on FreeTAS once the lesson is more than 3 days ago
-    expect(planDay(addDays(D0, 4), fixture()).tasks.some((x) => x.bank === 'freetas' && x.topics.includes('010-07'))).toBe(false);
+    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(minutesAvailable(D0, s));
+    // done the next morning, partly: the rest of the pool comes first that day
+    const part = { ...s, logs: [log({ bank: 'freetas', subject: '010', topics: ['010-07'], questions: 20, pct: 70 })] };
+    const next = planDay(addDays(D0, 1), part);
+    expect(next.tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'unseen', questions: 17 });
+    expect(next.tasks[0].reason).toMatch(/rest of the school’s pool/);
+    expect(next.tasks.findIndex((x) => x.bank === 'atplq' && x.topics.includes('010-07'))).toBeGreaterThan(0);
+    // the whole pool done: only the ones answered wrong are left on FreeTAS
+    const all = { ...s, logs: [log({ bank: 'freetas', subject: '010', topics: ['010-07'], questions: 37, pct: 60 })] };
+    const after = planDay(addDays(D0, 1), all);
+    expect(after.tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'afterLesson' });
+    expect(after.tasks[0].steps.join(' ')).toMatch(/answered wrong/);
+    // no pool carried over once the lesson is more than two weeks ago
+    expect(planDay(addDays(D0, POOL_DAYS + 1), s).tasks.some((x) => x.bank === 'freetas' && x.topics.includes('010-07'))).toBe(false);
+  });
+
+  it('cuts a pool bigger than the day and carries the rest over', () => {
+    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 400 } }));
+    const p = planDay(D0, s);
+    const t = p.tasks[0];
+    expect(t).toMatchObject({ bank: 'freetas', topics: ['010-07'] });
+    expect(t.questions).toBeLessThan(400);
+    expect(t.more).toBe(400 - t.questions);
+    expect(t.reason).toMatch(/rest comes first in the next days/);
+    expect(t.steps.join(' ')).toMatch(new RegExp(`${t.more} more in this pool`));
+    // some time stays for ATPLQ
+    expect(p.tasks.some((x) => x.bank === 'atplq')).toBe(true);
+    expect(p.tasks.reduce((a, x) => a + x.minutes, 0)).toBeLessThanOrEqual(minutesAvailable(D0, s));
+    expect(planDay(addDays(D0, 1), s).tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'unseen' });
   });
 
   it('plans no question set for tomorrow’s lesson: the preview is a short read', () => {
