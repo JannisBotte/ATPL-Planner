@@ -5,6 +5,7 @@
 import { PASS_MARK, SAFE_MARK, SUBJECT } from '../domain/syllabus';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { buildModel, type Model } from './model';
+import { examSubjects } from './phases';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -32,7 +33,7 @@ export function examReadiness(state: PlannerState, exam: Exam, models?: { atplq:
   const atplq = models?.atplq ?? buildModel(state, null, 'atplq');
   const freetas = models?.freetas ?? buildModel(state, null, 'freetas');
   const bank = exam.kind === 'pt' ? freetas : atplq;
-  return exam.subjects.map((code) => {
+  return examSubjects(state, exam).subjects.map((code) => {
     const sm = bank.subjects[code];
     const coverage = sm.total > 0 ? Math.min(1, sm.seen / sm.total) : 0;
     const score = atplq.subjects[code].score ?? freetas.subjects[code].score;
