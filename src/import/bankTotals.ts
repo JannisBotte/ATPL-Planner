@@ -99,3 +99,33 @@ export function takeTotals(state: PlannerState, bank: Bank, changes: TotalChange
     questionTotalsDeclined: { ...s.questionTotalsDeclined, [bank]: declined },
   };
 }
+
+/**
+ * Counts typed from the bank's topic filter for one subject: each topic's count (empty removes it), marked as
+ * typed by you, and the subject as the sum of every topic count it now has, like the counts read from the bank.
+ */
+export function typedTopicTotals(
+  state: PlannerState,
+  bank: Bank,
+  subject: SubjectCode,
+  counts: Record<string, number | undefined>,
+): PlannerState['settings'] {
+  const s = state.settings;
+  const totals = { ...(s.questionTotals?.[bank] ?? {}) };
+  const marks = { ...(s.questionTotalsFrom?.[bank] ?? {}) };
+  for (const [id, v] of Object.entries(counts)) {
+    if (topicById(id)?.subject.code !== subject || subtopicById(id)) continue;
+    if (v != null && Number.isInteger(v) && v >= 1 && v <= MAX_COUNT) totals[id] = v;
+    else delete totals[id];
+    delete marks[id];
+  }
+  const sum = SUBJECT[subject].topics.reduce((a, t) => a + (totals[t.id] ?? 0), 0);
+  if (sum > 0) totals[subject] = sum;
+  else delete totals[subject];
+  delete marks[subject];
+  return {
+    ...s,
+    questionTotals: { ...s.questionTotals, [bank]: totals },
+    questionTotalsFrom: { ...s.questionTotalsFrom, [bank]: marks },
+  };
+}

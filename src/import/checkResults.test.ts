@@ -4,7 +4,7 @@ import type { PlannerState, ResultLog } from '../domain/types';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 import { plausibleAttempt, plausibleRead, suspectReasons } from './checkResults';
 import { acceptAll, acceptSync, proposeSync } from './extensionBridge';
-import { bankTotalChanges, takeTotals, type BankCount } from './bankTotals';
+import { bankTotalChanges, takeTotals, typedTopicTotals, type BankCount } from './bankTotals';
 import { subjectTotalOf } from '../engine/model';
 
 const log = (o: Partial<ResultLog>): ResultLog => ({
@@ -217,5 +217,26 @@ describe('question counts from FreeTAS', () => {
     // after PT 2, up to PT 5 and beyond: PT 5's pool
     expect(to('2027-02-01')).toMatchObject({ '050-09': 50, '050-10': 17 });
     expect(to('2027-04-01')).toMatchObject({ '050-09': 50 });
+  });
+});
+
+describe('counts typed from the FreeTAS filter', () => {
+  it('saves the topics as typed, removes cleared ones, and sums the subject', () => {
+    const base: PlannerState = {
+      ...defaultState(),
+      settings: {
+        ...defaultState().settings,
+        questionTotals: { freetas: { '050-01': 12, '050-02': 30, '050': 42, '061-01': 7 } },
+        questionTotalsFrom: { freetas: { '050-01': 'bank', '050-02': 'bank', '050': 'bank' } },
+      },
+    };
+    const next = typedTopicTotals(base, 'freetas', '050', { '050-02': 50, '050-03': 17, '050-01': undefined, '061-02': 9, '050-04': 0 });
+    expect(next.questionTotals?.freetas).toEqual({ '050-02': 50, '050-03': 17, '050': 67, '061-01': 7 });
+    // typed by you now, not FreeTAS's own read
+    expect(next.questionTotalsFrom?.freetas).toEqual({});
+    // everything cleared: no subject count either
+    expect(typedTopicTotals(base, 'freetas', '050', { '050-01': undefined, '050-02': undefined }).questionTotals?.freetas).toEqual({
+      '061-01': 7,
+    });
   });
 });
