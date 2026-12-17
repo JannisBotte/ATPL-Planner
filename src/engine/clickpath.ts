@@ -23,6 +23,14 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
     const base = [`Open FreeTAS › ${sub.short} ${sub.name}`, where];
     if (task.mode === 'wrong') return [...base, 'Only questions you answered wrong', `${task.questions} questions`];
     if (task.mode === 'mock') return [...base, `Exam simulation, ${task.questions} questions`];
+    if (task.mode === 'afterLesson' || task.mode === 'review') {
+      const w = Math.min(task.questions, wrongEstimate);
+      return [
+        ...base,
+        `Test 1 · Only questions you answered wrong${w ? ` (about ${w})` : ' (maybe none yet)'}`,
+        `Test 2 · New questions, the rest (about ${Math.max(0, task.questions - w)})`,
+      ];
+    }
     return [...base, `${task.questions} questions, read every explanation you got wrong`];
   }
 

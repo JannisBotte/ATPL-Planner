@@ -158,7 +158,7 @@ describe('spaced repetition', () => {
 
   it('plans an after-lesson review for a topic taught yesterday', () => {
     const plan = planDay(addDays(D0, 1), fixture());
-    const t = plan.tasks.find((x) => x.mode === 'afterLesson');
+    const t = plan.tasks.find((x) => x.bank === 'atplq' && x.mode === 'afterLesson');
     expect(t).toMatchObject({ subject: '010', topics: ['010-07'] });
   });
 });
@@ -282,9 +282,27 @@ describe('following the course', () => {
 
   it('practises today’s lesson the same evening', () => {
     const p = planDay(D0, fixture());
-    const t = p.tasks.find((x) => x.topics.includes('010-07'));
+    const t = p.tasks.find((x) => x.bank === 'atplq' && x.topics.includes('010-07'));
     expect(t?.mode).toBe('unseen');
     expect(t?.reason).toMatch(/Today’s lesson/);
+  });
+
+  it('puts the FreeTAS set on a lesson first, before any ATPLQ set', () => {
+    // the evening of the lesson
+    const p = planDay(D0, fixture());
+    expect(p.tasks[0]).toMatchObject({ bank: 'freetas', subject: '010', topics: ['010-07'], mode: 'unseen' });
+    expect(p.tasks[0].reason).toMatch(/FreeTAS first/);
+    const atplq = p.tasks.findIndex((x) => x.bank === 'atplq' && x.topics.includes('010-07'));
+    expect(atplq).toBeGreaterThan(0);
+    // the FreeTAS sets come out of the day's time, not on top of it
+    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(minutesAvailable(D0, fixture()));
+    // the day after: the FreeTAS review on the lesson before the ATPLQ after-lesson review
+    const next = planDay(addDays(D0, 1), fixture());
+    expect(next.tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'], mode: 'afterLesson' });
+    expect(next.tasks[0].steps.join(' ')).toMatch(/answered wrong/);
+    expect(next.tasks.findIndex((x) => x.bank === 'atplq' && x.mode === 'afterLesson')).toBeGreaterThan(0);
+    // no lesson set on FreeTAS once the lesson is more than 3 days ago
+    expect(planDay(addDays(D0, 4), fixture()).tasks.some((x) => x.bank === 'freetas' && x.topics.includes('010-07'))).toBe(false);
   });
 
   it('previews tomorrow’s lesson last, and the preview does not count', () => {
