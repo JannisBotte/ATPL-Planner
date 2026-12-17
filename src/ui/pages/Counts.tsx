@@ -9,7 +9,11 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { BANK_LABEL } from '../labels';
 import { useTotalsPick } from '../components/TotalsPick';
-import { bankTotalChanges, takeTotals } from '../../import/bankTotals';
+import { bankTotalChanges, ptOf, takeTotals, typedTopicTotals } from '../../import/bankTotals';
+import { SUBJECT } from '../../domain/syllabus';
+import { today } from '../../domain/dates';
+import { progressTests } from '../../engine/phases';
+import type { SubjectCode } from '../../domain/types';
 
 const SOURCE: Record<TotalSource, { text: string; color: string }> = {
   entered: { text: 'Entered', color: 'var(--ok)' },
@@ -123,6 +127,7 @@ export default function Counts() {
         </p>
 
         {bank === 'freetas' && <FromFreetas />}
+        {bank === 'freetas' && <QuickEntry />}
 
         <ul className="counts">
           {SUBJECTS.map((x) => (
@@ -131,6 +136,113 @@ export default function Counts() {
         </ul>
       </section>
     </main>
+  );
+}
+
+/** FreeTAS's own names where it splits a subject. */
+const FT_NAME: Partial<Record<SubjectCode, string>> = { '021': 'Airframe & Systems, Power Plant or Electrics' };
+
+/**
+ * Typing the counts from FreeTAS's Topic & Subtopic Filter, for the iPad where the extension does not run:
+ * one subject at a time, its topics in the same order as there, Enter jumps to the next.
+ */
+function QuickEntry() {
+  const store = useStore();
+  const update = useStore((s) => s.updateSettings);
+  const state = snapshot(store);
+  const now = today();
+  // the subject of the next progress test first
+  const first = progressTests(state).find((e) => e.endDate >= now)?.subjects[0] ?? SUBJECTS[0].code;
+  const [code, setCode] = useState<SubjectCode>(first);
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [saved, setSaved] = useState<string | null>(null);
+  const x = SUBJECT[code];
+  const mine = store.settings.questionTotals?.freetas ?? {};
+  const valueOf = (id: string) => vals[id] ?? (mine[id] != null ? String(mine[id]) : '');
+  const num = (t: string) => {
+    const v = Math.round(+t.replace(/[^\d]/g, ''));
+    return t.trim() && v > 0 ? Math.min(5000, v) : undefined;
+  };
+  const sum = x.topics.reduce((a, t) => a + (num(valueOf(t.id)) ?? 0), 0);
+  const changed = Object.keys(vals).length > 0;
+  const pt = ptOf(state, code, now);
+  const pick = (c: SubjectCode) => {
+    setCode(c);
+    setVals({});
+    setSaved(null);
+  };
+  const save = () => {
+    update(typedTopicTotals(state, 'freetas', code, Object.fromEntries(x.topics.map((t) => [t.id, num(valueOf(t.id))]))));
+    setVals({});
+    setSaved(`${x.short} saved: ${sum} questions in ${x.topics.filter((t) => num(valueOf(t.id))).length} topics.`);
+  };
+  const next = (i: number) => (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const inputs = [...document.querySelectorAll<HTMLInputElement>('.quick input')];
+    const to = inputs[i + 1];
+    if (to) to.focus();
+    else e.currentTarget.blur();
+  };
+  return (
+    <section className="quick" aria-label="Quick entry from the FreeTAS filter">
+      <h3>Quick entry from the FreeTAS filter</h3>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        For the iPad, where the extension does not run. In FreeTAS, open the Topic &amp; Subtopic Filter for{' '}
+        <b>{FT_NAME[code] ?? x.name}</b>
+        {pt ? (
+          <>
+            {' '}
+            · <b>{pt}</b>
+          </>
+        ) : null}
+        , then type the number of questions (“Qs”) of each topic it lists, top to bottom. Leave out the topics it does not list.
+      </p>
+      <label className="f quick-subject">
+        Subject
+        <select value={code} onChange={(e) => pick(e.target.value as SubjectCode)}>
+          {SUBJECTS.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.code} {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ol className="quick-list">
+        {x.topics.map((t, i) => (
+          <li key={t.id}>
+            <span className="mut">{t.id.replace('-', ' ')}</span>
+            <span className="count-title">{t.title}</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              enterKeyHint={i === x.topics.length - 1 ? 'done' : 'next'}
+              aria-label={`${t.id} ${t.title}, questions in FreeTAS`}
+              placeholder="–"
+              value={valueOf(t.id)}
+              onChange={(e) => {
+                setVals((v) => ({ ...v, [t.id]: e.target.value }));
+                setSaved(null);
+              }}
+              onKeyDown={next(i)}
+            />
+          </li>
+        ))}
+      </ol>
+      <div className="row wrap quick-foot">
+        <span className="sm">
+          Sum <b>{sum}</b> questions: FreeTAS shows it at the top of the filter (“…/{sum || 'n'} Qs”) when every topic is ticked.
+        </span>
+        <button type="button" className="pri" disabled={!changed} onClick={save}>
+          Save {x.short} counts
+        </button>
+      </div>
+      {saved && (
+        <p className="sm ok-text" role="status">
+          {saved}
+        </p>
+      )}
+    </section>
   );
 }
 
