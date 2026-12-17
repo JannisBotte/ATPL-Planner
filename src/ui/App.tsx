@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending, useStore } from '../store/useStore';
@@ -15,18 +15,37 @@ import UpdateBar from './components/UpdateBar';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
 import Today from './pages/Today';
 
+/**
+ * A page's script; if it cannot be loaded (the app was updated while this tab was open and its old files
+ * are gone), the page reloads once to get the new version.
+ */
+function page<T>(p: Promise<T>): Promise<T> {
+  return p.then(
+    (m) => {
+      sessionStorage.removeItem('atplPlanner.reloaded');
+      return m;
+    },
+    (e) => {
+      if (sessionStorage.getItem('atplPlanner.reloaded')) throw e;
+      sessionStorage.setItem('atplPlanner.reloaded', '1');
+      location.reload();
+      return new Promise<T>(() => {});
+    },
+  );
+}
+
 // every page but Today loads when it is first opened, so the app starts sooner
-const Calendar = lazy(() => import('./pages/Calendar'));
-const Counts = lazy(() => import('./pages/Counts'));
-const DayPage = lazy(() => import('./pages/DayPage'));
-const Exams = lazy(() => import('./pages/Exams'));
-const Guide = lazy(() => import('./pages/Guide'));
-const AddResult = lazy(() => import('./pages/AddResult'));
-const History = lazy(() => import('./pages/History'));
-const Setup = lazy(() => import('./pages/Setup'));
-const SettingsPage = lazy(() => import('./pages/Settings'));
-const Subjects = lazy(() => import('./pages/Subjects'));
-const Timetable = lazy(() => import('./pages/Timetable'));
+const Calendar = lazy(() => page(import('./pages/Calendar')));
+const Counts = lazy(() => page(import('./pages/Counts')));
+const DayPage = lazy(() => page(import('./pages/DayPage')));
+const Exams = lazy(() => page(import('./pages/Exams')));
+const Guide = lazy(() => page(import('./pages/Guide')));
+const AddResult = lazy(() => page(import('./pages/AddResult')));
+const History = lazy(() => page(import('./pages/History')));
+const Setup = lazy(() => page(import('./pages/Setup')));
+const SettingsPage = lazy(() => page(import('./pages/Settings')));
+const Subjects = lazy(() => page(import('./pages/Subjects')));
+const Timetable = lazy(() => page(import('./pages/Timetable')));
 
 /** The pages one tap away from Today, loaded once the browser is idle so switching feels instant. */
 function usePreload() {
@@ -106,6 +125,26 @@ function useLivePlan() {
   }, [refresh]);
 }
 
+const onLine = (cb: () => void) => {
+  window.addEventListener('online', cb);
+  window.addEventListener('offline', cb);
+  return () => {
+    window.removeEventListener('online', cb);
+    window.removeEventListener('offline', cb);
+  };
+};
+
+/** Shown while there is no network: the planner keeps working, sync catches up later. */
+function OfflineChip() {
+  const online = useSyncExternalStore(onLine, () => navigator.onLine);
+  if (online) return null;
+  return (
+    <span className="offline-chip" title="No network: everything works and is saved on this device; sync catches up once you are online.">
+      Offline
+    </span>
+  );
+}
+
 /** The version you are using, on every page. */
 function Footer() {
   const ext = useExtensionInfo((s) => s.version);
@@ -140,6 +179,7 @@ export default function App() {
             ))}
             <SetupLink className="setup-link" />
           </nav>
+          <OfflineChip />
           <SyncBadge />
           <ThemeToggle />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">

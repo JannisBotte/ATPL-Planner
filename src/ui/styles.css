@@ -3589,3 +3589,24 @@ b[data-sg],
 .page-loading {
   min-height: 60vh;
 }
+
+/* no network: the app keeps working */
+.offline-chip {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: color-mix(in oklab, var(--c-pt) 85%, var(--ink));
+  background: color-mix(in oklab, var(--c-pt) 14%, var(--surface));
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .appbar .offline-chip {
+    margin-left: auto;
+  }
+  .appbar .offline-chip + .sync-badge,
+  .appbar .offline-chip + .sync-badge + .theme-toggle,
+  .appbar .offline-chip ~ .theme-toggle {
+    margin-left: 0;
+  }
+}
