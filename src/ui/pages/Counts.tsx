@@ -11,7 +11,8 @@ import { BANK_LABEL } from '../labels';
 import { useTotalsPick } from '../components/TotalsPick';
 import { bankTotalChanges, ptOf, takeTotals, typedTopicTotals } from '../../import/bankTotals';
 import { SUBJECT } from '../../domain/syllabus';
-import { today } from '../../domain/dates';
+import { fmtDate, today } from '../../domain/dates';
+import { FREETAS_LIST_DATE, FREETAS_LIST_PTS, freetasListRows } from '../../import/freetasList';
 import { progressTests } from '../../engine/phases';
 import type { SubjectCode } from '../../domain/types';
 
@@ -126,6 +127,7 @@ export default function Counts() {
           Clear a field to go back to the estimate.
         </p>
 
+        {bank === 'freetas' && <FromList />}
         {bank === 'freetas' && <FromFreetas />}
         {bank === 'freetas' && <QuickEntry />}
 
@@ -243,6 +245,49 @@ function QuickEntry() {
         </p>
       )}
     </section>
+  );
+}
+
+/** The FreeTAS question list kept in the app (counted from the school's bank exports), where it differs from yours. */
+function FromList() {
+  const store = useStore();
+  const update = useStore((s) => s.updateSettings);
+  const state = snapshot(store);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const changes = useMemo(() => bankTotalChanges(state, 'freetas', freetasListRows()), [store.settings]);
+  const pick = useTotalsPick(changes);
+  if (!changes.length) return null;
+  return (
+    <div className="callout from-bank">
+      <Icon name="upload" />
+      <div className="grow">
+        <p className="sm" style={{ margin: '0 0 6px' }}>
+          From the FreeTAS question bank of {fmtDate(FREETAS_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} (
+          {FREETAS_LIST_PTS.join(', ')}): the questions per topic, each subject as the sum of its topics. Subjects that none of these tests
+          had stay estimated.
+        </p>
+        {pick.view}
+        <div className="row">
+          <button
+            type="button"
+            className="pri"
+            disabled={!pick.chosen.length}
+            onClick={() =>
+              update(
+                takeTotals(
+                  state,
+                  'freetas',
+                  pick.chosen,
+                  changes.filter((c) => !pick.chosen.includes(c)),
+                ),
+              )
+            }
+          >
+            Take over ticked ({pick.chosen.length})
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
