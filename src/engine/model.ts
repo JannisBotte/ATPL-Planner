@@ -133,8 +133,11 @@ function addCoverage(m: TopicModel, subIds: string[], amount: number) {
 export const logsBefore = (state: PlannerState, upto: ISODate | null) =>
   state.logs.filter((l) => !upto || l.date < upto).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
+/**
+ * What you know of each topic, from your results only (the ones History shows): figures a bank shows
+ * are not counted, so a result you delete or do not add counts nowhere.
+ */
 export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank = 'atplq', extraLogs: ResultLog[] = []): Model {
-  const stats = state.bankStats[bank];
   const topics: Record<string, TopicModel> = {};
   for (const s of SUBJECTS)
     for (const t of s.topics) {
@@ -151,22 +154,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
         wrongOpen: 0,
         score: null,
       };
-      // a bank snapshot is the starting point; logs after it add on top
-      for (const st of t.subtopics) if (stats[st.id]) m.subSeen[st.id] = stats[st.id].seen;
-      if (!t.subtopics.some((st) => stats[st.id]) && stats[t.id])
-        addCoverage(
-          m,
-          t.subtopics.map((x) => x.id),
-          stats[t.id].seen,
-        );
       topics[t.id] = m;
     }
-  const snapDate = (topicId: string) => {
-    const ref = topicById(topicId)!;
-    const ds = [stats[topicId]?.updatedAt, ...ref.topic.subtopics.map((s) => stats[s.id]?.updatedAt)].filter(Boolean) as string[];
-    return ds.length ? ds.sort().at(-1)!.slice(0, 10) : null;
-  };
-  const snaps: Record<string, ISODate | null> = Object.fromEntries(Object.keys(topics).map((id) => [id, snapDate(id)]));
   const mocks: Record<string, { date: ISODate; pct: number }[]> = {};
   const all = [...logsBefore(state, upto), ...extraLogs.filter((l) => !upto || l.date < upto)];
 
@@ -182,9 +171,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
     for (const tid of tids) {
       const m = topics[tid];
       if (!m) continue;
-      // coverage: only this bank; after a snapshot only logs entered by hand after its date (extension logs are the snapshot)
-      const snap = snaps[tid];
-      const counts = log.bank === bank && !(snap && (log.date <= snap || log.source === 'extension'));
+      // coverage: only this bank
+      const counts = log.bank === bank;
       if (counts && COVERAGE[log.mode] > 0) {
         const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
         addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * COVERAGE[log.mode]);
@@ -215,9 +203,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       Object.values(m.subSeen).reduce((a, b) => a + b, 0),
     );
     const scored = m.practices.filter((p) => p.pct != null).slice(-3);
-    const st = stats[m.id];
-    m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : (st?.correctPct ?? null);
-    if (st?.wrongOpen != null) m.wrongOpen = Math.max(m.wrongOpen, st.wrongOpen);
+    m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : null;
     m.wrongOpen = Math.round(m.wrongOpen);
   }
 
