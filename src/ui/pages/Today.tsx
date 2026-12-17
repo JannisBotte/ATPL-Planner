@@ -9,6 +9,7 @@ import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
 import Hero from '../components/Hero';
+import WeekCard from '../components/WeekCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
@@ -205,6 +206,7 @@ export default function Today() {
       </div>
 
       <Setup />
+      <WeekCard compact />
       <BankStatus />
       <SchoolLine date={t} />
       <PlanChanged plan={plan} />
