@@ -18,8 +18,10 @@ import {
 const sets = (n: number) => `${n} set${n === 1 ? '' : 's'}`;
 
 /** What the planner has learned from your results and plans, and what of it the plan uses. */
-export default function HowYouStudy({ state }: { state: PlannerState }) {
+/** `shown`: topics already listed elsewhere on the page (Needs work), left out of the hard topics here. */
+export default function HowYouStudy({ state, shown = [] }: { state: PlannerState; shown?: string[] }) {
   const h = useMemo(() => logHabits(state), [state]);
+  const hard = h.hard.filter((t) => !shown.includes(t.id));
   const weeks = useMemo(() => weekdayShares(state, today()), [state]);
   const on = learnSwitches(state);
   const paces = SUBJECTS.map((s) => {
@@ -122,9 +124,9 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
 
         <div>
           <h3>Hard for you</h3>
-          {h.hard.length ? (
+          {hard.length ? (
             <ul className="weak">
-              {h.hard.slice(0, 6).map((t) => (
+              {hard.slice(0, 6).map((t) => (
                 <li key={t.id}>
                   <b className={t.pct != null && t.pct < 75 ? 'bad' : 'warn'}>{t.pct == null ? '–' : `${Math.round(t.pct)} %`}</b>
                   <span>
@@ -137,7 +139,11 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
               ))}
             </ul>
           ) : (
-            <p className="sm mut">Nothing stands out yet: a topic shows here once it is under 75 % or clearly slower than its subject.</p>
+            <p className="sm mut">
+              {h.hard.length
+                ? 'Your hard topics are the ones under Needs work above.'
+                : 'Nothing stands out yet: a topic shows here once it is under 75 % or clearly slower than its subject.'}
+            </p>
           )}
         </div>
       </div>

@@ -2757,14 +2757,7 @@ button.wide {
 
 /* ---------- a little aviation: placard labels, the route line under the app bar, a sky behind the page ---------- */
 .appbar {
-  border-bottom: 0;
-}
-.appbar::after {
-  content: '';
-  display: block;
-  height: 2px;
-  background: linear-gradient(90deg, var(--brand), var(--brand) 60%, var(--route));
-  opacity: 0.85;
+  border-bottom: 1px solid var(--line);
 }
 .stat span,
 .page-head .eyebrow {
@@ -3022,11 +3015,6 @@ html[data-theme='dark'] {
   --shadow-2: light-dark(rgb(15 26 42 / 5%), rgb(0 0 0 / 20%));
   --shadow: 0 1px 2px var(--shadow-1), 0 6px 18px var(--shadow-2);
 }
-body {
-  background:
-    linear-gradient(180deg, light-dark(#e3eff5, #0f1c2b) 0, transparent 420px) no-repeat,
-    var(--bg);
-}
 .stat {
   border-radius: var(--radius);
 }
@@ -3037,4 +3025,83 @@ body {
 .theme-toggle {
   border: 1px solid var(--line);
   background: var(--surface);
+}
+
+/* ---------- calmer colours: blue only for actions, links and where you are; the rest in neutral tones ---------- */
+:root {
+  --brand: light-dark(#0b6e8a, #5fb0c6);
+  --brand-soft: light-dark(#e6f1f5, #15303a);
+  /* new questions, the bulk of a plan, in a quiet slate rather than the brand blue */
+  --m-unseen: light-dark(#5b6b82, #9aa9bf);
+  --m-mixed: light-dark(#94a0b2, #5d6a7d);
+  --neutral-soft: light-dark(#eef1f5, #1a2230);
+}
+.page-head .eyebrow {
+  color: var(--mut);
+}
+.callout {
+  background: var(--neutral-soft);
+  border: 1px solid var(--line);
+}
+.callout .icon,
+.menu .icon,
+.bankline .icon {
+  color: var(--mut);
+}
+.page-icon {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+.cell .sub b {
+  color: var(--ink);
+}
+.tl-sec,
+.tl-key {
+  --tc: light-dark(#8e9bb0, #4b586c);
+}
+.tl-plane {
+  color: var(--ink);
+}
+.barx i {
+  background: var(--m-unseen);
+}
+.guide .tip {
+  background: var(--neutral-soft);
+}
+.exam-date {
+  background: var(--neutral-soft);
+  color: var(--ink);
+}
+.exam-date.kind-lba {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.lba-days summary,
+.past-exams summary {
+  color: var(--ink);
+}
+.countdown {
+  color: var(--ink);
+  background: var(--neutral-soft);
+  border: 1px solid var(--line);
+}
+.chip[aria-pressed='true'] b {
+  color: inherit;
+}
+
+/* phones: the day's figures compact, so the sets come into view sooner */
+@media (max-width: 560px) {
+  .stats {
+    gap: 8px;
+  }
+  .stat {
+    padding: 10px 12px;
+    gap: 2px;
+  }
+  .stat b {
+    font-size: 20px;
+  }
+  .stat small {
+    font-size: 12px;
+  }
 }
