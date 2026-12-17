@@ -3437,3 +3437,90 @@ b[data-sg],
     font-size: 18px;
   }
 }
+
+/* on course for the mock weeks */
+.cf-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.cf-row {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(4rem, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cf-row:last-child {
+  border-bottom: 0;
+}
+.cf-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.cf-bar i {
+  display: block;
+  height: 100%;
+  background: var(--c-plan);
+}
+.cf-row.behind .cf-bar i {
+  background: var(--c-lba);
+}
+.cf-row.onTrack .cf-bar i {
+  background: var(--c-ok);
+}
+.cf-pace {
+  color: var(--mut);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cf-pace b {
+  color: var(--ink);
+}
+.cf-end {
+  justify-self: end;
+  text-align: right;
+}
+.chip-s {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.chip-s.onTrack {
+  color: color-mix(in oklab, var(--c-ok) 80%, var(--ink));
+  background: color-mix(in oklab, var(--c-ok) 12%, var(--surface));
+}
+.chip-s.behind {
+  color: color-mix(in oklab, var(--c-lba) 85%, var(--ink));
+  background: color-mix(in oklab, var(--c-lba) 11%, var(--surface));
+}
+.cf-rest {
+  margin-top: 8px;
+}
+@media (max-width: 700px) {
+  .cf-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'subj end' 'bar bar' 'pace pace';
+    gap: 6px 10px;
+  }
+  .cf-row > b {
+    grid-area: subj;
+  }
+  .cf-bar {
+    grid-area: bar;
+  }
+  .cf-pace {
+    grid-area: pace;
+    white-space: normal;
+  }
+  .cf-end {
+    grid-area: end;
+  }
+}

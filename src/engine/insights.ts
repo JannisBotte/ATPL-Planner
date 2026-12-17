@@ -2,11 +2,11 @@
  * Short answers to "where do I stand?": how ready you are for an exam, subject by subject, and which
  * topics score lowest. Pure: built from the same model the planner uses.
  */
-import { PASS_MARK, SAFE_MARK, SUBJECT } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, weekday } from '../domain/dates';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
-import { buildModel, type Model } from './model';
-import { examSubjects } from './phases';
+import { buildModel, unseenLeft, type Model } from './model';
+import { examSubjects, lbaWindow, minutesAvailable, mockStart, subjectStatusOn } from './phases';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -127,4 +127,85 @@ export function weekSummary(state: PlannerState, date: ISODate): WeekSummary {
     prev: weekFigures(state, addDays(monday, -7), addDays(date, -7)),
     streak,
   };
+}
+
+export type CourseStatus = 'done' | 'onTrack' | 'behind' | 'later';
+
+export interface CourseRow {
+  subject: SubjectCode;
+  seen: number;
+  total: number;
+  /** ATPLQ questions not seen yet. */
+  left: number;
+  /** New ATPLQ questions per study day over the last two weeks. */
+  pace: number;
+  /** New questions per study day needed to see all of them by the deadline. */
+  needed: number;
+  /** The day all are seen at your pace, or null with no pace (or after the LBA). */
+  finish: ISODate | null;
+  status: CourseStatus;
+}
+
+export interface CourseForecast {
+  /** The start of the mock weeks, or the first LBA day without them. */
+  deadline: ISODate;
+  /** Study days from the date up to (not including) the deadline. */
+  days: number;
+  rows: CourseRow[];
+}
+
+export const PACE_DAYS = 14;
+const NEW_MODES = new Set(['unseen', 'afterLesson', 'mixed']);
+
+/** Study days (with time planned) from a date up to, not including, another. */
+const studyDaysIn = (state: PlannerState, from: ISODate, until: ISODate) => {
+  let n = 0;
+  for (let d = from; d < until; d = addDays(d, 1)) if (minutesAvailable(d, state) > 0) n++;
+  return n;
+};
+
+/**
+ * Will you see every ATPLQ question of each subject before the mock weeks? From the questions left,
+ * the study days to go and your pace of new questions over the last two weeks.
+ */
+export function courseForecast(state: PlannerState, date: ISODate, model?: Model): CourseForecast | null {
+  const w = lbaWindow(state);
+  const deadline = mockStart(state) ?? w?.start;
+  if (!deadline || deadline <= date) return null;
+  const m = model ?? buildModel(state, date, 'atplq');
+  const days = Math.max(1, studyDaysIn(state, date, deadline));
+  const pastDays = Math.max(1, studyDaysIn(state, addDays(date, -PACE_DAYS), date));
+  const recent = state.logs.filter(
+    (l) => l.bank === 'atplq' && NEW_MODES.has(l.mode) && l.date >= addDays(date, -PACE_DAYS) && l.date < date,
+  );
+  const limit = w ? w.start : addDays(date, 365);
+  const rows = SUBJECTS.map((s): CourseRow => {
+    const ts = s.topics.map((t) => m.topics[t.id]).filter(Boolean);
+    const total = ts.reduce((a, t) => a + t.total, 0);
+    const seen = ts.reduce((a, t) => a + Math.min(t.seen, t.total), 0);
+    const left = ts.reduce((a, t) => a + unseenLeft(t), 0);
+    const pace = Math.round((recent.filter((l) => l.subject === s.code).reduce((a, l) => a + l.questions, 0) / pastDays) * 10) / 10;
+    const needed = Math.ceil(left / days);
+    let finish: ISODate | null = null;
+    if (left > 0 && pace > 0) {
+      let got = 0;
+      for (let d = date; d < limit; d = addDays(d, 1)) {
+        if (minutesAvailable(d, state) > 0) got += pace;
+        if (got >= left) {
+          finish = d;
+          break;
+        }
+      }
+    }
+    const status: CourseStatus =
+      left === 0
+        ? 'done'
+        : subjectStatusOn(state, s.code, date) === 'notStarted' && pace === 0
+          ? 'later'
+          : pace >= needed * 0.95
+            ? 'onTrack'
+            : 'behind';
+    return { subject: s.code, seen, total, left, pace, needed, finish, status };
+  });
+  return { deadline, days, rows };
 }
