@@ -11,6 +11,7 @@ import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
 import { usePlanner } from '../hooks';
+import { subjectGroup } from '../labels';
 
 const pct = (v: number | null) => (v == null ? '–' : `${Math.round(v)} %`);
 const cls = (v: number | null) => (v == null ? '' : v < PASS_MARK ? 'bad' : v >= SAFE_MARK ? 'ok' : 'warn');
@@ -70,7 +71,7 @@ export default function Subjects() {
               <li key={w.id}>
                 <b className={cls(w.score)}>{w.score} %</b>
                 <span>
-                  <b>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
+                  <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
                 </span>
                 <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
               </li>
@@ -103,7 +104,7 @@ export default function Subjects() {
                   <tr>
                     <td>
                       <button className="link" onClick={() => setOpen(open === x.code ? null : x.code)} aria-expanded={open === x.code}>
-                        <b>{x.short}</b>
+                        <b data-sg={subjectGroup(x.code)}>{x.short}</b>
                       </button>{' '}
                       <span className="sm mut">
                         {x.code} {x.name}
@@ -210,7 +211,7 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
           <div
             key={d.date}
             role="listitem"
-            className={`cday${i === 0 ? ' today' : ''}`}
+            className={`cday${i === 0 ? ' today' : ''}${d.topics ? ' has' : ''}`}
             aria-label={`${dayName(d.date, i)}: ${d.topics} topics`}
           >
             <span>{dayName(d.date, i)}</span>
@@ -225,7 +226,7 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
           {shown.map((c) => (
             <li key={c.topic}>
               <span>
-                <b>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
+                <b data-sg={subjectGroup(c.subject)}>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
                 <br />
                 <span className="sm mut">
                   {c.afterLesson ? 'after a lesson' : `review ${c.step + 1} of ${c.steps}`}

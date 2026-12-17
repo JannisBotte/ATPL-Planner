@@ -3106,6 +3106,250 @@ html[data-theme='dark'] {
   }
 }
 
+/* ---------- colour by meaning: each part of the planner has its own colour, the same on every page ----------
+ * plan and new questions blue, school and lessons teal, reviews violet, wrong answers rose,
+ * progress tests amber, the LBA red, progress green; subjects by family. Soft tints instead of grey. */
+:root {
+  --bg: light-dark(#f4f7fb, #0a1019);
+  --surface-2: light-dark(#f1f5fa, #172133);
+  --line: light-dark(#e0e7f0, #243247);
+  --c-plan: light-dark(#2563eb, #7ea6ff);
+  --c-school: light-dark(#0d8a7c, #4fd1bf);
+  --c-review: light-dark(#7c3aed, #b69cff);
+  --c-wrong: light-dark(#e11d48, #fb7185);
+  --c-pt: light-dark(#d97706, #f6b44b);
+  --c-lba: light-dark(#dc2626, #f87171);
+  --c-ok: light-dark(#16a34a, #4ade80);
+  --c-hist: light-dark(#4f46e5, #a5b4fc);
+  --m-unseen: var(--c-plan);
+  --m-afterLesson: var(--c-school);
+  --m-review: var(--c-review);
+  --m-wrong: var(--c-wrong);
+  --m-mixed: light-dark(#0891b2, #67d4ec);
+  --m-mock: var(--c-pt);
+  --m-last100: var(--c-pt);
+  --neutral-soft: light-dark(#eef3f9, #18222f);
+}
+.tone-soft,
+.callout {
+  --tone: var(--c-plan);
+}
+/* a soft tint of a colour on the card, in light and dark */
+.callout {
+  background: color-mix(in oklab, var(--tone) 8%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--tone) 22%, var(--line));
+}
+.callout .icon {
+  color: var(--tone);
+}
+.callout.school-line {
+  --tone: var(--c-school);
+}
+
+/* the day's figures: a colour each, as a line on top */
+.stat {
+  position: relative;
+  overflow: hidden;
+  --tone: var(--c-plan);
+}
+.stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tone);
+}
+.stats .stat:nth-child(1) {
+  --tone: var(--c-ok);
+}
+.stats .stat:nth-child(2) {
+  --tone: var(--c-plan);
+}
+.stats .stat:nth-child(3) {
+  --tone: var(--c-pt);
+}
+.stats .stat:nth-child(4) {
+  --tone: var(--c-review);
+}
+.stat > span:first-child {
+  color: color-mix(in oklab, var(--tone) 75%, var(--ink));
+}
+.stat .progress i {
+  background: var(--tone);
+}
+
+/* the figures on Progress: the same coloured line */
+.kpi {
+  position: relative;
+  overflow: hidden;
+}
+.kpi::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--tone, var(--c-plan));
+}
+.kpis .kpi:nth-child(1) {
+  --tone: var(--c-ok);
+}
+.kpis .kpi:nth-child(2) {
+  --tone: var(--c-plan);
+}
+.kpis .kpi:nth-child(3) {
+  --tone: var(--c-pt);
+}
+
+/* where you are: each page in its colour, in the bar, the tab bar and the page head */
+.nav a,
+.tabbar a,
+.page-head {
+  --tone: var(--brand);
+}
+:is(.nav, .tabbar) a[href='#/'],
+.page-head[data-page='/'] {
+  --tone: var(--c-plan);
+}
+:is(.nav, .tabbar) a[href='#/calendar'],
+.page-head[data-page='/calendar'],
+.page-head[data-page='/timetable'] {
+  --tone: var(--c-school);
+}
+:is(.nav, .tabbar) a[href='#/subjects'],
+.page-head[data-page='/subjects'] {
+  --tone: var(--c-ok);
+}
+:is(.nav, .tabbar) a[href='#/history'],
+.page-head[data-page='/history'] {
+  --tone: var(--c-hist);
+}
+:is(.nav, .tabbar) a[href='#/setup'],
+.page-head[data-page='/setup'],
+.page-head[data-page='/exams'] {
+  --tone: var(--c-pt);
+}
+.page-head[data-page='/settings'],
+.page-head[data-page='/counts'],
+.page-head[data-page='/guide'] {
+  --tone: var(--c-hist);
+}
+.nav a.active {
+  color: color-mix(in oklab, var(--tone) 85%, var(--ink));
+  background: color-mix(in oklab, var(--tone) 12%, var(--surface));
+}
+.tabbar a.active {
+  color: var(--tone);
+}
+.page-icon {
+  background: color-mix(in oklab, var(--tone) 13%, var(--surface));
+  color: var(--tone);
+}
+.page-head .eyebrow {
+  color: color-mix(in oklab, var(--tone) 70%, var(--mut));
+}
+
+/* subjects by family */
+[data-sg] {
+  --sg: var(--ink);
+}
+[data-sg='law'] {
+  --sg: light-dark(#4f46e5, #a5b4fc);
+}
+[data-sg='aircraft'] {
+  --sg: light-dark(#0f766e, #5eead4);
+}
+[data-sg='perf'] {
+  --sg: light-dark(#c2410c, #fdba74);
+}
+[data-sg='human'] {
+  --sg: light-dark(#be185d, #f9a8d4);
+}
+[data-sg='met'] {
+  --sg: light-dark(#0369a1, #7dd3fc);
+}
+[data-sg='nav'] {
+  --sg: light-dark(#4d7c0f, #bef264);
+}
+b[data-sg],
+.cell .sub b[data-sg] {
+  color: var(--sg);
+}
+.exam-subjects .subj[data-sg] {
+  color: color-mix(in oklab, var(--sg) 85%, var(--ink));
+  background: color-mix(in oklab, var(--sg) 10%, var(--surface));
+  border-color: color-mix(in oklab, var(--sg) 28%, var(--line));
+}
+
+/* exams: progress tests amber, the LBA red */
+.exam-date {
+  background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
+  color: color-mix(in oklab, var(--c-pt) 80%, var(--ink));
+}
+.exam-date.kind-lba,
+.exam-item.kind-lba .exam-date {
+  background: color-mix(in oklab, var(--c-lba) 12%, var(--surface));
+  color: color-mix(in oklab, var(--c-lba) 85%, var(--ink));
+}
+.countdown {
+  --tone: var(--c-pt);
+  color: color-mix(in oklab, var(--tone) 80%, var(--ink));
+  background: color-mix(in oklab, var(--tone) 10%, var(--surface));
+  border-color: color-mix(in oklab, var(--tone) 28%, var(--line));
+}
+.kind-lba .countdown {
+  --tone: var(--c-lba);
+}
+.tl-next li {
+  background: color-mix(in oklab, var(--c-pt) 7%, var(--surface));
+  border-left-color: var(--c-pt);
+}
+.tl-next li.lba {
+  background: color-mix(in oklab, var(--c-lba) 7%, var(--surface));
+  border-left-color: var(--c-lba);
+}
+
+/* the timeline's sections in the colours of what they hold */
+.tl-sec,
+.tl-key {
+  --tc: color-mix(in oklab, var(--c-school) 70%, var(--surface));
+}
+.tl-sec.ptPrep,
+.tl-key.ptPrep {
+  --tc: var(--c-pt);
+}
+.tl-sec.sprint,
+.tl-key.sprint {
+  --tc: var(--c-review);
+}
+.tl-sec.mock,
+.tl-key.mock {
+  --tc: light-dark(#ea580c, #fb923c);
+}
+.tl-sec.mock,
+.key .tl-key.mock i {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--tc),
+    var(--tc) 3px,
+    color-mix(in srgb, var(--tc) 45%, transparent) 3px,
+    color-mix(in srgb, var(--tc) 45%, transparent) 6px
+  );
+}
+.tl-sec.lba,
+.tl-key.lba {
+  --tc: var(--c-lba);
+}
+
+/* reviews per day: days with reviews in violet */
+.coming .cday.has {
+  background: color-mix(in oklab, var(--c-review) 10%, var(--surface));
+  color: color-mix(in oklab, var(--c-review) 80%, var(--ink));
+}
+.coming .cday.today {
+  outline: 2px solid color-mix(in oklab, var(--c-review) 45%, transparent);
+  outline-offset: -2px;
+}
+
 /* the line under today's plan that it follows every change */
 .live-note {
   display: flex;

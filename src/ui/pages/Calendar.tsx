@@ -9,7 +9,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import TimelineBar from '../components/TimelineBar';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
-import { MODE_LABEL } from '../labels';
+import { MODE_LABEL, subjectGroup } from '../labels';
 
 export default function Calendar() {
   const s = usePlanner();
@@ -68,7 +68,7 @@ export default function Calendar() {
           <span className="subs">
             {bySubject.slice(0, 3).map(([code, n]) => (
               <span key={code} className="sub" title={`${SUBJECT[code].name}: ${n} questions`}>
-                <b>{SUBJECT[code].short}</b> {n}
+                <b data-sg={subjectGroup(code)}>{SUBJECT[code].short}</b> {n}
               </span>
             ))}
             {bySubject.length > 3 && <span className="sub mut">+{bySubject.length - 3} more</span>}

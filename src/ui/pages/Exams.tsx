@@ -11,6 +11,7 @@ import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
+import { subjectGroup } from '../labels';
 
 const blank = (kind: ExamKind): Exam => ({
   id: uid('e'),
@@ -179,7 +180,7 @@ const DateBlock = ({ d, kind }: { d: string; kind: ExamKind }) => (
 const Subjects = ({ codes }: { codes: string[] }) => (
   <p className="exam-subjects">
     {codes.map((c) => (
-      <span key={c} className="subj" title={SUBJECT[c as keyof typeof SUBJECT]?.name}>
+      <span key={c} className="subj" data-sg={subjectGroup(c)} title={SUBJECT[c as keyof typeof SUBJECT]?.name}>
         {SUBJECT[c as keyof typeof SUBJECT]?.short ?? c}
       </span>
     ))}

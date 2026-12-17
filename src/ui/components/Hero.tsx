@@ -10,7 +10,7 @@ import Icon from './Icon';
 export default function Hero({ children, page }: { children: ReactNode; page?: string }) {
   const p = page ? pageOf(page) : undefined;
   return (
-    <header className={`page-head${p ? ' with-icon' : ''}`}>
+    <header className={`page-head${p ? ' with-icon' : ''}`} data-page={p?.to}>
       {p && (
         <>
           <span className="page-icon" aria-hidden="true">
