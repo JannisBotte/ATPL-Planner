@@ -860,6 +860,28 @@ th {
   color: var(--mut);
   font-weight: 700;
 }
+.exam-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+/* phones: Edit and Remove stacked, tighter cells, so the table fits without scrolling sideways */
+@media (max-width: 560px) {
+  .exam-card {
+    padding: 10px;
+  }
+  .exam-table td,
+  .exam-table th {
+    padding: 8px 3px;
+  }
+  .exam-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .exam-actions button {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
 tr:last-child > td {
   border-bottom: 0;
 }
