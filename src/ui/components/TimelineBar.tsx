@@ -15,7 +15,7 @@ export const SECTION_LABEL: Record<SectionKind, string> = {
 };
 
 /** About the width of one character of a waypoint name (11 px mono), and the space kept between two names. */
-const CH = 7;
+const CH = 7.5;
 const GAP = 8;
 
 const place = (t: Timeline) => {
@@ -48,7 +48,7 @@ function Track({ t, small }: { t: Timeline; small?: boolean }) {
 }
 
 /** The sections as a band, under the route. */
-function Bar({ t, small }: { t: Timeline; small?: boolean }) {
+function Bar({ t, small, width = 800 }: { t: Timeline; small?: boolean; width?: number }) {
   const at = place(t);
   const span = daysBetween(t.start, t.end) + 1;
   const now = today();
@@ -63,7 +63,7 @@ function Bar({ t, small }: { t: Timeline; small?: boolean }) {
             style={{ left: `${at(s.from)}%`, width: `${w}%` }}
             title={`${SECTION_LABEL[s.kind]}: ${fmtDate(s.from)} to ${fmtDate(s.to)}`}
           >
-            {!small && w >= 14 && <em>{SECTION_LABEL[s.kind]}</em>}
+            {!small && (w / 100) * width >= SECTION_LABEL[s.kind].length * 7.5 + 14 && <em>{SECTION_LABEL[s.kind]}</em>}
           </span>
         );
       })}
@@ -109,16 +109,21 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
   const at = place(t);
   const now = today();
   const months: string[] = [];
-  for (let d = addDays(t.start, 1); d <= t.end; d = addDays(d, 1)) if (d.endsWith('-01')) months.push(d);
+  // month names, but none so close to the end that it would be cut off
+  for (let d = addDays(t.start, 1); d <= t.end; d = addDays(d, 1))
+    if (d.endsWith('-01') && at(d) < 100 - (30 / width) * 100) months.push(d);
   // a name that would touch the one before it on its row goes a row up
   const ends = [-Infinity, -Infinity];
   const marks = t.marks.map((m) => {
     const x = at(m.date);
     const px = (x / 100) * width;
     const half = (m.name.length * CH) / 2;
-    const row = px - half >= ends[0] + GAP ? 0 : 1;
-    ends[row] = px + half;
-    return { ...m, x, row };
+    // a name at either end of the route is set inside it, so it is not cut off
+    const edge = px - half < 0 ? 'l' : px + half > width ? 'r' : '';
+    const from = edge === 'l' ? 0 : edge === 'r' ? width - 2 * half : px - half;
+    const row = from >= ends[0] + GAP ? 0 : 1;
+    ends[row] = from + 2 * half;
+    return { ...m, x, row, edge };
   });
   const two = marks.some((m) => m.row === 1);
   const blockAt = (date: string) => blocks.find((b) => b.from <= date && b.to >= date);
@@ -148,7 +153,7 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
             <Link
               key={m.kind + m.date}
               to="/exams"
-              className={`tl-mark ${m.kind}${(m.endDate ?? m.date) < now ? ' past' : ''}${m.row ? ' up' : ''}`}
+              className={`tl-mark ${m.kind}${(m.endDate ?? m.date) < now ? ' past' : ''}${m.row ? ' up' : ''}${m.edge ? ` edge-${m.edge}` : ''}`}
               style={{ left: `${m.x}%` }}
               title={`${m.name}, ${m.endDate && m.endDate !== m.date ? `${fmtDate(m.date)} to ${fmtDate(m.endDate)}` : fmtDate(m.date)}`}
             >
@@ -157,7 +162,7 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
           ))}
         </div>
         <Track t={t} />
-        <Bar t={t} />
+        <Bar t={t} width={width} />
         <div className="tl-months" aria-hidden="true">
           {months.map((d) => (
             <span key={d} style={{ left: `${at(d)}%` }}>
