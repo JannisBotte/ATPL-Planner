@@ -4589,3 +4589,20 @@ main tr[id^='topic-'] {
   border-color: var(--brand);
   box-shadow: 0 0 0 1px var(--brand);
 }
+
+/* Calendar: the sum of each week, under its row */
+.cal > .wk {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding: 0 4px 6px;
+}
+.cal > .wk span + span::before {
+  content: '· ';
+}
+@media (max-width: 560px) {
+  .cal > .wk {
+    display: none;
+  }
+}
