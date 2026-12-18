@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { doneExtras } from '../../engine/extra';
 import { addDays, fmtDate, isISODate, today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, Mode, ResultLog, SubjectCode, Task } from '../../domain/types';
@@ -33,6 +34,27 @@ interface Draft {
   minutes: string;
   byPct: boolean;
   taskId: string;
+}
+
+/** The results saved for one set (split by topic, maybe) as one, to fill the form with. */
+function combined(logs: ResultLog[]): ResultLog | undefined {
+  if (!logs.length) return undefined;
+  if (logs.length === 1) return logs[0];
+  const sum = (f: (l: ResultLog) => number | undefined) =>
+    logs.every((l) => f(l) != null) ? logs.reduce((a, l) => a + f(l)!, 0) : undefined;
+  const questions = logs.reduce((a, l) => a + l.questions, 0);
+  const scored = logs.filter((l) => l.pct != null);
+  const n = scored.reduce((a, l) => a + l.questions, 0);
+  return {
+    ...logs[0],
+    topics: [...new Set(logs.flatMap((l) => l.topics))],
+    subtopics: undefined,
+    questions,
+    correct: sum((l) => l.correct),
+    skipped: logs.reduce((a, l) => a + (l.skipped ?? 0), 0) || undefined,
+    pct: n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : undefined,
+    minutes: logs.reduce((a, l) => a + (l.minutes ?? 0), 0) || undefined,
+  };
 }
 
 function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: string, last?: ResultLog): Draft {
@@ -88,10 +110,15 @@ export default function AddResult() {
   const plannedTask = useMemo(() => {
     const id = params.get('task');
     if (!id) return undefined;
-    return (s.plans[startDate] ?? planDay(startDate, s)).tasks.find((t) => t.id === id);
+    return [...(s.plans[startDate] ?? planDay(startDate, s)).tasks, ...doneExtras(s.logs, startDate)].find((t) => t.id === id);
   }, [params, s, startDate]);
+  // a set already done: its result, to change (the figures it was saved with, not an empty form)
+  const prior = useMemo(() => {
+    const id = params.get('task');
+    return id && !editing ? combined(s.logs.filter((l) => l.date === startDate && l.taskId === id)) : undefined;
+  }, [params, s.logs, startDate, editing]);
 
-  const [d, setD] = useState<Draft>(() => draftFrom(editing, plannedTask, startDate, s.logs.at(-1)));
+  const [d, setD] = useState<Draft>(() => draftFrom(editing ?? prior, plannedTask, startDate, s.logs.at(-1)));
   // open sets of today and yesterday, to pick from first: most results are a planned set
   const open = useMemo(() => {
     const out: { date: string; task: Task }[] = [];
@@ -117,7 +144,9 @@ export default function AddResult() {
   const tasks = useMemo(() => {
     if (d.date < s.settings.planStart || d.date > today()) return [];
     const plan = s.plans[d.date] ?? (d.date === today() ? planDay(d.date, s) : undefined);
-    return (plan?.tasks ?? []).filter((t) => t.bank === d.bank && t.subject === d.subject && t.mode !== 'preview');
+    return [...(plan?.tasks ?? []), ...doneExtras(s.logs, d.date)].filter(
+      (t) => t.bank === d.bank && t.subject === d.subject && t.mode !== 'preview',
+    );
   }, [d.date, d.bank, d.subject, s]);
   const taskOk = tasks.some((t) => t.id === d.taskId);
 
