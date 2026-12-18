@@ -4506,3 +4506,39 @@ b[data-sg],
 main [id^='set-'] {
   scroll-margin-top: calc(72px + env(safe-area-inset-top));
 }
+
+/* Day page: what you did on a day behind you */
+.day-done .shd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.day-done h2 .icon {
+  color: var(--ok);
+}
+.day-done-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.day-done-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4.5em auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.day-done-list li > b {
+  text-align: right;
+}
+.day-planned {
+  margin: 18px 4px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mut);
+}
