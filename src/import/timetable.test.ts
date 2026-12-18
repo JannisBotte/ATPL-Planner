@@ -149,6 +149,18 @@ describe('calendar import', () => {
     expect(matchLesson('Radio Navigation 4').subject).toBe('062');
     expect(matchLesson('Elektrik').subject).toBe('021');
     expect(matchLesson('Radiotelephony IFR').subject).toBe('090');
+    // FreeTAS class calendar titles, teachers' initials at the end
+    expect(matchLesson('Class M+B 1 (Theory, CG) (AHA/TRT)')).toMatchObject({ kind: 'class', subject: '031' });
+    expect(matchLesson('Class FPL 1 (VFR) (UKG)')).toMatchObject({ kind: 'class', subject: '033' });
+    expect(matchLesson('Class MET 3 (HP)').subject).toBe('050');
+    expect(matchLesson('Class GNAV 2 (FP)').subject).toBe('061');
+    const rows = rowsFromEvents(
+      parseICS(cal(ev('f1', '11', 'Class FPL 1 (VFR) (UKG)', 'Room 2'), ev('f2', '12', 'Class M+B 2 (Theory\\, CG) (AHA/TRT)'))),
+    );
+    expect(rows.map((r) => [r.kind, r.subject, r.include])).toEqual([
+      ['class', '033', true],
+      ['class', '031', true],
+    ]);
   });
 });
 

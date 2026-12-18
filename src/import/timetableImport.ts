@@ -57,7 +57,7 @@ export function rowFrom(
   e: { uid?: string; date: ISODate; start?: string; end?: string; title: string; detail?: string },
   map: Record<string, LessonCorrection> = {},
 ): ImportRow {
-  const m = matchLesson(`${e.title} ${e.detail ?? ''}`);
+  const m = matchLesson(`${e.title}\n${e.detail ?? ''}`);
   const { c, alike } = correctionFor(e.title, map);
   const kind = c?.kind ?? m.kind;
   const subject = c && 'subject' in c ? c.subject : m.subject;
