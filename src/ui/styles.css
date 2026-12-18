@@ -4542,3 +4542,10 @@ main [id^='set-'] {
   letter-spacing: 0.06em;
   color: var(--mut);
 }
+@media (max-width: 560px) {
+  /* the phone list skips the days behind you, except those with results */
+  .cal > .cell.dim.did {
+    display: grid;
+    opacity: 0.75;
+  }
+}
