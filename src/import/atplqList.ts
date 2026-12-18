@@ -3,8 +3,7 @@
  * with the database and filter used for studying: EASA 2020, only real exam questions, Austro Control and
  * Germany. Each topic is the sum of its subtopics, and all topics of a subject add up to the total ATPLQ
  * shows for it (ATPLQ_LIST_SUBJECTS). ATPLQ numbers Operational Procedures 071-xx; here it is 070-xx as in
- * the syllabus. General Navigation (061) is not read yet: its screenshot was cut off. Subjects not read yet
- * stay estimated or as you entered them.
+ * the syllabus. All thirteen subjects are read.
  * Counts only: the questions themselves are not part of the app.
  */
 import type { BankCount } from './bankTotals';
@@ -22,6 +21,7 @@ export const ATPLQ_LIST_SUBJECTS: Record<string, number> = {
   '033': 1275,
   '040': 1191,
   '050': 1958,
+  '061': 1211,
   '062': 1093,
   '070': 1176,
   '081': 1899,
@@ -363,6 +363,30 @@ export const ATPLQ_LIST: Record<string, number> = {
   '050-10-02': 156,
   '050-10-03': 100,
   '050-10-04': 14,
+  '061-01': 600,
+  '061-01-01': 23,
+  '061-01-02': 22,
+  '061-01-03': 115,
+  '061-01-04': 81,
+  '061-01-05': 161,
+  '061-01-06': 64,
+  '061-01-07': 32,
+  '061-01-08': 102,
+  '061-02': 101,
+  '061-02-01': 49,
+  '061-02-02': 52,
+  '061-03': 93,
+  '061-03-01': 49,
+  '061-03-02': 6,
+  '061-03-03': 38,
+  '061-04': 322,
+  '061-04-01': 45,
+  '061-04-02': 135,
+  '061-04-03': 142,
+  '061-05': 95,
+  '061-05-01': 28,
+  '061-05-02': 34,
+  '061-05-03': 33,
   '062-01': 125,
   '062-01-01': 48,
   '062-01-02': 25,
