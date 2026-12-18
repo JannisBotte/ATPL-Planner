@@ -100,12 +100,33 @@ function cached<T>(state: PlannerState, key: string, f: () => T): T {
 export const subjectTotalOf = (state: PlannerState, code: SubjectCode, bank: Bank): Total =>
   cached(state, `s|${bank}|${code}`, () => subjectTotalRaw(state, code, bank));
 
+/** The bank's size for a subject when nothing is known about it. */
+const defaultSubject = (code: SubjectCode, bank: Bank) =>
+  bank === 'atplq' ? SUBJECT[code].defaultBank : Math.round(SUBJECT[code].defaultBank * 0.4);
+
+/** A topic's size when nothing is known about it: its weight's share of the subject's default size; on FreeTAS at least what the progress-test exports had. */
+function topicEstimate(topicId: string, bank: Bank): number {
+  const ref = topicById(topicId)!;
+  const all = ref.subject.topics.reduce((a, t) => a + t.weight, 0);
+  const v = Math.max(1, Math.round((defaultSubject(ref.subject.code, bank) * ref.topic.weight) / Math.max(1, all)));
+  return bank === 'freetas' ? Math.max(v, freetasPoolTotal(topicId)) : v;
+}
+
+/**
+ * A subject's size: the topics' sum when every topic is known (it wins over a subject count that differs),
+ * else the count you entered while it is more than its known topics, else the known topics plus an
+ * estimate for each of the others.
+ */
 function subjectTotalRaw(state: PlannerState, code: SubjectCode, bank: Bank): Total {
-  const own = enteredTotal(state, code, bank);
-  if (own) return { v: own, source: 'entered' };
   const known = SUBJECT[code].topics.map((t) => topicKnown(state, t.id, bank));
-  if (known.every(Boolean)) return { v: known.reduce((a, k) => a + k!.v, 0), source: 'parts' };
-  return { v: bank === 'atplq' ? SUBJECT[code].defaultBank : Math.round(SUBJECT[code].defaultBank * 0.4), source: 'estimate' };
+  const sum = known.reduce((a, k) => a + (k?.v ?? 0), 0);
+  if (known.every(Boolean)) return { v: sum, source: 'parts' };
+  const own = enteredTotal(state, code, bank);
+  if (own && own > sum) return { v: own, source: 'entered' };
+  if (!own && !known.some(Boolean)) return { v: defaultSubject(code, bank), source: 'estimate' };
+  // the topics already add up to the count you entered or more, or there is none: the others estimated
+  const rest = SUBJECT[code].topics.reduce((a, t, i) => a + (known[i] ? 0 : topicEstimate(t.id, bank)), 0);
+  return { v: sum + rest, source: 'estimate' };
 }
 
 export const topicTotalOf = (state: PlannerState, topicId: string, bank: Bank): Total =>
@@ -116,19 +137,21 @@ function topicTotalRaw(state: PlannerState, topicId: string, bank: Bank): Total 
   if (!ref) return { v: 0, source: 'estimate' };
   const k = topicKnown(state, topicId, bank);
   if (k) return k;
-  // the subject's questions not placed in a known topic, shared by topic weight
-  let known = 0;
-  let weight = 0;
-  for (const t of ref.subject.topics) {
-    const v = topicKnown(state, t.id, bank)?.v;
-    if (v) known += v;
-    else weight += t.weight;
+  // with a subject count you entered: its questions not placed in a known topic, shared by topic weight
+  const own = enteredTotal(state, ref.subject.code, bank);
+  if (own) {
+    let known = 0;
+    let weight = 0;
+    for (const t of ref.subject.topics) {
+      const v = topicKnown(state, t.id, bank)?.v;
+      if (v) known += v;
+      else weight += t.weight;
+    }
+    const share = Math.round(((own - known) * ref.topic.weight) / Math.max(1, weight));
+    if (share >= 1) return { v: share, source: 'estimate' };
   }
-  const sub = subjectTotalOf(state, ref.subject.code, bank);
-  const rest = Math.max(0, sub.v - known);
-  const v = Math.max(1, Math.round((rest * ref.topic.weight) / Math.max(1, weight)));
-  // without any FreeTAS count for the subject, the bank has at least the questions the progress-test exports had
-  return { v: bank === 'freetas' && sub.source === 'estimate' ? Math.max(v, freetasPoolTotal(topicId)) : v, source: 'estimate' };
+  // otherwise (no subject count, or the topics already add up to more) the topic's own estimate
+  return { v: topicEstimate(topicId, bank), source: 'estimate' };
 }
 
 export const topicTotal = (state: PlannerState, topicId: string, bank: Bank = 'atplq') => topicTotalOf(state, topicId, bank).v;
