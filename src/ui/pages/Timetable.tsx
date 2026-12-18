@@ -231,7 +231,15 @@ const dayRange = (a: string, b: string) =>
 
 type Way = 'link' | 'ics' | 'pdf';
 
-function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSource, url?: string) => void }) {
+function ImportCard({
+  onRows,
+  folded: startFolded,
+}: {
+  onRows: (rows: ImportRow[], source: ImportSource, url?: string) => void;
+  /** lessons are there already: the import waits behind one line */
+  folded?: boolean;
+}) {
+  const [folded, setFolded] = useState(!!startFolded);
   const settings = useStore((s) => s.settings);
   const update = useStore((s) => s.updateSettings);
   const [way, setWay] = useState<Way>('link');
@@ -304,6 +312,15 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
           </p>
         )}
       </section>
+    );
+
+  if (folded)
+    return (
+      <button type="button" className="card tt-import-fold" onClick={() => setFolded(false)} aria-expanded={false}>
+        <Icon name="refresh" />
+        <span>Import or replace your timetable</span>
+        <span className="sm mut">calendar link, file or PDF</span>
+      </button>
     );
 
   return (
@@ -515,6 +532,7 @@ export default function Timetable() {
         <EntryForm initial={editing} onDone={() => setEditing(null)} />
       ) : (
         <ImportCard
+          folded={s.timetable.length > 0}
           onRows={(rows, source, url) => {
             setDone('');
             setReview({ rows, source, url });

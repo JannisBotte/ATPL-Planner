@@ -4606,3 +4606,23 @@ main tr[id^='topic-'] {
     display: none;
   }
 }
+
+/* Timetable: the import waits behind one line once lessons are there */
+button.tt-import-fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 12px 18px;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: var(--brand);
+  cursor: pointer;
+}
+button.tt-import-fold .sm {
+  font-weight: 400;
+}
