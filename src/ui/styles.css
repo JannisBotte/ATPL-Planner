@@ -2366,7 +2366,13 @@ textarea:focus {
   justify-content: flex-end;
 }
 .subj-status {
-  min-width: 8.5em;
+  min-width: 9.5em;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.subj-foot {
+  margin: -6px 4px 18px;
 }
 .coming .cday span {
   max-width: 100%;
