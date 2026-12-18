@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom';
+import { useRef, type TouchEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, isISODate, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { daySummary } from '../../engine/insights';
@@ -14,6 +15,21 @@ import { DAY_LABEL, MODE_LABEL, PHASE_LABEL, refLabel, subjectGroup } from '../l
 export default function DayPage() {
   const { date = today() } = useParams();
   const s = usePlanner();
+  const nav = useNavigate();
+  // a clear sideways swipe goes to the day before or after
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: TouchEvent) => {
+    const el = e.target as HTMLElement;
+    touch.current = el.closest('input, textarea, select, .subj-topics') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const t0 = touch.current;
+    touch.current = null;
+    if (!t0 || !isISODate(date)) return;
+    const dx = e.changedTouches[0].clientX - t0.x;
+    const dy = e.changedTouches[0].clientY - t0.y;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) nav(`/day/${addDays(date, dx < 0 ? 1 : -1)}`);
+  };
   const from = forecastFrom(s);
   const ahead = isISODate(date) && date >= from ? daysBetween(from, date) + 1 : 0;
   const fc = useForecast(Math.min(ahead, 120));
@@ -26,7 +42,7 @@ export default function DayPage() {
   const plan = s.plans[date] ?? (ahead && ahead <= 120 ? fc[fc.length - 1].plan : planDay(date, s));
   const q = plan.tasks.reduce((a, x) => a + x.questions, 0);
   return (
-    <main>
+    <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="row">
         <Link className="btn ghost" to="/calendar">
           ‹ Calendar
