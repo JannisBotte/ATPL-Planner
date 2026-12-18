@@ -246,7 +246,7 @@ export default function Subjects() {
         </section>
       )}
       <WrongCard />
-      <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
+      <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} onShow={show} />
       <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
     </main>
   );
@@ -254,7 +254,17 @@ export default function Subjects() {
 
 const dayName = (d: string, i: number) => (i === 0 ? 'Today' : new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' }));
 
-function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof reviewForecast>; all: boolean; onAll: () => void }) {
+function ComingReviews({
+  coming,
+  all,
+  onAll,
+  onShow,
+}: {
+  coming: ReturnType<typeof reviewForecast>;
+  all: boolean;
+  onAll: () => void;
+  onShow: (code: SubjectCode, topic: string) => void;
+}) {
   const t = today();
   // a tapped day shows only its topics; overdue ones belong to today
   const [day, setDay] = useState<string | null>(null);
@@ -299,7 +309,9 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
           {shown.map((c) => (
             <li key={c.topic}>
               <span>
-                <b data-sg={subjectGroup(c.subject)}>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
+                <button className="link weak-go" onClick={() => onShow(c.subject, c.topic)} title="Show this topic in the table">
+                  <b data-sg={subjectGroup(c.subject)}>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
+                </button>
                 <br />
                 <span className="sm mut">
                   {c.afterLesson ? 'after a lesson' : `review ${c.step + 1} of ${c.steps}`}
