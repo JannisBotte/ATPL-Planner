@@ -4403,3 +4403,6 @@ b[data-sg],
 .done-fold[aria-expanded='true'] {
   margin-bottom: 10px;
 }
+.task-note {
+  line-height: 1.35;
+}

@@ -49,6 +49,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
   if (!sets.length && !done.length) return null;
   const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
   const rows = [...done, ...sets.map((x) => ({ ...x.task, reason: x.why }))];
+  const why = new Map(sets.map((x) => [x.task.id, x.why]));
   return (
     <section className="card more-todo">
       <h2>Want to keep going?</h2>
@@ -66,6 +67,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
             open={open === task.id}
             onToggle={() => setOpen(open === task.id ? null : task.id)}
             onSaved={() => setOpen(null)}
+            note={why.get(task.id)}
           />
         ))}
       </ol>
