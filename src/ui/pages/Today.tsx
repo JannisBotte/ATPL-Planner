@@ -24,7 +24,19 @@ import { cachedForecast, usePlanner } from '../hooks';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 
 /** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
-function MoreToDo({ plan, date }: { plan: DayPlan; date: string }) {
+function MoreToDo({ plan, date, folded }: { plan: DayPlan; date: string; folded?: boolean }) {
+  const [unfolded, setUnfolded] = useState(false);
+  if (folded && !unfolded)
+    return (
+      <button type="button" className="ghost more-sets" onClick={() => setUnfolded(true)}>
+        <Icon name="plus" />
+        More sets, beyond today’s plan
+      </button>
+    );
+  return <MoreSets plan={plan} date={date} />;
+}
+
+function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
   const s = usePlanner();
   const logs = useStore((x) => x.logs);
   const done = useMemo(() => doneExtras(logs, date), [logs, date]);
@@ -232,7 +244,7 @@ export default function Today() {
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
       {!allDone && <DayTime date={t} folded />}
-      {allDone && <MoreToDo plan={plan} date={t} />}
+      <MoreToDo key={String(allDone)} plan={plan} date={t} folded={!allDone} />
       <PreviewCard date={t} />
       <RestingCard plan={plan} />
       {!allDone && <TomorrowCard date={t} />}

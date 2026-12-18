@@ -2771,6 +2771,12 @@ button.wide {
   background: color-mix(in srgb, var(--bad) 6%, transparent);
 }
 
+.more-sets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
 .more-todo .tasks {
   margin: 8px 0 12px;
 }
