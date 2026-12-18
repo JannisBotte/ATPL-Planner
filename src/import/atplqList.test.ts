@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { subtopicById, topicById } from '../domain/syllabus';
-import type { PlannerState } from '../domain/types';
+import type { PlannerState, SubjectCode } from '../domain/types';
 import { subjectTotalOf, topicTotalOf } from '../engine/model';
 import { ATPLQ_LIST, ATPLQ_LIST_SUBJECTS, atplqListRows } from './atplqList';
 import { bankTotalChanges, takeTotals } from './bankTotals';
@@ -29,6 +29,9 @@ describe('ATPLQ question list', () => {
     const s: PlannerState = { ...s0, settings: takeTotals(s0, 'atplq', changes) };
     expect(subjectTotalOf(s, '010', 'atplq')).toEqual({ v: 1593, source: 'parts' });
     expect(topicTotalOf(s, '010-07', 'atplq').v).toBe(323);
+    for (const [code, total] of Object.entries(ATPLQ_LIST_SUBJECTS))
+      expect([code, subjectTotalOf(s, code as SubjectCode, 'atplq').v]).toEqual([code, total]);
+    expect(subjectTotalOf(s, '061', 'atplq').source).toBe('estimate');
     expect(subjectTotalOf(s, '010', 'freetas').source).toBe('estimate');
     expect(bankTotalChanges(s, 'atplq', atplqListRows(), '2026-12-18')).toEqual([]);
   });
