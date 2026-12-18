@@ -36,14 +36,17 @@ export function doneExtras(logs: ResultLog[], date: ISODate): Task[] {
 
 /**
  * Up to `n` sets for when the day's plan is done and you want to keep going: tomorrow's first set ahead of
- * time, the topic with the most open wrong answers, and your weakest topic. One set per topic, and none in a
- * topic already done today (`done`: the day's sets and the extra sets done). Ids are fixed per day and set.
+ * time, the topic with the most open wrong answers, and your weakest topic; if none of those, more new
+ * questions where today's sets were. One set per topic. `today`: the day's planned sets, whose topics the
+ * wrong-answer and weak-topic sets leave out (tomorrow often goes on where today stopped, so its set stays);
+ * `done`: extra sets already done that day, whose topics are left out of all. Ids are fixed per day and set.
  */
-export function extraSets(state: PlannerState, date: ISODate, done: Task[], tomorrow: Task[], n = 3): ExtraSet[] {
+export function extraSets(state: PlannerState, date: ISODate, today: Task[], done: Task[], tomorrow: Task[], n = 3): ExtraSet[] {
   const out: ExtraSet[] = [];
   const taken = new Set(done.flatMap((t) => t.topics));
-  const add = (t: Omit<Task, 'id'>, why: string) => {
-    if (out.length >= n || !t.topics.length || t.topics.some((x) => taken.has(x))) return;
+  const planned = new Set(today.flatMap((t) => t.topics));
+  const add = (t: Omit<Task, 'id'>, why: string, skipPlanned = true) => {
+    if (out.length >= n || !t.topics.length || t.topics.some((x) => taken.has(x) || (skipPlanned && planned.has(x)))) return;
     t.topics.forEach((x) => taken.add(x));
     out.push({ task: { ...t, id: idOf(date, t) }, why });
   };
@@ -56,6 +59,7 @@ export function extraSets(state: PlannerState, date: ISODate, done: Task[], tomo
     add(
       { ...cut, steps: questions < rest.questions ? stepsFor(cut, state.settings) : first.steps },
       'Tomorrow’s first set, done today: tomorrow’s plan adjusts.',
+      false,
     );
   }
 
@@ -72,6 +76,21 @@ export function extraSets(state: PlannerState, date: ISODate, done: Task[], tomo
       reason: `Weak topic: ${w.score}% recently`,
     };
     add({ ...base, steps: stepsFor(base, state.settings) }, `One of your weakest topics: ${w.score}% recently.`);
+  }
+
+  // nothing else to suggest: more new questions where today's last set was
+  const last = [...today].reverse().find((t) => t.mode !== 'mock' && t.mode !== 'preview' && t.mode !== 'last100' && t.topics.length);
+  if (!out.length && last) {
+    const more = {
+      bank: last.bank,
+      subject: last.subject,
+      mode: 'unseen' as const,
+      topics: last.topics,
+      questions: WEAK_SET,
+      minutes: Math.round(WEAK_SET * minutesPerQuestion(state, last.subject, last.bank)),
+      reason: 'More new questions',
+    };
+    add({ ...more, steps: stepsFor(more, state.settings) }, 'More new questions where you are now.', false);
   }
   return out;
 }
