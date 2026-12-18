@@ -4481,3 +4481,28 @@ b[data-sg],
   height: 13px;
   color: var(--ok, #15803d);
 }
+
+/* Settings: jump to a part of the page */
+.jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+.jump-bar .jump {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  min-height: 32px;
+}
+.jump-bar .jump:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+main [id^='set-'] {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top));
+}

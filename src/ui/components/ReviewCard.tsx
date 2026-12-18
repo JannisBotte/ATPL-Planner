@@ -29,7 +29,7 @@ export default function ReviewCard({ settings, onChange }: { settings: Settings;
   };
 
   return (
-    <section className="card review-card">
+    <section className="card review-card" id="set-reviews">
       <h2>Reviews (spaced repetition)</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Every topic you practise comes back as a review. Each time you pass, the next review comes later; after a weak score it comes
