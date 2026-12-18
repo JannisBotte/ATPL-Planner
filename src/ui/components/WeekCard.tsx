@@ -10,16 +10,18 @@ export function Delta({
   before,
   unit = '',
   fmt = String,
+  title = 'Against the same days last week',
 }: {
   now: number;
   before: number;
   unit?: string;
   fmt?: (n: number) => string;
+  title?: string;
 }) {
   const d = now - before;
   if (!before || !d) return null;
   return (
-    <span className={`delta ${d > 0 ? 'up' : 'down'}`} title="Against the same days last week">
+    <span className={`delta ${d > 0 ? 'up' : 'down'}`} title={title}>
       {d > 0 ? '▲' : '▼'} {fmt(Math.abs(d))}
       {unit}
     </span>

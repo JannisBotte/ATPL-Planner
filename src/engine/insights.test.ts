@@ -18,6 +18,7 @@ import {
   weekSummary,
   lbaForecast,
   weekAdvice,
+  daySummary,
 } from './insights';
 import { buildModel } from './model';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -551,5 +552,30 @@ describe('week check-in', () => {
     // results without their set count too
     s.logs.push(log('050-02', 80, 100, { id: 'c', date: '2027-01-06' }));
     expect(weekAdvice(s, SUN, ready(90, 1))).toEqual([]);
+  });
+});
+
+describe('the day in figures', () => {
+  it('sums today by subject and compares it with your usual study day', () => {
+    const s = { ...defaultState() };
+    s.logs = [
+      log('050-01', 80, 20, { id: 'a', date: '2027-01-05', minutes: 25 }),
+      log('050-02', 60, 20, { id: 'b', date: '2027-01-05' }),
+      log('010-01', 90, 10, { id: 'c', date: '2027-01-05', minutes: 10 }),
+      log('010-02', 50, 10, { id: 'd', date: '2027-01-05', mode: 'preview' }),
+      log('050-01', 70, 40, { id: 'e', date: '2027-01-03' }),
+      log('050-01', 50, 20, { id: 'f', date: '2027-01-04' }),
+    ];
+    const d = daySummary(s, '2027-01-05');
+    expect(d.questions).toBe(50);
+    expect(d.avg).toBe(74);
+    expect(d.minutesEstimated).toBe(true);
+    expect(d.minutes).toBeGreaterThan(35);
+    expect(d.bySubject).toEqual([
+      { subject: '050', questions: 40, avg: 70 },
+      { subject: '010', questions: 10, avg: 90 },
+    ]);
+    expect(d.usual).toEqual({ questions: 30, avg: 63, days: 2 });
+    expect(daySummary(s, '2027-01-06').questions).toBe(0);
   });
 });

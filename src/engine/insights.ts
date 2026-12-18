@@ -767,3 +767,58 @@ export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): W
     });
   return out.slice(0, 2);
 }
+
+/** Days with results looked back on for the usual day, to compare today against. */
+export const DAY_REF_DAYS = 14;
+
+export interface DaySubject {
+  subject: SubjectCode;
+  questions: number;
+  avg: number | null;
+}
+
+export interface DaySummary {
+  questions: number;
+  /** Score over the results with one, weighted by questions. */
+  avg: number | null;
+  /** Minutes: timed where you logged them, else estimated from your pace. */
+  minutes: number;
+  /** Some of the minutes are estimated. */
+  minutesEstimated: boolean;
+  bySubject: DaySubject[];
+  /** Your usual study day over the last DAY_REF_DAYS days with results (today not counted). */
+  usual: { questions: number; avg: number | null; days: number };
+}
+
+const scoreOf = (logs: ResultLog[]) => {
+  const scored = logs.filter((l) => l.pct != null && l.questions > 0);
+  const n = scored.reduce((a, l) => a + l.questions, 0);
+  return n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : null;
+};
+
+/** What you did on a day: questions, score, time and subjects, against your usual study day. */
+export function daySummary(state: PlannerState, date: ISODate): DaySummary {
+  const all = counted(state);
+  const logs = all.filter((l) => l.date === date);
+  const subjects = [...new Set(logs.map((l) => l.subject))];
+  const bySubject = subjects
+    .map((subject) => {
+      const ls = logs.filter((l) => l.subject === subject);
+      return { subject, questions: ls.reduce((a, l) => a + l.questions, 0), avg: scoreOf(ls) };
+    })
+    .sort((a, b) => b.questions - a.questions || (a.subject < b.subject ? -1 : 1));
+  const refDays = [...new Set(all.filter((l) => l.date < date).map((l) => l.date))].sort().slice(-DAY_REF_DAYS);
+  const ref = all.filter((l) => refDays.includes(l.date));
+  return {
+    questions: logs.reduce((a, l) => a + l.questions, 0),
+    avg: scoreOf(logs),
+    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0)),
+    minutesEstimated: logs.some((l) => l.minutes == null),
+    bySubject,
+    usual: {
+      questions: refDays.length ? Math.round(ref.reduce((a, l) => a + l.questions, 0) / refDays.length) : 0,
+      avg: scoreOf(ref),
+      days: refDays.length,
+    },
+  };
+}
