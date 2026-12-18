@@ -26,6 +26,8 @@ export default function Calendar() {
   const t = today();
   const blocks = ptBlocks(s);
   const cells = [];
+  // the week's sum, written under each week of the grid
+  let wk = { planned: 0, done: 0, scored: 0, points: 0 };
   for (let d = start; d <= end; d = addDays(d, 1)) {
     const f = byDate[d];
     const rest = s.settings.restDays.includes(d);
@@ -55,6 +57,16 @@ export default function Calendar() {
     const bySubject = [...per].sort((a, b) => b[1] - a[1]);
     // a day already behind you: what you did on it
     const did = !f && d < t ? daySummary(s, d) : null;
+    const doneDay = did ?? (d === t ? daySummary(s, d) : null);
+    if (f && !rest) wk.planned += q;
+    if (doneDay) {
+      wk.done += doneDay.questions;
+      if (doneDay.avg != null) {
+        const n = doneDay.bySubject.reduce((a, x) => a + (x.avg != null ? x.questions : 0), 0) || doneDay.questions;
+        wk.scored += n;
+        wk.points += doneDay.avg * n;
+      }
+    }
     const body = (
       <>
         <span className="dn">
@@ -122,6 +134,28 @@ export default function Calendar() {
         </Link>
       ),
     );
+    if (weekday(d) === 0) {
+      const thisWeek = d >= t && addDays(d, -6) <= t;
+      const avg = wk.scored ? Math.round(wk.points / wk.scored) : undefined;
+      cells.push(
+        <div key={`wk-${d}`} className="wk sm mut">
+          <b>{thisWeek ? 'This week' : `Week of ${fmtDate(addDays(d, -6))}`}:</b>
+          {wk.planned > 0 && <span>{wk.planned.toLocaleString('en-GB')} questions planned</span>}
+          {wk.done > 0 && (
+            <span>
+              {wk.done.toLocaleString('en-GB')} done
+              {avg != null && (
+                <>
+                  {' at '}
+                  <b className={scoreClass(avg)}>{avg}&nbsp;%</b>
+                </>
+              )}
+            </span>
+          )}
+        </div>,
+      );
+      wk = { planned: 0, done: 0, scored: 0, points: 0 };
+    }
   }
   return (
     <main>
