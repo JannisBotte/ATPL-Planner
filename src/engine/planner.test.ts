@@ -883,6 +883,33 @@ describe('FreeTAS only before a progress test', () => {
     expect(planDay(addDays(D0, 1), done).tasks.some((t) => t.bank === 'freetas')).toBe(false);
   });
 
+  it('keeps the lesson’s FreeTAS set first, cut to the time left, after practice outside the plan', () => {
+    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 200 } }));
+    const plan = planDay(D0, s);
+    s.plans[D0] = plan;
+    const room = plan.tasks.reduce((a, t) => a + t.minutes, 0);
+    // practice outside the plan: the FreeTAS set no longer fits whole
+    s.logs.push(log({ subject: '050', topics: ['050-01'], questions: 30, pct: 70, minutes: Math.round(room - plan.tasks[0].minutes / 2) }));
+    const next = refreshPlan(plan, s, planDay(D0, s, [], D0));
+    expect(next.tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'] });
+    expect(next.tasks[0].questions).toBeLessThan(plan.tasks[0].questions);
+    expect(next.tasks[0].questions).toBeGreaterThanOrEqual(5);
+    expect(next.tasks[0].more).toBeGreaterThan(0);
+  });
+
+  it('says why a lesson gets no FreeTAS set', () => {
+    // all of FreeTAS on the topic seen before
+    const s = fixture((x) => {
+      x.settings.questionTotals = { freetas: { '010-07': 20 } };
+      x.logs.push(log({ date: addDays(D0, -20), bank: 'freetas', subject: '010', topics: ['010-07'], questions: 20, pct: 70 }));
+    });
+    const p = planDay(D0, s);
+    expect(p.tasks.some((t) => t.bank === 'freetas')).toBe(false);
+    expect(p.notes.join(' ')).toMatch(
+      /No FreeTAS set for today’s lesson on 010-07: the planner counts 20 FreeTAS questions there and none you have not seen\. If FreeTAS has more, enter its count under Counts › FreeTAS\./,
+    );
+  });
+
   it('gives a big lesson pool at most half the day, the rest after', () => {
     const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 900 } }));
     const p = planDay(D0, s);
