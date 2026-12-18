@@ -3,9 +3,19 @@ import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { PASS_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
-import { examReadiness, lbaForecast, PACE_DAYS, ptForecast, type LbaEstimate, type Readiness } from '../../engine/insights';
+import { examReadiness, lbaForecast, PACE_DAYS, ptForecast, ptStart, type LbaEstimate, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
-import { blockScores, examBoost, examSubjects, lbaEntries, lbaPeriod, ptBlocks, withScores, type PtBlock } from '../../engine/phases';
+import {
+  blockScores,
+  examBoost,
+  examSubjects,
+  lbaEntries,
+  lbaPeriod,
+  progressTests,
+  ptBlocks,
+  withScores,
+  type PtBlock,
+} from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -193,7 +203,14 @@ function PtPace({ b }: { b: PtBlock }) {
   const s = usePlanner();
   const t = today();
   const model = useMemo(() => buildModel(s, t, 'freetas'), [s, t]);
+  // FreeTAS for a test runs only in the days before it: until then a pace would only ever read "behind"
+  const start = useMemo(() => {
+    const pt = progressTests(s).find((e) => e.date === b.from);
+    return pt ? ptStart(s, t, pt, model) : null;
+  }, [s, t, b, model]);
   const f = useMemo(() => ptForecast(s, t, { from: b.from, subjects: b.subjects, name: b.name }, model), [s, t, b, model]);
+  if (start !== t)
+    return start ? <p className="sm mut pt-pace">FreeTAS for it starts around {fmtDate(start)}. Until then ATPLQ only.</p> : null;
   if (!f) return null;
   const rows = f.rows.filter((r) => r.status === 'onTrack' || r.status === 'behind');
   if (!rows.length) return null;

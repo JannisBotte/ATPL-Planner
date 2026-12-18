@@ -303,6 +303,24 @@ export interface PtStatus {
   wrong: number | null;
 }
 
+/**
+ * The first day from `date` on (up to `until`) when FreeTAS for the progress test `pt` is on, if you do none
+ * before; null when it does not open by then. Only the next test has a window, so the search starts after the
+ * test before it. Pure.
+ */
+export function ptStart(state: PlannerState, date: ISODate, pt: Exam, model?: Model, until?: ISODate): ISODate | null {
+  const before = progressTests(state).filter((e) => e.date < pt.date && e.id !== pt.id);
+  const prev = before.length ? before[before.length - 1].date : null;
+  let d = date;
+  if (prev && prev >= d) d = addDays(prev, 1);
+  const earliest = addDays(pt.date, -PT_LOOKAHEAD);
+  if (earliest > d) d = earliest;
+  const m = model ?? buildModel(state, date, 'freetas');
+  const mpq = (c: SubjectCode) => minutesPerQuestion(state, c, 'freetas');
+  for (; d < pt.date && (!until || d <= until); d = addDays(d, 1)) if (ptWindow(state, d, m, mpq)?.pt.id === pt.id) return d;
+  return null;
+}
+
 /** How far FreeTAS shows the start of a test's window ahead of time. */
 export const PT_STATUS_AHEAD = 14;
 
@@ -314,13 +332,7 @@ export function ptStatus(state: PlannerState, date: ISODate, model?: Model): PtS
   const pt = progressTests(state).find((e) => e.date > date);
   if (!pt || addDays(date, PT_LOOKAHEAD) < pt.date) return null;
   const m = model ?? buildModel(state, date, 'freetas');
-  const mpq = (c: SubjectCode) => minutesPerQuestion(state, c, 'freetas');
-  let start: ISODate | null = null;
-  for (let d = date; d < pt.date && daysBetween(date, d) <= PT_STATUS_AHEAD; d = addDays(d, 1))
-    if (ptWindow(state, d, m, mpq)?.pt.id === pt.id) {
-      start = d;
-      break;
-    }
+  const start = ptStart(state, date, pt, m, addDays(date, PT_STATUS_AHEAD));
   if (!start) return null;
   const pool = ptPool(state, pt, m);
   const total = pool.reduce((a, p) => a + p.count, 0);

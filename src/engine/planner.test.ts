@@ -36,7 +36,7 @@ import {
   refreshPlan,
 } from './planner';
 import { ptPool, ptWindow } from './ptPool';
-import { ptForecast, ptStatus, PT_STATUS_AHEAD } from './insights';
+import { ptForecast, ptStart, ptStatus, PT_STATUS_AHEAD } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
@@ -782,6 +782,33 @@ describe('FreeTAS only before a progress test', () => {
     const on = ptStatus(done, addDays(first, -3))!;
     expect(on.seen).toBe(20);
     expect(on.pct).toBe(70);
+  });
+
+  it('finds the first FreeTAS day of a test, also of one after the next', () => {
+    const s = pt3();
+    const first = start(s)!;
+    const p3 = s.exams.find((e) => e.id === 'p3')!;
+    expect(ptStart(s, D0, p3)).toBe(first);
+    expect(ptStart(s, first, p3)).toBe(first);
+    expect(ptStart(s, D0, p3, undefined, addDays(first, -1))).toBeNull();
+    // a test before it: its window comes only once that one is over
+    const two = pt3((x) =>
+      x.exams.push({
+        id: 'p2',
+        kind: 'pt',
+        name: 'PT 2',
+        date: addDays(first, 5),
+        endDate: addDays(first, 5),
+        subjects: ['050'],
+        prepDays: 2,
+      }),
+    );
+    const after = ptStart(
+      two,
+      D0,
+      two.exams.find((e) => e.id === 'p3')!,
+    )!;
+    expect(after > addDays(first, 5)).toBe(true);
   });
 
   it('counts questions done on a topic for the earliest test that has it, not a later one', () => {
