@@ -16,8 +16,7 @@ import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
-import type { PushDevice } from '../../push/pushFile';
-import { disableReminders, enableReminders, pushSupport, remindersStatus, showSample } from '../push';
+import { disableReminders, enableReminders, pushSupport, remindersStatus, saveSchedule, showSample, type RemindersStatus } from '../push';
 
 function Num({
   label,
@@ -292,7 +291,7 @@ function RemindersCard() {
   const sync = useSyncStatus();
   const syncOn = sync.state !== 'off' && !!loadGistConfig();
   const support = pushSupport();
-  const [status, setStatus] = useState<{ devices: PushDevice[]; here: PushDevice | null; gistId: string } | null>(null);
+  const [status, setStatus] = useState<RemindersStatus | null>(null);
   const [hours, setHours] = useState<number[]>([18]);
   const [morning, setMorning] = useState<number | undefined>(8);
   const [busy, setBusy] = useState(false);
@@ -306,9 +305,9 @@ function RemindersCard() {
       .then((r) => {
         if (!live) return;
         setStatus(r);
-        if (r.here) {
-          setHours(r.here.hours);
-          setMorning(r.here.morning);
+        if (r.schedule) {
+          setHours(r.schedule.hours);
+          setMorning(r.schedule.morning);
         }
       })
       .catch((e) => live && setNote(e instanceof Error ? e.message : 'Could not read the reminders.'));
@@ -330,7 +329,8 @@ function RemindersCard() {
     }
   };
   const here = status?.here;
-  const changed = !!here && (hours.join() !== here.hours.join() || morning !== here.morning);
+  const sched = status?.schedule;
+  const changed = !!sched && (hours.join() !== sched.hours.join() || morning !== sched.morning);
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
@@ -338,8 +338,8 @@ function RemindersCard() {
       <h2>Reminders</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
-        everything is done. The morning preview names the day’s sets and the next exam when it is close. It reads your plan from sync, so
-        every device you study on should sync.
+        everything is done. The morning preview names the day’s sets and the next exam when it is close. The hours are the same on all your
+        devices; turn reminders on once on each device that should get them.
       </p>
       {!syncOn ? (
         <p className="sm">Turn on sync between devices above first.</p>
@@ -360,14 +360,13 @@ function RemindersCard() {
       ) : (
         <>
           <p className="sm" role="status">
-            {here ? (
+            {sched && status?.devices.length ? (
               <>
-                <b>On for this {here.label}</b> at {hourList(here.hours)}
-                {here.morning !== undefined && <>, a preview of the day at {hourLabel(here.morning)}</>}.
+                On every device with reminders at {hourList(sched.hours)}
+                {sched.morning !== undefined && <>, a preview of the day at {hourLabel(sched.morning)}</>}.{' '}
               </>
-            ) : (
-              <b>Off on this device.</b>
-            )}
+            ) : null}
+            {here ? <b>On on this {here.label}.</b> : <b>Off on this device.</b>}
           </p>
           <div className="f">
             <span className="sm">Remind me at</span>
@@ -410,7 +409,7 @@ function RemindersCard() {
             </div>
           </div>
           <div className="row">
-            {(!here || changed) && (
+            {!here && (
               <button
                 className="pri"
                 disabled={busy}
@@ -421,7 +420,16 @@ function RemindersCard() {
                   })
                 }
               >
-                <Icon name="bell" /> {here ? 'Save' : 'Turn on reminders here'}
+                <Icon name="bell" /> Turn on reminders here
+              </button>
+            )}
+            {changed && (
+              <button
+                className={here ? 'pri' : ''}
+                disabled={busy}
+                onClick={() => void run(async () => (await saveSchedule(hours, morning), 'Saved for all your devices.'))}
+              >
+                Save for all devices
               </button>
             )}
             <button disabled={busy} onClick={() => void run(async () => (await showSample(), 'A sample notification was shown.'))}>
@@ -444,7 +452,7 @@ function RemindersCard() {
           {others.map((d) => (
             <li key={d.id}>
               <span>
-                <b>{d.label}</b> <span className="mut">at {hourList(d.hours)}</span>
+                <b>{d.label}</b> <span className="mut">· reminders on</span>
               </span>
               <button
                 className="sm"

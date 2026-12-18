@@ -9,7 +9,7 @@
  */
 import { importState } from '../import/jsonBackup';
 import { readGist } from './gist';
-import { PUSH_FILE, parsePushFile } from './pushFile';
+import { PUSH_FILE, parsePushFile, scheduleOf } from './pushFile';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dueNow, localTime, morningPreview, recentKeys, reminderFor, testReminder } from './reminder';
 import { pushRequest } from './webpush';
@@ -59,7 +59,7 @@ async function main() {
       }
       const state = importState(stateText);
       for (const d of push.devices) {
-        const due = test ? null : dueNow(d, now, record);
+        const due = test ? null : dueNow(scheduleOf(push, d), now, record);
         const date = test ? localTime(now, d.tz).date : due?.date;
         if (!date) continue;
         const msg = test ? testReminder(state, date) : due!.kind === 'morning' ? morningPreview(state, date) : reminderFor(state, date);

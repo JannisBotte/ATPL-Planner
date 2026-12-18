@@ -23,14 +23,36 @@ export interface PushDevice {
   since: string;
 }
 
+/** When reminders come, the same on every device. */
+export interface PushSchedule {
+  /** Full hours of the day (0–23, each device's own time). */
+  hours: number[];
+  /** Hour of the morning preview; missing: none. */
+  morning?: number;
+  /** When it was last changed (ISO). */
+  at: string;
+}
+
 export interface PushFile {
   version: 1;
   vapid: VapidKeys;
   devices: PushDevice[];
+  /** The shared schedule; a file from before it has the hours on each device. */
+  schedule?: PushSchedule;
 }
+
+/** A device's hours: the shared schedule's, else its own. */
+export const scheduleOf = (f: Pick<PushFile, 'schedule'>, d: PushDevice): PushDevice =>
+  f.schedule ? { ...d, hours: f.schedule.hours, morning: f.schedule.morning } : d;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
+
+const hour = (h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) < 24;
+
+function isSchedule(v: unknown): v is PushSchedule {
+  return isObj(v) && Array.isArray(v.hours) && v.hours.every(hour) && (v.morning === undefined || hour(v.morning)) && str(v.at);
+}
 
 function isDevice(d: unknown): d is PushDevice {
   return (
@@ -56,7 +78,7 @@ export function parsePushFile(text: string | null | undefined): PushFile | null 
     const devices = Array.isArray(o.devices)
       ? o.devices.filter(isDevice).map((d) => ({ ...d, label: str(d.label) ? d.label : 'Device' }))
       : [];
-    return { version: 1, vapid: o.vapid as unknown as VapidKeys, devices };
+    return { version: 1, vapid: o.vapid as unknown as VapidKeys, devices, ...(isSchedule(o.schedule) ? { schedule: o.schedule } : {}) };
   } catch {
     return null;
   }
