@@ -424,8 +424,17 @@ function lessonFreetas(ctx: Ctx): boolean {
           : unseenLeft(m);
         const all = Math.floor(unseen);
         const n = Math.min(all, Math.floor(left / minutesPerQuestion(state, m.subject, 'freetas')));
-        if (n < 5) continue;
         const when = back === 0 ? `Today’s lesson${e.start ? ` at ${e.start}` : ''}` : `Your lesson on ${fmtDate(day)}`;
+        if (n < 5) {
+          // say why, so a missing set never looks like a fault (only for today's lesson, not again each day after)
+          if (back === 0)
+            ctx.notes.push(
+              all < 5
+                ? `No FreeTAS set for today’s lesson on ${topic}: the planner counts ${Math.round(m.total)} FreeTAS question${Math.round(m.total) === 1 ? '' : 's'} there and ${all <= 0 ? 'none' : `only ${all}`} you have not seen. If FreeTAS has more, enter its count under Counts › FreeTAS.`
+                : `No FreeTAS set for today’s lesson on ${topic} yet: the day has no time left for it. It comes tomorrow.`,
+            );
+          continue;
+        }
         const t = addTask(ctx, {
           bank: 'freetas',
           subject: m.subject,
@@ -1016,6 +1025,17 @@ export function forecast(state: PlannerState, from: ISODate, n: number): Forecas
   return out;
 }
 
+/** A set cut down to `minutes` (whole fives from 10 on), or null when fewer than 5 questions fit; mocks are never cut. */
+function shrunk(t: Task, minutes: number, state: PlannerState): Task | null {
+  if (t.mode === 'mock' || t.mode === 'last100' || t.questions <= 0) return null;
+  const per = t.minutes / t.questions;
+  let q = Math.floor(minutes / per);
+  if (q >= 10) q = down5(q);
+  if (q < 5) return null;
+  const cut = { ...t, questions: q, minutes: Math.round(q * per), more: t.bank === 'freetas' ? (t.more ?? 0) + t.questions - q : t.more };
+  return { ...cut, steps: stepsFor(cut, state.settings) };
+}
+
 const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}`;
 const sameDay = (a: DayPlan, b: DayPlan) =>
   JSON.stringify({ ...a, createdAt: '', changes: undefined }) === JSON.stringify({ ...b, createdAt: '', changes: undefined });
@@ -1041,8 +1061,15 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
     Math.round(outside);
   const open: Task[] = [];
   for (const t of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
-    // a done set counts against the day: what no longer fits is left out, the later sets first
-    if (kept.length + Math.round(outside) > 0 && t.minutes > room) continue;
+    // a done set counts against the day: what no longer fits is cut to the time left, or left out
+    if (kept.length + Math.round(outside) > 0 && t.minutes > room) {
+      const cut = shrunk(t, room, state);
+      if (cut) {
+        open.push(cut);
+        room -= cut.minutes;
+      }
+      continue;
+    }
     open.push(t);
     room -= t.minutes;
   }
