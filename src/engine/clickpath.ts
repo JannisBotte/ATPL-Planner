@@ -14,6 +14,11 @@ const subLabel = (id: string) => {
 /** Doing more than planned is fine: whatever you answer is counted. */
 export const MORE = 'Want more? Keep going: every question you answer counts, and tomorrow’s plan adjusts';
 
+/** The colour flags in ATPLQ (My markings), set while answering new questions. */
+export const FLAGS = 'Flag as you go: red guessed · yellow unsure or slow · green trap';
+const red = (topics: string[]) => `Then · My markings: Red Flagged in ${topics.length > 1 ? 'these topics' : 'this topic'} (if any)`;
+const YELLOW_GREEN = 'Afterwards · My markings: Yellow Flagged, then Green Flagged (questions to look at once more)';
+
 /** Step-by-step instructions for one task in the bank's interface. */
 export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, wrongEstimate = 0): string[] {
   const sub = SUBJECT[task.subject];
@@ -59,11 +64,18 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`,
         'Aim for 85 % or more: 75 % passes, the rest is your margin',
+        YELLOW_GREEN,
       ];
     case 'last100':
-      return [open, filters, 'Last real exam questions › last 100', 'Timed like the exam; note every wrong one: they come back tomorrow'];
+      return [
+        open,
+        filters,
+        'Last real exam questions › last 100',
+        'Timed like the exam; note every wrong one: they come back tomorrow',
+        YELLOW_GREEN,
+      ];
     case 'wrong':
-      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`];
+      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, red(task.topics)];
     case 'mixed':
       return [open, where, filters, 'No filter under My progress (seen and unseen mixed)', `${task.questions} questions`];
     case 'review':
@@ -75,6 +87,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
         `Test 2 · My progress: Previously unseen questions, the rest (about ${Math.max(0, task.questions - w)})`,
+        red(task.topics),
       ];
     }
     default:
@@ -84,6 +97,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         'My progress: Previously unseen questions',
         `${task.questions} questions, then read the explanation of every wrong one`,
+        FLAGS,
         MORE,
       ];
   }
