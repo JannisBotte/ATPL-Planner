@@ -4465,3 +4465,19 @@ b[data-sg],
     width: 100%;
   }
 }
+
+/* Calendar: a past day with results stays readable */
+.cal > .cell.dim.did {
+  opacity: 0.85;
+}
+.cell .q.did {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.cell .q.did .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--ok, #15803d);
+}
