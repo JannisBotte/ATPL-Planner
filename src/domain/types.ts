@@ -243,6 +243,14 @@ export interface TopicNote {
   at: string;
 }
 
+/** Topics you set for one lesson, kept apart from the timetable so they outlast a new calendar import. */
+export interface LessonTopicsSet {
+  topics: string[];
+  subtopics?: string[];
+  /** When they were set (ISO): the newest wins in a sync. */
+  at: string;
+}
+
 export interface PlannerState {
   version: 1;
   updatedAt: string;
@@ -266,6 +274,11 @@ export interface PlannerState {
   historyFrom?: Partial<Record<Bank, string>>;
   /** Your own notes per topic id ('050-07'); an empty text is a note deleted, kept so a sync does not bring it back. */
   notes?: Record<string, TopicNote>;
+  /**
+   * Topics you set for a lesson, by its slot (see `lessonSlot`). A new import of the calendar or a sync with a
+   * device whose timetable is older takes them from here, so you set them once.
+   */
+  lessonTopics?: Record<string, LessonTopicsSet>;
   /**
    * When parts were last changed on this device (ISO timestamps), so a sync keeps the newest of each part:
    * `settings.<key>`, `status.<subject>`, `exams`, `timetable`, `plan.<date>` (a rebuilt plan). `*` is the
