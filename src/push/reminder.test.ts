@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { planDay } from '../engine/planner';
-import { parsePushFile, pushFileText, type PushDevice } from './pushFile';
+import { parsePushFile, pushFileText, scheduleOf, type PushDevice } from './pushFile';
 import { dueNow, localTime, morningPreview, recentKeys, reminderFor, sentKey, setNames, testReminder } from './reminder';
 
 const D0 = '2027-01-04'; // a Monday
@@ -169,5 +169,20 @@ describe('reminders', () => {
       }),
     )!;
     expect(back.devices.map((d) => [d.id, d.morning])).toEqual([['d1', 8]]);
+  });
+
+  it('gives every device the shared schedule', () => {
+    const vapid = { publicKey: 'pk', privateKey: { kty: 'EC' } };
+    const f = parsePushFile(
+      pushFileText({ version: 1, vapid, devices: [device({ hours: [18] })], schedule: { hours: [19, 21], morning: 7, at: 'x' } }),
+    )!;
+    expect(scheduleOf(f, f.devices[0])).toMatchObject({ hours: [19, 21], morning: 7, tz: 'Europe/Berlin' });
+    // a file from before the shared schedule: each device's own hours
+    const old = parsePushFile(pushFileText({ version: 1, vapid, devices: [device({ hours: [18] })] }))!;
+    expect(old.schedule).toBeUndefined();
+    expect(scheduleOf(old, old.devices[0]).hours).toEqual([18]);
+    // a broken schedule is left out
+    const bad = parsePushFile(JSON.stringify({ version: 1, vapid, devices: [], schedule: { hours: [25], at: 'x' } }))!;
+    expect(bad.schedule).toBeUndefined();
   });
 });
