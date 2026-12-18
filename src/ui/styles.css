@@ -4638,3 +4638,13 @@ button.tt-import-fold .sm {
 .why-fold[open] > summary {
   margin-bottom: 6px;
 }
+
+/* Today: the exam and phase tiles open their pages */
+a.stat-link {
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+a.stat-link:hover {
+  border-color: var(--brand);
+}

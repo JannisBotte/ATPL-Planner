@@ -213,7 +213,7 @@ export default function Today() {
             {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))} planned
           </small>
         </div>
-        <div className="stat">
+        <Link className="stat stat-link" to="/exams" title="Your exams">
           <span>Next exam</span>
           <b>
             {next
@@ -225,19 +225,17 @@ export default function Today() {
               : '–'}
           </b>
           <small>
-            {next ? (
-              `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
-            ) : (
-              <Link to="/exams">Add your exams</Link>
-            )}
+            {next
+              ? `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
+              : 'Add your exams'}
           </small>
-        </div>
-        <div className="stat">
+        </Link>
+        <Link className="stat stat-link" to="/calendar" title="Calendar and flight plan">
           <span>Phase</span>
           <b>{PHASE_LABEL[info.phase]}</b>
           <MiniTimeline state={s} />
           <small>{w && daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : ' '}</small>
-        </div>
+        </Link>
       </div>
 
       <Setup />
