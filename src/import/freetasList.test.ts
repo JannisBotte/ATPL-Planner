@@ -18,10 +18,10 @@ describe('FreeTAS question list', () => {
     expect(changes.filter((c) => /^\d{3}$/.test(c.id)).map((c) => [c.id, c.to])).toContainEqual(['050', 1199]);
     expect(changes.length).toBe(Object.keys(FREETAS_LIST).length + 11);
     const s: PlannerState = { ...s0, settings: takeTotals(s0, 'freetas', changes) };
-    expect(subjectTotalOf(s, '050', 'freetas')).toEqual({ v: 1199, source: 'entered' });
+    expect(subjectTotalOf(s, '050', 'freetas')).toEqual({ v: 1199, source: 'parts' });
     expect(topicTotalOf(s, '050-09', 'freetas')).toEqual({ v: 208, source: 'entered' });
-    // a topic not in the bank yet has next to no questions there
-    expect(topicTotalOf(s, '010-11', 'freetas').v).toBe(1);
+    // a topic not in the list gets its own estimate, never a single question (you can enter its count)
+    expect(topicTotalOf(s, '010-11', 'freetas').v).toBeGreaterThan(1);
     // subjects not in any of the tests stay estimated; ATPLQ is untouched
     expect(subjectTotalOf(s, '070', 'freetas').source).toBe('estimate');
     expect(subjectTotalOf(s, '050', 'atplq').source).toBe('estimate');

@@ -123,8 +123,9 @@ export default function Counts() {
               {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
             </>
           ) : null}
-          . Topics and subtopics are optional: open a subject to enter them. Empty fields show an estimate (≈) from the syllabus weights.
-          Clear a field to go back to the estimate.
+          . Topics and subtopics are optional: open a subject to enter them. Once every topic has a count, the subject is their sum; a
+          subject count is then not needed. Empty fields show an estimate (≈) from the syllabus weights. Clear a field to go back to the
+          estimate.
         </p>
 
         {bank === 'freetas' && <FromList />}
@@ -354,10 +355,9 @@ function SubjectRow({
 }) {
   const tot = subjectTotalOf(state, x.code, bank);
   const own = enteredTotal(state, x.code, bank);
-  const topicSum = x.topics.reduce((a, t) => {
-    const k = topicTotalOf(state, t.id, bank);
-    return a + (k.source === 'estimate' ? 0 : k.v);
-  }, 0);
+  const known = x.topics.map((t) => topicTotalOf(state, t.id, bank)).filter((k) => k.source !== 'estimate');
+  const topicSum = known.reduce((a, k) => a + k.v, 0);
+  const allKnown = known.length === x.topics.length;
   const key = `${bank}:${x.code}`;
   return (
     <li className="count-subject">
@@ -377,9 +377,11 @@ function SubjectRow({
           Topics <Icon name="chevron" />
         </button>
       </div>
-      {own != null && topicSum > own && (
+      {own != null && (topicSum > own || (allKnown && topicSum < own)) && (
         <p className="sm warn-text">
-          The topics you entered add up to {topicSum}, more than the {own} for the subject.
+          The topics add up to {topicSum}, {topicSum > own ? 'more' : 'less'} than the {own} for the subject: the planner uses{' '}
+          {tot.v.toLocaleString('en-GB')}
+          {allKnown ? ', the topics’ sum' : ', with an estimate for the topics without a count'}.
         </p>
       )}
       {open[key] && (
