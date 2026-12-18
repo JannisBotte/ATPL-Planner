@@ -559,9 +559,8 @@ export default function Exams() {
       <Hero page="/exams">
         <h1>Exams</h1>
         <p className="lede">
-          Your progress tests and the LBA drive the plan: subjects with a close exam move up, before a progress test its FreeTAS questions
-          come in, early enough to get through them, and the weeks before the LBA hold mock exams. Subjects not known yet? Leave them open:
-          the plan makes a sensible guess.
+          Your progress tests and the LBA drive the plan: subjects with a close exam move up. Subjects not known yet? Leave them open; the
+          plan makes a sensible guess.
         </p>
       </Hero>
       {edit === 'lba' ? (
