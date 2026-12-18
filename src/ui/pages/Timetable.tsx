@@ -19,15 +19,17 @@ import { LESSON_LABEL } from '../labels';
 
 const lessonKind = (k: LessonKind) => k === 'class' || k === 'selfStudy';
 
-function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () => void }) {
+function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDone: () => void; inline?: boolean }) {
   const upsert = useStore((s) => s.upsertEntry);
+  const remove = useStore((s) => s.removeEntry);
+  const exists = useStore((s) => s.timetable.some((x) => x.id === initial.id));
   const [e, setE] = useState(initial);
   const set = (p: Partial<TimetableEntry>) => setE((x) => ({ ...x, ...p }));
   const lesson = lessonKind(e.kind);
   const subject = e.subject ?? '050';
   return (
     <form
-      className="card"
+      className={inline ? 'entry-form' : 'card'}
       onSubmit={(ev) => {
         ev.preventDefault();
         upsert({
@@ -42,7 +44,7 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
         onDone();
       }}
     >
-      <h2>{initial.title || initial.subject ? 'Edit entry' : 'New entry'}</h2>
+      {!inline && <h2>{initial.title || initial.subject ? 'Edit entry' : 'New entry'}</h2>}
       <div className="grid" style={{ marginTop: 12 }}>
         <label className="f">
           Date
@@ -100,10 +102,132 @@ function EntryForm({ initial, onDone }: { initial: TimetableEntry; onDone: () =>
         <button type="button" onClick={onDone}>
           Cancel
         </button>
+        {exists && (
+          <button
+            type="button"
+            className="danger"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => {
+              remove(initial.id);
+              onDone();
+            }}
+          >
+            Remove
+          </button>
+        )}
       </div>
+      {exists && initial.source === 'ical' && (
+        <p className="sm mut" style={{ marginTop: 8 }}>
+          Removed lessons of the school calendar come back with its next update; change the type to “Free day” instead to keep it off.
+        </p>
+      )}
     </form>
   );
 }
+
+const sameName = (e: TimetableEntry) => !!e.subject && !!e.title && e.title.trim().toLowerCase() === SUBJECT[e.subject].name.toLowerCase();
+/** The lesson's own title only where it says more than the subject's name. */
+const extraTitle = (e: TimetableEntry) =>
+  e.subject
+    ? sameName(e) || !e.title || SUBJECT[e.subject].name.toLowerCase().startsWith(e.title.trim().toLowerCase())
+      ? ''
+      : e.title
+    : (e.title ?? '');
+
+/** One entry: tap to edit it right there. */
+function EntryRow({
+  e,
+  est,
+  editing,
+  onEdit,
+  onDone,
+}: {
+  e: TimetableEntry;
+  est: string[];
+  editing: boolean;
+  onEdit: () => void;
+  onDone: () => void;
+}) {
+  const set = e.subtopics?.length ? e.subtopics : (e.topics ?? []);
+  const lesson = lessonKind(e.kind);
+  const extra = extraTitle(e);
+  return (
+    <div className={`entry${editing ? ' open' : ''}`}>
+      <button
+        type="button"
+        className="entry-main"
+        onClick={editing ? onDone : onEdit}
+        aria-expanded={editing}
+        aria-label={`Edit ${e.title ?? (e.subject ? SUBJECT[e.subject].name : LESSON_LABEL[e.kind])}`}
+      >
+        <span className="time">{e.start ? `${e.start}${e.end ? `–${e.end}` : ''}` : 'All day'}</span>
+        <span className="what">
+          {e.subject ? (
+            <>
+              <span className="tag">{SUBJECT[e.subject].short}</span> <b>{SUBJECT[e.subject].name}</b>
+              {e.kind === 'selfStudy' && <span className="mut"> · self-study</span>}
+            </>
+          ) : (
+            <b>{LESSON_LABEL[e.kind]}</b>
+          )}
+          {extra && <span className="mut"> · {extra}</span>}
+          {lesson && (set.length || est.length) ? (
+            <span className="entry-topics">
+              {set.length
+                ? set.map((t) => (
+                    <span key={t} className="tchip set">
+                      {t}
+                    </span>
+                  ))
+                : est.map((t) => (
+                    <span key={t} className="tchip est" title="A guess from the order of the lessons">
+                      ≈ {t}
+                    </span>
+                  ))}
+            </span>
+          ) : null}
+        </span>
+        <Icon name="chevron" />
+      </button>
+      {editing && <EntryForm initial={e} onDone={onDone} inline />}
+    </div>
+  );
+}
+
+type Row =
+  | { kind: 'days'; from: string; to: string; entries: TimetableEntry[] }
+  | { kind: 'weekend'; from: string; to: string }
+  | { kind: 'empty'; from: string; to: string };
+
+/** Days in order, with runs of the same all-day entry (holidays), empty weekends and empty weekdays each in one line. */
+function rowsOf(days: string[], on: (d: string) => TimetableEntry[]): Row[] {
+  const out: Row[] = [];
+  const allDay = (es: TimetableEntry[]) =>
+    es.length === 1 && !es[0].start && !lessonKind(es[0].kind) ? `${es[0].kind}|${es[0].title ?? ''}` : '';
+  for (const d of days) {
+    const es = on(d);
+    const last = out[out.length - 1];
+    const weekend = [0, 6].includes(weekday(d));
+    if (!es.length) {
+      const k = weekend ? 'weekend' : 'empty';
+      if (last?.kind === k && addDays(last.to, 1) === d) last.to = d;
+      else out.push({ kind: k, from: d, to: d });
+      continue;
+    }
+    const key = allDay(es);
+    if (key && last?.kind === 'days' && allDay(last.entries) === key && addDays(last.to, 1) === d) {
+      last.to = d;
+      continue;
+    }
+    out.push({ kind: 'days', from: d, to: d, entries: es });
+  }
+  return out;
+}
+
+const dayRange = (a: string, b: string) =>
+  a === b
+    ? fmtDate(a)
+    : `${fmtDate(a, { weekday: 'short', day: 'numeric' })} – ${fmtDate(b, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 
 type Way = 'link' | 'ics' | 'pdf';
 
@@ -127,12 +251,19 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
 
   if (settings.calendarUrl)
     return (
-      <section className="card">
-        <h2>Linked to your school calendar</h2>
-        <p className="sm mut">
-          The timetable updates by itself when you open the planner
-          {settings.calendarSyncedAt ? `; last update ${new Date(settings.calendarSyncedAt).toLocaleString('en-GB')}` : ''}. Your
-          corrections are kept.
+      <section className="card tt-linked">
+        <p className="tt-linked-head">
+          <Icon name="link" />
+          <span>
+            <b>Linked to your school calendar.</b>{' '}
+            <span className="mut sm">
+              Updates by itself when you open the planner
+              {settings.calendarSyncedAt
+                ? `; last ${new Date(settings.calendarSyncedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                : ''}
+              . Your corrections are kept.
+            </span>
+          </span>
         </p>
         <div className="row" style={{ marginTop: 12 }}>
           <button
@@ -159,7 +290,11 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
           >
             Check all entries
           </button>
-          <button className="danger" onClick={() => update({ calendarUrl: undefined, calendarSyncedAt: undefined })}>
+          <button
+            className="ghost sm"
+            style={{ marginLeft: 'auto' }}
+            onClick={() => update({ calendarUrl: undefined, calendarSyncedAt: undefined })}
+          >
             Remove link
           </button>
         </div>
@@ -275,7 +410,6 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
 
 export default function Timetable() {
   const s = usePlanner();
-  const remove = useStore((x) => x.removeEntry);
   const importTimetable = useStore((x) => x.importTimetable);
   const update = useStore((x) => x.updateSettings);
   const [editing, setEditing] = useState<TimetableEntry | null>(null);
@@ -292,8 +426,8 @@ export default function Timetable() {
       <Hero page="/timetable">
         <h1>Timetable</h1>
         <p className="lede">
-          Your lessons shape the plan: new questions on a topic the evening it is taught, a short preview the day before, a review the day
-          after, and less to do on long school days.
+          Your lessons shape the plan: questions on what was taught that evening, a preview the day before, a review after, and less to do
+          on long school days.
         </p>
       </Hero>
 
@@ -317,7 +451,7 @@ export default function Timetable() {
             setReview(null);
           }}
         />
-      ) : editing ? (
+      ) : editing && !s.timetable.some((x) => x.id === editing.id) ? (
         <EntryForm initial={editing} onDone={() => setEditing(null)} />
       ) : (
         <ImportCard
@@ -347,49 +481,45 @@ export default function Timetable() {
             </button>
           </div>
         </div>
-        <div style={{ marginTop: 8 }}>
-          {days.map((d) => (
-            <div key={d} className={`day${d === today() ? ' today' : ''}`}>
-              <div className="dlabel">{fmtDate(d)}</div>
-              <div className="entries">
-                {on(d).length ? (
-                  on(d).map((e) => {
-                    const topics = e.subtopics?.length ? e.subtopics : e.topics?.length ? e.topics : (est.get(e.id) ?? []);
-                    return (
-                      <div key={e.id} className="entry">
-                        <span className="time">{e.start ? `${e.start}${e.end ? `–${e.end}` : ''}` : LESSON_LABEL[e.kind]}</span>
-                        <span>
-                          <b>{e.subject ? SUBJECT[e.subject].name : LESSON_LABEL[e.kind]}</b>
-                          {e.title ? <span className="mut"> · {e.title}</span> : null}
-                          {topics.length > 0 && (
-                            <span className="topics">
-                              {' '}
-                              · {e.topics?.length ? '' : '≈ '}
-                              {topics.join(', ')}
-                            </span>
-                          )}
-                        </span>
-                        <span className="row" style={{ flexWrap: 'nowrap' }}>
-                          <button className="ghost" onClick={() => setEditing(e)} aria-label={`Edit ${e.title ?? 'entry'}`}>
-                            Edit
-                          </button>
-                          <button className="ghost" onClick={() => remove(e.id)} aria-label={`Remove ${e.title ?? 'entry'}`}>
-                            ×
-                          </button>
-                        </span>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <span className="sm mut">{[0, 6].includes(weekday(d)) ? 'Weekend' : 'Nothing entered'}</span>
-                )}
-              </div>
+        {[0, 7].map((w) => {
+          const wdays = days.slice(w, w + 7);
+          return (
+            <div key={w} className="tt-week">
+              <h3 className="tt-wk">
+                {wdays[0] <= today() && today() <= wdays[6]
+                  ? 'This week'
+                  : `Week of ${fmtDate(wdays[0], { day: 'numeric', month: 'short' })}`}
+              </h3>
+              {rowsOf(wdays, on).map((r) => (
+                <div
+                  key={r.from}
+                  className={`day${r.from <= today() && today() <= r.to ? ' today' : ''}${r.kind !== 'days' ? ' quiet' : ''}`}
+                >
+                  <div className="dlabel">{dayRange(r.from, r.to)}</div>
+                  <div className="entries">
+                    {r.kind === 'days' ? (
+                      r.entries.map((e) => (
+                        <EntryRow
+                          key={e.id}
+                          e={e}
+                          est={est.get(e.id) ?? []}
+                          editing={editing?.id === e.id}
+                          onEdit={() => setEditing(e)}
+                          onDone={() => setEditing(null)}
+                        />
+                      ))
+                    ) : (
+                      <span className="sm mut">{r.kind === 'weekend' ? 'Weekend' : 'Nothing entered'}</span>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          );
+        })}
         <p className="sm mut" style={{ marginTop: 10 }}>
-          ≈ topics are only a guess from the order of the lessons: no questions are planned on them. Set the real ones under Edit, or with
-          “Set topics” on the lesson on Today.
+          Tap an entry to change it. <span className="tchip est">≈ 050-07</span> is only a guess from the order of the lessons: no questions
+          are planned on it. Set the real topics here or with “Set topics” on Today.
         </p>
       </section>
     </main>
