@@ -2771,12 +2771,8 @@ button.wide {
   background: color-mix(in srgb, var(--bad) 6%, transparent);
 }
 
-.more-todo ul {
-  margin: 6px 0 10px;
-  padding-left: 18px;
-}
-.more-todo li {
-  margin: 3px 0;
+.more-todo .tasks {
+  margin: 8px 0 12px;
 }
 
 /* setting what a lesson covered */
