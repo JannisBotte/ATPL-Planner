@@ -97,6 +97,15 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
   // undefined: follow the next open set; null: all closed; an id: that set open
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const openId = open === undefined ? nextId : open;
+  // all done: the sets fold into one line, so what comes next is near the top
+  const doneLogs = plan.tasks.map((t) => logOf(t.id)).filter((l): l is NonNullable<typeof l> => !!l);
+  const allDone = canSave && plan.tasks.length > 0 && doneLogs.length === plan.tasks.length;
+  const [showDone, setShowDone] = useState(false);
+  const q = doneLogs.reduce((a, l) => a + l.questions, 0);
+  const scored = doneLogs.filter((l) => l.pct != null && l.questions > 0);
+  const n = scored.reduce((a, l) => a + l.questions, 0);
+  const pct = n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : null;
+  const folded = allDone && !showDone;
   return (
     <section aria-label="Sets">
       {plan.notes.map((n, i) => (
@@ -105,7 +114,22 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
           <span>{n}</span>
         </p>
       ))}
-      {plan.tasks.length > 0 && (
+      {allDone && (
+        <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
+          <span className="tick">
+            <Icon name="check" />
+          </span>
+          <span>
+            <b>{plan.tasks.length === 1 ? 'The set' : `All ${plan.tasks.length} sets`} done</b>
+            <span className="mut">
+              {' '}
+              · {q} questions{pct != null ? ` at ${pct} %` : ''}
+            </span>
+          </span>
+          <span className="sm mut more">{folded ? 'Show' : 'Hide'}</span>
+        </button>
+      )}
+      {plan.tasks.length > 0 && !folded && (
         <ol className="tasks">
           {plan.tasks.map((t, i) => (
             <TaskCard
