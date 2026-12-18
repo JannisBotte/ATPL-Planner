@@ -3,7 +3,7 @@ import { defaultState } from '../domain/defaults';
 import { parseICS } from './ical';
 import { matchLesson } from './lessonMatch';
 import { datesIn, rowsFromPdfLines, type PdfLine } from './pdfTimetable';
-import { applyRows, correctionsFrom, rowsFromEvents } from './timetableImport';
+import { applyRows, correctionsFrom, rowsFromEvents, titleFamily } from './timetableImport';
 
 const ICS = `BEGIN:VCALENDAR
 VERSION:2.0
@@ -99,6 +99,56 @@ describe('calendar import', () => {
     const map = correctionsFrom(rows);
     expect(Object.keys(map)).toEqual(['met 13 climatology']);
     expect(rowsFromEvents(parseICS(ICS), map).find((r) => r.uid === 'a1')).toMatchObject({ topics: ['050-12'], corrected: true });
+  });
+
+  const ev = (uid: string, day: string, summary: string, detail = '') =>
+    `BEGIN:VEVENT\nUID:${uid}\nDTSTART:202701${day}T080000\nDTEND:202701${day}T113000\nSUMMARY:${summary}\nDESCRIPTION:${detail}\nEND:VEVENT`;
+  const cal = (...evs: string[]) => `BEGIN:VCALENDAR\nVERSION:2.0\n${evs.join('\n')}\nEND:VCALENDAR`;
+
+  it('tells titles apart only by what is not a number or a lesson word', () => {
+    expect(titleFamily('Lesson 12 Kowalski (Room 3)')).toBe('kowalski');
+    expect(titleFamily('Lektion 13 Kowalski')).toBe('kowalski');
+    expect(titleFamily('Lesson 4')).toBe('');
+  });
+
+  it('uses a correction for every lesson of the series, without its topics', () => {
+    const first = rowsFromEvents(parseICS(cal(ev('b1', '11', 'Lesson 1 Kowalski'))));
+    expect(first[0]).toMatchObject({ kind: 'other', include: false });
+    first[0] = { ...first[0], kind: 'class', subject: '062', topics: ['062-02'], include: true };
+    const map = correctionsFrom(first);
+    const next = rowsFromEvents(parseICS(cal(ev('b2', '12', 'Lesson 2 Kowalski'), ev('b3', '13', 'Lesson 3 Brandt'))), map);
+    expect(next[0]).toMatchObject({ kind: 'class', subject: '062', topics: [], include: true, corrected: true });
+    expect(next[1]).toMatchObject({ include: false });
+  });
+
+  it('gives a lesson without a subject the one of the entries named like it', () => {
+    // only some events of the series say the subject, in their description
+    const rows = rowsFromEvents(
+      parseICS(
+        cal(
+          ev('c1', '11', 'Lesson 1 Kowalski', 'Radio Navigation'),
+          ev('c2', '12', 'Lesson 2 Kowalski'),
+          ev('c3', '13', 'Lesson 3 Brandt'),
+        ),
+      ),
+    );
+    expect(rows[1]).toMatchObject({ subject: '062', kind: 'class', include: true, alike: true });
+    expect(rows[2]).toMatchObject({ include: false });
+    // a series that has two subjects says nothing
+    const two = rowsFromEvents(
+      parseICS(
+        cal(ev('d1', '11', 'Lesson 1 Brandt', 'MET'), ev('d2', '12', 'Lesson 2 Brandt', 'Air Law'), ev('d3', '13', 'Lesson 3 Brandt')),
+      ),
+    );
+    expect(two[2]).toMatchObject({ include: false });
+  });
+
+  it('knows more names of the subjects', () => {
+    expect(matchLesson('Human Factors').subject).toBe('040');
+    expect(matchLesson('Navigation 4').subject).toBe('061');
+    expect(matchLesson('Radio Navigation 4').subject).toBe('062');
+    expect(matchLesson('Elektrik').subject).toBe('021');
+    expect(matchLesson('Radiotelephony IFR').subject).toBe('090');
   });
 });
 

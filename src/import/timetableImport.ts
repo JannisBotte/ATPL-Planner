@@ -23,6 +23,34 @@ export interface ImportRow {
   include: boolean;
   /** Changed by a remembered correction. */
   corrected: boolean;
+  /** Subject taken from other entries with the same kind of title. */
+  alike?: boolean;
+}
+
+/**
+ * A title without its numbers, dates and lesson words, so "MET Lesson 12" and "MET Lesson 13 (Mr X)"
+ * stay alike only if the rest matches. Empty when nothing is left to go by.
+ */
+export function titleFamily(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\d+/g, ' ')
+    .replace(/\b(lesson|lektion|unterricht|stunde|teil|part|block|session|einheit|nr|no|tag|day|kw|week|woche)\b/g, ' ')
+    .replace(/[^a-zäöüß&]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+}
+
+/** A remembered correction for this title, or for one alike (then without its topics, which are the lesson's own). */
+function correctionFor(title: string, map: Record<string, LessonCorrection>): { c?: LessonCorrection; alike: boolean } {
+  const exact = map[lessonKey(title)];
+  if (exact) return { c: exact, alike: false };
+  const fam = titleFamily(title);
+  if (!fam) return { alike: false };
+  for (const [k, c] of Object.entries(map)) if (titleFamily(k) === fam) return { c: { ...c, topics: undefined }, alike: true };
+  return { alike: false };
 }
 
 export function rowFrom(
@@ -30,7 +58,7 @@ export function rowFrom(
   map: Record<string, LessonCorrection> = {},
 ): ImportRow {
   const m = matchLesson(`${e.title} ${e.detail ?? ''}`);
-  const c = map[lessonKey(e.title)];
+  const { c, alike } = correctionFor(e.title, map);
   const kind = c?.kind ?? m.kind;
   const subject = c && 'subject' in c ? c.subject : m.subject;
   const row: ImportRow = {
@@ -42,7 +70,7 @@ export function rowFrom(
     title: e.title,
     kind,
     subject: kind === 'class' || kind === 'selfStudy' || m.exam ? subject : undefined,
-    topics: c?.topics ?? m.topics,
+    topics: c?.topics ?? (alike && c?.subject && c.subject !== m.subject ? [] : m.topics),
     exam: m.exam,
     include: c?.skip ? false : kind !== 'other' || m.exam,
     corrected: !!c,
@@ -52,9 +80,34 @@ export function rowFrom(
 }
 
 export const rowsFromEvents = (events: CalEvent[], map?: Record<string, LessonCorrection>) =>
-  events
-    .map((e) => rowFrom({ uid: e.uid, date: e.date, start: e.start, end: e.end, title: e.summary, detail: e.description }, map))
-    .sort((a, b) => (a.date + (a.start ?? '') < b.date + (b.start ?? '') ? -1 : 1));
+  fillAlike(
+    events
+      .map((e) => rowFrom({ uid: e.uid, date: e.date, start: e.start, end: e.end, title: e.summary, detail: e.description }, map))
+      .sort((a, b) => (a.date + (a.start ?? '') < b.date + (b.start ?? '') ? -1 : 1)),
+  );
+
+/**
+ * Lessons whose subject the text does not give take it from entries with the same kind of title
+ * (the same title with another lesson number, say), when those agree on one subject.
+ */
+export function fillAlike(rows: ImportRow[]): ImportRow[] {
+  const known = new Map<string, Map<SubjectCode, { n: number; kind: LessonKind }>>();
+  for (const r of rows) {
+    const f = titleFamily(r.title);
+    if (!f || !r.subject || r.exam || (r.kind !== 'class' && r.kind !== 'selfStudy')) continue;
+    const m = known.get(f) ?? new Map();
+    const v = m.get(r.subject) ?? { n: 0, kind: r.kind };
+    m.set(r.subject, { n: v.n + 1, kind: v.kind });
+    known.set(f, m);
+  }
+  return rows.map((r) => {
+    if (r.subject || r.exam || r.corrected || (r.kind !== 'class' && r.kind !== 'other')) return r;
+    const m = known.get(titleFamily(r.title));
+    if (!m || m.size !== 1) return r;
+    const [[subject, { kind }]] = [...m];
+    return { ...r, subject, kind, topics: [], include: true, alike: true };
+  });
+}
 
 /** Corrections to remember: rows whose subject, topics or kind differ from what the matcher found. */
 export function correctionsFrom(rows: ImportRow[]): Record<string, LessonCorrection> {

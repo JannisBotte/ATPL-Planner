@@ -8,6 +8,7 @@ import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCod
 import { planDay, refreshPlan } from '../engine/planner';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
+import { lessonKey } from '../import/lessonMatch';
 import { mergeAttempts, type SyncPayload } from '../shared/schema';
 import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
 import { stampChanges } from '../sync/merge';
@@ -99,13 +100,24 @@ export const useStore = create<Store>()(
         setLba: (days) => set((s) => ({ exams: [...s.exams.filter((x) => x.kind !== 'lba'), ...days], ...stamp() })),
         upsertEntry: (e) =>
           set((s) => {
-            const lessonTopics = recordLessonTopics(
-              s.lessonTopics,
-              s.timetable.find((x) => x.id === e.id),
-              e,
-              new Date().toISOString(),
-            );
-            return { timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...(lessonTopics ? { lessonTopics } : {}), ...stamp() };
+            const before = s.timetable.find((x) => x.id === e.id);
+            const lessonTopics = recordLessonTopics(s.lessonTopics, before, e, new Date().toISOString());
+            // an imported lesson given another type or subject: the next calendar update does the same
+            const fixed =
+              before && e.title && (e.source === 'ical' || e.source === 'pdf') && (before.kind !== e.kind || before.subject !== e.subject);
+            return {
+              timetable: [...s.timetable.filter((x) => x.id !== e.id), e],
+              ...(lessonTopics ? { lessonTopics } : {}),
+              ...(fixed
+                ? {
+                    settings: {
+                      ...s.settings,
+                      lessonMap: { ...s.settings.lessonMap, [lessonKey(e.title!)]: { kind: e.kind, subject: e.subject } },
+                    },
+                  }
+                : {}),
+              ...stamp(),
+            };
           }),
         removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
         addLog: (l) =>
