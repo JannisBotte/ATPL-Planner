@@ -3,7 +3,7 @@ import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { parsePushFile, pushFileText, type PushDevice } from './pushFile';
-import { dueOn, localTime, morningDue, morningPreview, reminderFor, setNames, testReminder } from './reminder';
+import { dueNow, localTime, morningPreview, recentKeys, reminderFor, sentKey, setNames, testReminder } from './reminder';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -81,15 +81,44 @@ describe('reminders', () => {
   });
 
   it('is due at the hours chosen, in the device’s own time', () => {
+    const none = new Set<string>();
+    const date = (d: ReturnType<typeof device>, now: Date) => dueNow(d, now, none)?.date ?? null;
     // 17:05 UTC in January is 18:05 in Berlin
     const now = new Date(Date.UTC(2027, 0, 4, 17, 5));
-    expect(localTime(now, 'Europe/Berlin')).toEqual({ date: D0, hour: 18 });
-    expect(dueOn(device(), now)).toBe(D0);
-    expect(dueOn(device({ hours: [8, 20] }), now)).toBeNull();
-    expect(dueOn(device({ tz: 'America/New_York', hours: [12] }), now)).toBe(D0);
+    expect(localTime(now, 'Europe/Berlin')).toEqual({ date: D0, hour: 18, minute: 5 });
+    expect(date(device(), now)).toBe(D0);
+    expect(date(device({ hours: [8, 20] }), now)).toBeNull();
+    expect(date(device({ tz: 'America/New_York', hours: [12] }), now)).toBe(D0);
     // just after midnight in Berlin is still the day before in UTC
-    expect(dueOn(device({ hours: [0] }), new Date(Date.UTC(2027, 0, 4, 23, 10)))).toBe('2027-01-05');
-    expect(dueOn(device({ tz: 'Not/AZone' }), now)).toBeNull();
+    expect(date(device({ hours: [0] }), new Date(Date.UTC(2027, 0, 4, 23, 10)))).toBe('2027-01-05');
+    expect(date(device({ tz: 'Not/AZone' }), now)).toBeNull();
+  });
+
+  it('sends a message the job missed when it runs late, once', () => {
+    const d = device({ hours: [18, 21], morning: 8 });
+    const sent = new Set<string>();
+    // GitHub started the job at 09:40 instead of 08:00: the preview still goes out
+    const late = dueNow(d, new Date(Date.UTC(2027, 0, 4, 8, 40)), sent)!;
+    expect(late).toMatchObject({ kind: 'morning', hour: 8, date: D0 });
+    late.keys.forEach((k) => sent.add(k));
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 8, 50)), sent)).toBeNull();
+    // too late: 11:10 is more than three hours after the preview
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 10, 10)), new Set())).toBeNull();
+    // 19:20: the 18:00 reminder, 80 minutes late
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 18, 20)), sent)).toMatchObject({ kind: 'remind', hour: 18 });
+    sent.add(sentKey(d.id, D0, 'remind', 18));
+    // 19:40: too late for 18:00, not yet 21:00
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 18, 40)), sent)).toBeNull();
+    // missed 18:00 entirely; at 21:15 only the 21:00 one comes
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 20, 15)), new Set())).toMatchObject({ kind: 'remind', hour: 21 });
+    // a preview at a reminder hour takes its place
+    const same = device({ hours: [8], morning: 8 });
+    const m = dueNow(same, new Date(Date.UTC(2027, 0, 4, 7, 5)), new Set())!;
+    expect(m.kind).toBe('morning');
+    expect(dueNow(same, new Date(Date.UTC(2027, 0, 4, 7, 15)), new Set(m.keys))).toBeNull();
+    expect(recentKeys([sentKey('a', '2027-01-01', 'remind', 8), sentKey('a', D0, 'remind', 8)], D0, 2)).toEqual([
+      sentKey('a', D0, 'remind', 8),
+    ]);
   });
 
   it('reads the settings file and leaves out devices that do not read right', () => {
@@ -131,11 +160,7 @@ describe('reminders', () => {
     expect(morningPreview(s, D0)!.body).toBe('PT5 is today. Good luck!');
   });
 
-  it('is due for the morning preview at its own hour only', () => {
-    const at8 = new Date(Date.UTC(2027, 0, 4, 7, 7)); // 08:07 in Berlin
-    expect(morningDue(device({ morning: 8 }), at8)).toBe(D0);
-    expect(morningDue(device({ morning: 7 }), at8)).toBeNull();
-    expect(morningDue(device(), at8)).toBeNull();
+  it('keeps the morning hour in the settings file', () => {
     const back = parsePushFile(
       pushFileText({
         version: 1,

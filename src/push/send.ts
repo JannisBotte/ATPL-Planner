@@ -4,12 +4,14 @@
  * open sets, if any. It logs counts and device names only, as the job's log is public.
  *
  * Environment: PLANNER_GISTS (gist ids, comma or space separated), REMIND_TEST ("true": send a test to
- * every device now); GIST_API and GIST_GIT only in tests (src/push/gist.ts).
+ * every device now), REMIND_SENT (where it remembers what it sent, kept between runs by the job's cache);
+ * GIST_API and GIST_GIT only in tests (src/push/gist.ts).
  */
 import { importState } from '../import/jsonBackup';
 import { readGist } from './gist';
 import { PUSH_FILE, parsePushFile } from './pushFile';
-import { dueOn, localTime, morningDue, morningPreview, reminderFor, testReminder } from './reminder';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dueNow, localTime, morningPreview, recentKeys, reminderFor, testReminder } from './reminder';
 import { pushRequest } from './webpush';
 
 declare const process: { env: Record<string, string | undefined>; exitCode?: number };
@@ -28,6 +30,13 @@ async function main() {
     return;
   }
   const now = new Date();
+  const sentFile = process.env.REMIND_SENT || '.remind/sent.json';
+  let record = new Set<string>();
+  try {
+    record = new Set(JSON.parse(readFileSync(sentFile, 'utf8')) as string[]);
+  } catch {
+    console.log('No record of earlier messages: starting one.');
+  }
   let sent = 0;
   let failed = 0;
   for (const [i, id] of ids.entries()) {
@@ -50,21 +59,25 @@ async function main() {
       }
       const state = importState(stateText);
       for (const d of push.devices) {
-        // the morning preview takes the place of a reminder at the same hour
-        const morning = test ? null : morningDue(d, now);
-        const date = test ? localTime(now, d.tz).date : (morning ?? dueOn(d, now));
+        const due = test ? null : dueNow(d, now, record);
+        const date = test ? localTime(now, d.tz).date : due?.date;
         if (!date) continue;
-        const msg = test ? testReminder(state, date) : morning ? morningPreview(state, date) : reminderFor(state, date);
+        const msg = test ? testReminder(state, date) : due!.kind === 'morning' ? morningPreview(state, date) : reminderFor(state, date);
+        // done once sent, or with nothing to send; a push service error leaves it for the next run
+        const done = () => due?.keys.forEach((k) => record.add(k));
         if (!msg) {
+          done();
           console.log(`${name}, ${d.label}: nothing open, no reminder.`);
           continue;
         }
         const { url, init } = await pushRequest(d, JSON.stringify(msg), push.vapid, SUBJECT, TTL);
         const r = await fetch(url, init);
         if (r.ok) {
+          done();
           sent++;
           console.log(`${name}, ${d.label}: sent.`);
         } else if (r.status === 404 || r.status === 410) {
+          done();
           console.log(`${name}, ${d.label}: the browser ended its subscription; turn reminders on again on that device.`);
         } else {
           failed++;
@@ -75,6 +88,12 @@ async function main() {
       failed++;
       console.log(`${name}: ${e instanceof Error ? e.message : 'failed'}.`);
     }
+  }
+  try {
+    mkdirSync(sentFile.replace(/\/[^/]*$/, '') || '.', { recursive: true });
+    writeFileSync(sentFile, JSON.stringify(recentKeys(record, localTime(now, 'UTC').date)));
+  } catch (e) {
+    console.log(`Could not keep the record of messages: ${e instanceof Error ? e.message : e}.`);
   }
   console.log(`${sent} sent, ${failed} failed.`);
   if (failed) process.exitCode = 1;
