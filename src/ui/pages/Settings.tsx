@@ -197,7 +197,7 @@ function SyncCard() {
           ? `Last synced ${ago(status.at)}.`
           : '';
   return (
-    <section className="card sync-card">
+    <section className="card sync-card" id="set-sync">
       <h2>Sync between devices</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Keeps laptop, iPad and iPhone in step through one private GitHub gist: results, plans, exams, timetable and all settings. It runs by
@@ -528,8 +528,9 @@ export default function SettingsPage() {
         <h1>Settings</h1>
         <p className="lede">Your study time, how reviews are spaced, ATPLQ filters, sync between devices and backup.</p>
       </Hero>
+      <JumpBar />
 
-      <section className="card">
+      <section className="card" id="set-dates">
         <h2>You and your dates</h2>
         <div className="grid" style={{ marginTop: 10 }}>
           <label className="f">
@@ -551,7 +552,7 @@ export default function SettingsPage() {
 
       <Appearance />
 
-      <section className="card">
+      <section className="card" id="set-time">
         <h2>Study time</h2>
         <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
           Minutes of question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
@@ -656,7 +657,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" id="set-learn">
         <h2>Learn from me</h2>
         <p className="sm mut" style={{ maxWidth: '75ch' }}>
           The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
@@ -689,7 +690,7 @@ export default function SettingsPage() {
 
       <ReviewCard settings={st} onChange={set} />
 
-      <section className="card">
+      <section className="card" id="set-atplq">
         <h2>ATPLQ</h2>
         <p className="sm mut" style={{ maxWidth: '75ch' }}>
           The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them, so
@@ -714,7 +715,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <section className="card">
+      <section className="card" id="set-ext">
         <h2>Browser extension</h2>
         <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
           The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next
@@ -754,7 +755,7 @@ export default function SettingsPage() {
       <SyncCard />
       <RemindersCard />
 
-      <section className="card">
+      <section className="card" id="set-backup">
         <h2>Backup</h2>
         <div className="row" style={{ margin: '10px 0' }}>
           <button
@@ -822,5 +823,33 @@ function Appearance() {
       </div>
       <p className="sm mut">Kept on this device only. The sun and moon button at the top switches between light and dark.</p>
     </section>
+  );
+}
+
+const JUMPS: [string, string][] = [
+  ['set-dates', 'Dates'],
+  ['set-time', 'Study time'],
+  ['set-learn', 'Learn'],
+  ['set-reviews', 'Reviews'],
+  ['set-atplq', 'ATPLQ'],
+  ['set-ext', 'Extension'],
+  ['set-sync', 'Sync'],
+  ['set-backup', 'Backup'],
+];
+
+/** Chips to jump to a part of this long page (plain buttons: the router owns the URL hash). */
+function JumpBar() {
+  return (
+    <nav className="jump-bar" aria-label="Parts of this page">
+      {JUMPS.map(([id, label]) => (
+        <button
+          key={id}
+          className="jump"
+          onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          {label}
+        </button>
+      ))}
+    </nav>
   );
 }
