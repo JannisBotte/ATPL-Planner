@@ -10,6 +10,7 @@ import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
   dayTypeOf,
+  entriesOn,
   examBoost,
   ptBlocks,
   lbaExams,
@@ -387,6 +388,68 @@ function todaysLessons(ctx: Ctx, share: number) {
   }
 }
 
+/* ---------- FreeTAS right after a lesson ---------- */
+
+/** How many days after a lesson its FreeTAS questions are still planned. */
+export const LESSON_FT_DAYS = 2;
+/** The most of the day's study time that goes to them. */
+export const LESSON_FT_SHARE = 0.5;
+
+/**
+ * The school's own questions (FreeTAS) on a lesson whose topics you set, before anything else: on the lesson
+ * day and, for what is left, the next two days. Topics are never guessed here: the planner can't know what a
+ * lesson covered. Everything else on FreeTAS waits for a progress test.
+ */
+function lessonFreetas(ctx: Ctx): boolean {
+  const { state, date } = ctx;
+  const before = ctx.tasks.length;
+  const phase = phaseOf(date, state).phase;
+  let left = ctx.budget * LESSON_FT_SHARE;
+  for (let back = 0; back <= LESSON_FT_DAYS && left >= 5; back++) {
+    const day = addDays(date, -back);
+    const lessons = entriesOn(state, day)
+      .filter((e) => isLesson(e) && e.subject && e.topics?.length)
+      .sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
+    for (const e of lessons) {
+      const open = new Set(availableTopics(state, e.subject!, date, phase));
+      for (const topic of e.topics!) {
+        const m = ctx.freetas.topics[topic];
+        if (!m || !open.has(topic) || ctx.tasks.some((t) => t.bank === 'freetas' && t.topics.includes(topic))) continue;
+        const subs = (e.subtopics ?? []).filter((id) => id.startsWith(`${topic}-`) && m.subTotal[id] != null);
+        const unseen = subs.length
+          ? Math.min(
+              unseenLeft(m),
+              subs.reduce((a, id) => a + Math.max(0, m.subTotal[id] - (m.subSeen[id] ?? 0)), 0),
+            )
+          : unseenLeft(m);
+        const all = Math.floor(unseen);
+        const n = Math.min(all, Math.floor(left / minutesPerQuestion(state, m.subject, 'freetas')));
+        if (n < 5) continue;
+        const when = back === 0 ? `Today’s lesson${e.start ? ` at ${e.start}` : ''}` : `Your lesson on ${fmtDate(day)}`;
+        const t = addTask(ctx, {
+          bank: 'freetas',
+          subject: m.subject,
+          mode: 'unseen',
+          topics: [topic],
+          subtopics: subs.length ? subs : subtopicsFor(m, n),
+          questions: n,
+          more: all - n || undefined,
+          reason: `${when}: the school’s FreeTAS questions on it first (${n === all ? `all ${all}` : `${n} of the ${all}`} not seen yet), then ATPLQ.`,
+        });
+        if (t) left -= t.minutes;
+      }
+    }
+  }
+  return ctx.tasks.length > before;
+}
+
+/** The lesson sets first: FreeTAS on a lesson, then ATPLQ on today's lessons; the rest keeps its order. */
+function lessonsFirst(ctx: Ctx) {
+  const lesson = (t: Task) => /^(Today’s lesson|Your lesson on)/.test(t.reason);
+  const rank = (t: Task) => (lesson(t) ? (t.bank === 'freetas' ? 0 : 1) : 2);
+  ctx.tasks.sort((a, b) => rank(a) - rank(b));
+}
+
 /* ---------- FreeTAS: only to get ready for a progress test ---------- */
 
 /**
@@ -401,8 +464,10 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
     if (!open.has(p.subject)) open.set(p.subject, new Set(availableTopics(state, p.subject, date, phase)));
     return open.get(p.subject)!.has(p.topic);
   };
+  // a topic already on FreeTAS today (after a lesson) is not planned twice
+  const planned = new Set(ctx.tasks.filter((t) => t.bank === 'freetas').flatMap((t) => t.topics));
   const todo = win.pool
-    .filter((p) => p.left >= 1 && subjectStatusOn(state, p.subject, date) !== 'notStarted')
+    .filter((p) => p.left >= 1 && !planned.has(p.topic) && subjectStatusOn(state, p.subject, date) !== 'notStarted')
     .sort((a, b) => Number(ready(b)) - Number(ready(a)) || b.left / b.count - a.left / a.count);
   const bySubject = new Map<SubjectCode, PoolTopic[]>();
   for (const p of todo) bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
@@ -549,6 +614,9 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < cfg.keepMark);
   // the share set for reviews; more while a topic is weak, less in the sprint where coverage comes first
   const cap = ctx.budget * Math.min(0.8, Math.max(0.15, cfg.share + (weak ? 0.15 : 0) - (sprint ? 0.1 : 0)));
+  // after FreeTAS on a lesson, ATPLQ on it comes before the reviews, so it still gets its share of the day
+  const afterLesson = lessonFreetas(ctx);
+  if (afterLesson) todaysLessons(ctx, 0.45);
   ptDebrief(ctx);
   const pt = focusPT(ctx.state, ctx.date);
   if (pt)
@@ -563,15 +631,17 @@ function standardDay(ctx: Ctx, sprint: boolean) {
     else ptFreetas(ctx, win, ctx.budget * ctx.state.settings.ptPrepShare);
   }
   reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
-  todaysLessons(ctx, 0.6);
+  if (!afterLesson) todaysLessons(ctx, 0.6);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   mixedFill(ctx);
+  lessonsFirst(ctx);
 }
 
 function ptPrepDay(ctx: Ctx) {
   const win = windowOf(ctx)!;
   const pt = win.pt;
+  lessonFreetas(ctx);
   ptDebrief(ctx);
   const ft = ctx.budget * ctx.state.settings.ptPrepShare;
   ptNote(ctx, win);
@@ -601,6 +671,7 @@ function ptPrepDay(ctx: Ctx) {
     reviewsFor(ctx, ctx.budget * 0.6);
     unseenFor(ctx, ctx.budget);
   }
+  lessonsFirst(ctx);
 }
 
 function mockDay(ctx: Ctx) {
