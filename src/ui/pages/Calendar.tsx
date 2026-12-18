@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { SubjectCode } from '../../domain/types';
+import { daySummary } from '../../engine/insights';
 import { entriesOn, isLesson, ptBlocks } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
+import { scoreClass } from '../components/SyncPrompt';
 import TimelineBar from '../components/TimelineBar';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
 import { MODE_LABEL, subjectGroup } from '../labels';
@@ -51,6 +53,8 @@ export default function Calendar() {
     const per = new Map<SubjectCode, number>();
     for (const x of f?.plan.tasks ?? []) per.set(x.subject, (per.get(x.subject) ?? 0) + x.questions);
     const bySubject = [...per].sort((a, b) => b[1] - a[1]);
+    // a day already behind you: what you did on it
+    const did = !f && d < t ? daySummary(s, d) : null;
     const body = (
       <>
         <span className="dn">
@@ -64,6 +68,22 @@ export default function Calendar() {
           </span>
         ))}
         {rest ? <span className="q mut">Rest day</span> : f && q > 0 && <span className="q">{q} Q</span>}
+        {did && did.questions > 0 && (
+          <span className="q did" title={`Done: ${did.questions} questions${did.avg != null ? ` at ${did.avg} %` : ''}`}>
+            <Icon name="check" className="icon inline" />
+            {did.questions} Q{did.avg != null && <b className={scoreClass(did.avg)}> {did.avg}&nbsp;%</b>}
+          </span>
+        )}
+        {did && did.bySubject.length > 0 && (
+          <span className="subs">
+            {did.bySubject.slice(0, 2).map((x) => (
+              <span key={x.subject} className="sub">
+                <b data-sg={subjectGroup(x.subject)}>{SUBJECT[x.subject].short}</b> {x.questions}
+              </span>
+            ))}
+            {did.bySubject.length > 2 && <span className="sub mut">+{did.bySubject.length - 2} more</span>}
+          </span>
+        )}
         {f && !rest && bySubject.length > 0 && (
           <span className="subs">
             {bySubject.slice(0, 3).map(([code, n]) => (
@@ -90,7 +110,7 @@ export default function Calendar() {
         )}
       </>
     );
-    const cls = `cell ph-${f?.plan.phase ?? ''}${d === t ? ' today' : ''}${!f ? ' dim' : ''}${rest ? ' rest' : ''}`;
+    const cls = `cell ph-${f?.plan.phase ?? ''}${d === t ? ' today' : ''}${!f ? ' dim' : ''}${did?.questions ? ' did' : ''}${rest ? ' rest' : ''}`;
     cells.push(
       restMode && d >= t ? (
         <button key={d} className={cls} aria-pressed={rest} onClick={() => toggleRest(d)}>
