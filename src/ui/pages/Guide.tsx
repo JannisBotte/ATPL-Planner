@@ -280,21 +280,26 @@ export default function Guide() {
           <dt>
             <Link to="/">Today</Link>
           </dt>
-          <dd>Today’s sets with click instructions, your lessons today, saving results, extra questions.</dd>
+          <dd>
+            Today’s sets with click instructions, your lessons today, saving results, extra questions. Tap the exam or phase tile for Exams
+            or the Calendar.
+          </dd>
           <dt>
             <Link to="/calendar">Calendar</Link>
           </dt>
           <dd>
-            The coming 2, 4 or 8 weeks: exams, lessons, phase and load per day. Click a day to see its plan. Days of this week already
-            behind you show what you did and your score; open one to see its results next to what was planned. With <b>Plan rest days</b>{' '}
-            you tap days off; the planner moves their work to other days.
+            The coming 2, 4 or 8 weeks: exams, lessons, phase and load per day. Click a day to see its plan; there, swipe sideways for the
+            next or previous day. Under each week: its planned and done questions. Days of this week already behind you show what you did
+            and your score; open one to see its results next to what was planned. With <b>Plan rest days</b> you tap days off; the planner
+            moves their work to other days.
           </dd>
           <dt>
             <Link to="/subjects">Progress</Link>
           </dt>
           <dd>
             Coverage and score per subject and topic, and whether a subject is exam-ready (85&nbsp;% and up). Tap a topic under{' '}
-            <b>Needs work</b> to open it in the subject table.
+            <b>Needs work</b> or <b>Coming reviews</b> to open it in the subject table, or a day of the coming reviews to see only its
+            topics.
           </dd>
           <dt>
             <Link to="/history">History</Link>
