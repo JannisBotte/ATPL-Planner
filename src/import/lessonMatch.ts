@@ -37,9 +37,9 @@ const NAMES: Record<SubjectCode, string[]> = {
     'technik',
   ],
   '022': ['instrumentation', 'instruments', 'instrumentenkunde', 'inst'],
-  '031': ['mass and balance', 'mass & balance', 'm&b', 'masse und schwerpunkt', 'beladung', 'mb'],
+  '031': ['mass and balance', 'mass & balance', 'm&b', 'masse und schwerpunkt', 'beladung', 'm+b', 'w&b', 'w+b', 'mb'],
   '032': ['performance', 'flugleistung', 'perf'],
-  '033': ['flight planning', 'flugplanung', 'fpm', 'fp'],
+  '033': ['flight planning', 'flugplanung', 'fpm', 'fpl', 'fp'],
   '040': ['human performance', 'human factors', 'menschliches leistungsvermögen', 'hpl', 'hp'],
   '050': ['meteorology', 'meteorologie', 'meteo', 'wetterkunde', 'met'],
   '061': ['general navigation', 'allgemeine navigation', 'gnav', 'gen nav', 'navigation'],
@@ -62,6 +62,7 @@ const NAMES: Record<SubjectCode, string[]> = {
 // German compounds ("Weihnachtsferien", "Brückentag") have no word boundary before the key word
 const FREE = /(holiday|ferien|feiertag|urlaub|vacation|brückentag)|\b(frei|free day|day off|no school|kein unterricht)\b/i;
 /\b(holiday|holidays|public holiday|bank holiday|ferien|feiertag|urlaub|vacation|frei|free day|day off|no school|kein unterricht)\b/i;
+const TEACHERS = /\(\s*[A-ZÄÖÜ]{2,4}(?:\s*[/,&]\s*[A-ZÄÖÜ]{2,4})*\s*\)\s*$/m;
 const SELF = /\b(self[- ]?study|selbst(lern|studium)\w*|lernzeit|study time|e-?learning)\b/i;
 const EXAM = /\b(progress test|pt ?\d+|zwischenprüfung|prüfung|exam|klausur|mock|test)\b/i;
 
@@ -119,6 +120,8 @@ export function matchLesson(text: string): Match {
   // links and mail addresses would match short names such as "com"
   const t = text
     .replace(/https?:\/\/\S+|www\.\S+|\S+@\S+/gi, ' ')
+    // the teachers' initials at the end, "(AHA/TRT)": "HP" or "FP" there are no subject
+    .replace(TEACHERS, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   const exam = EXAM.test(t) && !SELF.test(t);
