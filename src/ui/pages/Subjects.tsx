@@ -125,7 +125,7 @@ export default function Subjects() {
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
       <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
       <section className="card" style={{ overflowX: 'auto' }}>
-        <table>
+        <table className="subj-table">
           <thead>
             <tr>
               <th>Subject</th>
@@ -144,8 +144,8 @@ export default function Subjects() {
               const st = s.subjectStatus[x.code] ?? subjectStatusOn(s, x.code, today());
               return (
                 <Fragment key={x.code}>
-                  <tr>
-                    <td>
+                  <tr className="subj-row">
+                    <td className="subj-name">
                       <button className="link" onClick={() => setOpen(open === x.code ? null : x.code)} aria-expanded={open === x.code}>
                         <b data-sg={subjectGroup(x.code)}>{x.short}</b>
                       </button>{' '}
@@ -153,7 +153,7 @@ export default function Subjects() {
                         {x.code} {x.name}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="In class">
                       <select
                         className="subj-status"
                         value={st}
@@ -165,7 +165,7 @@ export default function Subjects() {
                         <option value="finished">Finished</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="ATPLQ seen">
                       <div className="barx" title={`${Math.round(sm.seen)} of ${sm.total}`}>
                         <i style={{ width: `${(sm.seen / Math.max(1, sm.total)) * 100}%` }} />
                       </div>
@@ -173,54 +173,60 @@ export default function Subjects() {
                         {Math.round(sm.seen)} / {sm.total}
                       </span>
                     </td>
-                    <td className={`r ${cls(sm.score)}`}>
+                    <td className={`r ${cls(sm.score)}`} data-label="Score">
                       <b>{pct(sm.score)}</b>
                     </td>
-                    <td className={`r ${cls(f.score)}`}>{f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}</td>
-                    <td className="r">
+                    <td className={`r ${cls(f.score)}`} data-label="FreeTAS">
+                      {f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}
+                    </td>
+                    <td className="r" data-label="Mocks">
                       {sm.mocks.length ? `${sm.mocks.length} · best ${Math.max(...sm.mocks.map((k) => k.pct))} %` : '–'}
                     </td>
-                    <td className="r">{sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}</td>
+                    <td className="r" data-label="Last practised">
+                      {sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}
+                    </td>
                   </tr>
                   {open === x.code && (
-                    <tr>
+                    <tr className="subj-open">
                       <td colSpan={7}>
                         <Trend code={x.code} />
-                        <table>
-                          <thead>
-                            <tr>
-                              <th>Topic</th>
-                              <th>Seen</th>
-                              <th className="r">Score</th>
-                              <th className="r">Open wrong</th>
-                              <th className="r">Last</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {x.topics.map((t) => {
-                              const tm = m.topics[t.id];
-                              return (
-                                <tr key={t.id}>
-                                  <td>
-                                    <b>{t.id}</b> {t.title}
-                                    <TopicNotes topics={[t.id]} compact />
-                                  </td>
-                                  <td>
-                                    <div className="barx">
-                                      <i style={{ width: `${coverageOf(tm) * 100}%` }} />
-                                    </div>
-                                    <span className="sm mut">
-                                      {Math.round(tm.seen)} / {tm.total}
-                                    </span>
-                                  </td>
-                                  <td className={`r ${cls(tm.score)}`}>{pct(tm.score)}</td>
-                                  <td className="r">{tm.wrongOpen || '–'}</td>
-                                  <td className="r">{tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}</td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
+                        <div className="subj-topics">
+                          <table>
+                            <thead>
+                              <tr>
+                                <th>Topic</th>
+                                <th>Seen</th>
+                                <th className="r">Score</th>
+                                <th className="r">Open wrong</th>
+                                <th className="r">Last</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {x.topics.map((t) => {
+                                const tm = m.topics[t.id];
+                                return (
+                                  <tr key={t.id}>
+                                    <td>
+                                      <b>{t.id}</b> {t.title}
+                                      <TopicNotes topics={[t.id]} compact />
+                                    </td>
+                                    <td>
+                                      <div className="barx">
+                                        <i style={{ width: `${coverageOf(tm) * 100}%` }} />
+                                      </div>
+                                      <span className="sm mut">
+                                        {Math.round(tm.seen)} / {tm.total}
+                                      </span>
+                                    </td>
+                                    <td className={`r ${cls(tm.score)}`}>{pct(tm.score)}</td>
+                                    <td className="r">{tm.wrongOpen || '–'}</td>
+                                    <td className="r">{tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}</td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
                       </td>
                     </tr>
                   )}

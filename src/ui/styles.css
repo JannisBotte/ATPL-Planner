@@ -4406,3 +4406,56 @@ b[data-sg],
 .task-note {
   line-height: 1.35;
 }
+
+/* Progress: the subjects table as cards on a phone */
+.subj-topics {
+  overflow-x: auto;
+}
+@media (max-width: 600px) {
+  .subj-table > thead {
+    display: none;
+  }
+  .subj-table,
+  .subj-table > tbody,
+  .subj-table > tbody > tr.subj-open {
+    display: block;
+    width: 100%;
+  }
+  .subj-table > tbody > tr.subj-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .subj-table > tbody > tr.subj-row:first-child {
+    border-top: 0;
+  }
+  .subj-table > tbody > tr.subj-row > td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    min-width: 0;
+  }
+  .subj-table > tbody > tr.subj-row > td.subj-name {
+    grid-column: 1 / -1;
+  }
+  .subj-table > tbody > tr.subj-row > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mut);
+    margin-bottom: 2px;
+  }
+  .subj-table > tbody > tr.subj-open > td {
+    display: block;
+    padding: 0 0 12px;
+  }
+  .subj-table .subj-status {
+    width: 100%;
+  }
+}
