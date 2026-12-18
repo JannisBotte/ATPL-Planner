@@ -8,6 +8,9 @@ import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import TopicNotes from './TopicNotes';
+
+/** On a phone the reason waits behind a line, so the steps and the save form stay close. */
+const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
 import { BREAK_MIN, breakDue, clock, elapsedMs, minutesOf, useTimer } from '../timer';
 
 interface Props {
@@ -159,6 +162,17 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
   };
 
   const id = `task-${task.id}-${date}`;
+  const why = (
+    <p className="why">
+      <b>Why today:</b> {task.reason}
+      {task.when && (
+        <>
+          {' '}
+          <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
+        </>
+      )}
+    </p>
+  );
   return (
     <li className={`task m-${task.mode}${log ? ' done' : ''}${next ? ' next' : ''}`}>
       <button className="task-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
@@ -208,17 +222,15 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
               <li key={i}>{s}</li>
             ))}
           </ol>
-          {!(note && !log) && (
-            <p className="why">
-              <b>Why today:</b> {task.reason}
-              {task.when && (
-                <>
-                  {' '}
-                  <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
-                </>
-              )}
-            </p>
-          )}
+          {!(note && !log) &&
+            (narrow ? (
+              <details className="why-fold">
+                <summary>Why today</summary>
+                {why}
+              </details>
+            ) : (
+              why
+            ))}
           <TopicNotes topics={task.topics} />
           {canSave && !log && <TimerRow date={date} taskId={task.id} />}
           {canSave ? (
