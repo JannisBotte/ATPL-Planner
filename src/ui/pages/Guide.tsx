@@ -200,9 +200,10 @@ export default function Guide() {
             subject opens for questions once its block before the progress test is over.
           </li>
           <li>
-            <b>FreeTAS only before a progress test</b>: the planner starts on the test’s own FreeTAS questions (the ones the school’s bank
-            has for that test) as many days ahead as it takes to get through them calmly, at least in the prep days you set. Until then,
-            only ATPLQ. Fall behind and it starts a little earlier by itself.
+            <b>FreeTAS after a lesson and before a progress test</b>: set the topics of a lesson and that evening its FreeTAS questions come
+            first (at most half the day, the rest the next two days), then ATPLQ on the same topics. Before a progress test the planner
+            starts on the test’s own FreeTAS questions (the ones the school’s bank has for that test) as many days ahead as it takes to get
+            through them calmly, at least in the prep days you set. Otherwise only ATPLQ.
           </li>
           <li>
             <b>PT6 asks all progress tests.</b> Before it, FreeTAS goes to your wrong answers from all of them first, then their reviews,

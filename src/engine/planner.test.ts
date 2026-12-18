@@ -850,11 +850,46 @@ describe('FreeTAS only before a progress test', () => {
     expect(topicTotalOf(s, '081-06', 'freetas').v).toBeGreaterThanOrEqual(FREETAS_PT_POOLS.PT4['081-06']);
   });
 
-  it('plans no FreeTAS on a course day far from a progress test, even after a lesson', () => {
-    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 37 } }));
+  it('plans no FreeTAS on a course day far from a progress test after a lesson whose topics you did not set', () => {
+    const s = fixture((x) => {
+      x.settings.questionTotals = { freetas: { '010-07': 37 } };
+      x.timetable = x.timetable.map((e) => (e.id === 'c1' ? { ...e, topics: undefined } : e));
+    });
     const p = planDay(D0, s);
     expect(p.tasks.some((t) => t.bank === 'freetas')).toBe(false);
-    expect(p.tasks.some((t) => t.bank === 'atplq' && t.topics.includes('010-07'))).toBe(true);
+  });
+
+  it('puts FreeTAS on a lesson whose topics you set first, then ATPLQ on it, for two days', () => {
+    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 37 } }));
+    const p = planDay(D0, s);
+    expect(p.tasks[0]).toMatchObject({ bank: 'freetas', mode: 'unseen', topics: ['010-07'], questions: 37 });
+    expect(p.tasks[0].reason).toMatch(/^Today’s lesson: the school’s FreeTAS questions on it first \(all 37 not seen yet\), then ATPLQ\./);
+    expect(p.tasks[1]).toMatchObject({ bank: 'atplq', topics: ['010-07'] });
+    expect(p.tasks.filter((t) => t.bank === 'freetas')).toHaveLength(1);
+    // not done: still there two days later, not on the third
+    expect(planDay(addDays(D0, 2), s).tasks[0]).toMatchObject({ bank: 'freetas', topics: ['010-07'] });
+    expect(planDay(addDays(D0, 2), s).tasks[0].reason).toMatch(/^Your lesson on /);
+    expect(planDay(addDays(D0, 3), s).tasks.some((t) => t.bank === 'freetas')).toBe(false);
+    // 30 done on the day: the 7 left come the next day; all done: gone
+    const part = fixture((x) => {
+      x.settings.questionTotals = { freetas: { '010-07': 37 } };
+      x.logs.push(log({ bank: 'freetas', subject: '010', topics: ['010-07'], questions: 30, pct: 70 }));
+    });
+    expect(planDay(addDays(D0, 1), part).tasks[0]).toMatchObject({ bank: 'freetas', questions: 7 });
+    const done = fixture((x) => {
+      x.settings.questionTotals = { freetas: { '010-07': 37 } };
+      x.logs.push(log({ bank: 'freetas', subject: '010', topics: ['010-07'], questions: 37, pct: 70 }));
+    });
+    expect(planDay(addDays(D0, 1), done).tasks.some((t) => t.bank === 'freetas')).toBe(false);
+  });
+
+  it('gives a big lesson pool at most half the day, the rest after', () => {
+    const s = fixture((x) => (x.settings.questionTotals = { freetas: { '010-07': 900 } }));
+    const p = planDay(D0, s);
+    const ft = p.tasks.filter((t) => t.bank === 'freetas');
+    expect(ft).toHaveLength(1);
+    expect(ft[0].minutes).toBeLessThanOrEqual(p.minutesAvailable * 0.5 + 1);
+    expect(ft[0].more).toBeGreaterThan(0);
   });
 
   it('starts early enough for the test’s own questions, and later the more of them you have done', () => {

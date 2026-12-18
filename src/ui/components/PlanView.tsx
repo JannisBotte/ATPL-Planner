@@ -21,7 +21,8 @@ function LessonTopics({ entry, onDone }: { entry: TimetableEntry; onDone: () => 
   return (
     <div className="lesson-topics">
       <p className="sm mut">
-        What did this lesson cover? Tick topics, or open a topic to pick subtopics. It then gets an ATPLQ set that evening.
+        What did this lesson cover? Tick topics, or open a topic to pick subtopics. It then gets a FreeTAS set and an ATPLQ set that
+        evening.
       </p>
       <TopicPicker subject={entry.subject!} value={v} onChange={setV} />
       <div className="row">
