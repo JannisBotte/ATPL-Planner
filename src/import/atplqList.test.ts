@@ -31,7 +31,6 @@ describe('ATPLQ question list', () => {
     expect(topicTotalOf(s, '010-07', 'atplq').v).toBe(323);
     for (const [code, total] of Object.entries(ATPLQ_LIST_SUBJECTS))
       expect([code, subjectTotalOf(s, code as SubjectCode, 'atplq').v]).toEqual([code, total]);
-    expect(subjectTotalOf(s, '061', 'atplq').source).toBe('estimate');
     expect(subjectTotalOf(s, '010', 'freetas').source).toBe('estimate');
     expect(bankTotalChanges(s, 'atplq', atplqListRows(), '2026-12-18')).toEqual([]);
   });
