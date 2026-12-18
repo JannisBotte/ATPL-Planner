@@ -256,7 +256,10 @@ const dayName = (d: string, i: number) => (i === 0 ? 'Today' : new Date(`${d}T12
 
 function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof reviewForecast>; all: boolean; onAll: () => void }) {
   const t = today();
-  const shown = all ? coming.topics : coming.topics.slice(0, 8);
+  // a tapped day shows only its topics; overdue ones belong to today
+  const [day, setDay] = useState<string | null>(null);
+  const list = day ? coming.topics.filter((c) => (day === t ? c.due <= t : c.due === day)) : coming.topics;
+  const shown = all || day ? list : list.slice(0, 8);
   return (
     <section className="card">
       <h2>Coming reviews</h2>
@@ -266,17 +269,29 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
       </p>
       <div className="coming" role="list" aria-label="Reviews per day">
         {coming.days.map((d, i) => (
-          <div
+          <button
             key={d.date}
+            type="button"
             role="listitem"
             className={`cday${i === 0 ? ' today' : ''}${d.topics ? ' has' : ''}`}
             aria-label={`${dayName(d.date, i)}: ${d.topics} topics`}
+            aria-pressed={day === d.date}
+            disabled={!d.topics}
+            onClick={() => setDay(day === d.date ? null : d.date)}
           >
             <span>{dayName(d.date, i)}</span>
             <b>{d.topics}</b>
-          </div>
+          </button>
         ))}
       </div>
+      {day && (
+        <p className="sm mut">
+          {dayName(day, day === t ? 0 : 1)}: {list.length} topic{list.length === 1 ? '' : 's'}.{' '}
+          <button type="button" className="link" onClick={() => setDay(null)}>
+            Show all days
+          </button>
+        </p>
+      )}
       {coming.topics.length === 0 ? (
         <p className="sm mut">Nothing due this week. Topics join once you practise them or have a lesson.</p>
       ) : (
@@ -304,7 +319,7 @@ function ComingReviews({ coming, all, onAll }: { coming: ReturnType<typeof revie
           ))}
         </ul>
       )}
-      {!all && coming.topics.length > shown.length && (
+      {!all && !day && coming.topics.length > shown.length && (
         <button type="button" className="link" onClick={onAll}>
           Show all {coming.topics.length}
         </button>
