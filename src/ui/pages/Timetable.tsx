@@ -408,6 +408,54 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
   );
 }
 
+type Span = 'week' | '2weeks' | 'month' | 'all';
+const SPANS: [Span, string][] = [
+  ['week', 'Week'],
+  ['2weeks', '2 weeks'],
+  ['month', 'Month'],
+  ['all', 'All ahead'],
+];
+const SPAN_KEY = 'atplPlanner.timetableSpan';
+
+const mondayOf = (d: string) => addDays(d, -((weekday(d) + 6) % 7));
+const addMonths = (first: string, n: number) => {
+  const [y, m] = first.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + n, 1));
+  return t.toISOString().slice(0, 10);
+};
+
+/** The days shown: a week or two from the Monday of the anchor, its month, or everything from this week on. */
+function rangeOf(span: Span, anchor: string, last: string): { from: string; to: string } {
+  if (span === 'month') {
+    const from = `${anchor.slice(0, 7)}-01`;
+    return { from, to: addDays(addMonths(from, 1), -1) };
+  }
+  if (span === 'all') {
+    const from = mondayOf(today());
+    return { from, to: addDays(mondayOf(last), 6) };
+  }
+  const from = mondayOf(anchor);
+  return { from, to: addDays(from, span === 'week' ? 6 : 13) };
+}
+
+/** Days split at each Monday. */
+function weeksOf(days: string[]): string[][] {
+  const out: string[][] = [];
+  for (const d of days) {
+    if (!out.length || weekday(d) === 1) out.push([]);
+    out[out.length - 1].push(d);
+  }
+  return out;
+}
+
+function weekName(first: string): string {
+  const diff = Math.round((Date.parse(mondayOf(first)) - Date.parse(mondayOf(today()))) / (7 * 864e5));
+  if (diff === 0) return 'This week';
+  if (diff === 1) return 'Next week';
+  if (diff === -1) return 'Last week';
+  return `Week of ${fmtDate(mondayOf(first), { day: 'numeric', month: 'short' })}`;
+}
+
 export default function Timetable() {
   const s = usePlanner();
   const importTimetable = useStore((x) => x.importTimetable);
@@ -415,8 +463,20 @@ export default function Timetable() {
   const [editing, setEditing] = useState<TimetableEntry | null>(null);
   const [review, setReview] = useState<{ rows: ImportRow[]; source: ImportSource; url?: string } | null>(null);
   const [done, setDone] = useState('');
-  const [start, setStart] = useState(() => addDays(today(), -((weekday(today()) + 6) % 7)));
-  const days = Array.from({ length: 14 }, (_, i) => addDays(start, i));
+  const [span, setSpanState] = useState<Span>(() => {
+    const v = localStorage.getItem(SPAN_KEY);
+    return SPANS.some(([k]) => k === v) ? (v as Span) : '2weeks';
+  });
+  const [anchor, setAnchor] = useState(today());
+  const setSpan = (v: Span) => {
+    setSpanState(v);
+    localStorage.setItem(SPAN_KEY, v);
+  };
+  const lastDate = [...s.timetable.map((e) => e.date), ...s.exams.map((e) => e.endDate)].reduce((m, d) => (d > m ? d : m), today());
+  const { from, to } = rangeOf(span, anchor, lastDate);
+  const days: string[] = [];
+  for (let d = from; d <= to && days.length < 800; d = addDays(d, 1)) days.push(d);
+  const step = (dir: 1 | -1) => setAnchor(span === 'month' ? addMonths(from, dir) : addDays(anchor, dir * (span === 'week' ? 7 : 14)));
   const est = estimatedTopics(s);
   const on = (d: string) => s.timetable.filter((e) => e.date === d).sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
   const blank = (): TimetableEntry => ({ id: uid('t'), date: today(), kind: 'class', subject: '050', topics: [], source: 'manual' });
@@ -462,34 +522,46 @@ export default function Timetable() {
         />
       )}
 
-      <section className="card">
+      <section className="card tt-card">
         <div className="shd">
           <h2>
-            {fmtDate(start, { day: 'numeric', month: 'short' })} –{' '}
-            {fmtDate(addDays(start, 13), { day: 'numeric', month: 'short', year: 'numeric' })}
+            {span === 'month'
+              ? fmtDate(from, { month: 'long', year: 'numeric' })
+              : `${fmtDate(from, { day: 'numeric', month: 'short' })} – ${fmtDate(to, { day: 'numeric', month: 'short', year: 'numeric' })}`}
           </h2>
-          <div className="row">
-            <button onClick={() => setStart(addDays(start, -14))} aria-label="Previous two weeks">
-              ‹
-            </button>
-            <button onClick={() => setStart(addDays(today(), -((weekday(today()) + 6) % 7)))}>This week</button>
-            <button onClick={() => setStart(addDays(start, 14))} aria-label="Next two weeks">
-              ›
-            </button>
-            <button className="pri" onClick={() => setEditing(blank())}>
-              + Add entry
-            </button>
-          </div>
+          <button className="pri tt-add" onClick={() => setEditing(blank())}>
+            + Add entry
+          </button>
         </div>
-        {[0, 7].map((w) => {
-          const wdays = days.slice(w, w + 7);
-          return (
-            <div key={w} className="tt-week">
-              <h3 className="tt-wk">
-                {wdays[0] <= today() && today() <= wdays[6]
-                  ? 'This week'
-                  : `Week of ${fmtDate(wdays[0], { day: 'numeric', month: 'short' })}`}
-              </h3>
+        <div className="row tt-nav">
+          <div className="seg" role="group" aria-label="Show">
+            {SPANS.map(([k, l]) => (
+              <button key={k} aria-pressed={span === k} onClick={() => setSpan(k)}>
+                {l}
+              </button>
+            ))}
+          </div>
+          {span !== 'all' && (
+            <div className="row tt-step">
+              <button onClick={() => step(-1)} aria-label="Earlier">
+                ‹
+              </button>
+              <button onClick={() => setAnchor(today())}>Today</button>
+              <button onClick={() => step(1)} aria-label="Later">
+                ›
+              </button>
+              <label className="tt-go">
+                <span className="sm mut">Go to</span>
+                <input type="date" aria-label="Go to date" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} />
+              </label>
+            </div>
+          )}
+        </div>
+        {weeksOf(days)
+          .filter((wdays) => span !== 'all' || wdays.some((d) => on(d).length))
+          .map((wdays) => (
+            <div key={wdays[0]} className="tt-week">
+              <h3 className="tt-wk">{weekName(wdays[0])}</h3>
               {rowsOf(wdays, on).map((r) => (
                 <div
                   key={r.from}
@@ -515,8 +587,8 @@ export default function Timetable() {
                 </div>
               ))}
             </div>
-          );
-        })}
+          ))}
+        {span === 'all' && !days.some((d) => on(d).length) && <p className="sm mut">Nothing entered from this week on.</p>}
         <p className="sm mut" style={{ marginTop: 10 }}>
           Tap an entry to change it. <span className="tchip est">≈ 050-07</span> is only a guess from the order of the lessons: no questions
           are planned on it. Set the real topics here or with “Set topics” on Today.

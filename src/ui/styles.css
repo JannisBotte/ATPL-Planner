@@ -1338,6 +1338,60 @@ tr:last-child > td {
 .tt-linked .row {
   margin-top: 10px !important;
 }
+.tt-nav {
+  justify-content: space-between;
+  margin: 10px 0 4px;
+}
+.tt-step {
+  gap: 6px;
+}
+.tt-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tt-go input {
+  width: auto;
+}
+@media (max-width: 560px) {
+  .tt-card .shd {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .tt-card .shd h2 {
+    font-size: 19px;
+  }
+  .tt-add {
+    flex: none;
+    padding: 8px 12px;
+    min-height: 0;
+  }
+  .tt-nav .seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+  .tt-nav .seg button {
+    padding: 8px 2px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .tt-step {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .tt-go {
+    flex: 1;
+    min-width: 0;
+  }
+  .tt-go > span {
+    display: none;
+  }
+  .tt-go input {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .tt-week + .tt-week {
   margin-top: 14px;
 }
