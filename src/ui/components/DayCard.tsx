@@ -3,6 +3,7 @@ import { fmtMinutes } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { daySummary } from '../../engine/insights';
 import { usePlanner } from '../hooks';
+import { scoreClass } from './SyncPrompt';
 import { Delta } from './WeekCard';
 
 const USUAL = 'Against your usual study day (last two weeks)';
@@ -52,7 +53,12 @@ export default function DayCard({ date }: { date: string }) {
           <span key={x.subject} className="nw">
             {i > 0 && ' · '}
             <b>{SUBJECT[x.subject].short}</b> {x.questions}
-            {x.avg != null ? ` at ${x.avg} %` : ''}
+            {x.avg != null && (
+              <>
+                {' '}
+                at <b className={scoreClass(x.avg)}>{x.avg}&nbsp;%</b>
+              </>
+            )}
           </span>
         ))}
       </p>
