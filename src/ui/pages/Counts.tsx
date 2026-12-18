@@ -48,9 +48,10 @@ function CountInput({ value, estimate, label, onSave }: { value?: number; estima
   );
 }
 
-const Source = ({ s, bank }: { s: TotalSource; bank?: boolean }) => (
+const BANK_NAME: Record<Bank, string> = { atplq: 'ATPLQ', freetas: 'FreeTAS' };
+const Source = ({ s, from }: { s: TotalSource; from?: Bank | false }) => (
   <span className="tag" style={{ ['--mc' as string]: SOURCE[s].color }}>
-    {bank && s === 'entered' ? 'From FreeTAS' : SOURCE[s].text}
+    {from && s === 'entered' ? `From ${BANK_NAME[from]}` : SOURCE[s].text}
   </span>
 );
 const fromBank = (state: PlannerState, bank: Bank, id: string) =>
@@ -380,7 +381,7 @@ function SubjectRow({
         <span className="count-name">
           <b>{x.short}</b> <span className="mut">{x.code}</span> <span className="count-title">{x.name}</span>
         </span>
-        <Source s={tot.source} bank={own != null && fromBank(state, bank, x.code)} />
+        <Source s={tot.source} from={own != null && fromBank(state, bank, x.code) && bank} />
         <CountInput
           key={`${key}:${own ?? ''}`}
           value={own}
@@ -412,7 +413,7 @@ function SubjectRow({
                   <span className="count-name">
                     <span className="mut">{t.id}</span> <span className="count-title">{t.title}</span>
                   </span>
-                  <Source s={tt.source} bank={tOwn != null && fromBank(state, bank, t.id)} />
+                  <Source s={tt.source} from={tOwn != null && fromBank(state, bank, t.id) && bank} />
                   <CountInput
                     key={`${tk}:${tOwn ?? ''}`}
                     value={tOwn}
@@ -437,7 +438,7 @@ function SubjectRow({
                           <span className="count-name">
                             <span className="mut">{st.id}</span> <span className="count-title">{st.title}</span>
                           </span>
-                          <Source s={sOwn != null ? 'entered' : 'estimate'} bank={sOwn != null && fromBank(state, bank, st.id)} />
+                          <Source s={sOwn != null ? 'entered' : 'estimate'} from={sOwn != null && fromBank(state, bank, st.id) && bank} />
                           <CountInput
                             key={`${bank}:${st.id}:${sOwn ?? ''}`}
                             value={sOwn}
