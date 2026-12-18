@@ -7,14 +7,14 @@ import { bankTotalChanges, takeTotals } from './bankTotals';
 import { FREETAS_LIST, freetasListRows } from './freetasList';
 
 describe('FreeTAS question list', () => {
-  it('names only topics of the syllabus, 6250 questions in all', () => {
+  it('names only topics of the syllabus, 6883 questions in all', () => {
     expect(Object.keys(FREETAS_LIST).filter((id) => !topicById(id) || topicById(id)!.subject.code !== id.slice(0, 3))).toEqual([]);
-    expect(Object.values(FREETAS_LIST).reduce((a, b) => a + b, 0)).toBe(6250);
+    expect(Object.values(FREETAS_LIST).reduce((a, b) => a + b, 0)).toBe(6883);
   });
 
   it('becomes your FreeTAS counts once taken over: topics, and each subject as the sum of its topics', () => {
     const s0 = defaultState();
-    const changes = bankTotalChanges(s0, 'freetas', freetasListRows(), '2026-12-17');
+    const changes = bankTotalChanges(s0, 'freetas', freetasListRows(), '2026-12-18');
     expect(changes.filter((c) => /^\d{3}$/.test(c.id)).map((c) => [c.id, c.to])).toContainEqual(['050', 1199]);
     expect(changes.length).toBe(Object.keys(FREETAS_LIST).length + 11);
     const s: PlannerState = { ...s0, settings: takeTotals(s0, 'freetas', changes) };
@@ -26,7 +26,7 @@ describe('FreeTAS question list', () => {
     expect(subjectTotalOf(s, '070', 'freetas').source).toBe('estimate');
     expect(subjectTotalOf(s, '050', 'atplq').source).toBe('estimate');
     // taken over: nothing left to offer
-    expect(bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-17')).toEqual([]);
+    expect(bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-18')).toEqual([]);
   });
 
   it('offers a newer list again where it differs from the counts taken over from the old one', () => {
@@ -39,7 +39,7 @@ describe('FreeTAS question list', () => {
         questionTotalsFrom: { freetas: { '050-09': 'bank', '050': 'bank' } },
       },
     };
-    const changes = bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-17');
+    const changes = bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-18');
     expect(changes.find((c) => c.id === '050-09')).toMatchObject({ from: 178, to: 208, mine: false });
     expect(changes.find((c) => c.id === '050')).toMatchObject({ from: 860, to: 1199, mine: false });
     expect(changes.find((c) => c.id === '050-01')).toBeUndefined();
@@ -48,7 +48,7 @@ describe('FreeTAS question list', () => {
   it('leaves a count you typed yourself unticked', () => {
     const s0 = defaultState();
     const s: PlannerState = { ...s0, settings: { ...s0.settings, questionTotals: { freetas: { '050-09': 150 } } } };
-    const c = bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-17').find((x) => x.id === '050-09');
+    const c = bankTotalChanges(s, 'freetas', freetasListRows(), '2026-12-18').find((x) => x.id === '050-09');
     expect(c).toMatchObject({ from: 150, to: 208, mine: true });
   });
 });
