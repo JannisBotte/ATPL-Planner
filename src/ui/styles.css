@@ -4626,3 +4626,15 @@ button.tt-import-fold {
 button.tt-import-fold .sm {
   font-weight: 400;
 }
+
+/* Today on a phone: "Why today" folded */
+.why-fold > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--brand);
+  padding: 2px 0;
+}
+.why-fold[open] > summary {
+  margin-bottom: 6px;
+}
