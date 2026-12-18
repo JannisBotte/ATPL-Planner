@@ -1003,7 +1003,7 @@ describe('FreeTAS only before a progress test', () => {
         s.exams.find((e) => e.id === 'p6')!,
         buildModel(s, D0, 'freetas'),
       );
-      expect(pool.reduce((a, p) => a + p.count, 0)).toBe(6250);
+      expect(pool.reduce((a, p) => a + p.count, 0)).toBe(6883);
       expect(pool.find((p) => p.topic === '050-04')).toMatchObject({ count: all('050-04'), left: all('050-04') - 80 });
       expect(pool.find((p) => p.topic === '050-04')!.wrong).toBeGreaterThan(20);
     });
@@ -1068,7 +1068,7 @@ describe('FreeTAS only before a progress test', () => {
 
   it('counts each test’s pool as its export holds it', () => {
     const sums = Object.fromEntries(Object.entries(FREETAS_PT_POOLS).map(([k, p]) => [k, Object.values(p).reduce((a, b) => a + b, 0)]));
-    expect(sums).toEqual({ PT1: 1122, PT2: 1536, PT3: 1578, PT4: 1347, PT5: 705 });
+    expect(sums).toEqual({ PT1: 1122, PT2: 1536, PT3: 1578, PT4: 1347, PT5: 1338 });
     for (const p of Object.values(FREETAS_PT_POOLS)) for (const id of Object.keys(p)) expect(topicById(id)).toBeTruthy();
   });
 });

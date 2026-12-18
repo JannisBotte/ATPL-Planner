@@ -1,6 +1,7 @@
 /**
  * The FreeTAS questions of each progress test, per topic: what the school's question bank exports
- * ("Question Bank Study Guide", all subjects) of PT1, PT2, PT3_NEW, PT4 and PT5 held on 17 Dec 2026.
+ * ("Question Bank Study Guide", all subjects) of PT1, PT2, PT3_NEW and PT4 held on 17 Dec 2026, and PT5
+ * on 18 Dec 2026 (the full export, 1338 questions; the first one was filtered).
  * A question counts for the test whose export holds it (the PT4 export also holds 38 questions
  * tagged PT3: they are part of PT4's pool). Counts only: the questions are not part of the app.
  */
@@ -89,10 +90,19 @@ export const FREETAS_PT_POOLS: Record<PtKey, Record<string, number>> = {
   },
   PT5: {
     '010-07': 69,
+    '010-08': 20,
+    '010-09': 35,
+    '010-10': 4,
+    '010-11': 16,
+    '010-12': 9,
+    '010-13': 5,
     '021-06': 50,
     '021-07': 17,
     '021-08': 36,
+    '021-12': 20,
+    '021-13': 50,
     '022-11': 48,
+    '022-12': 140,
     '022-13': 28,
     '022-14': 6,
     '031-01': 26,
@@ -102,7 +112,7 @@ export const FREETAS_PT_POOLS: Record<PtKey, Record<string, number>> = {
     '031-06': 4,
     '033-01': 16,
     '033-02': 18,
-    '040-02': 184,
+    '040-02': 518,
     '050-07': 24,
     '050-08': 83,
   },
