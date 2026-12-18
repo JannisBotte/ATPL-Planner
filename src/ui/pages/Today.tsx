@@ -43,7 +43,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
   const done = useMemo(() => doneExtras(logs, date), [logs, date]);
   const sets = useMemo(() => {
     const tomorrow = cachedForecast(s, date, 2)[1]?.plan.tasks ?? [];
-    return extraSets(s, date, plan.tasks, done, tomorrow);
+    return extraSets(s, date, plan.tasks, done, tomorrow, 3, new Date().getHours());
   }, [s, date, plan, done]);
   const [open, setOpen] = useState<string | null>(null);
   if (!sets.length && !done.length) return null;

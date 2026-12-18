@@ -1,6 +1,9 @@
-import type { ISODate, PlannerState, ResultLog, Task } from '../domain/types';
+import { daysBetween } from '../domain/dates';
+import { SAFE_MARK, SUBJECT } from '../domain/syllabus';
+import type { ISODate, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { stepsFor } from './clickpath';
-import { weakTopics, wrongTopics } from './insights';
+import { restingSubjects, weakTopics, wrongTopics } from './insights';
+import { nextExamFor } from './phases';
 import { minutesPerQuestion } from './planner';
 
 /** A set to do on top of a finished day, and why it is suggested. */
@@ -11,8 +14,15 @@ export interface ExtraSet {
 
 export const EXTRA_PREFIX = 'extra-';
 const WEAK_SET = 20;
-/** An extra set is a short one: a bigger set of tomorrow's is cut to this. */
+/** An extra set is a short one: a bigger set is cut to this. */
 export const EXTRA_MAX = 30;
+/** From this hour on, extra sets are short ones. */
+export const LATE_HOUR = 21;
+const LATE_MAX = 15;
+/** At most this many extra sets in one subject. */
+const PER_SUBJECT = 2;
+/** An exam this close lifts the sets of its subjects. */
+const EXAM_DAYS = 21;
 
 const idOf = (date: ISODate, t: Omit<Task, 'id' | 'steps'>) =>
   `${EXTRA_PREFIX}${date}-${t.bank}-${t.subject}-${t.mode}-${t.topics.join('+')}`;
@@ -34,38 +44,79 @@ export function doneExtras(logs: ResultLog[], date: ISODate): Task[] {
     }));
 }
 
-/**
- * Up to `n` sets for when the day's plan is done and you want to keep going: tomorrow's first set ahead of
- * time, the topic with the most open wrong answers, and your weakest topic; if none of those, more new
- * questions where today's sets were. One set per topic. `today`: the day's planned sets, whose topics the
- * wrong-answer and weak-topic sets leave out (tomorrow often goes on where today stopped, so its set stays);
- * `done`: extra sets already done that day, whose topics are left out of all. Ids are fixed per day and set.
- */
-export function extraSets(state: PlannerState, date: ISODate, today: Task[], done: Task[], tomorrow: Task[], n = 3): ExtraSet[] {
-  const out: ExtraSet[] = [];
-  const taken = new Set(done.flatMap((t) => t.topics));
-  const planned = new Set(today.flatMap((t) => t.topics));
-  const add = (t: Omit<Task, 'id'>, why: string, skipPlanned = true) => {
-    if (out.length >= n || !t.topics.length || t.topics.some((x) => taken.has(x) || (skipPlanned && planned.has(x)))) return;
-    t.topics.forEach((x) => taken.add(x));
-    out.push({ task: { ...t, id: idOf(date, t) }, why });
-  };
+type Candidate = { set: Omit<Task, 'id'>; why: string; score: number; skipPlanned: boolean };
 
-  const first = tomorrow.find((t) => t.mode !== 'mock' && t.mode !== 'preview' && t.mode !== 'last100');
-  if (first) {
-    const { id: _id, steps: _steps, ...rest } = first;
-    const questions = Math.min(EXTRA_MAX, rest.questions);
-    const cut = { ...rest, questions, minutes: Math.round((rest.minutes * questions) / Math.max(1, rest.questions)) };
-    add(
-      { ...cut, steps: questions < rest.questions ? stepsFor(cut, state.settings) : first.steps },
-      'Tomorrow’s first set, done today: tomorrow’s plan adjusts.',
+/** Today's weakest result (below the safe mark, with a few wrong answers): its misses are worth redoing tonight. */
+function todaysMiss(logs: ResultLog[], date: ISODate): ResultLog | undefined {
+  return logs
+    .filter((l) => l.date === date && l.mode !== 'preview' && l.mode !== 'mock' && l.pct != null && l.pct < SAFE_MARK && l.topics.length)
+    .filter((l) => Math.round((l.questions * (100 - l.pct!)) / 100) >= 3)
+    .sort((a, b) => a.pct! - b.pct! || b.questions - a.questions)[0];
+}
+
+const cut = (t: Omit<Task, 'id'>, max: number, state: PlannerState): Omit<Task, 'id'> => {
+  if (t.questions <= max) return t;
+  const c = { ...t, questions: max, minutes: Math.round((t.minutes * max) / Math.max(1, t.questions)) };
+  return { ...c, steps: stepsFor(c, state.settings) };
+};
+
+/**
+ * Up to `n` smart sets for when you want to do more than the plan. Each idea gets a score and a reason:
+ * - today's misses, while they are fresh: a topic scored below the safe mark today, its wrong answers;
+ * - open wrong answers elsewhere, your weakest topics, a finished subject resting for weeks;
+ * - tomorrow's first set ahead of time (the plan already weighs exams and gaps).
+ * Subjects with an exam in the next three weeks score higher. One set per topic, at most two per subject,
+ * none in a topic of an extra set done (`done`). Wrong-answer, weak and resting sets leave today's planned
+ * topics (`today`) out: those were practised already. After LATE_HOUR the sets are short. If nothing comes
+ * up, more new questions where today's last set was. Ids are fixed per day and set. Pure.
+ */
+export function extraSets(state: PlannerState, date: ISODate, today: Task[], done: Task[], tomorrow: Task[], n = 3, hour = 12): ExtraSet[] {
+  const max = hour >= LATE_HOUR ? LATE_MAX : EXTRA_MAX;
+  const examBoost = (code: SubjectCode) => {
+    const e = nextExamFor(state, code, date);
+    const d = e ? daysBetween(date, e.date) : Infinity;
+    return d <= EXAM_DAYS ? { score: 30 * (1 - Math.max(0, d) / EXAM_DAYS), name: e!.name, days: Math.max(0, d) } : null;
+  };
+  const withExam = (code: SubjectCode, why: string) => {
+    const b = examBoost(code);
+    return b ? `${why} ${b.name} is ${b.days === 0 ? 'today' : b.days === 1 ? 'tomorrow' : `in ${b.days} days`}.` : why;
+  };
+  const cands: Candidate[] = [];
+  const push = (set: Omit<Task, 'id'>, why: string, base: number, skipPlanned = true) =>
+    cands.push({ set, why: withExam(set.subject, why), score: base + (examBoost(set.subject)?.score ?? 0), skipPlanned });
+
+  // today's misses, while fresh
+  const miss = todaysMiss(state.logs, date);
+  if (miss) {
+    const wrong = Math.round((miss.questions * (100 - miss.pct!)) / 100);
+    const q = Math.min(EXTRA_MAX, wrong);
+    const set = {
+      bank: miss.bank,
+      subject: miss.subject,
+      mode: 'wrong' as const,
+      topics: miss.topics,
+      questions: q,
+      minutes: Math.round(q * minutesPerQuestion(state, miss.subject, miss.bank)),
+      reason: `${miss.pct} % today`,
+    };
+    push(
+      { ...set, steps: stepsFor(set, state.settings, wrong) },
+      `${miss.pct} % here today: redo the ${wrong} you missed while they are fresh.`,
+      70 + (SAFE_MARK - miss.pct!),
       false,
     );
   }
 
-  for (const w of wrongTopics(state, date, 3)) add(w.set, `${w.wrong} wrong answers still open in this topic.`);
+  const first = tomorrow.find((t) => t.mode !== 'mock' && t.mode !== 'preview' && t.mode !== 'last100');
+  if (first) {
+    const { id: _id, ...rest } = first;
+    push(rest, 'Tomorrow’s first set, done today: tomorrow’s plan adjusts.', 50, false);
+  }
 
-  for (const w of weakTopics(state, 3)) {
+  for (const w of wrongTopics(state, date, 4))
+    push(w.set, `${w.wrong} wrong answers still open in this topic.`, 45 + Math.min(25, w.wrong / 2));
+
+  for (const w of weakTopics(state, 4)) {
     const base = {
       bank: 'atplq' as const,
       subject: w.subject,
@@ -73,12 +124,39 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       topics: [w.id],
       questions: WEAK_SET,
       minutes: Math.round(WEAK_SET * minutesPerQuestion(state, w.subject, 'atplq')),
-      reason: `Weak topic: ${w.score}% recently`,
+      reason: `Weak topic: ${w.score} % recently`,
     };
-    add({ ...base, steps: stepsFor(base, state.settings) }, `One of your weakest topics: ${w.score}% recently.`);
+    push(
+      { ...base, steps: stepsFor(base, state.settings) },
+      `One of your weakest topics: ${w.score} % recently.`,
+      40 + (SAFE_MARK - w.score) / 2,
+    );
   }
 
-  // nothing else to suggest: more new questions where today's last set was
+  for (const r of restingSubjects(state, date, [...new Set(today.map((t) => t.subject))]).slice(0, 2))
+    push(r.set, `${SUBJECT[r.subject].name} has rested ${r.days} days: a short review keeps it fresh.`, 35 + Math.min(25, r.days / 2));
+
+  const out: ExtraSet[] = [];
+  const taken = new Set(done.flatMap((t) => t.topics));
+  const planned = new Set(today.flatMap((t) => t.topics));
+  const perSubject = new Map<SubjectCode, number>();
+  for (const t of done) perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
+  const add = (c: Omit<Candidate, 'score'>, capped = true) => {
+    const t = c.set;
+    if (out.length >= n || !t.topics.length) return;
+    if (t.topics.some((x) => taken.has(x) || (c.skipPlanned && planned.has(x)))) return;
+    if (capped && (perSubject.get(t.subject) ?? 0) >= PER_SUBJECT) return;
+    t.topics.forEach((x) => taken.add(x));
+    perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
+    const set = cut(t, max, state);
+    out.push({ task: { ...set, id: idOf(date, set) }, why: c.why });
+  };
+  const ranked = cands.sort((a, b) => b.score - a.score);
+  for (const c of ranked) add(c);
+  // places left: the next best ideas, even in a subject that has two already
+  for (const c of ranked) add(c, false);
+
+  // nothing else came up: more new questions where today's last set was
   const last = [...today].reverse().find((t) => t.mode !== 'mock' && t.mode !== 'preview' && t.mode !== 'last100' && t.topics.length);
   if (!out.length && last) {
     const more = {
@@ -90,7 +168,10 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       minutes: Math.round(WEAK_SET * minutesPerQuestion(state, last.subject, last.bank)),
       reason: 'More new questions',
     };
-    add({ ...more, steps: stepsFor(more, state.settings) }, 'More new questions where you are now.', false);
+    add(
+      { set: { ...more, steps: stepsFor(more, state.settings) }, why: 'More new questions where you are now.', skipPlanned: false },
+      false,
+    );
   }
   return out;
 }

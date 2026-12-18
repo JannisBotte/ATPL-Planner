@@ -35,22 +35,53 @@ describe('extra sets once the day is done', () => {
     expect(extraSets(state([]), day, [], [], [])).toEqual([]);
   });
 
-  it("puts tomorrow's first set first, then wrong answers and weak topics, one per topic", () => {
+  it('ranks the ideas, one set per topic, cuts big sets and keeps ids stable', () => {
     const s = state([log('050-09', 40), log('081-01', 45), log('010-07', 55)]);
     const sets = extraSets(s, day, [], [], [task('062-02')]);
-    expect(sets[0].task.topics).toEqual(['062-02']);
-    expect(sets[0].why).toMatch(/Tomorrow/);
-    expect(extraSets(s, day, [], [], [task('062-02', { questions: 75, minutes: 100 })])[0].task).toMatchObject({
-      questions: 30,
-      minutes: 40,
-    });
     expect(sets.length).toBe(3);
     const topics = sets.flatMap((x) => x.task.topics);
     expect(new Set(topics).size).toBe(topics.length);
-    expect(sets.every((x) => x.task.id.startsWith(`extra-${day}-`) && x.task.steps.length > 0)).toBe(true);
-    expect(sets.slice(1).some((x) => x.task.mode === 'wrong' || x.task.mode === 'review')).toBe(true);
-    // the same state gives the same ids
+    expect(sets.every((x) => x.task.id.startsWith(`extra-${day}-`) && x.task.steps.length > 0 && x.why)).toBe(true);
+    expect(sets.some((x) => x.task.mode === 'wrong' || x.task.mode === 'review')).toBe(true);
+    const big = extraSets(state([]), day, [], [], [task('062-02', { questions: 75, minutes: 100 })]);
+    expect(big[0].task).toMatchObject({ topics: ['062-02'], questions: 30, minutes: 40 });
+    expect(big[0].why).toMatch(/Tomorrow/);
     expect(extraSets(s, day, [], [], [task('062-02')]).map((x) => x.task.id)).toEqual(sets.map((x) => x.task.id));
+  });
+
+  it("puts today's misses first while they are fresh", () => {
+    const s = state([log('021-12', 60, 30, { date: day }), log('021-13', 90, 30, { date: day }), log('050-09', 40)]);
+    const sets = extraSets(s, day, [task('021-12'), task('021-13')], [], [task('062-02')]);
+    expect(sets[0].task).toMatchObject({ mode: 'wrong', topics: ['021-12'], questions: 12 });
+    expect(sets[0].why).toMatch(/60 % here today: redo the 12/);
+    expect(sets.flatMap((x) => x.task.topics)).not.toContain('021-13');
+    // only the weakest result of the day, as one set over its topics
+    const two = state([log('021-12', 60, 30, { date: day, topics: ['021-12', '021-13'] }), log('021-08', 70, 30, { date: day })]);
+    const misses = extraSets(two, day, [], [], []).filter((x) => /today/.test(x.why));
+    expect(misses.map((x) => x.task.topics)).toEqual([['021-12', '021-13']]);
+  });
+
+  it('lifts subjects with an exam close and keeps at most two sets per subject', () => {
+    const logs = [log('050-01', 50), log('050-02', 52), log('050-03', 54), log('081-01', 50)];
+    const exam = {
+      id: 'p',
+      kind: 'pt' as const,
+      name: 'PT 2',
+      date: '2027-01-10',
+      endDate: '2027-01-10',
+      subjects: ['081' as const],
+      prepDays: 3,
+    };
+    const s = { ...state(logs), exams: [exam] };
+    const sets = extraSets(s, day, [], [], []);
+    expect(sets[0].task.subject).toBe('081');
+    expect(sets[0].why).toMatch(/PT 2 is in 5 days/);
+    expect(sets.filter((x) => x.task.subject === '050').length).toBeLessThanOrEqual(2);
+  });
+
+  it('gives short sets late in the evening', () => {
+    const s = state([log('050-09', 40, 80)]);
+    expect(extraSets(s, day, [], [], [task('062-02')], 3, 22).every((x) => x.task.questions <= 15)).toBe(true);
   });
 
   it('leaves out topics done today and skips a mock as the next set', () => {
