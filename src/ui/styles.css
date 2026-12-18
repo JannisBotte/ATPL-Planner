@@ -4362,3 +4362,8 @@ b[data-sg],
   display: grid;
   gap: 4px;
 }
+
+/* Today's figures */
+.day-card .day-subjects {
+  margin-top: 8px;
+}
