@@ -103,27 +103,6 @@ export default function Subjects() {
           <span>exam-ready (≥ 85 % in sets and last 2 mocks)</span>
         </div>
       </section>
-      <CourseCard model={cfModel} />
-      {weak.length > 0 && (
-        <section className="card">
-          <h2>Needs work</h2>
-          <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
-          <ul className="weak">
-            {weak.map((w) => (
-              <li key={w.id}>
-                <b className={cls(w.score)}>{w.score} %</b>
-                <span>
-                  <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
-                </span>
-                <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <WrongCard />
-      <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
-      <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
       <section className="card" style={{ overflowX: 'auto' }}>
         <table className="subj-table">
           <thead>
@@ -176,13 +155,13 @@ export default function Subjects() {
                     <td className={`r ${cls(sm.score)}`} data-label="Score">
                       <b>{pct(sm.score)}</b>
                     </td>
-                    <td className={`r ${cls(f.score)}`} data-label="FreeTAS">
+                    <td className={`r nowrap ${cls(f.score)}`} data-label="FreeTAS">
                       {f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}
                     </td>
                     <td className="r" data-label="Mocks">
                       {sm.mocks.length ? `${sm.mocks.length} · best ${Math.max(...sm.mocks.map((k) => k.pct))} %` : '–'}
                     </td>
-                    <td className="r" data-label="Last practised">
+                    <td className="r nowrap" data-label="Last practised">
                       {sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}
                     </td>
                   </tr>
@@ -236,11 +215,32 @@ export default function Subjects() {
           </tbody>
         </table>
       </section>
-      <p className="sm mut">
-        Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the last 3 sets and the last 2 mocks at 85 %
-        or more. The pass mark is 75 %; the rest is your margin. Question totals are estimates until the extension reads ATPLQ, or you enter
-        them under Settings.
+      <p className="sm mut subj-foot">
+        Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the last 3 sets and the last 2 mocks at
+        85&nbsp;% or more. The pass mark is 75&nbsp;%; the rest is your margin. Question totals are estimates until the extension reads
+        ATPLQ, or you enter them under Settings.
       </p>
+      <CourseCard model={cfModel} />
+      {weak.length > 0 && (
+        <section className="card">
+          <h2>Needs work</h2>
+          <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
+          <ul className="weak">
+            {weak.map((w) => (
+              <li key={w.id}>
+                <b className={cls(w.score)}>{w.score} %</b>
+                <span>
+                  <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
+                </span>
+                <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <WrongCard />
+      <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} />
+      <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
     </main>
   );
 }
