@@ -5,6 +5,8 @@ import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/d
 import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
+import { doneExtras, extraSets } from '../../engine/extra';
+import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
@@ -19,27 +21,41 @@ import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
 import { MiniTimeline } from '../components/TimelineBar';
 import { cachedForecast, usePlanner } from '../hooks';
-import { BANK_LABEL, DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
+import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 
-/** All sets done and time to spare: the first sets of tomorrow, to start on now if you like. */
-function MoreToDo({ date }: { date: string }) {
+/** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
+function MoreToDo({ plan, date }: { plan: DayPlan; date: string }) {
   const s = usePlanner();
-  const next = useMemo(() => cachedForecast(s, date, 2)[1]?.plan.tasks.slice(0, 2) ?? [], [s, date]);
-  if (!next.length) return null;
+  const logs = useStore((x) => x.logs);
+  const done = useMemo(() => doneExtras(logs, date), [logs, date]);
+  const sets = useMemo(() => {
+    const tomorrow = cachedForecast(s, date, 2)[1]?.plan.tasks ?? [];
+    return extraSets(s, date, [...plan.tasks, ...done], tomorrow);
+  }, [s, date, plan, done]);
+  const [open, setOpen] = useState<string | null>(null);
+  if (!sets.length && !done.length) return null;
+  const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
+  const rows = [...done, ...sets.map((x) => ({ ...x.task, reason: x.why }))];
   return (
     <section className="card more-todo">
-      <h2>Want to do more?</h2>
-      <p className="sm mut">Go ahead: everything you answer counts, and the next days adjust. Next up:</p>
-      <ul>
-        {next.map((t) => (
-          <li key={t.id}>
-            <b>
-              {BANK_LABEL[t.bank]} · {MODE_LABEL[t.mode]} · {SUBJECT[t.subject].short} {t.topics.join(', ')}
-            </b>{' '}
-            <span className="mut">· {t.questions} questions</span>
-          </li>
+      <h2>Want to keep going?</h2>
+      <p className="sm mut">Everything you answer counts, and the next days adjust. Open a set for the clicks, then mark it done.</p>
+      <ol className="tasks">
+        {rows.map((task, i) => (
+          <TaskCard
+            key={task.id}
+            task={task}
+            index={i}
+            date={date}
+            canSave
+            log={logOf(task.id)}
+            next={false}
+            open={open === task.id}
+            onToggle={() => setOpen(open === task.id ? null : task.id)}
+            onSaved={() => setOpen(null)}
+          />
         ))}
-      </ul>
+      </ol>
       <Link to={`/day/${addDays(date, 1)}`}>See tomorrow’s plan</Link>
     </section>
   );
@@ -216,7 +232,7 @@ export default function Today() {
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave />
       {!allDone && <DayTime date={t} folded />}
-      {allDone && <MoreToDo date={t} />}
+      {allDone && <MoreToDo plan={plan} date={t} />}
       <PreviewCard date={t} />
       <RestingCard plan={plan} />
       {!allDone && <TomorrowCard date={t} />}
