@@ -462,8 +462,8 @@ function RemindersCard() {
         <details className="remind-setup">
           <summary>One-time setup on GitHub</summary>
           <p className="sm">
-            The reminders are sent by a job on GitHub that runs every hour (GitHub sometimes starts it up to half an hour late). It needs to
-            know your gist once:
+            The reminders are sent by a job on GitHub that looks every 10 minutes for what is due. GitHub sometimes starts it late, so a
+            message can come a little after its hour, but it comes once. The job needs to know your gist once:
           </p>
           <ol className="sm">
             <li>

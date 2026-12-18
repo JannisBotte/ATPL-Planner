@@ -107,17 +107,6 @@ export function morningPreview(state: PlannerState, date: ISODate): Reminder | n
   return { title, body: lines.join('\n'), url: '#/', tag: `atpl-morning-${date}` };
 }
 
-/** The device's date when its morning preview hour is now, else null. */
-export function morningDue(d: PushDevice, now: Date): ISODate | null {
-  if (d.morning === undefined) return null;
-  try {
-    const t = localTime(now, d.tz);
-    return t.hour === d.morning ? t.date : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The message of a test run: says that reminders arrive, and what today holds. */
 export function testReminder(state: PlannerState, date: ISODate): Reminder {
   const r = reminderFor(state, date);
@@ -129,22 +118,65 @@ export function testReminder(state: PlannerState, date: ISODate): Reminder {
   };
 }
 
-/** The device's own date and hour at `now`. */
-export function localTime(now: Date, tz: string): { date: ISODate; hour: number } {
+/** The device's own date, hour and minute at `now`. */
+export function localTime(now: Date, tz: string): { date: ISODate; hour: number; minute: number } {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
       .formatToParts(now)
       .map((p) => [p.type, p.value]),
   );
-  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour), minute: Number(parts.minute) };
 }
 
-/** The device's date when one of its reminder hours is now, else null. */
-export function dueOn(d: PushDevice, now: Date): ISODate | null {
+/** How late a message may still go out, in minutes, when the job did not run at its hour. */
+export const LATE_MINUTES = { morning: 180, remind: 90 };
+
+export interface Due {
+  date: ISODate;
+  kind: 'morning' | 'remind';
+  hour: number;
+  /** Keys to remember as sent: this one, and a reminder at the same hour as the preview. */
+  keys: string[];
+}
+
+/**
+ * What a device should get now, given what was already sent (keys of `sentKey`). The job runs every few
+ * minutes but GitHub may start it late or skip runs: so a message is due from its hour until it is sent,
+ * for a while (LATE_MINUTES); of the reminder hours only the latest one passed counts.
+ */
+export function dueNow(d: Pick<PushDevice, 'id' | 'hours' | 'morning' | 'tz'>, now: Date, sent: Set<string>): Due | null {
+  let t: ReturnType<typeof localTime>;
   try {
-    const t = localTime(now, d.tz);
-    return d.hours.includes(t.hour) ? t.date : null;
+    t = localTime(now, d.tz);
   } catch {
     return null; // an unknown time zone
   }
+  const mins = t.hour * 60 + t.minute;
+  const key = (kind: Due['kind'], hour: number) => sentKey(d.id, t.date, kind, hour);
+  if (
+    d.morning !== undefined &&
+    mins >= d.morning * 60 &&
+    mins < d.morning * 60 + LATE_MINUTES.morning &&
+    !sent.has(key('morning', d.morning))
+  )
+    return { date: t.date, kind: 'morning', hour: d.morning, keys: [key('morning', d.morning), key('remind', d.morning)] };
+  const last = Math.max(-1, ...d.hours.filter((h) => h * 60 <= mins));
+  if (last < 0 || mins >= last * 60 + LATE_MINUTES.remind || sent.has(key('remind', last))) return null;
+  return { date: t.date, kind: 'remind', hour: last, keys: [key('remind', last)] };
+}
+
+export const sentKey = (device: string, date: ISODate, kind: Due['kind'], hour: number) => `${device}|${date}|${kind}|${hour}`;
+
+/** Keys of the last days only, so the record stays small. */
+export function recentKeys(sent: Iterable<string>, today: ISODate, days = 3): string[] {
+  const from = new Date(Date.parse(today) - days * 864e5).toISOString().slice(0, 10);
+  return [...sent].filter((k) => (k.split('|')[1] ?? '') >= from);
 }

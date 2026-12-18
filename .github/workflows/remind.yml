@@ -3,8 +3,10 @@ name: Reminders
 # Sends a push notification to each device with reminders when today's sets are still open
 # (src/push/send.ts). Needs the secret PLANNER_GISTS: the planner's gist id (Settings → Reminders).
 on:
+  # every 10 minutes: GitHub starts scheduled jobs late or skips runs, so the job sends what is due
+  # and not yet sent, and keeps a record of what it sent (below)
   schedule:
-    - cron: '7 * * * *'
+    - cron: '4-59/10 * * * *'
   workflow_dispatch:
     inputs:
       test:
@@ -31,8 +33,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:remind
+      # what earlier runs sent, so each message goes out once
+      - uses: actions/cache/restore@v6
+        with:
+          path: .remind
+          key: remind-sent-${{ github.run_id }}
+          restore-keys: remind-sent-
       - run: node dist-remind/send.mjs
         env:
+          REMIND_SENT: .remind/sent.json
           PLANNER_GISTS: ${{ secrets.PLANNER_GISTS }}
           REMIND_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
           TZ: Europe/Berlin
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: .remind
+          key: remind-sent-${{ github.run_id }}-${{ github.run_attempt }}
