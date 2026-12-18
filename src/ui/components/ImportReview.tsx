@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmtDate } from '../../domain/dates';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { LessonKind, SubjectCode } from '../../domain/types';
-import type { ImportRow } from '../../import/timetableImport';
+import { titleFamily, type ImportRow } from '../../import/timetableImport';
 import { LESSON_LABEL } from '../labels';
 
 type KindValue = LessonKind | 'exam';
@@ -48,7 +48,26 @@ export default function ImportReview({
 }) {
   const [rows, setRows] = useState(initial);
   const [only, setOnly] = useState<'all' | 'lessons' | 'check'>('all');
+  const [alikeNote, setAlikeNote] = useState('');
   const set = (key: string, patch: Partial<ImportRow>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  /**
+   * Type, subject or import tick: the same goes for every other entry with the same kind of title
+   * that looked the same as this one, so a series of lessons is corrected once.
+   */
+  const setAll = (row: ImportRow, patch: Partial<ImportRow>) => {
+    const fam = titleFamily(row.title);
+    const like = (r: ImportRow) =>
+      r.key !== row.key &&
+      !!fam &&
+      titleFamily(r.title) === fam &&
+      r.kind === row.kind &&
+      r.subject === row.subject &&
+      r.exam === row.exam &&
+      r.include === row.include;
+    const n = rows.filter(like).length;
+    setRows((rs) => rs.map((r) => (r.key === row.key || like(r) ? { ...r, ...patch } : r)));
+    setAlikeNote(n ? `Changed ${n + 1} entries named like “${row.title}”.` : '');
+  };
   const inc = rows.filter((r) => r.include);
   const count = {
     lessons: inc.filter((r) => !r.exam && (r.kind === 'class' || r.kind === 'selfStudy')).length,
@@ -84,8 +103,16 @@ export default function ImportReview({
         Found <b>{plural(count.lessons, 'lesson')}</b>, <b>{plural(count.free, 'free day')}</b> and <b>{plural(count.exams, 'exam')}</b>{' '}
         between {fmtDate(rows[0].date)} and {fmtDate(rows[rows.length - 1].date)}. Fix anything that is wrong: the planner remembers your
         corrections for the next update.
-        {count.noSubject > 0 && <span className="need"> {count.noSubject} entries without a subject are left out until you pick one.</span>}
+        {count.noSubject > 0 && (
+          <span className="need"> {count.noSubject} entries without a subject are left out until you pick one.</span>
+        )}{' '}
+        A change to one entry also changes the others with the same name (lesson numbers aside).
       </p>
+      {alikeNote && (
+        <p className="callout ok sm" role="status">
+          {alikeNote}
+        </p>
+      )}
       <div className="row">
         <div className="seg" role="group" aria-label="Show">
           {(
@@ -121,7 +148,7 @@ export default function ImportReview({
                     type="checkbox"
                     aria-label="Import this entry"
                     checked={r.include}
-                    onChange={(e) => set(r.key, { include: e.target.checked })}
+                    onChange={(e) => setAll(r, { include: e.target.checked })}
                   />
                 </td>
                 <td style={{ whiteSpace: 'nowrap' }}>
@@ -136,6 +163,7 @@ export default function ImportReview({
                 <td>
                   {r.title}
                   {r.corrected && <div className="sm mut">your correction</div>}
+                  {r.alike && <div className="sm mut">subject from entries named like this</div>}
                 </td>
                 <td>
                   <select
@@ -143,7 +171,7 @@ export default function ImportReview({
                     value={r.exam ? 'exam' : r.kind}
                     onChange={(e) => {
                       const v = e.target.value as KindValue;
-                      set(r.key, v === 'exam' ? { exam: true, kind: 'other', include: true } : { exam: false, kind: v, include: true });
+                      setAll(r, v === 'exam' ? { exam: true, kind: 'other', include: true } : { exam: false, kind: v, include: true });
                     }}
                   >
                     {(Object.keys(LESSON_LABEL) as LessonKind[]).map((k) => (
@@ -161,7 +189,7 @@ export default function ImportReview({
                       value={r.subject ?? ''}
                       className={r.kind === 'class' && !r.subject ? 'need' : ''}
                       onChange={(e) =>
-                        set(r.key, {
+                        setAll(r, {
                           subject: (e.target.value || undefined) as SubjectCode | undefined,
                           topics: [],
                           include: !!e.target.value || r.exam,
