@@ -50,6 +50,10 @@ export default function History() {
   }, [shown]);
 
   const total = shown.reduce((a, l) => a + l.questions, 0);
+  // the figures follow the filters below: say which
+  const scope = [days ? `last ${days} days` : 'all time', subject && SUBJECT[subject].short, bank && BANK_LABEL[bank]]
+    .filter(Boolean)
+    .join(' · ');
   const score = avg(shown);
   const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
 
@@ -63,6 +67,7 @@ export default function History() {
         </p>
       </Hero>
 
+      <p className="kpi-scope">{scope}</p>
       <div className="kpis three">
         <div className="kpi">
           <b>{total.toLocaleString('en-GB')}</b>
