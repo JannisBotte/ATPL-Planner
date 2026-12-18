@@ -23,6 +23,31 @@ function device(base: PlannerState, at: string, patch: Partial<PlannerState>): P
 describe('sync merge', () => {
   const start = { ...defaultState(), updatedAt: T(1) };
 
+  it('keeps lesson topics set on one device when the other has a newer timetable', () => {
+    const entry = {
+      id: 't',
+      date: '2027-01-10',
+      start: '08:30',
+      kind: 'class' as const,
+      subject: '040' as const,
+      title: 'HPL',
+      topics: [],
+    };
+    const base = { ...start, timetable: [entry] };
+    const set = { ...entry, topics: ['040-02'] };
+    const laptop = device(base, T(2), {
+      timetable: [set],
+      lessonTopics: { '2027-01-10|08:30|hpl': { topics: ['040-02'], at: T(2) } },
+    });
+    // the iPad read the school calendar later, from its own copy without the topics
+    const ipad = device(base, T(3), { timetable: [{ ...entry, id: 't2' }] });
+    for (const m of [mergeStates(laptop, ipad), mergeStates(ipad, laptop)]) {
+      expect(m.timetable[0].id).toBe('t2');
+      expect(m.timetable[0].topics).toEqual(['040-02']);
+      expect(m.lessonTopics).toEqual(laptop.lessonTopics);
+    }
+  });
+
   it('keeps the newest change of each setting, not the whole copy changed last', () => {
     const laptop = device(start, T(2), { settings: { ...start.settings, name: 'Jo' } });
     const ipad = device(start, T(3), { settings: { ...start.settings, mockDays: 28 } });

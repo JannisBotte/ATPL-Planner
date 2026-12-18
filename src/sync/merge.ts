@@ -1,3 +1,4 @@
+import { mergeLessonTopics, withLessonTopics } from '../domain/lessonTopics';
 import type { PlannerState } from '../domain/types';
 
 /** When a part of a copy was last changed: its own stamp, else the base of the copy. */
@@ -80,7 +81,11 @@ export function mergeStates(a: PlannerState, b: PlannerState): PlannerState {
     settings,
     subjectStatus,
     exams: take('exams', (s) => s.exams),
-    timetable: take('timetable', (s) => s.timetable),
+    // topics set for a lesson on either device stay, whichever timetable is newer
+    timetable: withLessonTopics(
+      take('timetable', (s) => s.timetable),
+      mergeLessonTopics(a.lessonTopics, b.lessonTopics),
+    ),
     logs: [...logs.values()].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.id < y.id ? -1 : x.id > y.id ? 1 : 0)),
     bankStats: { atplq: stats('atplq'), freetas: stats('freetas') },
     plans,
@@ -88,6 +93,7 @@ export function mergeStates(a: PlannerState, b: PlannerState): PlannerState {
     deletedLogs: [...deleted].sort(),
     ...historyFrom(a, b),
     ...mergeNotes(a, b),
+    ...(a.lessonTopics || b.lessonTopics ? { lessonTopics: mergeLessonTopics(a.lessonTopics, b.lessonTopics) } : {}),
     changed,
   };
 }

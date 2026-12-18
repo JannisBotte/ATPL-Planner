@@ -3,6 +3,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { addDays, today } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import { uid } from '../domain/id';
+import { lessonSlot, recordLessonTopics, withLessonTopics } from '../domain/lessonTopics';
 import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
 import { planDay, refreshPlan } from '../engine/planner';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
@@ -62,6 +63,7 @@ const pick = (s: Store): PlannerState => ({
   deletedLogs: s.deletedLogs,
   ...(s.historyFrom ? { historyFrom: s.historyFrom } : {}),
   ...(s.notes ? { notes: s.notes } : {}),
+  ...(s.lessonTopics ? { lessonTopics: s.lessonTopics } : {}),
   ...(s.changed ? { changed: s.changed } : {}),
 });
 export const snapshot = pick;
@@ -95,7 +97,16 @@ export const useStore = create<Store>()(
         upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
         removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
         setLba: (days) => set((s) => ({ exams: [...s.exams.filter((x) => x.kind !== 'lba'), ...days], ...stamp() })),
-        upsertEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
+        upsertEntry: (e) =>
+          set((s) => {
+            const lessonTopics = recordLessonTopics(
+              s.lessonTopics,
+              s.timetable.find((x) => x.id === e.id),
+              e,
+              new Date().toISOString(),
+            );
+            return { timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...(lessonTopics ? { lessonTopics } : {}), ...stamp() };
+          }),
         removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
         addLog: (l) =>
           set((s) => ({
@@ -151,10 +162,16 @@ export const useStore = create<Store>()(
           }),
         importTimetable: (rows, source) => {
           const s = get();
+          // topics set before this record was kept: kept from now on
+          const lessonTopics = s.timetable.reduce(
+            (m, e) => (e.topics?.length && !m?.[lessonSlot(e)] ? recordLessonTopics(m, undefined, e, s.updatedAt) : m),
+            s.lessonTopics,
+          );
           const r = applyRows(pick(s), rows, source, uid);
           const corrections = correctionsFrom(rows);
           set({
-            timetable: r.timetable,
+            timetable: withLessonTopics(r.timetable, lessonTopics),
+            ...(lessonTopics ? { lessonTopics } : {}),
             exams: r.exams,
             settings: {
               ...s.settings,
