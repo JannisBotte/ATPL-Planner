@@ -63,6 +63,13 @@ export default function Subjects() {
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const cfModel = useMemo(() => buildModel(s, today()), [s]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
+  // a topic picked under "Needs work": its subject opens in the table and the page scrolls to it
+  const [focus, setFocus] = useState<string | null>(null);
+  const show = (code: SubjectCode, topic: string) => {
+    setOpen(code);
+    setFocus(topic);
+    requestAnimationFrame(() => document.getElementById(`topic-${topic}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  };
   const weak = useMemo(() => weakTopics(s, 5, m), [s, m]);
   const coming = useMemo(() => reviewForecast(s, today(), 7), [s]);
   const [allComing, setAllComing] = useState(false);
@@ -184,7 +191,7 @@ export default function Subjects() {
                               {x.topics.map((t) => {
                                 const tm = m.topics[t.id];
                                 return (
-                                  <tr key={t.id}>
+                                  <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
                                     <td>
                                       <b>{t.id}</b> {t.title}
                                       <TopicNotes topics={[t.id]} compact />
@@ -229,9 +236,9 @@ export default function Subjects() {
             {weak.map((w) => (
               <li key={w.id}>
                 <b className={cls(w.score)}>{w.score} %</b>
-                <span>
+                <button className="link weak-go" onClick={() => show(w.subject, w.id)} title="Show this topic in the table">
                   <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
-                </span>
+                </button>
                 <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
               </li>
             ))}

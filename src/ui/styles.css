@@ -4549,3 +4549,21 @@ main [id^='set-'] {
     opacity: 0.75;
   }
 }
+
+/* Progress: a topic picked under "Needs work" */
+button.link.weak-go {
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+  min-height: 0;
+}
+button.link.weak-go:hover {
+  color: var(--brand);
+}
+.topic-focus > td {
+  background: var(--brand-soft);
+}
+main tr[id^='topic-'] {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top));
+}
