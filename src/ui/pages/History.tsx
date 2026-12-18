@@ -58,9 +58,8 @@ export default function History() {
       <Hero page="/history">
         <h1>History</h1>
         <p className="lede">
-          Everything you practised: when, where, which topic, how many questions and your score. Results come from the extension (after you
-          confirm them) and from what you add by hand. Tap ✎ to correct a result. Progress and the plan count exactly these results:
-          practised a lot before you started the planner? Add it once as a result under <i>Something else</i>.
+          Everything you practised, newest first: from the extension once you confirm it, and what you add by hand. Tap ✎ to correct a
+          result.
         </p>
       </Hero>
 
@@ -184,6 +183,10 @@ export default function History() {
           </section>
         );
       })}
+      <p className="sm mut hist-foot">
+        Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result under{' '}
+        <i>Something else</i>.
+      </p>
     </main>
   );
 }

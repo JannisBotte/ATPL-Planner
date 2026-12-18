@@ -4567,3 +4567,7 @@ button.link.weak-go:hover {
 main tr[id^='topic-'] {
   scroll-margin-top: calc(72px + env(safe-area-inset-top));
 }
+.hist-foot {
+  margin: 14px 4px 0;
+  max-width: 75ch;
+}
