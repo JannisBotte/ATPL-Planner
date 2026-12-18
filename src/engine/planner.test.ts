@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
-import type { PlannerState, ResultLog, SubjectCode } from '../domain/types';
+import type { PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
   lbaEntries,
@@ -41,7 +41,7 @@ import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
-import { stepsFor } from './clickpath';
+import { FLAGS, stepsFor } from './clickpath';
 import { lessonPreview } from './preview';
 import { OVERVIEWS } from '../domain/overviews';
 import { atplqCountriesOf } from '../domain/defaults';
@@ -1083,6 +1083,19 @@ describe('ATPLQ filters', () => {
       s,
     );
     expect(steps.find((x) => x.startsWith('Filters:'))).toBe('Filters: Germany (LBA), Austria (Austro Control) + Only real exam questions');
+  });
+});
+
+describe('ATPLQ flags in the steps', () => {
+  it('asks for flags on new questions, red flags after reviews, yellow and green after mocks, nothing in FreeTAS', () => {
+    const st = defaultState().settings;
+    const steps = (bank: 'atplq' | 'freetas', mode: Task['mode']) =>
+      stepsFor({ bank, subject: '050', mode, topics: ['050-09'], questions: 20, reason: '', minutes: 20 }, st);
+    expect(steps('atplq', 'unseen')).toContain(FLAGS);
+    expect(steps('atplq', 'review').at(-1)).toMatch(/Red Flagged/);
+    expect(steps('atplq', 'wrong').at(-1)).toMatch(/Red Flagged/);
+    expect(steps('atplq', 'mock').at(-1)).toMatch(/Yellow Flagged, then Green Flagged/);
+    for (const m of ['unseen', 'review', 'wrong', 'mock'] as const) expect(steps('freetas', m).join(' ')).not.toMatch(/Flag/);
   });
 });
 

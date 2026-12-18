@@ -195,6 +195,12 @@ export default function Guide() {
             (“counts a lot in the LBA” on the set).
           </li>
           <li>
+            <b>Flags in ATPLQ</b> (My markings), set while you answer: <b>red</b> guessed or not understood, <b>yellow</b> right but unsure
+            or slow, <b>green</b> understood but a trap. Move a flag up as a question gets safe, and take it off when it is. Reviews end
+            with your red flags, mocks with yellow and green. The pin is for questions to ask in class; <i>Do not show</i> only for outdated
+            or wrong questions.
+          </li>
+          <li>
             <b>Want a lesson’s questions that evening?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and
             tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after. Without topics, a
             subject opens for questions once its block before the progress test is over.
