@@ -13,6 +13,7 @@ import { bankTotalChanges, ptOf, takeTotals, typedTopicTotals } from '../../impo
 import { SUBJECT } from '../../domain/syllabus';
 import { fmtDate, today } from '../../domain/dates';
 import { FREETAS_LIST_DATE, FREETAS_LIST_PTS, freetasListRows } from '../../import/freetasList';
+import { ATPLQ_LIST_DATE, ATPLQ_LIST_FILTER, ATPLQ_LIST_SUBJECTS, atplqListRows } from '../../import/atplqList';
 import { progressTests } from '../../engine/phases';
 import type { SubjectCode } from '../../domain/types';
 
@@ -128,7 +129,7 @@ export default function Counts() {
           estimate.
         </p>
 
-        {bank === 'freetas' && <FromList />}
+        <FromList key={bank} bank={bank} />
         {bank === 'freetas' && <FromFreetas />}
         {bank === 'freetas' && <QuickEntry />}
 
@@ -249,24 +250,38 @@ function QuickEntry() {
   );
 }
 
-/** The FreeTAS question list kept in the app (counted from the school's bank exports), where it differs from yours. */
-function FromList() {
+/** A question list kept in the app (FreeTAS: counted from the school's exports; ATPLQ: read from its overview), where it differs from yours. */
+function FromList({ bank }: { bank: Bank }) {
   const store = useStore();
   const update = useStore((s) => s.updateSettings);
   const state = snapshot(store);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const changes = useMemo(() => bankTotalChanges(state, 'freetas', freetasListRows()), [store.settings]);
-  const pick = useTotalsPick(changes);
+  const changes = useMemo(
+    () => bankTotalChanges(state, bank, bank === 'atplq' ? atplqListRows() : freetasListRows()),
+    [store.settings, bank],
+  );
+  const pick = useTotalsPick(changes, bank === 'atplq' ? 'ATPLQ' : 'FreeTAS');
   if (!changes.length) return null;
   return (
     <div className="callout from-bank">
       <Icon name="upload" />
       <div className="grow">
-        <p className="sm" style={{ margin: '0 0 6px' }}>
-          From the FreeTAS question bank of {fmtDate(FREETAS_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} (
-          {FREETAS_LIST_PTS.join(', ')}): the questions per topic, each subject as the sum of its topics. Subjects that none of these tests
-          had stay estimated.
-        </p>
+        {bank === 'atplq' ? (
+          <p className="sm" style={{ margin: '0 0 6px' }}>
+            From ATPLQ’s overview of {fmtDate(ATPLQ_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} ({ATPLQ_LIST_FILTER}):
+            the questions per topic and subtopic of{' '}
+            {Object.keys(ATPLQ_LIST_SUBJECTS)
+              .map((c) => SUBJECT[c as SubjectCode].name)
+              .join(', ')}
+            , each subject as the sum of its topics. The other subjects stay as they are.
+          </p>
+        ) : (
+          <p className="sm" style={{ margin: '0 0 6px' }}>
+            From the FreeTAS question bank of {fmtDate(FREETAS_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} (
+            {FREETAS_LIST_PTS.join(', ')}): the questions per topic, each subject as the sum of its topics. Subjects that none of these
+            tests had stay estimated.
+          </p>
+        )}
         {pick.view}
         <div className="row">
           <button
@@ -277,7 +292,7 @@ function FromList() {
               update(
                 takeTotals(
                   state,
-                  'freetas',
+                  bank,
                   pick.chosen,
                   changes.filter((c) => !pick.chosen.includes(c)),
                 ),
