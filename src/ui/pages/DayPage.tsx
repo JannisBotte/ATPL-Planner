@@ -1,12 +1,15 @@
 import { Link, useParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, isISODate, today } from '../../domain/dates';
+import { SUBJECT } from '../../domain/syllabus';
+import { daySummary } from '../../engine/insights';
 import { planDay } from '../../engine/planner';
 import DayTime from '../components/DayTime';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
+import { scoreClass } from '../components/SyncPrompt';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
-import { DAY_LABEL, PHASE_LABEL } from '../labels';
+import { DAY_LABEL, MODE_LABEL, PHASE_LABEL, refLabel, subjectGroup } from '../labels';
 
 export default function DayPage() {
   const { date = today() } = useParams();
@@ -44,6 +47,7 @@ export default function DayPage() {
         <p className="lede">
           {plan.tasks.length ? (
             <>
+              {date < today() ? 'Planned: ' : ''}
               <b>{q} questions</b> in {plan.tasks.length} sets, about {fmtMinutes(plan.tasks.reduce((a, x) => a + x.minutes, 0))}.
             </>
           ) : (
@@ -53,6 +57,8 @@ export default function DayPage() {
         </p>
       </Hero>
       <SchoolLine date={date} />
+      {date < today() && <DoneThatDay date={date} />}
+      {date < today() && plan.tasks.length > 0 && <h2 className="day-planned">Planned that day</h2>}
       <PlanView plan={plan} date={date} canSave={date <= today()} />
       {date >= today() && <DayTime date={date} label="Study time for this day" />}
       {date <= today() && (
@@ -62,5 +68,52 @@ export default function DayPage() {
         </Link>
       )}
     </main>
+  );
+}
+
+/** A day behind you: what you actually did, from History. */
+function DoneThatDay({ date }: { date: string }) {
+  const s = usePlanner();
+  const logs = s.logs.filter((l) => l.date === date).sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
+  if (!logs.length) return null;
+  const sum = daySummary(s, date);
+  return (
+    <section className="card day-done">
+      <div className="shd">
+        <h2>
+          <Icon name="check" className="icon inline" /> What you did
+        </h2>
+        <span className="sm mut">
+          {sum.questions} questions
+          {sum.avg != null && (
+            <>
+              {' · '}
+              <b className={scoreClass(sum.avg)}>{sum.avg}&nbsp;%</b>
+            </>
+          )}
+          {' · '}
+          {sum.minutesEstimated ? 'about ' : ''}
+          {fmtMinutes(sum.minutes)}
+        </span>
+      </div>
+      <ul className="day-done-list">
+        {logs.map((l) => {
+          const refs = l.subtopics?.length ? l.subtopics : l.topics;
+          return (
+            <li key={l.id}>
+              <span>
+                <b data-sg={subjectGroup(l.subject)}>{SUBJECT[l.subject].short}</b> {MODE_LABEL[l.mode]}
+                {refs.length > 0 && <span className="sm mut"> · {refs.map(refLabel).join(' · ')}</span>}
+              </span>
+              <span className="sm">{l.questions} Q</span>
+              <b className={scoreClass(l.pct)}>{l.pct == null ? '–' : <>{l.pct}&nbsp;%</>}</b>
+              <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
+                ✎
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

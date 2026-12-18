@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { DayPlan, ISODate, TimetableEntry } from '../../domain/types';
 import { entriesOn } from '../../engine/phases';
@@ -93,7 +94,8 @@ export function SchoolLine({ date }: { date: ISODate }) {
 export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date: ISODate; canSave: boolean }) {
   const logs = useStore((s) => s.logs);
   const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
-  const nextId = canSave ? plan.tasks.find((t) => !logOf(t.id))?.id : undefined;
+  // a day behind you has no "next" set: nothing opens by itself there
+  const nextId = canSave && date >= today() ? plan.tasks.find((t) => !logOf(t.id))?.id : undefined;
   // undefined: follow the next open set; null: all closed; an id: that set open
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const openId = open === undefined ? nextId : open;
