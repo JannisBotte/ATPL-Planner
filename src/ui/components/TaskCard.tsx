@@ -20,6 +20,8 @@ interface Props {
   next: boolean;
   onToggle: () => void;
   onSaved: () => void;
+  /** A short line under the title, shown folded too (e.g. why an extra set is suggested). */
+  note?: string;
 }
 
 /** Ticks once a second while it is shown and the timer runs. */
@@ -122,7 +124,7 @@ function TimerChip({ date, taskId }: { date: string; taskId: string }) {
   );
 }
 
-export default function TaskCard({ task, index, date, log, canSave, open, next, onToggle, onSaved }: Props) {
+export default function TaskCard({ task, index, date, log, canSave, open, next, onToggle, onSaved, note }: Props) {
   const addLog = useStore((s) => s.addLog);
   const [n, setN] = useState(String(log?.questions ?? task.questions));
   const [pct, setPct] = useState(log?.pct != null ? String(log.pct) : '');
@@ -185,6 +187,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
           <span className="task-qm">
             <b>{task.questions} questions</b> · {fmtMinutes(task.minutes)}
           </span>
+          {note && !log && <span className="task-note sm mut">{note}</span>}
           {log && (
             <span className="saved">
               Done: {log.questions} questions{log.pct != null ? ` at ${log.pct} %` : ''}
@@ -205,15 +208,17 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
               <li key={i}>{s}</li>
             ))}
           </ol>
-          <p className="why">
-            <b>Why today:</b> {task.reason}
-            {task.when && (
-              <>
-                {' '}
-                <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
-              </>
-            )}
-          </p>
+          {!(note && !log) && (
+            <p className="why">
+              <b>Why today:</b> {task.reason}
+              {task.when && (
+                <>
+                  {' '}
+                  <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
+                </>
+              )}
+            </p>
+          )}
           <TopicNotes topics={task.topics} />
           {canSave && !log && <TimerRow date={date} taskId={task.id} />}
           {canSave ? (

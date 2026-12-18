@@ -53,7 +53,7 @@ describe('extra sets once the day is done', () => {
     const s = state([log('021-12', 60, 30, { date: day }), log('021-13', 90, 30, { date: day }), log('050-09', 40)]);
     const sets = extraSets(s, day, [task('021-12'), task('021-13')], [], [task('062-02')]);
     expect(sets[0].task).toMatchObject({ mode: 'wrong', topics: ['021-12'], questions: 12 });
-    expect(sets[0].why).toMatch(/60 % here today: redo the 12/);
+    expect(sets[0].why).toMatch(/60\s% here today: redo the 12/);
     expect(sets.flatMap((x) => x.task.topics)).not.toContain('021-13');
     // only the weakest result of the day, as one set over its topics
     const two = state([log('021-12', 60, 30, { date: day, topics: ['021-12', '021-13'] }), log('021-08', 70, 30, { date: day })]);

@@ -97,11 +97,11 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       topics: miss.topics,
       questions: q,
       minutes: Math.round(q * minutesPerQuestion(state, miss.subject, miss.bank)),
-      reason: `${miss.pct} % today`,
+      reason: `${miss.pct}\u00a0% today`,
     };
     push(
       { ...set, steps: stepsFor(set, state.settings, wrong) },
-      `${miss.pct} % here today: redo the ${wrong} you missed while they are fresh.`,
+      `${miss.pct}\u00a0% here today: redo the ${wrong} you missed while they are fresh.`,
       70 + (SAFE_MARK - miss.pct!),
       false,
     );
@@ -124,11 +124,11 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       topics: [w.id],
       questions: WEAK_SET,
       minutes: Math.round(WEAK_SET * minutesPerQuestion(state, w.subject, 'atplq')),
-      reason: `Weak topic: ${w.score} % recently`,
+      reason: `Weak topic: ${w.score}\u00a0% recently`,
     };
     push(
       { ...base, steps: stepsFor(base, state.settings) },
-      `One of your weakest topics: ${w.score} % recently.`,
+      `One of your weakest topics: ${w.score}\u00a0% recently.`,
       40 + (SAFE_MARK - w.score) / 2,
     );
   }
