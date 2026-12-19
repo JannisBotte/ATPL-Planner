@@ -10,6 +10,8 @@ import Icon from './Icon';
 import TopicNotes from './TopicNotes';
 import { preparedSet, quickLine } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
+import { encodeSet } from '../../shared/prepareCode';
+import { useBookmarklet } from '../bookmarklet';
 import { compareVersions, useExtensionInfo } from '../version';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
@@ -48,10 +50,23 @@ export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'htt
 function GoBar({ task }: { task: Task }) {
   const settings = useStore((x) => x.settings);
   const ext = useExtensionInfo((x) => x.version);
-  const [state, setState] = useState<'' | 'sent' | 'error'>('');
-  // the extension can fill in ATPLQ's New Test form for this set (laptop)
-  const canPrepare = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
+  const safari = useBookmarklet();
+  const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'nocopy'>('');
+  // the extension can fill in ATPLQ's New Test form for this set (laptop) …
+  const viaExt = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
+  // … and on iPad or iPhone, the Safari bookmark set up in Settings
+  const viaBookmark = task.bank === 'atplq' && !viaExt && safari;
+  const canPrepare = viaExt || viaBookmark;
+  const copyAndOpen = () => {
+    // both within the tap: Safari allows the clipboard and the new tab only then
+    navigator.clipboard?.writeText(encodeSet(preparedSet(task, settings, Date.now()))).then(
+      () => setState('copied'),
+      () => setState('nocopy'),
+    );
+    window.open(BANK_URL.atplq, '_blank', 'noopener');
+  };
   const prepare = () => {
+    if (viaBookmark) return copyAndOpen();
     const onReply = (ev: MessageEvent) => {
       if (ev.source !== window || ev.data?.type !== `${PREPARE_TYPE}/reply`) return;
       window.removeEventListener('message', onReply);
@@ -73,10 +88,14 @@ function GoBar({ task }: { task: Task }) {
         <span aria-hidden="true">↗</span>
       </a>
       {state && (
-        <span className={`sm go-state ${state}`} role="status">
+        <span className={`sm go-state ${state === 'error' || state === 'nocopy' ? 'error' : ''}`} role="status">
           {state === 'sent'
             ? 'ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.'
-            : 'The extension did not answer. Use Open ATPLQ instead.'}
+            : state === 'copied'
+              ? 'Copied. In ATPLQ open New Test, tap ATPL Prepare in your favourites and allow Paste.'
+              : state === 'nocopy'
+                ? 'Could not copy the set. Use the steps below instead.'
+                : 'The extension did not answer. Use Open ATPLQ instead.'}
         </span>
       )}
       <span className="go-line" aria-label="This set at a glance">

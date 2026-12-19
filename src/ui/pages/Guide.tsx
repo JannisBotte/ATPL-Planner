@@ -128,7 +128,8 @@ export default function Guide() {
             you begin). The chips next to it show the set at a glance (subject, topics, what to pick, how many questions), handy while you
             switch apps. On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to the front
             with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics, the number of
-            questions). Check it and click <b>Start Test</b> yourself; anything it could not set is named in a banner.
+            questions). Check it and click <b>Start Test</b> yourself; anything it could not set is named in a banner. On the iPad or iPhone
+            the same works in Safari with a bookmark: see <a href="#sync">Laptop, iPad and iPhone</a>.
           </li>
           <li>
             After a set, enter <b>Questions done</b> and <b>Correct %</b>, optionally <b>Minutes</b>, and press <b>Mark as done</b>. The
@@ -461,6 +462,13 @@ export default function Guide() {
           On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an app,
           full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
           browser’s menu.
+        </p>
+        <h3>Prepare a set in Safari</h3>
+        <p>
+          Extensions don’t run on the iPad or iPhone, but a bookmark can do the same job in Safari (not in the ATPLQ app). Set it up once
+          under <Link to="/settings">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set copies it and opens ATPLQ;
+          open <b>New Test</b>, tap the <b>ATPL Prepare</b> bookmark and allow <b>Paste</b>. The form fills in as on the laptop, and you
+          still click <b>Start Test</b> yourself.
         </p>
         <h3>Without a network</h3>
         <p>
