@@ -5089,3 +5089,45 @@ textarea.why-text {
   font-family: inherit;
   font-size: 15px;
 }
+
+/* just 15 minutes: a small way in on the hard days */
+.start-small.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: -4px 0 12px;
+}
+.start-small.comeback {
+  --tone: var(--c-pt);
+  background: color-mix(in oklab, var(--c-pt) 9%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--c-pt) 30%, var(--line));
+}
+.start-small.comeback > .icon {
+  color: var(--c-pt);
+}
+.start-small.comeback p {
+  margin: 0 0 8px;
+}
+.start-small .why-line {
+  font-style: italic;
+  font-size: 15px;
+  color: var(--ink);
+  border-left: 3px solid var(--c-pt);
+  padding-left: 10px;
+}
+.start-small .start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.start-small .start-row .sm {
+  flex: 1 1 220px;
+}
+.timer-due.goal {
+  border-top-color: color-mix(in oklab, var(--ok) 50%, var(--line));
+}
+.callout button .icon {
+  color: inherit;
+}
