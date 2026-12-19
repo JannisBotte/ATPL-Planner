@@ -19,6 +19,7 @@ import DayTime from '../components/DayTime';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import MomentumCard from '../components/MomentumCard';
+import HolidayAsk from '../components/HolidayAsk';
 import StartSmall, { isCatchUpNote, useStartSmall } from '../components/StartSmall';
 import NewBadges from '../components/NewBadges';
 import DayCard from '../components/DayCard';
@@ -283,6 +284,7 @@ export default function Today() {
 
       <NewBadges />
       <StartSmall plan={plan} date={t} />
+      <HolidayAsk date={t} />
       <Setup />
       <BankStatus />
       <SchoolLine date={t} />

@@ -33,6 +33,8 @@ interface Actions {
   updateSettings: (patch: Partial<Settings>) => void;
   /** Your reason, the game switch and the badges seen: no change to the plan, so nothing is planned again. */
   setMotivation: (patch: Partial<Motivation>) => void;
+  /** Answers a one-time question on Today; with `restDays` those days become rest days and their plans are made again. */
+  answerAsk: (id: string, restDays?: string[]) => void;
   setSubjectStatus: (code: SubjectCode, status: SubjectStatus) => void;
   upsertExam: (e: Exam) => void;
   removeExam: (id: string) => void;
@@ -109,6 +111,20 @@ export const useStore = create<Store>()(
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
         setMotivation: (patch) =>
           set((s) => ({ settings: { ...s.settings, motivation: { ...s.settings.motivation, ...patch } }, ...stamp() })),
+        answerAsk: (id, restDays = []) =>
+          set((s) => {
+            const add = restDays.filter((d) => !s.settings.restDays.includes(d));
+            const plans = Object.fromEntries(Object.entries(s.plans).filter(([d]) => !add.includes(d) || d < today()));
+            return {
+              settings: {
+                ...s.settings,
+                asked: [...new Set([...(s.settings.asked ?? []), id])],
+                restDays: [...s.settings.restDays, ...add],
+              },
+              plans,
+              ...stamp(),
+            };
+          }),
         setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
         upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
         removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),
