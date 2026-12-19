@@ -19,6 +19,7 @@ import {
   lbaForecast,
   weekAdvice,
   daySummary,
+  yearReview,
 } from './insights';
 import { buildModel } from './model';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
@@ -577,5 +578,31 @@ describe('the day in figures', () => {
     ]);
     expect(d.usual).toEqual({ questions: 30, avg: 63, days: 2 });
     expect(daySummary(s, '2027-01-06').questions).toBe(0);
+  });
+});
+
+describe('the year in figures', () => {
+  it('sums a year, finds the longest run, the main subject and the biggest day', () => {
+    const s = { ...defaultState() };
+    s.settings = { ...s.settings, restDays: ['2026-03-03'] };
+    s.logs = [
+      log('050-01', 80, 20, { id: 'a', date: '2026-03-01', minutes: 20 }),
+      log('050-02', 60, 30, { id: 'b', date: '2026-03-02', minutes: 30 }),
+      // 3 March is a rest day: the run goes on
+      log('010-01', 90, 10, { id: 'c', date: '2026-03-04', minutes: 10 }),
+      log('010-02', 70, 40, { id: 'd', date: '2026-03-10', minutes: 40 }),
+      log('010-02', 50, 99, { id: 'e', date: '2026-03-10', mode: 'preview' }),
+      log('050-01', 50, 50, { id: 'f', date: '2025-12-30' }),
+    ];
+    const y = yearReview(s, 2026)!;
+    expect(y.from).toBe('2026-03-01');
+    expect(y.questions).toBe(100);
+    expect(y.minutes).toBe(100);
+    expect(y.avg).toBe(71);
+    expect(y.studyDays).toBe(4);
+    expect(y.longestStreak).toBe(3);
+    expect(y.topSubject).toEqual({ subject: '010', questions: 50 });
+    expect(y.bestDay).toEqual({ date: '2026-03-10', questions: 40 });
+    expect(yearReview(s, 2024)).toBeNull();
   });
 });

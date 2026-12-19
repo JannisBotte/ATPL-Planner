@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isChristmas, seasonGreeting } from './season';
+import { isChristmas, reviewYear, seasonGreeting } from './season';
 
 describe('Christmas season', () => {
   it('runs from 1 December to 6 January', () => {
@@ -21,5 +21,13 @@ describe('Christmas season', () => {
     expect(seasonGreeting('2026-12-31', 'Good evening')).toBe('Happy New Year');
     expect(seasonGreeting('2027-01-01', 'Good morning')).toBe('Happy New Year');
     expect(seasonGreeting('2027-01-02', 'Good morning')).toBe('Good morning');
+  });
+
+  it('looks back on the year from 15 December to 6 January', () => {
+    expect(reviewYear('2026-12-14')).toBeNull();
+    expect(reviewYear('2026-12-15')).toBe(2026);
+    expect(reviewYear('2026-12-31')).toBe(2026);
+    expect(reviewYear('2027-01-06')).toBe(2026);
+    expect(reviewYear('2027-01-07')).toBeNull();
   });
 });

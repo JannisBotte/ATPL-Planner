@@ -14,3 +14,12 @@ export function seasonGreeting(date: ISODate, usual: string): string {
   if (md === '12-31' || md === '01-01') return 'Happy New Year';
   return usual;
 }
+
+/** The year a look back belongs to: from 15 December to 6 January, else null. */
+export function reviewYear(date: ISODate): number | null {
+  const y = +date.slice(0, 4);
+  const md = date.slice(5);
+  if (md >= '12-15') return y;
+  if (md <= '01-06') return y - 1;
+  return null;
+}
