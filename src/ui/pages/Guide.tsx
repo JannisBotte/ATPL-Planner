@@ -138,11 +138,13 @@ export default function Guide() {
           </li>
           <li>
             <b>Start timer</b> in a set counts your study time; its minutes go into the result. After 50 minutes of focus it suggests a 10
-            min break (change it under Settings › Study time). Breaks do not count as study time.
+            min break (change it under Settings › Study time). Breaks do not count as study time. While it runs, a small pill at the bottom
+            of every other page shows the time; tap it to go back to the set.
           </li>
           <li>
             Want to remember something about a topic? Open a set and tap <b>Add a note</b>, or tap <b>✎</b> next to a topic on Progress. The
-            note shows up whenever that topic is in a set again, and it syncs with your other devices.
+            note shows up whenever that topic is in a set again, and it syncs with your other devices. All your notes, by subject, are under{' '}
+            <b>Your notes</b> at the end of Progress: good to read before a test.
           </li>
         </ol>
         <div className="tip">
