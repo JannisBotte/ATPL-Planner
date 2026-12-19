@@ -19,7 +19,7 @@ import DayTime from '../components/DayTime';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import MomentumCard from '../components/MomentumCard';
-import StartSmall from '../components/StartSmall';
+import StartSmall, { isCatchUpNote, useStartSmall } from '../components/StartSmall';
 import NewBadges from '../components/NewBadges';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
@@ -189,6 +189,7 @@ export default function Today() {
   const allDone = plan.tasks.length > 0 && done.length === plan.tasks.length;
   // the day's result, once every set is done
   const day = useMemo(() => (allDone ? daySummary(s, t) : null), [allDone, s, t]);
+  const { comeback } = useStartSmall(plan, t);
   return (
     <main>
       <Hero>
@@ -287,7 +288,7 @@ export default function Today() {
       <SchoolLine date={t} />
       <PtProgress date={t} />
       <PlanChanged plan={plan} />
-      <PlanView plan={plan} date={t} canSave />
+      <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
       {!allDone && <DayTime date={t} folded />}
       <MoreToDo key={String(allDone)} plan={plan} date={t} folded={!allDone} />
       <PreviewCard date={t} />
