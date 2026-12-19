@@ -110,12 +110,14 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
   const folded = allDone && !showDone;
   return (
     <section aria-label="Sets">
-      {plan.notes.map((n, i) => (
-        <p key={i} className="callout">
-          <Icon name="info" />
-          <span>{n}</span>
-        </p>
-      ))}
+      {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
+      {!folded &&
+        plan.notes.map((n, i) => (
+          <p key={i} className="callout">
+            <Icon name="info" />
+            <span>{n}</span>
+          </p>
+        ))}
       {allDone && (
         <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
           <span className="tick">
