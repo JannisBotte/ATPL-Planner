@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isChristmas, reviewYear, seasonGreeting } from './season';
+import { holidayAsk, isChristmas, reviewYear, seasonGreeting } from './season';
 
 describe('Christmas season', () => {
   it('runs from 1 December to 6 January', () => {
@@ -29,5 +29,15 @@ describe('Christmas season', () => {
     expect(reviewYear('2026-12-31')).toBe(2026);
     expect(reviewYear('2027-01-06')).toBe(2026);
     expect(reviewYear('2027-01-07')).toBeNull();
+  });
+});
+
+describe('holiday ask', () => {
+  it('asks about 24 to 26 December from 15 to 23 December', () => {
+    expect(holidayAsk('2026-12-14')).toBeNull();
+    expect(holidayAsk('2026-12-15')).toEqual({ id: 'xmas-2026', days: ['2026-12-24', '2026-12-25', '2026-12-26'] });
+    expect(holidayAsk('2026-12-23')?.id).toBe('xmas-2026');
+    expect(holidayAsk('2026-12-24')).toBeNull();
+    expect(holidayAsk('2027-06-20')).toBeNull();
   });
 });

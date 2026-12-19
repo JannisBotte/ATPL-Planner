@@ -221,6 +221,8 @@ export interface Settings {
   learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean };
   /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
   motivation?: Motivation;
+  /** One-time questions on Today already answered (e.g. 'xmas-2026'), so they are not asked again. */
+  asked?: string[];
 }
 
 export interface Motivation {

@@ -23,3 +23,11 @@ export function reviewYear(date: ISODate): number | null {
   if (md <= '01-06') return y - 1;
   return null;
 }
+
+/** Days off worth asking about ahead of time: Christmas Eve to Boxing Day, asked from 15 to 23 December. */
+export function holidayAsk(date: ISODate): { id: string; days: ISODate[] } | null {
+  const y = date.slice(0, 4);
+  const md = date.slice(5);
+  if (md < '12-15' || md > '12-23') return null;
+  return { id: `xmas-${y}`, days: ['24', '25', '26'].map((d) => `${y}-12-${d}`) };
+}
