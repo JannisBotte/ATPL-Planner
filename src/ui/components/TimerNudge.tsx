@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../../store/useStore';
-import { BREAK_MIN, breakDue, useTimer } from '../timer';
+import { BREAK_MIN, breakDue, goalReached, useTimer } from '../timer';
 
 /**
  * While the set timer runs and the app is in the background (you are on ATPLQ or FreeTAS),
@@ -21,6 +21,12 @@ export default function TimerNudge() {
       let body = '';
       if (timer.breakUntil != null) {
         if (now >= timer.breakUntil) [key, title, body] = [`end:${timer.breakUntil}`, 'Break over', 'Back to your set when you are ready.'];
+      } else if (goalReached(timer, now)) {
+        [key, title, body] = [
+          `goal:${timer.taskId}:${timer.startedAt}`,
+          `${timer.goalMin} minutes done`,
+          'Today counts. Stop here, or keep going while it runs.',
+        ];
       } else if (every > 0 && breakDue(timer, now, every)) {
         const len = BREAK_MIN[every as 25 | 50];
         [key, title, body] = [

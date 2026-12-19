@@ -15,6 +15,8 @@ export interface SetTimer {
   blockFrom?: number;
   /** While on a break: when it ends (ms since 1970). */
   breakUntil?: number;
+  /** "Just 15 minutes": the small goal you started with; dropped once you choose to keep going. */
+  goalMin?: number;
 }
 
 /** Time on the timer at `now`. */
@@ -28,13 +30,16 @@ export function clock(ms: number): string {
   return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
 
-export const startTimer = (date: ISODate, taskId: string, now: number): SetTimer => ({
+export const startTimer = (date: ISODate, taskId: string, now: number, goalMin?: number): SetTimer => ({
   date,
   taskId,
   startedAt: now,
   doneMs: 0,
   paused: false,
+  ...(goalMin ? { goalMin } : {}),
 });
+/** The small goal is reached. */
+export const goalReached = (t: SetTimer, now: number) => t.goalMin != null && elapsedMs(t, now) >= t.goalMin * 60000;
 export const pauseTimer = (t: SetTimer, now: number): SetTimer => (t.paused ? t : { ...t, doneMs: elapsedMs(t, now), paused: true });
 /** Resume; after a break, a new focus block begins. */
 export const resumeTimer = (t: SetTimer, now: number): SetTimer =>
@@ -56,7 +61,9 @@ export const skipBreak = (t: SetTimer, now: number): SetTimer => ({ ...t, blockF
 
 interface TimerStore {
   timer: SetTimer | null;
-  start: (date: ISODate, taskId: string) => void;
+  start: (date: ISODate, taskId: string, goalMin?: number) => void;
+  /** Past the small goal: carry on without it. */
+  keepGoing: () => void;
   pause: () => void;
   resume: () => void;
   takeBreak: (minutes: number) => void;
@@ -69,7 +76,8 @@ export const useTimer = create<TimerStore>()(
   persist(
     (set) => ({
       timer: null,
-      start: (date, taskId) => set({ timer: startTimer(date, taskId, Date.now()) }),
+      start: (date, taskId, goalMin) => set({ timer: startTimer(date, taskId, Date.now(), goalMin) }),
+      keepGoing: () => set((s) => ({ timer: s.timer && { ...s.timer, goalMin: undefined } })),
       pause: () => set((s) => ({ timer: s.timer && pauseTimer(s.timer, Date.now()) })),
       resume: () => set((s) => ({ timer: s.timer && resumeTimer(s.timer, Date.now()) })),
       takeBreak: (minutes) => set((s) => ({ timer: s.timer && takeBreak(s.timer, Date.now(), minutes) })),

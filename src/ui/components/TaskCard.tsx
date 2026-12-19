@@ -11,7 +11,7 @@ import TopicNotes from './TopicNotes';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
 const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
-import { BREAK_MIN, breakDue, clock, elapsedMs, minutesOf, useTimer } from '../timer';
+import { BREAK_MIN, breakDue, clock, elapsedMs, goalReached, minutesOf, useTimer } from '../timer';
 
 interface Props {
   task: Task;
@@ -41,7 +41,7 @@ function useNow(on: boolean) {
 
 /** Start, pause and resume a timer for this set; its minutes go into the result when you mark it done. */
 function TimerRow({ date, taskId }: { date: string; taskId: string }) {
-  const { timer, start, pause, resume, stop, takeBreak, skipBreak } = useTimer();
+  const { timer, start, pause, resume, stop, takeBreak, skipBreak, keepGoing } = useTimer();
   const every = useStore((s) => s.settings.timerBreaks ?? 50);
   const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
   const onBreak = mine?.breakUntil != null;
@@ -94,6 +94,21 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
       <button type="button" className="ghost" onClick={stop}>
         Reset
       </button>
+      {mine.goalMin != null &&
+        (goalReached(mine, now) ? (
+          <div className="timer-due goal" role="status">
+            <span>
+              <b>{mine.goalMin} minutes done.</b> Today counts. Stop here and enter what you did, or keep going.
+            </span>
+            <button type="button" className="pri" onClick={keepGoing}>
+              Keep going
+            </button>
+          </div>
+        ) : (
+          <span className="sm mut timer-note">
+            Just {mine.goalMin} minutes: {Math.max(1, Math.ceil((mine.goalMin * 60000 - elapsedMs(mine, now)) / 60000))} min to go
+          </span>
+        ))}
       {due && (
         <div className="timer-due" role="status">
           <span>
