@@ -4658,3 +4658,38 @@ a.stat-link:hover {
   text-transform: uppercase;
   color: var(--mut);
 }
+
+/* A running set timer, shown on the other pages */
+.timer-pill {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + var(--tabbar) + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--brand-ink);
+  text-decoration: none;
+  font-size: 14px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+.timer-pill b {
+  font-variant-numeric: tabular-nums;
+}
+.timer-pill .icon {
+  width: 16px;
+  height: 16px;
+}
+.timer-pill span {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.timer-pill.idle {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
