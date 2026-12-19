@@ -822,3 +822,53 @@ export function daySummary(state: PlannerState, date: ISODate): DaySummary {
     },
   };
 }
+
+export interface YearReview {
+  year: number;
+  /** The first day with a result that year. */
+  from: ISODate;
+  questions: number;
+  avg: number | null;
+  /** Minutes: timed where you logged them, else estimated from your pace. */
+  minutes: number;
+  studyDays: number;
+  /** Most days in a row with a result; rest days in between do not break it. */
+  longestStreak: number;
+  /** The subject with the most questions. */
+  topSubject: { subject: SubjectCode; questions: number } | null;
+  /** The day with the most questions. */
+  bestDay: { date: ISODate; questions: number } | null;
+}
+
+/** A year in the planner: totals, the longest run of study days, the main subject and the biggest day. */
+export function yearReview(state: PlannerState, year: number): YearReview | null {
+  const logs = counted(state).filter((l) => +l.date.slice(0, 4) === year && l.questions > 0);
+  if (!logs.length) return null;
+  const perDay = new Map<ISODate, number>();
+  const perSubject = new Map<SubjectCode, number>();
+  for (const l of logs) {
+    perDay.set(l.date, (perDay.get(l.date) ?? 0) + l.questions);
+    perSubject.set(l.subject, (perSubject.get(l.subject) ?? 0) + l.questions);
+  }
+  const days = [...perDay.keys()].sort();
+  const rest = new Set(state.settings.restDays);
+  let longestStreak = 0;
+  let run = 0;
+  for (let d = days[0]; d <= days[days.length - 1]; d = addDays(d, 1)) {
+    if (perDay.has(d)) longestStreak = Math.max(longestStreak, ++run);
+    else if (!rest.has(d)) run = 0;
+  }
+  const top = [...perSubject].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  const best = [...perDay].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+  return {
+    year,
+    from: days[0],
+    questions: logs.reduce((a, l) => a + l.questions, 0),
+    avg: scoreOf(logs),
+    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0)),
+    studyDays: days.length,
+    longestStreak,
+    topSubject: top ? { subject: top[0], questions: top[1] } : null,
+    bestDay: best ? { date: best[0], questions: best[1] } : null,
+  };
+}

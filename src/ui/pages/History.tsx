@@ -7,6 +7,7 @@ import Icon from '../components/Icon';
 import Hero from '../components/Hero';
 import StudyTimeCard from '../components/StudyTimeCard';
 import WeekCard from '../components/WeekCard';
+import YearCard from '../components/YearCard';
 import ExtensionCheck from '../components/ExtensionCheck';
 import { scoreClass } from '../components/SyncPrompt';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
@@ -83,6 +84,7 @@ export default function History() {
         </div>
       </div>
 
+      <YearCard />
       <WeekCard />
       <StudyTimeCard />
 

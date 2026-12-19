@@ -4860,3 +4860,15 @@ html.xmas #root {
 .storage-line .icon {
   color: var(--ok);
 }
+
+/* the year in the planner, from mid-December */
+.week.year .year-lines {
+  margin: 12px 0 0;
+  color: var(--mut);
+}
+.week.year .year-lines b:not(.ok, .warn, .bad) {
+  color: var(--ink);
+}
+html.xmas .week.year {
+  border-top: 3px solid var(--brand);
+}
