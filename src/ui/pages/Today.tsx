@@ -5,6 +5,7 @@ import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/d
 import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
+import { daySummary } from '../../engine/insights';
 import { doneExtras, extraSets } from '../../engine/extra';
 import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
@@ -25,6 +26,7 @@ import PtProgress from '../components/PtProgress';
 import { MiniTimeline } from '../components/TimelineBar';
 import { cachedForecast, usePlanner } from '../hooks';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
+import { scoreClass } from '../components/SyncPrompt';
 
 /** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
 function MoreToDo({ plan, date, folded }: { plan: DayPlan; date: string; folded?: boolean }) {
@@ -182,6 +184,8 @@ export default function Today() {
   const festive = xmas && inSeason();
   const greet = `${festive ? seasonGreeting(t, usual) : usual}${s.settings.name ? `, ${s.settings.name}` : ''}`;
   const allDone = plan.tasks.length > 0 && done.length === plan.tasks.length;
+  // the day's result, once every set is done
+  const day = useMemo(() => (allDone ? daySummary(s, t) : null), [allDone, s, t]);
   return (
     <main>
       <Hero>
@@ -197,7 +201,28 @@ export default function Today() {
         </h1>
         <p className="lede">
           {allDone ? (
-            <b>All sets done for today. Well done.</b>
+            <span className="all-done">
+              <span className="all-done-check" aria-hidden="true">
+                <Icon name="check" />
+              </span>
+              <span>
+                <b>All sets done for today.</b>
+                {day && day.questions > 0 && (
+                  <>
+                    {' '}
+                    <span className="nw">{day.questions.toLocaleString('en-GB')} questions</span>
+                    {day.avg != null && (
+                      <>
+                        {' '}
+                        at <b className={scoreClass(day.avg)}>{day.avg} %</b>
+                      </>
+                    )}
+                    .
+                  </>
+                )}{' '}
+                Well done.
+              </span>
+            </span>
           ) : plan.tasks.length ? (
             <>
               Today: <b>{plan.tasks.length} sets</b>, about <b>{fmtMinutes(total)}</b>.
