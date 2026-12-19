@@ -1,6 +1,7 @@
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
 import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
+import type { PreparedSet } from '../shared/schema';
 
 const topicLabel = (id: string) => {
   const t = topicById(id);
@@ -125,4 +126,33 @@ export function quickLine(task: Pick<Task, 'subject' | 'topics' | 'subtopics' | 
     pick,
     `${task.questions} Q`,
   ];
+}
+
+/** What the extension needs to fill in ATPLQ's New Test form for this set (the first test of a review). */
+export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings, at: number): PreparedSet {
+  const sub = SUBJECT[task.subject];
+  const whole = task.mode === 'mock' || task.mode === 'last100';
+  const firstWrong = task.mode === 'review' || task.mode === 'afterLesson';
+  const progress =
+    task.mode === 'unseen'
+      ? 'Previously unseen'
+      : task.mode === 'wrong' || firstWrong
+        ? 'Incorrectly answered'
+        : task.mode === 'last100'
+          ? 'Last Real Exam Questions'
+          : '';
+  const ids = whole ? [] : task.subtopics?.length ? task.subtopics : task.topics;
+  const questions = whole || firstWrong ? 0 : task.questions;
+  return {
+    bank: 'atplq',
+    subject: task.subject,
+    topics: whole ? [] : task.topics,
+    ...(!whole && task.subtopics?.length ? { subtopics: task.subtopics } : {}),
+    questions,
+    progress,
+    realExam: /real exam/i.test(settings.atplqFilter),
+    kind: task.mode === 'mock' ? 'exam' : 'study',
+    label: `${sub.short} ${ids.length ? ids.join(', ') : 'all topics'} · ${firstWrong ? 'test 1: every wrong answer' : questions ? `${questions} questions` : task.mode === 'mock' ? 'exam' : 'all questions'}`,
+    at,
+  };
 }

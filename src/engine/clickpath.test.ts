@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { quickLine } from './clickpath';
+import { defaultState } from '../domain/defaults';
+import { preparedSet, quickLine } from './clickpath';
 
 describe('the set at a glance', () => {
   it('names subject, topics, what to pick and the questions', () => {
@@ -22,5 +23,38 @@ describe('the set at a glance', () => {
       'Only wrong',
       '20 Q',
     ]);
+  });
+});
+
+describe('a set for the extension to prepare', () => {
+  const st = { ...defaultState().settings, atplqFilter: 'Only real exam questions' };
+  const base = { bank: 'atplq' as const, subject: '050' as const, topics: ['050-01', '050-06'], minutes: 60, reason: '' };
+  it('asks for every wrong answer first in a review', () => {
+    expect(preparedSet({ ...base, mode: 'review', questions: 80 }, st, 5)).toEqual({
+      bank: 'atplq',
+      subject: '050',
+      topics: ['050-01', '050-06'],
+      questions: 0,
+      progress: 'Incorrectly answered',
+      realExam: true,
+      kind: 'study',
+      label: 'MET 050-01, 050-06 · test 1: every wrong answer',
+      at: 5,
+    });
+  });
+  it('counts new questions, and takes a mock as a whole exam', () => {
+    expect(preparedSet({ ...base, mode: 'unseen', questions: 50, subtopics: ['050-01-02'] }, st, 0)).toMatchObject({
+      subtopics: ['050-01-02'],
+      questions: 50,
+      progress: 'Previously unseen',
+      label: 'MET 050-01-02 · 50 questions',
+    });
+    expect(preparedSet({ ...base, mode: 'mock', questions: 84 }, { ...st, atplqFilter: '' }, 0)).toMatchObject({
+      topics: [],
+      questions: 0,
+      kind: 'exam',
+      realExam: false,
+      progress: '',
+    });
   });
 });
