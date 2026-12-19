@@ -4447,6 +4447,10 @@ b[data-sg],
   .subj-table > tbody > tr.subj-row > td.subj-name {
     grid-column: 1 / -1;
   }
+  /* on a phone, a field with nothing in it yet is left out */
+  .subj-table > tbody > tr.subj-row > td.empty {
+    display: none;
+  }
   .subj-table > tbody > tr.subj-row > td[data-label]::before {
     content: attr(data-label);
     display: block;
