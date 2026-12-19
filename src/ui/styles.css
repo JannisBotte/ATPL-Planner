@@ -4877,3 +4877,49 @@ html.xmas #root {
 html.xmas .week.year {
   border-top: 3px solid var(--brand);
 }
+
+/* every set of the day done: a check that pops in once */
+.all-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.all-done-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ok);
+  color: var(--surface);
+  animation: done-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.all-done-check svg {
+  width: 16px;
+  height: 16px;
+}
+@keyframes done-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .all-done-check {
+    animation: none;
+  }
+}
+.all-done b.ok {
+  color: var(--ok);
+}
+.all-done b.warn {
+  color: var(--warn);
+}
+.all-done b.bad {
+  color: var(--bad);
+}
