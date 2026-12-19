@@ -5206,3 +5206,10 @@ textarea.why-text {
 .go-state.error {
   color: var(--bad);
 }
+.ios-steps {
+  margin: 10px 0 12px;
+  padding-left: 22px;
+  display: grid;
+  gap: 8px;
+  max-width: 75ch;
+}

@@ -1,4 +1,5 @@
 import { useStorageKept } from '../storage';
+import { bookmarkletText, setBookmarkletOn, useBookmarklet } from '../bookmarklet';
 import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
@@ -719,6 +720,8 @@ export default function SettingsPage() {
         </p>
       </section>
 
+      <SafariPrepare />
+
       <section className="card" id="set-ext">
         <h2>Browser extension</h2>
         <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
@@ -874,6 +877,57 @@ function MotivationCard() {
   );
 }
 
+/** iPad and iPhone: the Safari bookmark that fills in ATPLQ's New Test form, set up once per device. */
+function SafariPrepare() {
+  const on = useBookmarklet();
+  const [copied, setCopied] = useState<'' | 'ok' | string>('');
+  const copy = async () => {
+    try {
+      // Safari wants the clipboard filled within the tap: hand it a promise of the text
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': bookmarkletText().then((t) => new Blob([t], { type: 'text/plain' })) }),
+        ]);
+      } else await navigator.clipboard.writeText(await bookmarkletText());
+      setCopied('ok');
+    } catch (e) {
+      setCopied(e instanceof Error ? e.message : 'could not copy');
+    }
+  };
+  return (
+    <section className="card" id="set-ios">
+      <h2>iPad & iPhone: Prepare in Safari</h2>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        Without the extension, a Safari bookmark does the same: on ATPLQ’s New Test page it fills in the form for the set you prepared here.
+        Set it up once on each iPad or iPhone (Safari only, not the ATPLQ app).
+      </p>
+      <ol className="sm ios-steps">
+        <li>
+          <button type="button" className="pri" onClick={copy}>
+            Copy the bookmark
+          </button>{' '}
+          {copied === 'ok' ? <span className="ok">Copied.</span> : copied ? <span className="bad">Not copied: {copied}.</span> : null}
+        </li>
+        <li>
+          In Safari, open any page, tap <b>Share › Add Bookmark</b>, name it <b>ATPL Prepare</b> and save it in <b>Favourites</b>.
+        </li>
+        <li>
+          Open <b>Bookmarks › Edit</b>, tap <b>ATPL Prepare</b>, replace its address with the copied text (tap the field, clear it, paste)
+          and tap <b>Done</b>.
+        </li>
+        <li>
+          To use it: on a set here tap <b>Prepare in ATPLQ</b>. In ATPLQ open <b>New Test</b>, tap the address bar, choose{' '}
+          <b>ATPL Prepare</b> and allow <b>Paste</b>. Then check the form and tap Start Test.
+        </li>
+      </ol>
+      <label className="chk">
+        <input type="checkbox" checked={on} onChange={(e) => setBookmarkletOn(e.target.checked)} />I set it up on this device: show Prepare
+        in ATPLQ on the sets
+      </label>
+    </section>
+  );
+}
+
 const JUMPS: [string, string][] = [
   ['set-dates', 'Dates'],
   ['set-time', 'Study time'],
@@ -882,6 +936,7 @@ const JUMPS: [string, string][] = [
   ['set-reviews', 'Reviews'],
   ['set-atplq', 'ATPLQ'],
   ['set-ext', 'Extension'],
+  ['set-ios', 'iPad & iPhone'],
   ['set-sync', 'Sync'],
   ['set-backup', 'Backup'],
 ];
