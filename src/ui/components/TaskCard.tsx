@@ -8,7 +8,9 @@ import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import TopicNotes from './TopicNotes';
-import { quickLine } from '../../engine/clickpath';
+import { preparedSet, quickLine } from '../../engine/clickpath';
+import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
+import { compareVersions, useExtensionInfo } from '../version';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
 const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
@@ -46,20 +48,49 @@ export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'htt
 function GoBar({ task, date, timing }: { task: Task; date: ISODate; timing: boolean }) {
   const start = useTimer((x) => x.start);
   const busy = useTimer((x) => !!x.timer);
+  const settings = useStore((x) => x.settings);
+  const ext = useExtensionInfo((x) => x.version);
+  const [state, setState] = useState<'' | 'sent' | 'error'>('');
+  // the extension can fill in ATPLQ's New Test form for this set (laptop)
+  const canPrepare = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
+  const startTimer = () => {
+    if (timing && !busy) start(date, task.id);
+  };
+  const prepare = () => {
+    const onReply = (ev: MessageEvent) => {
+      if (ev.source !== window || ev.data?.type !== `${PREPARE_TYPE}/reply`) return;
+      window.removeEventListener('message', onReply);
+      setState(ev.data.ok ? 'sent' : 'error');
+    };
+    window.addEventListener('message', onReply);
+    window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now()) }, location.origin);
+    startTimer();
+  };
   return (
     <div className="go-bar">
+      {canPrepare && (
+        <button type="button" className="pri go-prepare" onClick={prepare}>
+          <Icon name="plane" />
+          Prepare in ATPLQ
+        </button>
+      )}
       <a
-        className="btn pri go-open"
+        className={`btn ${canPrepare ? 'ghost' : 'pri'} go-open`}
         href={BANK_URL[task.bank]}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => {
-          if (timing && !busy) start(date, task.id);
-        }}
+        onClick={startTimer}
       >
         Open {BANK_LABEL[task.bank]}
         <span aria-hidden="true">↗</span>
       </a>
+      {state && (
+        <span className={`sm go-state ${state}`} role="status">
+          {state === 'sent'
+            ? 'ATPLQ opens with the form filled in. Check it, then click Start Test.'
+            : 'The extension did not answer. Use Open ATPLQ instead.'}
+        </span>
+      )}
       <span className="go-line" aria-label="This set at a glance">
         {quickLine(task).map((x, i) => (
           <b key={i} className={i === 0 ? 'go-sub' : undefined}>

@@ -5198,3 +5198,11 @@ textarea.why-text {
   color: var(--brand);
   border-color: transparent;
 }
+.go-state {
+  flex-basis: 100%;
+  order: 3;
+  color: var(--ok);
+}
+.go-state.error {
+  color: var(--bad);
+}

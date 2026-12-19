@@ -64,3 +64,35 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   })();
   return true; // the reply comes later
 });
+
+/**
+ * "Prepare in ATPLQ" from the planner: keeps the set until the ATPLQ tab has used it, then brings that tab to the
+ * front (or opens one). The tab fills in the New Test form; Start Test stays yours to click.
+ */
+const PREPARED = 'preparedSet';
+const ATPLQ_TABS = ['https://app.atplquestions.com/*', 'https://*.atplquestions.com/*'];
+const area = () => chrome.storage.session ?? chrome.storage.local;
+
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (sender.id !== chrome.runtime.id) return;
+  if (msg?.kind === 'prepare' && msg.set && typeof msg.set === 'object') {
+    (async () => {
+      await area().set({ [PREPARED]: { ...msg.set, at: Date.now() } });
+      const [tab] = await chrome.tabs.query({ url: ATPLQ_TABS });
+      if (tab?.id != null) {
+        await chrome.tabs.update(tab.id, { active: true });
+        if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
+        await chrome.tabs.sendMessage(tab.id, { kind: 'prepare-now' }).catch(() => undefined);
+      } else await chrome.tabs.create({ url: 'https://app.atplquestions.com/' });
+      reply({ ok: true });
+    })().catch((e) => reply({ ok: false, error: String(e) }));
+    return true;
+  }
+  if (msg?.kind === 'prepared-get') {
+    area()
+      .get(PREPARED)
+      .then((v) => reply({ set: v[PREPARED] }));
+    return true;
+  }
+  if (msg?.kind === 'prepared-used') void area().remove(PREPARED);
+});

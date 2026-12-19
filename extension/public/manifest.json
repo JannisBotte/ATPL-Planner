@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ATPL Planner Sync",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Reads your progress in ATPLQ and FreeTAS while you are logged in and hands it to your ATPL Planner. Nothing leaves your browser.",
   "permissions": ["storage"],
   "host_permissions": [
@@ -39,6 +39,11 @@
       "js": ["atplq.js"],
       "run_at": "document_idle",
       "all_frames": true
+    },
+    {
+      "matches": ["https://app.atplquestions.com/*", "https://*.atplquestions.com/*"],
+      "js": ["atplqPrepare.js"],
+      "run_at": "document_idle"
     },
     {
       "matches": ["https://freetas.ai.studio/*"],

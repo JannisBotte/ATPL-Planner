@@ -1,7 +1,7 @@
 /**
  * Runs on the planner page: hands the pending payloads to the page and clears them once the page confirms.
  */
-import { FETCH_TYPE, MESSAGE_TYPE, type FetchRequest, type SyncMessage } from '../../src/shared/schema';
+import { FETCH_TYPE, MESSAGE_TYPE, PREPARE_TYPE, type FetchRequest, type PrepareRequest, type SyncMessage } from '../../src/shared/schema';
 import { clearPending, getPending, lastChecked } from './storage';
 
 async function send() {
@@ -30,6 +30,13 @@ window.addEventListener('message', (ev) => {
     chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number; woken?: number }) => {
       void chrome.runtime.lastError;
       window.postMessage({ type: MESSAGE_TYPE + '/refresh-reply', tabs: r?.tabs ?? 0, woken: r?.woken ?? 0 }, location.origin);
+    });
+  }
+  if (ev.data.type === PREPARE_TYPE) {
+    const req = ev.data as PrepareRequest;
+    chrome.runtime.sendMessage({ kind: 'prepare', set: req.set }, (r?: { ok: boolean; error?: string }) => {
+      const error = chrome.runtime.lastError?.message;
+      window.postMessage({ type: `${PREPARE_TYPE}/reply`, ok: !!r?.ok, error: r?.error ?? error }, location.origin);
     });
   }
   if (ev.data.type === FETCH_TYPE) {

@@ -108,3 +108,32 @@ export interface FetchReply {
   text?: string;
   error?: string;
 }
+
+/** The planner asks the extension to prepare a set in the bank: ATPLQ's New Test form, filled in; you click Start Test. */
+export const PREPARE_TYPE = 'atpl-planner/prepare';
+/** Extension versions from this one on can prepare a set. */
+export const PREPARE_SINCE = '0.8.0';
+export interface PreparedSet {
+  bank: 'atplq';
+  /** Subject code, e.g. '050'. */
+  subject: string;
+  /** Topic ids ('050-01'); subtopic ids ('050-01-02') when the set names them. */
+  topics: string[];
+  subtopics?: string[];
+  /** How many questions the test should hold; 0 for all that match (e.g. every wrong answer). */
+  questions: number;
+  /** What to pick under My progress, by its words in ATPLQ; empty for none. */
+  progress: string;
+  /** Tick "Only Real Exam Questions". */
+  realExam: boolean;
+  /** Study or Exam. */
+  kind: 'study' | 'exam';
+  /** For the banner, e.g. 'MET 050-01, 050-06 · 80 questions'. */
+  label: string;
+  /** When it was asked for (ms since 1970); stale after a while. */
+  at: number;
+}
+export interface PrepareRequest {
+  type: typeof PREPARE_TYPE;
+  set: PreparedSet;
+}
