@@ -4693,3 +4693,51 @@ a.stat-link:hover {
   color: var(--ink);
   border: 1px solid var(--line);
 }
+
+/* Progress: all your topic notes */
+.your-notes > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.your-notes > summary::-webkit-details-marker {
+  display: none;
+}
+.your-notes > summary h2 {
+  margin: 0;
+}
+.your-notes > summary h2::before {
+  content: '▸ ';
+  color: var(--mut);
+}
+.your-notes[open] > summary h2::before {
+  content: '▾ ';
+}
+.your-notes h3 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.your-notes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.your-notes li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.your-notes li p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.your-notes li .weak-go {
+  display: block;
+}
+.your-notes li .weak-go b {
+  white-space: nowrap;
+}

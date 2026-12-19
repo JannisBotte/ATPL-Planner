@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import { daysBetween, fmtDate, today } from '../../domain/dates';
 import { Link } from 'react-router-dom';
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
@@ -248,6 +248,7 @@ export default function Subjects() {
       <WrongCard />
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} onShow={show} />
       <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
+      <YourNotes onShow={show} />
     </main>
   );
 }
@@ -337,5 +338,44 @@ function ComingReviews({
         </button>
       )}
     </section>
+  );
+}
+
+/** All your topic notes in one place, grouped by subject: to read before a progress test or the LBA. */
+function YourNotes({ onShow }: { onShow: (code: SubjectCode, topic: string) => void }) {
+  const notes = useStore((x) => x.notes);
+  const list = Object.entries(notes ?? {})
+    .filter(([, n]) => n.text.trim())
+    .map(([id, n]) => ({ id, ...n, found: topicById(id) }))
+    .filter((n) => n.found);
+  if (!list.length) return null;
+  const bySubject = SUBJECTS.map((x) => ({
+    code: x.code,
+    items: list.filter((n) => n.found!.subject.code === x.code).sort((a, b) => b.at.localeCompare(a.at)),
+  })).filter((g) => g.items.length);
+  return (
+    <details className="card your-notes">
+      <summary>
+        <h2>Your notes ({list.length})</h2>
+        <span className="sm mut">to read before a test</span>
+      </summary>
+      {bySubject.map((g) => (
+        <section key={g.code}>
+          <h3>
+            <b data-sg={subjectGroup(g.code)}>{SUBJECT[g.code].short}</b> {SUBJECT[g.code].name}
+          </h3>
+          <ul>
+            {g.items.map((n) => (
+              <li key={n.id}>
+                <button className="link weak-go" onClick={() => onShow(g.code, n.id)} title="Show this topic in the table">
+                  <b>{n.id}</b> {n.found!.topic.title}
+                </button>
+                <p>{n.text}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </details>
   );
 }
