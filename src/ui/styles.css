@@ -5165,3 +5165,36 @@ textarea.why-text {
     animation: none;
   }
 }
+
+/* one tap into the bank, with the set at a glance */
+.go-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.go-open {
+  gap: 6px;
+}
+.go-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+.go-line b {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.go-line b.go-sub {
+  background: var(--brand-soft);
+  color: var(--brand);
+  border-color: transparent;
+}

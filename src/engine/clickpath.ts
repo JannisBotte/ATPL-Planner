@@ -102,3 +102,27 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
       ];
   }
 }
+
+/** What to pick under My progress in ATPLQ (or the FreeTAS choice), in a few words. */
+const PICK: Record<Task['mode'], string> = {
+  unseen: 'Unseen',
+  afterLesson: 'Incorrect, then unseen',
+  review: 'Incorrect, then unseen',
+  wrong: 'Incorrectly answered',
+  mixed: 'No progress filter',
+  mock: 'Exam mode',
+  last100: 'Last 100',
+  preview: 'Study mode',
+};
+
+/** The set at a glance, for switching to the bank: subject, topics, what to pick and how many questions. */
+export function quickLine(task: Pick<Task, 'subject' | 'topics' | 'subtopics' | 'mode' | 'questions' | 'bank'>): string[] {
+  const ids = task.mode === 'mock' || task.mode === 'last100' ? [] : task.subtopics?.length ? task.subtopics : task.topics;
+  const pick = task.bank === 'freetas' && task.mode === 'wrong' ? 'Only wrong' : PICK[task.mode];
+  return [
+    SUBJECT[task.subject].short,
+    ...(ids.length ? ids : task.mode === 'mock' || task.mode === 'last100' ? [] : ['all topics']),
+    pick,
+    `${task.questions} Q`,
+  ];
+}
