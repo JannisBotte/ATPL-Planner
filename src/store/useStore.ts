@@ -4,7 +4,18 @@ import { addDays, today } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import { uid } from '../domain/id';
 import { lessonSlot, recordLessonTopics, withLessonTopics } from '../domain/lessonTopics';
-import type { Bank, Exam, ISODate, PlannerState, ResultLog, Settings, SubjectCode, SubjectStatus, TimetableEntry } from '../domain/types';
+import type {
+  Bank,
+  Exam,
+  ISODate,
+  Motivation,
+  PlannerState,
+  ResultLog,
+  Settings,
+  SubjectCode,
+  SubjectStatus,
+  TimetableEntry,
+} from '../domain/types';
 import { planDay, refreshPlan } from '../engine/planner';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { importState } from '../import/jsonBackup';
@@ -20,6 +31,8 @@ interface Actions {
    */
   refreshToday: () => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  /** Your reason, the game switch and the badges seen: no change to the plan, so nothing is planned again. */
+  setMotivation: (patch: Partial<Motivation>) => void;
   setSubjectStatus: (code: SubjectCode, status: SubjectStatus) => void;
   upsertExam: (e: Exam) => void;
   removeExam: (id: string) => void;
@@ -94,6 +107,8 @@ export const useStore = create<Store>()(
           set({ plans: { ...s.plans, [t]: next }, updatedAt: now, changed: { [`plan.${t}`]: now } });
         },
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
+        setMotivation: (patch) =>
+          set((s) => ({ settings: { ...s.settings, motivation: { ...s.settings.motivation, ...patch } }, ...stamp() })),
         setSubjectStatus: (code, status) => set((s) => ({ subjectStatus: { ...s.subjectStatus, [code]: status }, ...stamp() })),
         upsertExam: (e) => set((s) => ({ exams: [...s.exams.filter((x) => x.id !== e.id), e], ...stamp() })),
         removeExam: (id) => set((s) => ({ exams: s.exams.filter((x) => x.id !== id), ...stamp() })),

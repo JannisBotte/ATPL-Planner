@@ -659,6 +659,8 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      <MotivationCard />
+
       <section className="card" id="set-learn">
         <h2>Learn from me</h2>
         <p className="sm mut" style={{ maxWidth: '75ch' }}>
@@ -836,9 +838,46 @@ function Appearance() {
   );
 }
 
+/** Keeping going: your own reason, and ranks, badges and the chain on or off. */
+function MotivationCard() {
+  const m = useStore((x) => x.settings.motivation);
+  const setMotivation = useStore((x) => x.setMotivation);
+  const [why, setWhy] = useState(m?.why ?? '');
+  useEffect(() => setWhy(m?.why ?? ''), [m?.why]);
+  const save = () => {
+    const v = why.trim();
+    if (v !== (m?.why ?? '')) setMotivation({ why: v || undefined });
+  };
+  return (
+    <section className="card" id="set-motivation">
+      <h2>Motivation</h2>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        For the days it is hard to start. Your reason shows on Today when a study day stayed empty, next to a short way back in.
+      </p>
+      <label className="field" style={{ display: 'block', margin: '10px 0' }}>
+        <span className="sm">Why you are doing this</span>
+        <textarea
+          rows={2}
+          maxLength={200}
+          value={why}
+          placeholder="e.g. My own airline cockpit by 2028."
+          onChange={(e) => setWhy(e.target.value)}
+          onBlur={save}
+          className="why-text"
+        />
+      </label>
+      <label className="chk">
+        <input type="checkbox" checked={m?.game !== false} onChange={(e) => setMotivation({ game: e.target.checked })} />
+        Ranks, badges and the chain of study days on Today
+      </label>
+    </section>
+  );
+}
+
 const JUMPS: [string, string][] = [
   ['set-dates', 'Dates'],
   ['set-time', 'Study time'],
+  ['set-motivation', 'Motivation'],
   ['set-learn', 'Learn'],
   ['set-reviews', 'Reviews'],
   ['set-atplq', 'ATPLQ'],

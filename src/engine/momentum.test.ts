@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { defaultState } from '../domain/defaults';
+import type { PlannerState, ResultLog } from '../domain/types';
+import { badges, currentRun, longestRun, missedInARow, nextGoals, rankOf, studyChain } from './momentum';
+
+const log = (date: string, questions: number, extra: Partial<ResultLog> = {}): ResultLog => ({
+  id: date + questions + (extra.taskId ?? '') + (extra.mode ?? ''),
+  date,
+  bank: 'atplq',
+  subject: '050',
+  topics: ['050-01'],
+  mode: 'unseen',
+  questions,
+  pct: 80,
+  source: 'manual',
+  ...extra,
+});
+
+function state(logs: ResultLog[], restDays: string[] = []): PlannerState {
+  const s = defaultState();
+  return { ...s, settings: { ...s.settings, planStart: '2027-03-01', restDays }, logs };
+}
+
+describe('momentum', () => {
+  // 1 March 2027 is a Monday
+  it('draws the chain of study, rest, missed and open days', () => {
+    const s = state([log('2027-03-01', 20), log('2027-03-02', 20), log('2027-03-04', 30)], ['2027-03-03']);
+    const [week] = studyChain(s, '2027-03-06', 1);
+    expect(week.map((d) => d.kind)).toEqual(['study', 'study', 'rest', 'study', 'missed', 'open', 'future']);
+    expect(week[3].questions).toBe(30);
+    // days before the plan began are not counted as missed
+    expect(studyChain(s, '2027-03-06', 2)[0].every((d) => d.kind === 'before')).toBe(true);
+  });
+
+  it('counts missed study days in a row, skipping rest days, until today has a result', () => {
+    const s = state([log('2027-03-01', 20)], ['2027-03-03']);
+    expect(missedInARow(s, '2027-03-02')).toBe(0);
+    expect(missedInARow(s, '2027-03-03')).toBe(1);
+    expect(missedInARow(s, '2027-03-05')).toBe(2);
+    expect(missedInARow({ ...s, logs: [...s.logs, log('2027-03-05', 10)] }, '2027-03-05')).toBe(0);
+    expect(missedInARow(state([]), '2027-03-05')).toBe(0);
+  });
+
+  it('keeps the run over rest days and while today is still open', () => {
+    const s = state([log('2027-03-01', 20), log('2027-03-02', 20), log('2027-03-04', 30)], ['2027-03-03']);
+    expect(currentRun(s, '2027-03-04')).toBe(3);
+    expect(currentRun(s, '2027-03-05')).toBe(3);
+    expect(currentRun(s, '2027-03-06')).toBe(0);
+    expect(longestRun(s, '2027-03-06')).toBe(3);
+  });
+
+  it('ranks by questions answered, previews left out', () => {
+    expect(rankOf(state([])).name).toBe('Cadet');
+    const r = rankOf(state([log('2027-03-01', 1000), log('2027-03-02', 900, { mode: 'preview' })]));
+    expect(r).toMatchObject({ name: 'Student pilot', level: 2, questions: 1000, next: { name: 'First solo', at: 1500, left: 500 } });
+    expect(r.progress).toBeCloseTo(0.5);
+    expect(rankOf(state([log('2027-03-01', 60000)])).next).toBeNull();
+  });
+
+  it('gives badges for questions, ranks, runs, study days and full days, each once', () => {
+    const s = state([log('2027-03-01', 60), log('2027-03-02', 60, { taskId: 't1' }), log('2027-03-04', 400)], ['2027-03-03']);
+    s.plans = { '2027-03-02': { date: '2027-03-02', tasks: [{ id: 't1' } as never], notes: [] } as never };
+    const b = badges(s, '2027-03-04');
+    expect(b.map((x) => x.id)).toEqual(['q100', 'clean1', 'rank-500', 'run3']);
+    expect(b.find((x) => x.id === 'q100')!.date).toBe('2027-03-02');
+    expect(badges(s, '2027-03-01')).toEqual([]);
+  });
+
+  it('names the next goals with what is left', () => {
+    const s = state([log('2027-03-01', 60), log('2027-03-02', 60)]);
+    expect(nextGoals(s, '2027-03-02')).toEqual([
+      { title: '1,000 questions', left: '880 to go' },
+      { title: '3 days in a row', left: '1 more day' },
+      { title: '10 study days', left: '8 to go' },
+    ]);
+    // the next run is the one above the best so far
+    const t = state(['01', '02', '03', '04', '08'].map((d) => log(`2027-03-${d}`, 10)));
+    expect(nextGoals(t, '2027-03-08')[1]).toEqual({ title: '7 days in a row', left: '6 more days' });
+  });
+});
