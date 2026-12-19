@@ -283,6 +283,9 @@ function subtopicsFor(m: TopicModel, n: number): string[] {
   return out;
 }
 
+/** New-question sets smaller than this join the set before, when there is one. */
+export const SMALL_SET = 15;
+
 function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: SubjectCode[]) {
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
@@ -303,11 +306,25 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
     const share = i === picks.length - 1 ? minutes - used : (minutes * Math.sqrt(c.pace)) / U;
     let q = qForMinutes(ctx, c.code, share);
     if (q < 10) continue;
+    let last: Task | null = null;
     for (const t of topicOrder(model, c.topics)) {
       if (q < 5) break;
       const m = model.topics[t];
       const n = Math.min(q, 50, Math.max(5, down5(unseenLeft(m))));
       if (n < 5) continue;
+      // a small rest is not worth a set of its own: it joins the set before as one more topic
+      if (n < SMALL_SET && last && last.topics.length < 3) {
+        const extra = Math.round(n * minutesPerQuestion(state, c.code, bank));
+        last.topics = [...last.topics, t];
+        if (bank === 'atplq') last.subtopics = [...(last.subtopics ?? []), ...subtopicsFor(m, n)];
+        last.questions += n;
+        last.minutes += extra;
+        last.steps = stepsFor(last, state.settings);
+        ctx.budget -= extra;
+        q -= n;
+        used += extra;
+        continue;
+      }
       const cov = Math.round(coverageOf(m) * 100);
       const exam = nextExamFor(state, c.code, date);
       const task = addTask(ctx, {
@@ -322,6 +339,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
       if (task) {
         q -= n;
         used += task.minutes;
+        last = task;
       }
     }
   }
