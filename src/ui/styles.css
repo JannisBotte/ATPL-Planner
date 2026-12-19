@@ -4776,16 +4776,6 @@ html.xmas {
   --brand: light-dark(#17683f, #6fd39b);
   --brand-ink: light-dark(#ffffff, #052614);
   --brand-soft: light-dark(#e6f4ec, #11301f);
-  --xmas-red: light-dark(#c81e3a, #f87171);
-}
-/* the active tab and the primary buttons get a touch of red */
-html.xmas .nav a.active,
-html.xmas .tabbar a.active {
-  color: var(--xmas-red);
-}
-html.xmas button.pri:hover,
-html.xmas .btn.pri:hover {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--xmas-red) 45%, transparent);
 }
 /* a string of lights under the app bar */
 html.xmas .appbar::after {
