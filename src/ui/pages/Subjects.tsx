@@ -313,7 +313,6 @@ function ComingReviews({
                 <button className="link weak-go" onClick={() => onShow(c.subject, c.topic)} title="Show this topic in the table">
                   <b data-sg={subjectGroup(c.subject)}>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
                 </button>
-                <br />
                 <span className="sm mut">
                   {c.afterLesson ? 'after a lesson' : `review ${c.step + 1} of ${c.steps}`}
                   {c.lastPct != null ? ` · ${c.lastPct} % last time` : ''}
