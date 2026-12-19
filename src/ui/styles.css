@@ -4741,3 +4741,23 @@ a.stat-link:hover {
 .your-notes li .weak-go b {
   white-space: nowrap;
 }
+
+/* a calm page change: each page fades in with a small rise */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+main:not(.page-loading) {
+  animation: page-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  main:not(.page-loading) {
+    animation: none;
+  }
+}
