@@ -13,6 +13,7 @@ import SyncPrompt from './components/SyncPrompt';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
 import TimerNudge from './components/TimerNudge';
+import TimerPill from './components/TimerPill';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
 import Today from './pages/Today';
 
@@ -195,6 +196,7 @@ export default function App() {
       </header>
       <UpdateBar />
       <TimerNudge />
+      <TimerPill />
       <SyncPrompt />
       <Suspense fallback={<main className="page-loading" aria-busy="true" />}>
         <Routes>
