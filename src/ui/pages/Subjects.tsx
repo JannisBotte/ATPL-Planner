@@ -94,7 +94,7 @@ export default function Subjects() {
           subjects exam-ready · counted from your results in <Link to="/history">History</Link> · <Link to="/counts">question counts</Link>
         </p>
       </Hero>
-      <section className="kpis">
+      <section className="kpis three">
         <div className="kpi">
           <b>{s.logs.reduce((a, l) => a + l.questions, 0)}</b>
           <span>questions saved</span>
@@ -105,9 +105,9 @@ export default function Subjects() {
           </b>
           <span>topics started</span>
         </div>
-        <div className="kpi">
+        <div className="kpi" title="85 % or more in your sets and in the last 2 mocks">
           <b>{ready} / 13</b>
-          <span>exam-ready (≥ 85 % in sets and last 2 mocks)</span>
+          <span>subjects exam&#8209;ready</span>
         </div>
       </section>
       <section className="card" style={{ overflowX: 'auto' }}>
