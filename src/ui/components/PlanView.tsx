@@ -91,7 +91,18 @@ export function SchoolLine({ date }: { date: ISODate }) {
   );
 }
 
-export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date: ISODate; canSave: boolean }) {
+export default function PlanView({
+  plan,
+  date,
+  canSave,
+  hideNote,
+}: {
+  plan: DayPlan;
+  date: ISODate;
+  canSave: boolean;
+  /** notes another card on the page already tells */
+  hideNote?: (note: string) => boolean;
+}) {
   const logs = useStore((s) => s.logs);
   const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
   // a day behind you has no "next" set: nothing opens by itself there
@@ -112,12 +123,14 @@ export default function PlanView({ plan, date, canSave }: { plan: DayPlan; date:
     <section aria-label="Sets">
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
       {!folded &&
-        plan.notes.map((n, i) => (
-          <p key={i} className="callout">
-            <Icon name="info" />
-            <span>{n}</span>
-          </p>
-        ))}
+        plan.notes
+          .filter((n) => !hideNote?.(n))
+          .map((n, i) => (
+            <p key={i} className="callout">
+              <Icon name="info" />
+              <span>{n}</span>
+            </p>
+          ))}
       {allDone && (
         <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
           <span className="tick">
