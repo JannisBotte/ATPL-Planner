@@ -213,6 +213,8 @@ export default function App() {
           <Route path="/counts" element={<Counts />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/more" element={<Navigate to="/setup" replace />} />
+          <Route path="/progress" element={<Navigate to="/subjects" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
       <Footer />
