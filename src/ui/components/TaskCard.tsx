@@ -8,6 +8,7 @@ import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import TopicNotes from './TopicNotes';
+import { quickLine } from '../../engine/clickpath';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
 const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
@@ -37,6 +38,37 @@ function useNow(on: boolean) {
     return () => clearInterval(id);
   }, [on]);
   return now;
+}
+
+export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'https://freetas.ai.studio/' } as const;
+
+/** The set at a glance and one tap into the bank; the tap also starts the set's timer if none runs. */
+function GoBar({ task, date, timing }: { task: Task; date: ISODate; timing: boolean }) {
+  const start = useTimer((x) => x.start);
+  const busy = useTimer((x) => !!x.timer);
+  return (
+    <div className="go-bar">
+      <a
+        className="btn pri go-open"
+        href={BANK_URL[task.bank]}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => {
+          if (timing && !busy) start(date, task.id);
+        }}
+      >
+        Open {BANK_LABEL[task.bank]}
+        <span aria-hidden="true">↗</span>
+      </a>
+      <span className="go-line" aria-label="This set at a glance">
+        {quickLine(task).map((x, i) => (
+          <b key={i} className={i === 0 ? 'go-sub' : undefined}>
+            {x}
+          </b>
+        ))}
+      </span>
+    </div>
+  );
 }
 
 /** Start, pause and resume a timer for this set; its minutes go into the result when you mark it done. */
@@ -232,6 +264,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
       </button>
       {open && (
         <div className="task-body" id={id}>
+          {!log && <GoBar task={task} date={date} timing={canSave} />}
           <ol className="steps">
             {task.steps.map((s, i) => (
               <li key={i}>{s}</li>
