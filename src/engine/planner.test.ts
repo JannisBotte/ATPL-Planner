@@ -26,6 +26,7 @@ import {
 import {
   DEBRIEF_DAYS,
   LBA_HEAVY,
+  SMALL_SET,
   availableTopics,
   catchUpFor,
   focusPT,
@@ -368,6 +369,20 @@ describe('forecast', () => {
     expect(fc).toHaveLength(21);
     const seen = new Set(fc.flatMap((d) => d.plan.tasks.map((t) => t.subject)));
     expect(seen.size).toBeGreaterThanOrEqual(10);
+  });
+
+  it('makes no small set of new questions where one of the same subject is planned that day', () => {
+    const s = fixture((x) => {
+      for (const sub of SUBJECTS) x.subjectStatus[sub.code] = 'finished';
+    });
+    for (const { plan } of forecast(s, D0, 28)) {
+      const unseen = plan.tasks.filter((t) => t.mode === 'unseen' && t.bank === 'atplq');
+      for (const t of unseen) {
+        if (t.questions >= SMALL_SET) continue;
+        expect(unseen.filter((u) => u.subject === t.subject)).toHaveLength(1);
+      }
+      for (const t of unseen) expect(t.topics.length).toBeLessThanOrEqual(3);
+    }
   });
 
   it('keeps a frozen plan as it is', () => {
