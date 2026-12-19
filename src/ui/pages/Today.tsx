@@ -10,6 +10,8 @@ import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
 import { loadGistConfig } from '../../sync/gistSync';
 import BankStatus from '../components/BankStatus';
+import { seasonGreeting } from '../../domain/season';
+import { inSeason, useXmas } from '../season';
 import Hero from '../components/Hero';
 import RestingCard from '../components/RestingCard';
 import DayTime from '../components/DayTime';
@@ -160,6 +162,7 @@ function Setup() {
 }
 
 export default function Today() {
+  const xmas = useXmas();
   const logs = useStore((s) => s.logs);
   const s = usePlanner();
   const t = today();
@@ -175,13 +178,23 @@ export default function Today() {
   const total = plan.tasks.reduce((a, x) => a + x.minutes, 0);
   const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
   const hr = new Date().getHours();
-  const greet = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${s.settings.name ? `, ${s.settings.name}` : ''}`;
+  const usual = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  const festive = xmas && inSeason();
+  const greet = `${festive ? seasonGreeting(t, usual) : usual}${s.settings.name ? `, ${s.settings.name}` : ''}`;
   const allDone = plan.tasks.length > 0 && done.length === plan.tasks.length;
   return (
     <main>
       <Hero>
         <span className="eyebrow">{fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-        <h1>{greet}</h1>
+        <h1>
+          {greet}
+          {festive && (
+            <span className="xmas-tree" aria-hidden="true">
+              {' '}
+              🎄
+            </span>
+          )}
+        </h1>
         <p className="lede">
           {allDone ? (
             <b>All sets done for today. Well done.</b>

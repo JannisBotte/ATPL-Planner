@@ -1,3 +1,4 @@
+import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -806,6 +807,7 @@ export default function SettingsPage() {
 /** Light, dark or as the device is set; this device only. The switch in the top bar flips light and dark. */
 function Appearance() {
   const { choice } = useTheme();
+  const xmas = useXmas();
   const opts: [ThemeChoice, string][] = [
     ['system', 'Like this device'],
     ['light', 'Light'],
@@ -822,6 +824,12 @@ function Appearance() {
         ))}
       </div>
       <p className="sm mut">Kept on this device only. The sun and moon button at the top switches between light and dark.</p>
+      {inSeason() && (
+        <label className="chk" style={{ marginTop: 10 }}>
+          <input type="checkbox" checked={xmas} onChange={(e) => setXmas(e.target.checked)} />
+          Christmas look until 6 January: snow, lights and festive colours
+        </label>
+      )}
     </section>
   );
 }
