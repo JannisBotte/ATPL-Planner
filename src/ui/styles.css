@@ -4552,11 +4552,16 @@ main [id^='set-'] {
 
 /* Progress: a topic picked under "Needs work" */
 button.link.weak-go {
+  /* plain text flow, not the buttons' flex row: the subject stays whole and lines wrap from the left */
+  display: block;
   text-align: left;
   color: var(--ink);
   font: inherit;
   padding: 0;
   min-height: 0;
+}
+button.link.weak-go b {
+  white-space: nowrap;
 }
 button.link.weak-go:hover {
   color: var(--brand);
