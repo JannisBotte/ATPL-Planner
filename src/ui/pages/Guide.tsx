@@ -146,6 +146,16 @@ export default function Guide() {
             note shows up whenever that topic is in a set again, and it syncs with your other devices. All your notes, by subject, are under{' '}
             <b>Your notes</b> at the end of Progress: good to read before a test.
           </li>
+          <li>
+            Hard to get going? Tap <b>Just 15 minutes</b> on Today: it starts the timer on the next set, and after 15 minutes you may stop,
+            the day counts. After an empty study day Today says so calmly (never miss twice) and shows your own reason, which you write
+            under Settings › Motivation.
+          </li>
+          <li>
+            <b>Momentum</b> on Today shows your rank on the way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by
+            questions answered), the chain of study days of the last 8 weeks (rest days do not break it) and your badges. A new badge or
+            rank is said once at the top of Today. Switch it all off under Settings › Motivation.
+          </li>
         </ol>
         <div className="tip">
           <b>Good to know</b>
