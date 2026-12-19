@@ -44,18 +44,13 @@ function useNow(on: boolean) {
 
 export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'https://freetas.ai.studio/' } as const;
 
-/** The set at a glance and one tap into the bank; the tap also starts the set's timer if none runs. */
-function GoBar({ task, date, timing }: { task: Task; date: ISODate; timing: boolean }) {
-  const start = useTimer((x) => x.start);
-  const busy = useTimer((x) => !!x.timer);
+/** The set at a glance and one tap into the bank. The timer is yours to start, once you begin. */
+function GoBar({ task }: { task: Task }) {
   const settings = useStore((x) => x.settings);
   const ext = useExtensionInfo((x) => x.version);
   const [state, setState] = useState<'' | 'sent' | 'error'>('');
   // the extension can fill in ATPLQ's New Test form for this set (laptop)
   const canPrepare = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
-  const startTimer = () => {
-    if (timing && !busy) start(date, task.id);
-  };
   const prepare = () => {
     const onReply = (ev: MessageEvent) => {
       if (ev.source !== window || ev.data?.type !== `${PREPARE_TYPE}/reply`) return;
@@ -64,7 +59,6 @@ function GoBar({ task, date, timing }: { task: Task; date: ISODate; timing: bool
     };
     window.addEventListener('message', onReply);
     window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now()) }, location.origin);
-    startTimer();
   };
   return (
     <div className="go-bar">
@@ -74,20 +68,14 @@ function GoBar({ task, date, timing }: { task: Task; date: ISODate; timing: bool
           Prepare in ATPLQ
         </button>
       )}
-      <a
-        className={`btn ${canPrepare ? 'ghost' : 'pri'} go-open`}
-        href={BANK_URL[task.bank]}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={startTimer}
-      >
+      <a className={`btn ${canPrepare ? 'ghost' : 'pri'} go-open`} href={BANK_URL[task.bank]} target="_blank" rel="noopener noreferrer">
         Open {BANK_LABEL[task.bank]}
         <span aria-hidden="true">↗</span>
       </a>
       {state && (
         <span className={`sm go-state ${state}`} role="status">
           {state === 'sent'
-            ? 'ATPLQ opens with the form filled in. Check it, then click Start Test.'
+            ? 'ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.'
             : 'The extension did not answer. Use Open ATPLQ instead.'}
         </span>
       )}
@@ -295,7 +283,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
       </button>
       {open && (
         <div className="task-body" id={id}>
-          {!log && <GoBar task={task} date={date} timing={canSave} />}
+          {!log && <GoBar task={task} />}
           <ol className="steps">
             {task.steps.map((s, i) => (
               <li key={i}>{s}</li>
