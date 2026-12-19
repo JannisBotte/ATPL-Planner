@@ -219,6 +219,17 @@ export interface Settings {
   review?: ReviewSettings;
   /** What the planner learns from how you study and uses for the plan; each part is on unless set to false. */
   learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean };
+  /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
+  motivation?: Motivation;
+}
+
+export interface Motivation {
+  /** In your own words: why you are doing this. Shown on the days it is hard. */
+  why?: string;
+  /** Ranks, badges and the chain of study days; on unless false. */
+  game?: boolean;
+  /** Ids of badges already announced on Today. */
+  seen?: string[];
 }
 
 export type ReviewPreset = 'gentle' | 'standard' | 'intense';

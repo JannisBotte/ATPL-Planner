@@ -18,6 +18,7 @@ import RestingCard from '../components/RestingCard';
 import DayTime from '../components/DayTime';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
+import MomentumCard from '../components/MomentumCard';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -290,6 +291,7 @@ export default function Today() {
       {!allDone && <TomorrowCard date={t} />}
       <DayCard date={t} />
       <WeekCard compact />
+      <MomentumCard />
 
       <Link className="btn big add-btn" to="/add">
         <Icon name="plus" />
