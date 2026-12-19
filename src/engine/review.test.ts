@@ -87,9 +87,9 @@ describe('reviewSize', () => {
 describe('reviewConfig', () => {
   it('keeps settings in their range and falls back to the standard ladder', () => {
     expect(reviewConfig({}).intervals).toEqual([1, 3, 7, 14, 30]);
-    expect(reviewConfig({ review: { keepMark: 99 } }).keepMark).toBe(90);
-    expect(reviewConfig({ review: { keepMark: 40 } }).keepMark).toBe(60);
-    expect(reviewConfig({ review: { afterMiss: 'restart' } }).afterMiss).toBe('restart');
-    expect(reviewConfig({ review: { beforeExams: false } }).beforeExams).toBe(false);
+    expect(reviewConfig({ review: { preset: 'standard', keepMark: 99 } }).keepMark).toBe(90);
+    expect(reviewConfig({ review: { preset: 'standard', keepMark: 40 } }).keepMark).toBe(60);
+    expect(reviewConfig({ review: { preset: 'standard', afterMiss: 'restart' } }).afterMiss).toBe('restart');
+    expect(reviewConfig({ review: { preset: 'standard', beforeExams: false } }).beforeExams).toBe(false);
   });
 });
