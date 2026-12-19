@@ -66,7 +66,10 @@ export default function TomorrowCard({ date }: { date: string }) {
                 </span>
               )}
               {t.bank === 'freetas' && <span className="mut"> · {BANK_LABEL.freetas}</span>}
-              <span className="mut"> · {fmtMinutes(t.minutes)}</span>
+              <span className="mut">
+                {' '}
+                · <span className="nw">{fmtMinutes(t.minutes)}</span>
+              </span>
             </li>
           ))}
         </ul>
