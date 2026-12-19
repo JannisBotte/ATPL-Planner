@@ -20,6 +20,7 @@ import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import MomentumCard from '../components/MomentumCard';
 import StartSmall from '../components/StartSmall';
+import NewBadges from '../components/NewBadges';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -279,6 +280,7 @@ export default function Today() {
         </Link>
       </div>
 
+      <NewBadges />
       <StartSmall plan={plan} date={t} />
       <Setup />
       <BankStatus />

@@ -5131,3 +5131,37 @@ textarea.why-text {
 .callout button .icon {
   color: inherit;
 }
+
+/* a badge or rank reached: said once */
+.callout.new-badge {
+  --tone: var(--c-pt);
+  align-items: center;
+}
+.callout.new-badge > div {
+  flex: 1;
+  min-width: 0;
+}
+.callout.new-badge p {
+  margin: 0;
+}
+.new-badge-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c-pt);
+  color: var(--surface);
+  animation: done-pop 480ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.callout .new-badge-icon .icon {
+  color: inherit;
+  width: 22px;
+  height: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .new-badge-icon {
+    animation: none;
+  }
+}
