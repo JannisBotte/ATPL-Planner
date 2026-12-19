@@ -308,7 +308,7 @@ export default function Guide() {
           </dt>
           <dd>
             Every result by day: time, bank, subject and topic, kind of set, number of questions and score. Filter by subject, bank and
-            period.
+            period. From 15 December to 6 January a card looks back on your year.
           </dd>
           <dt>
             <Link to="/exams">Exams</Link>
