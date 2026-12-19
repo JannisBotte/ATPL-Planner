@@ -1,3 +1,4 @@
+import { useStorageKept } from '../storage';
 import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
@@ -758,6 +759,7 @@ export default function SettingsPage() {
 
       <section className="card" id="set-backup">
         <h2>Backup</h2>
+        <StorageLine />
         <div className="row" style={{ margin: '10px 0' }}>
           <button
             onClick={() => {
@@ -859,5 +861,23 @@ function JumpBar() {
         </button>
       ))}
     </nav>
+  );
+}
+
+/** Whether this browser keeps the data for good, or may clear it when space runs low. */
+function StorageLine() {
+  const [kept, ask] = useStorageKept();
+  if (kept == null) return null;
+  return kept ? (
+    <p className="sm mut storage-line">
+      <Icon name="check" className="icon inline" /> This browser keeps your data on this device for good.
+    </p>
+  ) : (
+    <p className="sm storage-line">
+      This browser may clear your data when space runs low or after weeks without a visit. Sync between devices or a backup keeps it safe.{' '}
+      <button type="button" className="link" onClick={ask}>
+        Ask the browser to keep it
+      </button>
+    </p>
   );
 }
