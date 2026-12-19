@@ -159,16 +159,16 @@ export default function Subjects() {
                         {Math.round(sm.seen)} / {sm.total}
                       </span>
                     </td>
-                    <td className={`r ${cls(sm.score)}`} data-label="Score">
+                    <td className={`r ${cls(sm.score)}${sm.score == null ? ' empty' : ''}`} data-label="Score">
                       <b>{pct(sm.score)}</b>
                     </td>
-                    <td className={`r nowrap ${cls(f.score)}`} data-label="FreeTAS">
+                    <td className={`r nowrap ${cls(f.score)}${f.seen ? '' : ' empty'}`} data-label="FreeTAS">
                       {f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}
                     </td>
-                    <td className="r" data-label="Mocks">
+                    <td className={`r${sm.mocks.length ? '' : ' empty'}`} data-label="Mocks">
                       {sm.mocks.length ? `${sm.mocks.length} · best ${Math.max(...sm.mocks.map((k) => k.pct))} %` : '–'}
                     </td>
-                    <td className="r nowrap" data-label="Last practised">
+                    <td className={`r nowrap${sm.lastPractice ? '' : ' empty'}`} data-label="Last practised">
                       {sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}
                     </td>
                   </tr>
