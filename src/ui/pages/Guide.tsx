@@ -124,11 +124,11 @@ export default function Guide() {
             </ul>
           </li>
           <li>
-            To start a set, tap <b>Open ATPLQ ↗</b> (or FreeTAS) at the top of it: the bank opens in a new tab and the set’s timer starts.
-            The chips next to it show the set at a glance (subject, topics, what to pick, how many questions), handy while you switch apps.
-            On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to the front with the New
-            Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics, the number of questions).
-            Check it and click <b>Start Test</b> yourself; anything it could not set is named in a banner.
+            To start a set, tap <b>Open ATPLQ ↗</b> (or FreeTAS) at the top of it: the bank opens in a new tab (start the set’s timer when
+            you begin). The chips next to it show the set at a glance (subject, topics, what to pick, how many questions), handy while you
+            switch apps. On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to the front
+            with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics, the number of
+            questions). Check it and click <b>Start Test</b> yourself; anything it could not set is named in a banner.
           </li>
           <li>
             After a set, enter <b>Questions done</b> and <b>Correct %</b>, optionally <b>Minutes</b>, and press <b>Mark as done</b>. The
