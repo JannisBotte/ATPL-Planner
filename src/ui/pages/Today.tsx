@@ -200,8 +200,9 @@ export default function Today() {
             <b>All sets done for today. Well done.</b>
           ) : plan.tasks.length ? (
             <>
-              Today: <b>{plan.tasks.length} sets</b>, about <b>{fmtMinutes(total)}</b>. Open a set to see exactly what to click, then mark
-              it as done.
+              Today: <b>{plan.tasks.length} sets</b>, about <b>{fmtMinutes(total)}</b>.
+              {/* the how-to only while the planner is new to you */}
+              {logs.length < 10 && ' Open a set to see exactly what to click, then mark it as done.'}
             </>
           ) : (
             'No sets planned for today.'
