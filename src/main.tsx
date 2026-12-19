@@ -2,9 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './ui/App';
 import './ui/styles.css';
+import { applySeason } from './ui/season';
 import { applyTheme } from './ui/theme';
 
 applyTheme();
+applySeason();
+document.addEventListener('visibilitychange', applySeason);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
