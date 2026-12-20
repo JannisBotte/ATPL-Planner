@@ -27,7 +27,8 @@ export type PushSupport = 'ok' | 'install' | 'unsupported' | 'denied';
 
 const isApple = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const standalone = () =>
+/** Opened from the Home Screen (as an app), not in a browser tab. */
+export const standalone = () =>
   matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 /** Whether this browser can get reminders: on iPhone and iPad only once the planner is on the Home Screen. */
