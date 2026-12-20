@@ -30,6 +30,7 @@ import {
   availableTopics,
   catchUpFor,
   focusPT,
+  isCatchUpNote,
   forecast,
   lbaWeight,
   minutesPerQuestion,
@@ -582,7 +583,9 @@ describe('catching up after missed days', () => {
     expect(p.catchUp).toBeGreaterThan(0);
     expect(p.catchUp).toBeLessThanOrEqual(Math.round(p.minutesAvailable * 0.25) + 5);
     expect(catchUpFor(s, TODAY, p.minutesAvailable)!.missed).toBe(open);
-    expect(p.notes.join(' ')).toContain('Catching up');
+    // Today's comeback callout finds and retells this note
+    expect(p.notes.filter(isCatchUpNote)).toHaveLength(1);
+    expect(p.notes.find(isCatchUpNote)).toMatch(/^Catching up: about \d/);
     expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeGreaterThan(planDay(TODAY, s).tasks.reduce((a, t) => a + t.minutes, 0));
   });
 
