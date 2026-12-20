@@ -7,6 +7,7 @@ import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
+import { standalone } from '../push';
 import TopicNotes from './TopicNotes';
 import { preparedSet, quickLine } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
@@ -51,19 +52,21 @@ function GoBar({ task }: { task: Task }) {
   const settings = useStore((x) => x.settings);
   const ext = useExtensionInfo((x) => x.version);
   const safari = useBookmarklet();
-  const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'nocopy'>('');
+  const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'copiedApp' | 'nocopy'>('');
   // the extension can fill in ATPLQ's New Test form for this set (laptop) …
   const viaExt = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
   // … and on iPad or iPhone, the Safari bookmark set up in Settings
   const viaBookmark = task.bank === 'atplq' && !viaExt && safari;
   const canPrepare = viaExt || viaBookmark;
   const copyAndOpen = () => {
+    // from the Home Screen, iOS opens links in a small in-app window without bookmarks: copy only, ATPLQ goes in Safari itself
+    const app = standalone();
     // both within the tap: Safari allows the clipboard and the new tab only then
     navigator.clipboard?.writeText(encodeSet(preparedSet(task, settings, Date.now()))).then(
-      () => setState('copied'),
+      () => setState(app ? 'copiedApp' : 'copied'),
       () => setState('nocopy'),
     );
-    window.open(BANK_URL.atplq, '_blank', 'noopener');
+    if (!app) window.open(BANK_URL.atplq, '_blank', 'noopener');
   };
   const prepare = () => {
     if (viaBookmark) return copyAndOpen();
@@ -93,9 +96,11 @@ function GoBar({ task }: { task: Task }) {
             ? 'ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.'
             : state === 'copied'
               ? 'Copied. In ATPLQ open New Test, tap ATPL Prepare in your favourites and allow Paste.'
-              : state === 'nocopy'
-                ? 'Could not copy the set. Use the steps below instead.'
-                : 'The extension did not answer. Use Open ATPLQ instead.'}
+              : state === 'copiedApp'
+                ? 'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ › New Test, tap ATPL Prepare in your favourites and allow Paste.'
+                : state === 'nocopy'
+                  ? 'Could not copy the set. Use the steps below instead.'
+                  : 'The extension did not answer. Use Open ATPLQ instead.'}
         </span>
       )}
       <span className="go-line" aria-label="This set at a glance">

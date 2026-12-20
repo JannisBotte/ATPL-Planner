@@ -468,7 +468,8 @@ export default function Guide() {
           Extensions don’t run on the iPad or iPhone, but a bookmark can do the same job in Safari (not in the ATPLQ app). Set it up once
           under <Link to="/settings">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set copies it and opens ATPLQ;
           open <b>New Test</b>, tap the <b>ATPL Prepare</b> bookmark and allow <b>Paste</b>. The form fills in as on the laptop, and you
-          still click <b>Start Test</b> yourself.
+          still click <b>Start Test</b> yourself. Planner opened from the Home Screen? Then Prepare only copies the set: links from there
+          open in a small window without bookmarks, so switch to ATPLQ in Safari yourself.
         </p>
         <h3>Without a network</h3>
         <p>

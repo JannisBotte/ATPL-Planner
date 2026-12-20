@@ -920,6 +920,11 @@ function SafariPrepare() {
           <b>ATPL Prepare</b> and allow <b>Paste</b>. Then check the form and tap Start Test.
         </li>
       </ol>
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        Planner on your Home Screen? Links from it open in a small window without bookmarks, so Prepare only copies the set there. Open
+        ATPLQ in Safari itself (keep it in a tab, or save it as a favourite too) and use the bookmark there. In such a small window, the
+        Safari button at the bottom right moves the page to Safari.
+      </p>
       <label className="chk">
         <input type="checkbox" checked={on} onChange={(e) => setBookmarkletOn(e.target.checked)} />I set it up on this device: show Prepare
         in ATPLQ on the sets
