@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { DayPlan, ISODate } from '../../domain/types';
 import { missedInARow } from '../../engine/momentum';
+import { CATCH_UP_NOTE, isCatchUpNote } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import { useTimer } from '../timer';
@@ -12,8 +13,6 @@ export const START_MIN = 15;
  * For the days it is hard to begin: "just 15 minutes" on the next set. After an empty study day it says so calmly
  * ("never miss twice") and shows your own reason. Gone once today has a result or a timer runs.
  */
-/** The planner's own catch-up note; the comeback callout tells it, so the plan need not repeat it. */
-export const isCatchUpNote = (n: string) => n.startsWith('Catching up:');
 
 /** What StartSmall shows for the day: nothing, the quiet line, or the comeback callout after empty study days. */
 export function useStartSmall(plan: DayPlan, date: ISODate) {
@@ -31,7 +30,7 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
   const start = useTimer((x) => x.start);
   const { next, missed } = useStartSmall(plan, date);
   if (!next) return null;
-  const catchUp = plan.notes.find(isCatchUpNote)?.replace(/^Catching up: about/, 'About');
+  const catchUp = plan.notes.find(isCatchUpNote)?.replace(`${CATCH_UP_NOTE} about`, 'About');
   const go = () => {
     start(date, next.id, START_MIN);
     // the next set is the open one: bring it into view with its timer

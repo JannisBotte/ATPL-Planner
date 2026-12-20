@@ -832,6 +832,10 @@ function byTimeOfDay(ctx: Ctx) {
 
 /* ---------- entry points ---------- */
 
+/** The day plan's note on catching up, so the page can tell it elsewhere (Today's comeback callout). */
+export const CATCH_UP_NOTE = 'Catching up:';
+export const isCatchUpNote = (note: string) => note.startsWith(CATCH_UP_NOTE);
+
 /** How far back missed study time is looked for. */
 export const CATCH_UP_DAYS = 7;
 /** Missed time under this is not worth catching up. */
@@ -922,7 +926,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
   if (catchUp) {
     ctx.budget += catchUp.extra;
     ctx.notes.push(
-      `Catching up: about ${fmtMinutes(catchUp.missed)} from the last days stayed open, spread over the next days (+${fmtMinutes(catchUp.extra)} today).`,
+      `${CATCH_UP_NOTE} about ${fmtMinutes(catchUp.missed)} from the last days stayed open, spread over the next days (+${fmtMinutes(catchUp.extra)} today).`,
     );
   }
   if (share !== 1 && !state.settings.restDays.includes(date))
