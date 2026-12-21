@@ -5647,3 +5647,14 @@ th span[data-tip] {
     animation: none;
   }
 }
+.add-subs {
+  width: fit-content;
+}
+.sub-scores-edit .sub-scores-topic th {
+  padding-top: 12px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mut);
+  text-align: left;
+}
