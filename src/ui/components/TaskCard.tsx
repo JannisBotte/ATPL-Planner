@@ -310,7 +310,17 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
           {!log && <GoBar task={task} />}
           <ol className="steps">
             {task.steps.map((s, i) => (
-              <li key={i}>{s}</li>
+              <li key={i}>
+                {s}
+                {i === task.steps.findIndex(isFlagStep) && (
+                  <>
+                    {' '}
+                    <Link to="/guide#flags" className="flag-how">
+                      How to flag
+                    </Link>
+                  </>
+                )}
+              </li>
             ))}
           </ol>
           {!(note && !log) &&
@@ -376,3 +386,6 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
     </li>
   );
 }
+
+/** The first step that talks about ATPLQ flags gets a link to the guide's flag rules. */
+const isFlagStep = (s: string) => /^Flag as you go|My markings:/.test(s);
