@@ -6,7 +6,7 @@
 import { decodeSet } from '../../src/shared/prepareCode';
 import type { PreparedSet } from '../../src/shared/schema';
 import { note, showResult } from './banner';
-import { fillNewTest, isNewTest } from './newTestForm';
+import { fillNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
 
 async function pasted(): Promise<PreparedSet | null> {
   try {
@@ -20,11 +20,16 @@ async function pasted(): Promise<PreparedSet | null> {
 }
 
 (async () => {
-  if (!isNewTest(document)) {
-    note('ATPL Planner', 'Open New Test first (choose Study or Exam there), then tap ATPL Prepare again.', 'warn');
-    return;
-  }
+  // the set first: Safari allows Paste only right after the tap
   const set = await pasted();
+  if (set && !isNewTestPage(document)) {
+    if (!newTestLink(document)) {
+      note('ATPL Planner', 'Log in to ATPLQ first, then tap ATPL Prepare again.', 'warn');
+      return;
+    }
+    note('ATPL Planner', 'Opening New Test… If the form does not fill in, tap ATPL Prepare once more there.', 'ok');
+    if (!(await openNewTest(document))) return;
+  }
   if (!set) {
     note('ATPL Planner', 'No set found. In the planner, tap Prepare in ATPLQ on the set, then come back and tap ATPL Prepare.', 'warn');
     return;

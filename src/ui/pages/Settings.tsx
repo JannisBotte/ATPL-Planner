@@ -916,8 +916,8 @@ function SafariPrepare() {
           and tap <b>Done</b>.
         </li>
         <li>
-          To use it: on a set here tap <b>Prepare in ATPLQ</b>. In ATPLQ open <b>New Test</b>, tap the address bar, choose{' '}
-          <b>ATPL Prepare</b> and allow <b>Paste</b>. Then check the form and tap Start Test.
+          To use it: on a set here tap <b>Prepare in ATPLQ</b>. On any ATPLQ page, tap the address bar, choose <b>ATPL Prepare</b> and allow{' '}
+          <b>Paste</b>: it opens New Test and fills it in. Then check the form and tap Start Test.
         </li>
       </ol>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
