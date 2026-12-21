@@ -37,10 +37,21 @@ describe('a set for the extension to prepare', () => {
       questions: 0,
       progress: 'Incorrectly answered',
       realExam: true,
+      countries: ['Germany (LBA)'],
       kind: 'study',
       label: 'MET 050-01, 050-06 · test 1: every wrong answer',
       at: 5,
     });
+  });
+  it('names every country chosen in Settings, and none when there is none', () => {
+    const two = { ...st, atplqCountries: ['Germany (LBA)', 'Austria (Austro Control)'] };
+    expect(preparedSet({ ...base, mode: 'unseen', questions: 50 }, two, 0).countries).toEqual([
+      'Germany (LBA)',
+      'Austria (Austro Control)',
+    ]);
+    expect(preparedSet({ ...base, mode: 'unseen', questions: 50 }, { ...st, atplqCountry: '', atplqCountries: [] }, 0)).not.toHaveProperty(
+      'countries',
+    );
   });
   it('counts new questions, and takes a mock as a whole exam', () => {
     expect(preparedSet({ ...base, mode: 'unseen', questions: 50, subtopics: ['050-01-02'] }, st, 0)).toMatchObject({

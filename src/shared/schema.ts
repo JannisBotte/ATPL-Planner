@@ -126,6 +126,8 @@ export interface PreparedSet {
   progress: string;
   /** Tick "Only Real Exam Questions". */
   realExam: boolean;
+  /** Countries and authorities to choose, as Settings names them (e.g. 'Germany (LBA)'). */
+  countries?: string[];
   /** Study or Exam. */
   kind: 'study' | 'exam';
   /** For the banner, e.g. 'MET 050-01, 050-06 · 80 questions'. */

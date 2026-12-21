@@ -42,6 +42,7 @@ export function decodeSet(text: string): PreparedSet | null {
     (v.questions as number) <= 2000 &&
     short(v.progress, 40) &&
     typeof v.realExam === 'boolean' &&
+    (v.countries === undefined || (Array.isArray(v.countries) && v.countries.length <= 10 && v.countries.every((c) => short(c, 60)))) &&
     (v.kind === 'study' || v.kind === 'exam') &&
     short(v.label, 200) &&
     typeof v.at === 'number';
@@ -54,6 +55,7 @@ export function decodeSet(text: string): PreparedSet | null {
     questions: v.questions as number,
     progress: v.progress as string,
     realExam: v.realExam as boolean,
+    ...(v.countries ? { countries: v.countries as string[] } : {}),
     kind: v.kind as 'study' | 'exam',
     label: v.label as string,
     at: v.at as number,
