@@ -5217,3 +5217,7 @@ textarea.why-text {
   gap: 8px;
   max-width: 75ch;
 }
+.steps .flag-how {
+  font-size: 0.85em;
+  white-space: nowrap;
+}
