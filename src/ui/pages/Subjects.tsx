@@ -7,6 +7,7 @@ import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
 import { subjectStatusOn } from '../../engine/phases';
 import { reviewForecast } from '../../engine/review';
+import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
@@ -62,6 +63,7 @@ export default function Subjects() {
   const m = useMemo(() => buildModel(s, null), [s]);
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const cfModel = useMemo(() => buildModel(s, today()), [s]);
+  const subScores = useMemo(() => subtopicScores(s.logs), [s.logs]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
   // a topic picked under "Needs work": its subject opens in the table and the page scrolls to it
   const [focus, setFocus] = useState<string | null>(null);
@@ -194,6 +196,17 @@ export default function Subjects() {
                                   <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
                                     <td>
                                       <b>{t.id}</b> {t.title}
+                                      {t.subtopics.some((x) => subScores[x.id]) && (
+                                        <span className="sub-scores sm">
+                                          {t.subtopics
+                                            .filter((x) => subScores[x.id])
+                                            .map((x) => (
+                                              <span key={x.id} title={`${x.title}: last ${subScores[x.id].questions} questions`}>
+                                                {x.code} {x.title} <b className={cls(subScores[x.id].pct)}>{subScores[x.id].pct} %</b>
+                                              </span>
+                                            ))}
+                                        </span>
+                                      )}
                                       <TopicNotes topics={[t.id]} compact />
                                     </td>
                                     <td>

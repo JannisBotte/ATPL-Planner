@@ -34,11 +34,47 @@ describe('ATPLQ tests', () => {
         correct: 14,
         topics: ['021-01', '021-04'],
         subtopics: undefined,
+        parts: [
+          { id: '021-01', questions: 11, correct: 9 },
+          { id: '021-04', questions: 7, correct: 5 },
+        ],
+        skipped: 2,
         kind: 'practice',
         name: 'Practice 021',
         minutes: 42,
       },
     ]);
+  });
+
+  it('keeps the answers of each subtopic, and splits a test over two subjects', () => {
+    const r = {
+      ...report,
+      chart: [
+        { lessonName: '021-01-02 Loads', correctSum: 4, wrongSum: 1 },
+        { lessonName: '021-01-03 Stresses', correctSum: 2, wrongSum: 3 },
+        { lessonName: '021-01-02 Loads', correctSum: 1, wrongSum: 0 },
+        { lessonName: '050-02-01 Wind', correctSum: 3, wrongSum: 1, unansweredSum: 2 },
+      ],
+    };
+    const [a, b] = attemptsFromAtplq(r);
+    expect(a).toMatchObject({
+      id: '900001:021',
+      questions: 11,
+      correct: 7,
+      subtopics: ['021-01-02', '021-01-03'],
+      parts: [
+        { id: '021-01-02', questions: 6, correct: 5 },
+        { id: '021-01-03', questions: 5, correct: 2 },
+      ],
+      skipped: undefined,
+    });
+    expect(b).toMatchObject({
+      id: '900001:050',
+      questions: 4,
+      correct: 3,
+      parts: [{ id: '050-02-01', questions: 4, correct: 3 }],
+      skipped: 2,
+    });
   });
 
   it('leaves out unfinished tests and hidden results', () => {

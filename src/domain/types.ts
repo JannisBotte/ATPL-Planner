@@ -87,6 +87,14 @@ export interface BankStat {
   updatedAt: string; // ISO timestamp
 }
 
+/** The answers of a result in one topic or subtopic, as the bank reports them. */
+export interface ResultPart {
+  /** Topic ('050-01') or subtopic ('050-01-02') id. */
+  id: string;
+  questions: number;
+  correct: number;
+}
+
 export interface ResultLog {
   id: string;
   date: ISODate;
@@ -108,6 +116,8 @@ export interface ResultLog {
   correct?: number;
   /** Questions of the test left unanswered (not counted as done). */
   skipped?: number;
+  /** Answers per topic or subtopic, when the bank reports them (a finished ATPLQ test does). */
+  parts?: ResultPart[];
 }
 
 export interface Task {

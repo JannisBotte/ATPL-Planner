@@ -155,6 +155,9 @@ export default function AddResult() {
     e.preventDefault();
     const logs = buildLogs(input);
     if ('error' in logs) return setMsg(logs.error);
+    // the bank's answers per topic stay with a result whose figures were not changed
+    if (editing?.parts && logs.length === 1 && logs[0].subject === editing.subject && logs[0].questions === editing.questions)
+      logs[0].parts = editing.parts;
     saveResults(logs, {
       replaceId: editing?.id,
       replaceTask: input.taskId ? { taskId: input.taskId, date: input.date } : undefined,

@@ -15,7 +15,19 @@ import { bankTotalChanges, takeTotals, type BankCount, type TotalChange } from '
 import { dayOf } from '../domain/dates';
 import { uid } from '../domain/id';
 import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
-import type { Bank, BankStat, Exam, ISODate, Mode, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry } from '../domain/types';
+import type {
+  Bank,
+  BankStat,
+  Exam,
+  ISODate,
+  Mode,
+  PlannerState,
+  ResultLog,
+  ResultPart,
+  SubjectCode,
+  Task,
+  TimetableEntry,
+} from '../domain/types';
 import { planDay } from '../engine/planner';
 import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
@@ -39,7 +51,16 @@ export interface ProposalRow {
   /** The day they belong to. */
   date: ISODate;
   /** A quiz from the bank's history: its id, so it is added only once, and its name. */
-  attempt?: { id: string; name?: string; minutes?: number; topics: string[]; subtopics?: string[] };
+  attempt?: {
+    id: string;
+    name?: string;
+    minutes?: number;
+    topics: string[];
+    subtopics?: string[];
+    correct?: number;
+    skipped?: number;
+    parts?: ResultPart[];
+  };
   /** Many answers between two reads: a long session or a wrong read, so not ticked unless you tick it. */
   big?: boolean;
 }
@@ -77,6 +98,22 @@ const refOf = (row: StatRow) => {
   return ref && ref.subject.code === row.subject ? ref : undefined;
 };
 const topicOfId = (id: string) => id.split('-').slice(0, 2).join('-');
+const whole = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0;
+
+/** A quiz's answers per topic or subtopic that belong to its subject and add up. */
+function partsOf(a: Attempt): ResultPart[] | undefined {
+  const ok = (Array.isArray(a.parts) ? a.parts : []).filter(
+    (p) =>
+      p &&
+      typeof p.id === 'string' &&
+      (subtopicById(p.id) ?? topicById(p.id))?.subject.code === a.subject &&
+      whole(p.questions) &&
+      p.questions > 0 &&
+      whole(p.correct) &&
+      p.correct <= p.questions,
+  );
+  return ok.length ? ok.map((p) => ({ id: p.id, questions: p.questions, correct: p.correct })).slice(0, 60) : undefined;
+}
 
 /** Score of the answers between two reads: change in correct answers over change in answered. */
 function newScore(prev: BankStat, row: StatRow, answered: number): number | undefined {
@@ -207,7 +244,16 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
           extraMode: KIND_MODE[a.kind ?? 'practice'],
           at: a.at,
           date: day,
-          attempt: { id: logId, name: a.name, minutes: a.minutes, topics, subtopics: subtopics.length ? subtopics : undefined },
+          attempt: {
+            id: logId,
+            name: a.name,
+            minutes: a.minutes,
+            topics,
+            subtopics: subtopics.length ? subtopics : undefined,
+            correct: whole(a.correct) && a.correct <= a.questions ? a.correct : undefined,
+            skipped: whole(a.skipped) && a.skipped > 0 ? a.skipped : undefined,
+            parts: partsOf(a),
+          },
         });
       }
     } else {
@@ -307,7 +353,10 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
         subtopics: r.attempt.subtopics,
         mode: task?.mode ?? r.extraMode,
         questions: r.answered,
+        correct: r.attempt.correct,
+        skipped: r.attempt.skipped,
         pct: r.pct,
+        parts: r.attempt.parts,
         minutes: r.attempt.minutes,
         taskId: task?.id,
         name: r.attempt.name,
