@@ -252,3 +252,207 @@ describe('getting to New Test', () => {
     expect(r.done).toContain('Topics 050-02');
   });
 });
+
+/**
+ * A made-up page with ATPLQ's real structure (Angular, Bootstrap): #lesson, #onlyRealExam that shows a
+ * "Select Country" multiselect, #selectAll, topic boxes "subNNN" with folded subtopics, .subj-max and Start.
+ * Its total is a running sum that goes wrong when a box changes while it still recounts, like the real one.
+ */
+function atplq(opts: { saved?: string; countryList?: boolean } = {}) {
+  const tree: [string, number, [string, number][]][] = [
+    [
+      '010-01 - International law',
+      80,
+      [
+        ['010-01-01 - Chicago convention', 50],
+        ['010-01-02 - Other conventions', 30],
+      ],
+    ],
+    [
+      '010-06 - Aircraft Operations',
+      385,
+      [
+        ['010-06-02 - Definitions', 19],
+        ['010-06-03 - Departure procedures', 17],
+      ],
+    ],
+  ];
+  let id = 2100;
+  document.body.innerHTML = `
+    <nav><a title="Test" class="nav-link" href="https://app.atplquestions.com/test">TEST</a></nav>
+    <h2>New Test</h2>
+    <select id="lesson"><option value="0: 0">Please select a subject!</option><option value="1: 2000">010 - Air Law </option></select>
+    <div ngbdropdown class="dropdown"><button ngbdropdowntoggle class="dropdown-toggle">Saved filters</button>
+      <div class="dropdown-menu sf-menu" style="display:none">${
+        opts.saved
+          ? `<button class="dropdown-item sf-item"><span class="sf-item-name">${opts.saved}</span><span>Only RE (2 countries)</span></button>`
+          : ''
+      }</div></div>
+    <div class="ntf-row"><input type="checkbox" id="onlyRealExam"><label for="onlyRealExam">Only Real Exam Questions</label></div>
+    <div id="cty"></div>
+    <div class="subj-header"><div class="cs-checkbox"><input type="checkbox" id="selectAll" class="lessonSub"><label for="selectAll"></label></div>
+      <span class="subj-header-title"><i></i> Subjects</span></div>
+    <div id="accordion2"></div>
+    <div class="subj-footer"><label>Contains</label><input type="text" class="totalQuestionCount"><label>questions of</label><span class="subj-max">0</span></div>
+    <input id="questionRange" type="range" min="0" max="0">
+    <button class="btn startStudy"><i class="bi bi-play-fill"></i>Start Test </button>`;
+  const max = document.querySelector('.subj-max')!;
+  const range = document.getElementById('questionRange') as HTMLInputElement;
+  let sum = 0;
+  let busy = false;
+  const counts = new Map<HTMLInputElement, number>();
+  const show = () => {
+    max.textContent = String(sum);
+    range.max = String(sum);
+  };
+  // a running total: each change adds or takes away; a change during a recount is counted twice
+  const change = (b: HTMLInputElement) => {
+    const n = counts.get(b)!;
+    sum += (b.checked ? n : -n) * (busy ? 2 : 1);
+    busy = true;
+    setTimeout(() => {
+      busy = false;
+      show();
+    }, 150);
+  };
+  const lesson = document.getElementById('lesson') as HTMLSelectElement;
+  lesson.addEventListener('change', () =>
+    setTimeout(() => {
+      document.getElementById('accordion2')!.innerHTML = tree
+        .map(([t, n, subs]) => {
+          const tid = id++;
+          return `<div class="accordion-group"><div role="button" class="accordion-heading sub-lesson-text">
+            <div class="cs-checkbox"><input type="checkbox" class="lessonSub" id="sub${tid}" data-n="${n}"><label for="sub${tid}"></label></div>
+            <span>${n}</span><span data-value="${tid}"><div> ${t} </div></span></div>
+            ${subs
+              .map(
+                ([s, k]) => `<div class="collapse" style="display:none"><div class="accordion-inner"><span>${k}</span>
+                <div class="cs-checkbox"><input type="checkbox" class="lessonSub thirdLessonSub" id="sub${id++}" data-n="${k}"><label></label></div>
+                <div class="lesson-child-name">${s}</div></div></div>`,
+              )
+              .join('')}</div>`;
+        })
+        .join('');
+      for (const b of Array.from(document.querySelectorAll<HTMLInputElement>('#accordion2 input'))) {
+        counts.set(b, Number(b.dataset.n));
+        b.addEventListener('change', () => {
+          change(b);
+          // a topic ticks its subtopics (without counting them again)
+          if (!b.classList.contains('thirdLessonSub'))
+            b.closest('.accordion-group')!
+              .querySelectorAll<HTMLInputElement>('.thirdLessonSub')
+              .forEach((x) => (x.checked = b.checked));
+        });
+      }
+    }, 50),
+  );
+  const cty = document.getElementById('cty')!;
+  const real = document.getElementById('onlyRealExam') as HTMLInputElement;
+  const picked: string[] = [];
+  real.addEventListener('change', () => {
+    cty.innerHTML = real.checked
+      ? `<div class="multiselect-dropdown"><div><span class="dropdown-btn"><span>${picked.length ? picked.map((p) => `<span class="selected-item"><span>${p} </span><a>x</a></span>`).join('') : 'Select Country'}</span><span class="dropdown-multiselect__caret"></span></span></div>
+         <div class="dropdown-list" hidden><ul class="item2">${['Austria', 'Germany', 'Switzerland']
+           .map((c) => `<li class="multiselect-item-checkbox"><input type="checkbox"><div>${c}</div></li>`)
+           .join('')}</ul></div></div><div class="ntf-row"><input type="text" placeholder="Min. Appearance"></div>`
+      : '';
+    if (!real.checked || opts.countryList === false) return;
+    const list = cty.querySelector<HTMLElement>('.dropdown-list')!;
+    // opens on a click on its button (Angular's (click) on .dropdown-btn), closes on a click outside
+    cty.querySelector('.dropdown-btn')!.addEventListener('click', () => (list.hidden = !list.hidden));
+    document.addEventListener('click', (e) => !cty.contains(e.target as Node) && (list.hidden = true));
+    for (const li of Array.from(list.querySelectorAll('li')))
+      li.addEventListener('click', () => {
+        const c = li.textContent!.trim();
+        if (!picked.includes(c)) picked.push(c);
+        li.querySelector('input')!.checked = true;
+        cty.querySelector('.dropdown-btn > span')!.innerHTML = picked
+          .map((p) => `<span class="selected-item"><span>${p} </span><a>x</a></span>`)
+          .join('');
+      });
+  });
+  const menu = document.querySelector<HTMLElement>('.sf-menu')!;
+  document.querySelector('.dropdown-toggle')!.addEventListener('click', () => (menu.style.display = 'block'));
+  document.querySelector('.sf-item')?.addEventListener('click', () => {
+    menu.style.display = 'none';
+    if (!real.checked) real.click();
+    picked.splice(0, 9, 'Austria', 'Germany');
+    real.dispatchEvent(new Event('change'));
+  });
+  return { picked };
+}
+
+const boxOf = (code: string) =>
+  Array.from(document.querySelectorAll<HTMLInputElement>('#accordion2 input')).find((b) =>
+    b.closest('.accordion-heading, .accordion-inner')!.textContent!.includes(code + ' - '),
+  )!;
+
+describe('on ATPLQ’s real New Test page', () => {
+  beforeEach(() => (document.body.innerHTML = ''));
+
+  it('finds New Test by the menu link "TEST" to /test', () => {
+    atplq();
+    expect(newTestLink(document)?.getAttribute('href')).toBe('https://app.atplquestions.com/test');
+    document.body.innerHTML = '<a href="/dashboard">Dashboard</a><a href="/test">Practice</a><button>▶ Start Test</button>';
+    expect(newTestLink(document)?.textContent).toBe('Practice');
+  });
+
+  it('chooses the subject, the countries in the "Select Country" list and the topic, with a total that stays right', async () => {
+    const p = atplq();
+    const r = await fillNewTest(
+      document,
+      set({ subject: '010', topics: ['010-06'], progress: '', questions: 50, countries: ['Germany (LBA)', 'Austria (Austro Control)'] }),
+      fast,
+    );
+    expect(p.picked).toEqual(['Germany', 'Austria']);
+    expect(r.done).toContain('Countries Germany, Austria');
+    expect(boxOf('010-06').checked).toBe(true);
+    expect(boxOf('010-06-02').checked).toBe(true);
+    expect(boxOf('010-01').checked).toBe(false);
+    expect(document.querySelector('.subj-max')!.textContent).toBe('385');
+    expect(document.querySelector<HTMLInputElement>('.totalQuestionCount')!.value).toBe('50');
+    expect(document.querySelector<HTMLElement>('.dropdown-list')!.hidden).toBe(true);
+    expect(r.todo).toEqual([]);
+    expect(r.start?.className).toContain('startStudy');
+    expect(r.log.join('\n')).toMatch(/countries field: div\.multiselect-dropdown/);
+  });
+
+  it('ticks a folded-away subtopic by its box', async () => {
+    atplq();
+    const r = await fillNewTest(
+      document,
+      set({ subject: '010', topics: ['010-06'], subtopics: ['010-06-03'], progress: '', questions: 0, realExam: false }),
+      fast,
+    );
+    expect(boxOf('010-06-03').checked).toBe(true);
+    expect(boxOf('010-06-02').checked).toBe(false);
+    expect(document.querySelector('.subj-max')!.textContent).toBe('17');
+    expect(r.todo).toEqual([]);
+  });
+
+  it('uses a saved filter of yours with the countries when the list does not open', async () => {
+    const p = atplq({ saved: 'Real Examen, Austria+Germany', countryList: false });
+    const r = await fillNewTest(
+      document,
+      set({ subject: '010', topics: ['010-01'], progress: '', countries: ['Germany (LBA)', 'Austria (Austro Control)'] }),
+      fast,
+    );
+    expect(p.picked).toEqual(['Austria', 'Germany']);
+    expect(r.done).toContain('Countries from your saved filter "Real Examen, Austria+Germany"');
+    expect(r.todo).toEqual([]);
+  });
+
+  it('ticks the set’s topic once more when ATPLQ’s total went below zero, and never sets a count against it', async () => {
+    atplq();
+    const one = set({ subject: '010', topics: ['010-06'], progress: '', realExam: false });
+    expect((await fillNewTest(document, one, fast)).todo).toEqual([]);
+    document.querySelector('.subj-max')!.textContent = '-1175';
+    const again = await fillNewTest(document, one, fast);
+    expect(again.log.join('\n')).toMatch(/ticked again/);
+    expect(document.querySelector('.subj-max')!.textContent).toBe('385');
+    expect(again.todo).toEqual([]);
+    document.querySelector('.subj-max')!.textContent = '-1175';
+    const stuck = await fillNewTest(document, { ...one, topics: [] }, fast);
+    expect(stuck.todo.join(' ')).toMatch(/no valid total \(-1175\)/);
+  });
+});

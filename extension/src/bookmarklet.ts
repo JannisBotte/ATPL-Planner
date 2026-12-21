@@ -24,7 +24,9 @@ async function pasted(): Promise<PreparedSet | null> {
   const set = await pasted();
   if (set && !isNewTestPage(document)) {
     if (!newTestLink(document)) {
-      note('ATPL Planner', 'Log in to ATPLQ first, then tap ATPL Prepare again.', 'warn');
+      // no menu at hand: New Test is at /test (logged out, ATPLQ shows its login first)
+      note('ATPL Planner', 'Opening New Test… Tap ATPL Prepare once more there (log in first if ATPLQ asks).', 'ok');
+      location.assign(`${location.origin}/test`);
       return;
     }
     note('ATPL Planner', 'Opening New Test… If the form does not fill in, tap ATPL Prepare once more there.', 'ok');
