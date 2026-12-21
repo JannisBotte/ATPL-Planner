@@ -1,5 +1,5 @@
 /**
- * On ATPLQ: when the planner asked to prepare a set, goes to New Test (by its menu link), fills it in for that set
+ * On ATPLQ: when the planner asked to prepare a set, goes to New Test (by its menu link or to /test), fills it in for that set
  * and says what is ready and what is left. Start Test stays yours to click.
  */
 import type { PreparedSet } from '../../src/shared/schema';
@@ -17,13 +17,20 @@ async function run() {
   if (!set || Date.now() - set.at > FRESH_MS) return;
   busy = true;
   try {
-    // on another page: go to New Test by its menu link; still logging in: wait until there is one
+    // on another page: go to New Test by its menu link ("TEST"); with none after a moment, straight to /test,
+    // once per set (logged out, ATPLQ sends you to its login and this runs again afterwards)
     let tried = false;
     for (let t = 0; !isNewTestPage(document); t += 500) {
       if (t > FRESH_MS) return;
       if (!tried && newTestLink(document)) {
         tried = true;
         if (await openNewTest(document)) break;
+      }
+      const went = `atplPlanner.toTest:${set.at}`;
+      if (t >= 3000 && !tried && !/^\/test\/?$/.test(location.pathname) && !sessionStorage.getItem(went)) {
+        sessionStorage.setItem(went, '1');
+        location.assign(`${location.origin}/test`);
+        return;
       }
       await new Promise((res) => setTimeout(res, 500));
     }

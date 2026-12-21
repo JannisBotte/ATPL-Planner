@@ -89,7 +89,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       } else {
         // New Test's address, once a prepared set has been there
         const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
-        await chrome.tabs.create({ url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/' });
+        await chrome.tabs.create({ url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/test' });
       }
       reply({ ok: true });
     })().catch((e) => reply({ ok: false, error: String(e) }));

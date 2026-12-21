@@ -2,9 +2,12 @@
  * Fills in ATPLQ's "New Test" form for a set from the planner: subject, Study or Exam, real exam questions,
  * only the set's topics ticked, My progress and the number of questions. It never clicks Start Test.
  *
- * Everything is found by the words on the page (labels like "050-01 - The atmosphere", "Start Test"),
- * not by the site's class names, so small changes to its look do not break it. What it cannot find,
- * it leaves alone and names, so you can do that step yourself.
+ * It looks for ATPLQ's own fields first (#lesson, #onlyRealExam, the topic boxes "sub2104", .subj-max) and falls
+ * back to the words on the page (labels like "050-01 - The atmosphere", "Start Test"), so small changes to its
+ * look do not break it. It goes one step at a time and lets ATPLQ catch up after each, as a person would; ATPLQ
+ * keeps a running total of questions that goes wrong when boxes change faster than it recounts. What it cannot
+ * find, it leaves alone and names, so you can do that step yourself. Every step goes into a short log (field
+ * names and counts, nothing personal) that the note on the page can copy.
  */
 import type { PreparedSet } from '../../src/shared/schema';
 
@@ -15,6 +18,8 @@ export interface FillReport {
   todo: string[];
   /** The Start Test button, if found (outlined, never clicked). */
   start: HTMLElement | null;
+  /** What each step found and the total ATPLQ showed after it, to paste when something is off. */
+  log: string[];
 }
 
 type Wait = (ms: number) => Promise<void>;
@@ -63,10 +68,6 @@ function boxFor(label: HTMLElement): Box | null {
   return null;
 }
 
-const tick = (b: Box, on: boolean) => {
-  if (checked(b) !== on) b.click();
-};
-
 /** Sets a field's value the way typing would, so the site's own code sees it. */
 function setValue(input: HTMLInputElement | HTMLSelectElement, value: string) {
   const proto = input instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
@@ -75,9 +76,20 @@ function setValue(input: HTMLInputElement | HTMLSelectElement, value: string) {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-/** Topic and subtopic rows by their id, e.g. "050-01" → its checkbox. */
+const CODE = /(\d{3}-\d{2}(?:-\d{2})?) - /;
+
+/**
+ * Topic and subtopic rows by their id, e.g. "050-01" → its checkbox. ATPLQ's own boxes ("sub2104" with the words
+ * in their row) count also while folded away; elsewhere the words on show lead to the box.
+ */
 function topicRows(doc: Document): Map<string, Box> {
   const m = new Map<string, Box>();
+  for (const b of Array.from(doc.querySelectorAll<HTMLInputElement>('input.lessonSub[id^="sub"]'))) {
+    const row = b.closest('.accordion-heading, .accordion-inner') ?? b.parentElement?.parentElement;
+    const id = row && CODE.exec(text(row))?.[1];
+    if (id && !m.has(id)) m.set(id, b);
+  }
+  if (m.size) return m;
   for (const el of byText(doc, /^\d{3}-\d{2}(-\d{2})? - /)) {
     const id = text(el).slice(0, text(el).indexOf(' - '));
     const b = boxFor(el);
@@ -85,6 +97,34 @@ function topicRows(doc: Document): Map<string, Box> {
   }
   return m;
 }
+
+/** A short name for an element in the log: tag, id and two class names. Never its words. */
+const desc = (el: Element | null | undefined) =>
+  el
+    ? el.tagName.toLowerCase() +
+      (el.id ? `#${el.id}` : '') +
+      Array.from(el.classList)
+        .filter((c) => !c.startsWith('ng-'))
+        .slice(0, 2)
+        .map((c) => `.${c}`)
+        .join('')
+    : 'none';
+
+/** A click the way a mouse makes it: pointer and mouse down and up, then click, so handlers on any of them fire. */
+function press(el: HTMLElement) {
+  const o = { bubbles: true, cancelable: true, composed: true, button: 0 };
+  const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
+  el.dispatchEvent(new P('pointerdown', o));
+  el.dispatchEvent(new MouseEvent('mousedown', o));
+  el.focus?.();
+  el.dispatchEvent(new P('pointerup', o));
+  el.dispatchEvent(new MouseEvent('mouseup', o));
+  el.click();
+}
+
+const KEYS: Record<string, number> = { ArrowDown: 40, Escape: 27, Enter: 13 };
+const key = (el: HTMLElement, k: string) =>
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: k, keyCode: KEYS[k], which: KEYS[k], bubbles: true }));
 
 /** The Start Test button's words, with or without an icon before them. */
 const START = /^(?:.{0,3}\s)?Start Test$/i;
@@ -99,14 +139,23 @@ const subjectSelect = (doc: Document) =>
 /** The New Test page, also before its topics show (the form fills in what is missing). */
 export const isNewTestPage = (doc: Document) => isNewTest(doc) || (byText(doc, START).length > 0 && !!subjectSelect(doc));
 
-const NEW_TEST = /^(?:\W{0,3}\s*)?new test$/i;
+const NEW_TEST = /^(?:\W{0,3}\s*)?(?:new )?test$/i;
+/** ATPLQ's New Test page: app.atplquestions.com/test. */
+const TEST_PATH = /^\/(?:new-?)?test\/?$/i;
 
-/** The way to New Test on any ATPLQ page: its link in the menu (also while the menu is folded away). */
+/** The way to New Test on any ATPLQ page: its link in the menu ("TEST", or "New Test"), also while the menu is folded away. */
 export function newTestLink(doc: Document): HTMLElement | null {
-  const hits = Array.from(doc.querySelectorAll<HTMLElement>('a, button, [role=link], [role=menuitem], [role=tab]')).filter((e) =>
-    NEW_TEST.test(text(e)),
+  const path = (e: Element) => {
+    try {
+      return e instanceof HTMLAnchorElement && e.getAttribute('href') ? new URL(e.href, doc.baseURI).pathname : '';
+    } catch {
+      return '';
+    }
+  };
+  const hits = Array.from(doc.querySelectorAll<HTMLElement>('a, button, [role=link], [role=menuitem], [role=tab]')).filter(
+    (e) => NEW_TEST.test(text(e)) || TEST_PATH.test(path(e)),
   );
-  return hits.find((e) => e instanceof HTMLAnchorElement && e.getAttribute('href')) ?? hits[0] ?? null;
+  return hits.find((e) => TEST_PATH.test(path(e))) ?? hits.find((e) => path(e)) ?? hits[0] ?? null;
 }
 
 /** Goes to New Test from wherever you are on ATPLQ, and waits for its form. False when there is no way there yet. */
@@ -134,170 +183,297 @@ export function countryNames(label: string): string[] {
 }
 const isCountry = (t: string, label: string) => countryNames(label).includes(t.trim().toLowerCase());
 
-/** Leaf texts in an element: the chips of a multi-select, without its "×" buttons and labels. */
+/** Inside an open list of choices, not a chosen value. */
+const LIST = '[role=option], [role=listbox], .dropdown-list, .ng-dropdown-panel, .cdk-overlay-container, ul';
+
+/** Leaf texts in an element: the chips of a multi-select, without its "×" buttons, labels and open list. */
 function chipTexts(box: Element): string[] {
   return Array.from(box.querySelectorAll<HTMLElement>('*'))
-    .filter((el) => !el.children.length && visible(el) && !el.closest('[role=option], [role=listbox]'))
+    .filter((el) => !el.children.length && visible(el) && !el.closest(LIST))
     .map(text)
-    .filter((t) => t && !/^[×x✕✖▾▼⌄]$/i.test(t) && !/^optional$/i.test(t));
+    .filter((t) => t && !/^[×x✕✖▾▼⌄]$/i.test(t) && !/^(optional|select countr(y|ies))$/i.test(t));
 }
 
-const FIELD = '[role=combobox], select[multiple], input[type=text], input[type=search], input:not([type])';
+const FIELD =
+  '[role=combobox], ng-select, .multiselect-dropdown, select[multiple], input[type=text], input[type=search], input:not([type])';
 const after = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
-/** The countries field: the first one after "Only Real Exam Questions" and before the topics, not "Min. Appearance". */
+/** The "Only Real Exam Questions" label: ATPLQ's own, or by its words. */
+const realLabel = (doc: Document) =>
+  doc.querySelector<HTMLElement>('label[for="onlyRealExam"]') ?? byText(doc, /^only real exam questions$/i)[0] ?? null;
+
+/** The countries field: by its "Select Country" prompt, else the first field after "Only Real Exam Questions", not "Min. Appearance". */
 function countryField(doc: Document): { field: HTMLElement; box: HTMLElement } | null {
-  const real = byText(doc, /^only real exam questions$/i)[0];
-  const firstTopic = byText(doc, /^\d{3}-\d{2} - /)[0];
-  if (!real) return null;
-  for (const el of Array.from(doc.querySelectorAll<HTMLElement>(FIELD))) {
-    if (!after(real, el) || (firstTopic && !after(el, firstTopic)) || !visible(el)) continue;
+  const real = realLabel(doc);
+  const firstTopic = topicRows(doc).values().next().value;
+  const prompt = byText(doc, /^select countr(y|ies)\b/i)[0];
+  const candidates = prompt
+    ? [prompt.closest<HTMLElement>(FIELD) ?? prompt]
+    : Array.from(doc.querySelectorAll<HTMLElement>(FIELD)).filter(
+        (el) => real && after(real, el) && !(firstTopic && !after(el, firstTopic)) && visible(el),
+      );
+  for (const el of candidates) {
+    if (el.closest('.sf-menu, .dropdown-menu')) continue;
     // its box: the largest ancestor (up to four up) that holds no other field and not the label
     let box: HTMLElement = el.parentElement ?? el;
     for (let up = box, i = 0; i < 4 && up.parentElement; i++) {
       up = up.parentElement;
-      if (up.contains(real) || Array.from(up.querySelectorAll(FIELD)).some((f) => f !== el && !el.contains(f) && !f.contains(el))) break;
+      if ((real && up.contains(real)) || Array.from(up.querySelectorAll(FIELD)).some((f) => f !== el && !el.contains(f) && !f.contains(el)))
+        break;
       box = up;
     }
-    if (/appearance/i.test(text(box))) continue;
-    return { field: el.closest<HTMLElement>('[role=combobox]') ?? el, box };
+    if (/appearance/i.test(text(box)) && !prompt) continue;
+    const field = el.closest<HTMLElement>('ng-select, .multiselect-dropdown, [role=combobox]') ?? el;
+    return { field, box: field.contains(box) ? field : box };
   }
   return null;
 }
 
 /** Options on show in an open list. */
 const optionsIn = (doc: Document) =>
-  Array.from(doc.querySelectorAll<HTMLElement>('[role=option], [role=listbox] li, [class*="option"]')).filter(
-    (o) => visible(o) && text(o).length < 80,
-  );
+  Array.from(
+    doc.querySelectorAll<HTMLElement>(
+      '[role=option], [role=listbox] li, .ng-option, mat-option, li.multiselect-item-checkbox, .dropdown-list li, [class*="option"]',
+    ),
+  ).filter((o) => visible(o) && text(o).length < 80 && !o.closest('.sf-menu') && !(o instanceof HTMLOptionElement));
 
-async function chooseCountries(doc: Document, labels: string[], wait: Wait, done: string[], todo: string[]) {
+async function chooseCountries(doc: Document, labels: string[], wait: Wait, log: (s: string) => void) {
   const found = countryField(doc);
-  if (!found) {
-    todo.push(`Choose countries: ${labels.join(', ')}`);
-    return;
-  }
+  log(`countries field: ${desc(found?.field)}`);
+  if (!found) return { missing: labels, names: [] as string[] };
   const { field, box } = found;
-  const chosen = () => chipTexts(box);
+  const chosen = () => (field instanceof HTMLSelectElement ? Array.from(field.selectedOptions).map((o) => o.text) : chipTexts(box));
   const has = (l: string) => chosen().some((t) => isCountry(t, l));
 
   if (field instanceof HTMLSelectElement) {
     for (const o of Array.from(field.options)) if (labels.some((l) => isCountry(o.text, l))) o.selected = true;
     field.dispatchEvent(new Event('change', { bubbles: true }));
   } else {
-    const input = (field.matches('input') ? field : field.querySelector('input')) as HTMLInputElement | null;
+    const input = (field.matches('input') ? field : field.querySelector('input:not([type=checkbox])')) as HTMLInputElement | null;
+    // what opens it: the dropdown's button or prompt, else the field itself
+    const trigger =
+      field.querySelector<HTMLElement>('.dropdown-btn, .ng-select-container, .dropdown-toggle, [aria-haspopup]') ?? input ?? field;
     const open = async () => {
-      (input ?? field).focus();
-      for (const t of [input, field].filter(Boolean) as HTMLElement[]) t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-      field.click();
-      if (await until(() => optionsIn(doc).length > 0, wait, 800)) return true;
-      (input ?? field).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }));
+      if (optionsIn(doc).length) return true;
+      for (const t of [trigger, input].filter(Boolean) as HTMLElement[]) {
+        press(t);
+        if (await until(() => optionsIn(doc).length > 0, wait, 800)) return true;
+      }
+      key(input ?? trigger, 'ArrowDown');
       return !!(await until(() => optionsIn(doc).length > 0, wait, 800));
     };
     for (const l of labels) {
       if (has(l)) continue;
-      if (!(await open())) break;
-      const opt = optionsIn(doc).find((o) => isCountry(text(o), l));
-      if (opt && opt.getAttribute('aria-selected') !== 'true') {
-        opt.click();
-        await wait(150);
+      const opened = await open();
+      const opts = optionsIn(doc);
+      log(`countries list: ${opened ? `${opts.length} options (${desc(opts[0])})` : 'did not open'}`);
+      if (!opened) break;
+      const opt = opts.find((o) => isCountry(text(o), l));
+      const on = opt && (opt.getAttribute('aria-selected') === 'true' || opt.querySelector<HTMLInputElement>('input:checked'));
+      if (opt && !on) {
+        press(opt);
+        await wait(200);
       }
     }
-    // close the list again
-    (input ?? field).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
-    (input ?? field).blur();
+    // close the list again: Escape, then a click outside it
+    key(input ?? trigger, 'Escape');
+    if (optionsIn(doc).length) press(doc.querySelector<HTMLElement>('h1, h2') ?? doc.body);
+    (input ?? trigger).blur?.();
   }
-  await wait(150);
-  const now = field instanceof HTMLSelectElement ? Array.from(field.selectedOptions).map((o) => o.text) : chosen();
-  const missing = labels.filter((l) => !now.some((t) => isCountry(t, l)));
-  const extra = now.filter((t) => !labels.some((l) => isCountry(t, l)));
-  if (!missing.length) done.push(`Countries ${now.filter((t) => labels.some((l) => isCountry(t, l))).join(', ')}`);
-  else todo.push(`Choose countries: ${missing.join(', ')}`);
-  if (extra.length) todo.push(`Remove countries: ${extra.join(', ')}`);
+  await wait(200);
+  const names = chosen().filter((t) => labels.some((l) => isCountry(t, l)));
+  log(`countries now: ${names.join(', ') || 'none'}`);
+  return { missing: labels.filter((l) => !names.some((t) => isCountry(t, l))), names };
+}
+
+/** A saved filter of yours that names all these countries, e.g. "Real Examen, Austria+Germany". */
+function savedFilterFor(doc: Document, labels: string[]): HTMLElement | null {
+  const items = Array.from(doc.querySelectorAll<HTMLElement>('.sf-item, .sf-menu .dropdown-item'));
+  return (
+    items.find((it) => {
+      const t = text(it).toLowerCase();
+      return labels.every((l) => countryNames(l).some((n) => t.includes(n)));
+    }) ?? null
+  );
+}
+
+/**
+ * Waits until the page holds still: the total and the ticks the same twice in a row. ATPLQ recounts after each
+ * change, and a change made while it recounts can leave its total wrong (even below zero).
+ */
+async function settle(doc: Document, wait: Wait, ms = 3000) {
+  const sig = () => `${totalText(doc)}|${doc.querySelectorAll('input:checked').length}|${doc.body.textContent?.length}`;
+  let last = sig();
+  let same = 0;
+  for (let t = 0; t < ms && same < 3; t += 200) {
+    await wait(200);
+    const now = sig();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+}
+
+/** The count block: "Contains [field] questions of N". */
+function countBox(doc: Document): Element | null {
+  const own = doc.querySelector('.subj-max, input.totalQuestionCount');
+  if (own) return own.parentElement;
+  return byText(doc, /^contains/i)[0]?.closest('div, section, form') ?? null;
+}
+function totalText(doc: Document) {
+  const max = doc.querySelector('.subj-max');
+  if (max) return text(max);
+  const box = countBox(doc);
+  return box ? (/of\s+(-?\s*[\d.,]+)/i.exec(text(box))?.[1] ?? '') : '';
+}
+/** N, with its sign: ATPLQ can show "of -1175". */
+function total(doc: Document): number | null {
+  const t = totalText(doc).replace(/\s/g, '');
+  return /^-?[\d.,]+$/.test(t) ? Number(t.replace(/[.,]/g, '')) : null;
 }
 
 export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = sleep): Promise<FillReport> {
   const done: string[] = [];
   const todo: string[] = [];
+  const steps: string[] = [`set: ${set.subject} ${(set.subtopics?.length ? set.subtopics : set.topics).join(',')} · ${set.questions}`];
+  const log = (s: string) => steps.push(`${s} · N=${total(doc) ?? '?'}`);
   const subj = new RegExp(`^${set.subject}\\b`);
+  const ofSubject = () => Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-'));
+  log('start');
 
-  // 1. subject: the select with an option like "050 - Meteorology"
-  const select = subjectSelect(doc);
+  // 1. subject: ATPLQ's #lesson, or the select with an option like "050 - Meteorology"
+  const select = doc.querySelector<HTMLSelectElement>('select#lesson') ?? subjectSelect(doc);
   const opt = select && Array.from(select.options).find((o) => subj.test(o.text.trim()));
   if (select && opt) {
     if (select.value !== opt.value) {
       setValue(select, opt.value);
       // the topic list follows the subject
-      await until(() => Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-')), wait);
+      await until(ofSubject, wait);
+      await settle(doc, wait);
     }
     done.push(`Subject ${opt.text.trim()}`);
-  } else if (!Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-'))) {
+  } else if (!ofSubject()) {
     todo.push(`Choose subject ${set.subject}`);
   }
+  log(`subject: ${desc(select)} → ${opt ? set.subject : 'not found'}`);
 
-  // 2. Study or Exam
+  // 2. Study or Exam, where the page has them
   const kind = byText(doc, set.kind === 'exam' ? /^exam$/i : /^study$/i).map((el) => el.closest('button') ?? el)[0];
   if (kind) {
     kind.click();
     done.push(set.kind === 'exam' ? 'Exam' : 'Study');
-  } else todo.push(set.kind === 'exam' ? 'Choose Exam' : 'Choose Study');
+  } else if (!ofSubject()) todo.push(set.kind === 'exam' ? 'Choose Exam' : 'Choose Study');
 
   // the topics may show only once the subject and Study or Exam are chosen
-  if (!Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-')))
-    await until(() => Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-')), wait, 3000);
+  if (!ofSubject()) await until(ofSubject, wait, 3000);
+  await settle(doc, wait, 1500);
 
-  // 3. only real exam questions
+  // 3. only real exam questions; the countries field shows once it is ticked
+  const tickReal = async () => {
+    const label = realLabel(doc);
+    const b = (doc.getElementById('onlyRealExam') as HTMLInputElement | null) ?? (label && boxFor(label));
+    if (b && !checked(b)) {
+      b.click();
+      await settle(doc, wait);
+    }
+    return b;
+  };
   if (set.realExam) {
-    const label = byText(doc, /^only real exam questions$/i)[0];
-    const b = label && boxFor(label);
-    if (b) {
-      tick(b, true);
-      done.push('Only real exam questions');
-    } else todo.push('Tick Only Real Exam Questions');
+    const b = await tickReal();
+    if (b) done.push('Only real exam questions');
+    else todo.push('Tick Only Real Exam Questions');
+    log(`real exam: ${desc(b)}`);
   }
 
-  // 3b. countries and authorities, as chosen in Settings
-  if (set.countries?.length) await chooseCountries(doc, set.countries, wait, done, todo);
+  // 3b. countries and authorities, as chosen in Settings; else a saved filter of yours with them
+  if (set.countries?.length) {
+    if (set.realExam) await until(() => countryField(doc), wait, 2000);
+    let { missing, names } = await chooseCountries(doc, set.countries, wait, log);
+    if (missing.length) {
+      const saved = savedFilterFor(doc, set.countries);
+      log(`saved filter: ${saved ? desc(saved) : 'none'}`);
+      if (saved) {
+        const toggle = saved.closest('[ngbdropdown], .dropdown')?.querySelector<HTMLElement>('[ngbdropdowntoggle], .dropdown-toggle');
+        if (toggle && !visible(saved)) {
+          press(toggle);
+          await until(() => visible(saved), wait, 1000);
+        }
+        press(saved);
+        await settle(doc, wait);
+        if (set.realExam) await tickReal();
+        ({ missing } = await chooseCountries(doc, missing, wait, log));
+        if (!missing.length) done.push(`Countries from your saved filter "${text(saved.querySelector('.sf-item-name') ?? saved)}"`);
+      }
+    } else done.push(`Countries ${names.join(', ')}`);
+    if (missing.length) todo.push(`Choose countries: ${missing.join(', ')}`);
+    else await settle(doc, wait);
+  }
 
   // 4. My progress, often behind "Show More Filters"
   if (set.progress) {
     const want = new RegExp(`^${set.progress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
     let label = byText(doc, want)[0];
     if (!label) {
-      byText(doc, /show more filters/i)[0]?.click();
+      (doc.querySelector<HTMLElement>('button.ntf-more') ?? byText(doc, /show more filters/i)[0])?.click();
       label = (await until(() => byText(doc, want)[0], wait, 1500)) ?? undefined!;
     }
     const b = label && boxFor(label);
     if (b) {
-      tick(b, true);
+      if (!checked(b)) {
+        b.click();
+        await settle(doc, wait);
+      }
       done.push(`My progress: ${set.progress}`);
     } else todo.push(`Under My progress, pick ${set.progress}`);
+    log(`progress: ${desc(b)}`);
   }
 
-  // 5. topics: only the set's ones ticked
+  // 5. topics: only the set's ones ticked, one box at a time, letting ATPLQ recount after each
   const wanted = new Set(set.subtopics?.length ? set.subtopics : set.topics);
+  const isWanted = (id: string) => [...wanted].some((w) => id === w || id.startsWith(w + '-'));
+  const parentOfWanted = (id: string) => [...wanted].some((w) => w.startsWith(id + '-'));
+  const parentOf = (id: string) => id.split('-').slice(0, 2).join('-');
+  const setBox = async (b: Box, on: boolean) => {
+    if (checked(b) === on) return;
+    const before = totalText(doc);
+    b.click();
+    // ATPLQ recounts after each box (sometimes by asking its server): wait for the new total, then for quiet
+    await until(() => totalText(doc) !== before, wait, 1600);
+    await settle(doc, wait, 2000);
+  };
   let rows = topicRows(doc);
   if (wanted.size) {
-    const master = byText(doc, /^subjects$/i)[0];
-    const all = master && boxFor(master);
-    if (all && checked(all)) all.click();
-    for (let pass = 0; pass < 3; pass++) {
-      await wait(250);
-      rows = topicRows(doc);
-      for (const [id, b] of rows) {
-        // a topic of a wanted subtopic stays as the site sets it (half ticked)
-        const parentOfWanted = [...wanted].some((w) => w.startsWith(id + '-'));
-        const inWanted = [...wanted].some((w) => id === w || id.startsWith(w + '-'));
-        if (parentOfWanted) continue;
-        tick(b, inWanted);
-      }
+    // everything off: the "Subjects" box when it is on, then any box still on that should not be
+    const all =
+      (doc.getElementById('selectAll') as HTMLInputElement | null) ??
+      (() => {
+        const master = byText(doc, /^subjects$/i)[0];
+        return master ? boxFor(master) : null;
+      })();
+    if (all && checked(all)) await setBox(all, false);
+    rows = topicRows(doc);
+    for (const [id, b] of rows) if (!isWanted(id) && checked(b)) await setBox(b, false);
+    // the set's topics; a subtopic of a wanted topic follows its topic, so it is left alone
+    rows = topicRows(doc);
+    for (const [id, b] of rows) {
+      if (id.split('-').length === 3 && wanted.has(parentOf(id))) continue;
+      if (isWanted(id)) await setBox(b, true);
     }
-    await wait(250);
+    log(`topics: ${rows.size} boxes (${desc(rows.values().next().value as Element | undefined)})`);
+
     rows = topicRows(doc);
     const missing = [...wanted].filter((id) => !rows.has(id) || !checked(rows.get(id)!));
-    const extra = [...rows].filter(
-      ([id, b]) => checked(b) && ![...wanted].some((w) => id === w || id.startsWith(w + '-') || w.startsWith(id + '-')),
-    );
+    const extra = [...rows].filter(([id, b]) => checked(b) && !isWanted(id) && !parentOfWanted(id));
+    // ATPLQ's total gone wrong: untick and tick the set's boxes once more, as you would by hand
+    const n = total(doc);
+    if (!missing.length && n !== null && n < 0) {
+      for (const id of wanted) {
+        const b = rows.get(id);
+        if (!b) continue;
+        await setBox(b, false);
+        await setBox(b, true);
+      }
+      log('topics ticked again for the total');
+    }
     if (!missing.length && !extra.length) done.push(`Topics ${[...wanted].join(', ')}`);
     for (const id of missing) todo.push(`Tick ${id}`);
     if (extra.length) todo.push(`Untick ${extra.map(([id]) => id).join(', ')}`);
@@ -306,40 +482,39 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
   // 6. number of questions: the field next to "Contains … questions of N", never more than the N ATPLQ has;
   // for "all that match" (0) it is set to N when it holds more
   {
-    const contains = byText(doc, /^contains/i)[0];
-    const box = contains?.closest('div, section, form') ?? null;
-    const ofN = () => {
-      const m = /of\s+([\d.,]+)/i.exec(box ? text(box) : '');
-      return m ? Number(m[1].replace(/[.,]/g, '')) : null;
-    };
-    // N follows the topics and filters just set: wait until it holds still
-    let last = ofN();
-    for (let t = 0; box && t < 3000; t += 400) {
-      await wait(400);
-      const now = ofN();
-      if (now === last) break;
-      last = now;
-    }
-    const field = box?.querySelector<HTMLInputElement>('input[type=number], input[type=text], input:not([type])');
-    const range = box?.querySelector<HTMLInputElement>('input[type=range]');
+    const box = countBox(doc);
+    await settle(doc, wait);
+    const last = total(doc);
+    const field =
+      doc.querySelector<HTMLInputElement>('input.totalQuestionCount') ??
+      box?.querySelector<HTMLInputElement>('input[type=number], input[type=text], input:not([type])');
+    const range = doc.querySelector<HTMLInputElement>('input#questionRange') ?? box?.querySelector<HTMLInputElement>('input[type=range]');
     const max = Math.min(last ?? Infinity, Number(range?.max || field?.max || 0) || Infinity);
     const current = Number(field?.value || range?.value || 0);
-    const n = set.questions > 0 ? Math.min(set.questions, max) : current > max ? max : 0;
-    if (n > 0 && (field || range)) {
-      if (field) setValue(field, String(n));
-      if (range) setValue(range, String(n));
-      await wait(150);
-      const shown = field ? Number(field.value) : n;
-      if (/-\d/.test(box ? text(box) : '') || shown > max) todo.push(`Set the number of questions to ${Math.max(1, max)} or fewer`);
-      else if (set.questions > 0) done.push(n < set.questions ? `${n} questions (all ATPLQ has for this)` : `${n} questions`);
-      else done.push(`All ${n} questions`);
-    } else if (set.questions > 0 && max <= 0) todo.push('No questions match: check the topics and filters');
-    else if (set.questions > 0) todo.push(`Set ${set.questions} questions`);
+    if (last !== null && last < 0) {
+      todo.push(
+        `ATPLQ shows no valid total (${last}): untick and tick one topic, or reload New Test, then set ${set.questions || 'the'} questions`,
+      );
+    } else {
+      const n = set.questions > 0 ? Math.min(set.questions, max) : current > max ? max : 0;
+      if (n > 0 && (field || range)) {
+        if (field) setValue(field, String(n));
+        if (range) setValue(range, String(n));
+        await wait(150);
+        const shown = field ? Number(field.value) : n;
+        if (/-\d/.test(box ? text(box) : '') || shown > max) todo.push(`Set the number of questions to ${Math.max(1, max)} or fewer`);
+        else if (set.questions > 0) done.push(n < set.questions ? `${n} questions (all ATPLQ has for this)` : `${n} questions`);
+        else done.push(`All ${n} questions`);
+      } else if (set.questions > 0 && max <= 0) todo.push('No questions match: check the topics and filters');
+      else if (set.questions > 0) todo.push(`Set ${set.questions} questions`);
+    }
+    log(`count: ${desc(field)} ${desc(range)} → ${field?.value ?? range?.value ?? '?'}`);
   }
 
   // 7. Start Test: shown, never clicked
-  const startEl = byText(doc, START)[0];
+  const startEl = doc.querySelector<HTMLElement>('button.startStudy') ?? byText(doc, START)[0];
   const start = startEl ? ((startEl.closest('button, a, [role=button]') as HTMLElement | null) ?? startEl) : null;
   if (!start) todo.push('Find Start Test');
-  return { done, todo, start };
+  log(`start: ${desc(start)}`);
+  return { done, todo, start, log: steps };
 }
