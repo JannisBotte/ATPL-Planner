@@ -9,7 +9,7 @@ import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import { standalone } from '../push';
 import TopicNotes from './TopicNotes';
-import { preparedSet, quickLine } from '../../engine/clickpath';
+import { preparedSet, quickLine, secondTestSize, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
 import { useBookmarklet } from '../bookmarklet';
@@ -48,8 +48,22 @@ function useNow(on: boolean) {
 export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'https://freetas.ai.studio/' } as const;
 
 /** The set at a glance and one tap into the bank. The timer is yours to start, once you begin. */
-function GoBar({ task }: { task: Task }) {
+/** Which test of a two-test set to prepare next, kept for the browser session. */
+function usePart(key: string): [1 | 2, (p: 1 | 2) => void] {
+  const [part, setPart] = useState<1 | 2>(() => (sessionStorage.getItem(key) === '2' ? 2 : 1));
+  return [
+    part,
+    (p) => {
+      sessionStorage.setItem(key, String(p));
+      setPart(p);
+    },
+  ];
+}
+
+function GoBar({ task, date }: { task: Task; date: string }) {
   const settings = useStore((x) => x.settings);
+  const two = twoTests(task);
+  const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`);
   const ext = useExtensionInfo((x) => x.version);
   const safari = useBookmarklet();
   const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'copiedApp' | 'nocopy'>('');
@@ -62,11 +76,20 @@ function GoBar({ task }: { task: Task }) {
     // from the Home Screen, iOS opens links in a small in-app window without bookmarks: copy only, ATPLQ goes in Safari itself
     const app = standalone();
     // both within the tap: Safari allows the clipboard and the new tab only then
-    navigator.clipboard?.writeText(encodeSet(preparedSet(task, settings, Date.now()))).then(
-      () => setState(app ? 'copiedApp' : 'copied'),
+    navigator.clipboard?.writeText(encodeSet(preparedSet(task, settings, Date.now(), part))).then(
+      () => {
+        setState(app ? 'copiedApp' : 'copied');
+        setDone(part);
+      },
       () => setState('nocopy'),
     );
     if (!app) window.open(BANK_URL.atplq, '_blank', 'noopener');
+  };
+  // the test just prepared, so the hint can say what comes next; the button moves on to test 2
+  const [done, setDoneState] = useState<0 | 1 | 2>(0);
+  const setDone = (p: 1 | 2) => {
+    setDoneState(p);
+    if (two && p === 1) setPart(2);
   };
   const prepare = () => {
     if (viaBookmark) return copyAndOpen();
@@ -74,16 +97,26 @@ function GoBar({ task }: { task: Task }) {
       if (ev.source !== window || ev.data?.type !== `${PREPARE_TYPE}/reply`) return;
       window.removeEventListener('message', onReply);
       setState(ev.data.ok ? 'sent' : 'error');
+      if (ev.data.ok) setDone(part);
     };
     window.addEventListener('message', onReply);
-    window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now()) }, location.origin);
+    window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now(), part) }, location.origin);
   };
   return (
     <div className="go-bar">
       {canPrepare && (
         <button type="button" className="pri go-prepare" onClick={prepare}>
           <Icon name="plane" />
-          Prepare in ATPLQ
+          {two
+            ? part === 1
+              ? 'Prepare test 1 of 2: wrong answers'
+              : `Prepare test 2 of 2: ${secondTestSize(task)} new`
+            : 'Prepare in ATPLQ'}
+        </button>
+      )}
+      {canPrepare && two && (
+        <button type="button" className="link sm go-part" onClick={() => setPart(part === 1 ? 2 : 1)}>
+          {part === 1 ? 'No wrong answers? Go to test 2' : 'Back to test 1'}
         </button>
       )}
       <a className={`btn ${canPrepare ? 'ghost' : 'pri'} go-open`} href={BANK_URL[task.bank]} target="_blank" rel="noopener noreferrer">
@@ -93,7 +126,9 @@ function GoBar({ task }: { task: Task }) {
       {state && (
         <span className={`sm go-state ${state === 'error' || state === 'nocopy' ? 'error' : ''}`} role="status">
           {state === 'sent'
-            ? 'ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.'
+            ? `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
+                two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
+              }`
             : state === 'copied'
               ? 'Copied. In ATPLQ tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
               : state === 'copiedApp'
@@ -307,7 +342,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
       </button>
       {open && (
         <div className="task-body" id={id}>
-          {!log && <GoBar task={task} />}
+          {!log && <GoBar task={task} date={date} />}
           <ol className="steps">
             {task.steps.map((s, i) => (
               <li key={i}>

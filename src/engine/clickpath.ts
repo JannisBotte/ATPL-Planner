@@ -128,13 +128,32 @@ export function quickLine(task: Pick<Task, 'subject' | 'topics' | 'subtopics' | 
   ];
 }
 
-/** What the extension needs to fill in ATPLQ's New Test form for this set (the first test of a review). */
-export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings, at: number): PreparedSet {
+/** ATPLQ sets done as two tests: every wrong answer first, then new questions for the rest. */
+export const twoTests = (task: Pick<Task, 'bank' | 'mode'>) =>
+  task.bank === 'atplq' && (task.mode === 'review' || task.mode === 'afterLesson');
+
+/** New questions in the second test of a review: the rest after the wrong answers, as its step says. */
+export function secondTestSize(task: Pick<Task, 'questions'> & { steps?: string[] }): number {
+  const m = task.steps?.map((s) => /^Test 2 · .*about (\d+)/.exec(s)).find(Boolean);
+  return Math.max(1, Math.min(task.questions, m ? +m[1] : task.questions));
+}
+
+/**
+ * What the extension needs to fill in ATPLQ's New Test form for this set. A review is two tests:
+ * part 1 every wrong answer, part 2 new questions for the rest.
+ */
+export function preparedSet(
+  task: Omit<Task, 'id' | 'steps'> & { steps?: string[] },
+  settings: Settings,
+  at: number,
+  part: 1 | 2 = 1,
+): PreparedSet {
   const sub = SUBJECT[task.subject];
   const whole = task.mode === 'mock' || task.mode === 'last100';
-  const firstWrong = task.mode === 'review' || task.mode === 'afterLesson';
+  const second = part === 2 && twoTests(task);
+  const firstWrong = !second && twoTests(task);
   const progress =
-    task.mode === 'unseen'
+    task.mode === 'unseen' || second
       ? 'Previously unseen'
       : task.mode === 'wrong' || firstWrong
         ? 'Incorrectly answered'
@@ -142,7 +161,7 @@ export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings
           ? 'Last Real Exam Questions'
           : '';
   const ids = whole ? [] : task.subtopics?.length ? task.subtopics : task.topics;
-  const questions = whole || firstWrong ? 0 : task.questions;
+  const questions = whole || firstWrong ? 0 : second ? secondTestSize(task) : task.questions;
   const countries = atplqCountriesOf(settings);
   return {
     bank: 'atplq',
@@ -154,7 +173,17 @@ export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings
     realExam: /real exam/i.test(settings.atplqFilter),
     ...(countries.length ? { countries } : {}),
     kind: task.mode === 'mock' ? 'exam' : 'study',
-    label: `${sub.short} ${ids.length ? ids.join(', ') : 'all topics'} · ${firstWrong ? 'test 1: every wrong answer' : questions ? `${questions} questions` : task.mode === 'mock' ? 'exam' : 'all questions'}`,
+    label: `${sub.short} ${ids.length ? ids.join(', ') : 'all topics'} · ${
+      firstWrong
+        ? 'test 1 of 2: every wrong answer'
+        : second
+          ? `test 2 of 2: ${questions} new questions`
+          : questions
+            ? `${questions} questions`
+            : task.mode === 'mock'
+              ? 'exam'
+              : 'all questions'
+    }`,
     at,
   };
 }
