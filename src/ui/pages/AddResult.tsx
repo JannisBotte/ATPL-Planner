@@ -11,6 +11,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
 import { usePlanner } from '../hooks';
+import { combineLogs } from '../../domain/taskResult';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 
 const MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== 'preview');
@@ -34,27 +35,6 @@ interface Draft {
   minutes: string;
   byPct: boolean;
   taskId: string;
-}
-
-/** The results saved for one set (split by topic, maybe) as one, to fill the form with. */
-function combined(logs: ResultLog[]): ResultLog | undefined {
-  if (!logs.length) return undefined;
-  if (logs.length === 1) return logs[0];
-  const sum = (f: (l: ResultLog) => number | undefined) =>
-    logs.every((l) => f(l) != null) ? logs.reduce((a, l) => a + f(l)!, 0) : undefined;
-  const questions = logs.reduce((a, l) => a + l.questions, 0);
-  const scored = logs.filter((l) => l.pct != null);
-  const n = scored.reduce((a, l) => a + l.questions, 0);
-  return {
-    ...logs[0],
-    topics: [...new Set(logs.flatMap((l) => l.topics))],
-    subtopics: [...new Set(logs.flatMap((l) => l.subtopics ?? []))],
-    questions,
-    correct: sum((l) => l.correct),
-    skipped: logs.reduce((a, l) => a + (l.skipped ?? 0), 0) || undefined,
-    pct: n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : undefined,
-    minutes: logs.reduce((a, l) => a + (l.minutes ?? 0), 0) || undefined,
-  };
 }
 
 function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: string, last?: ResultLog): Draft {
@@ -115,7 +95,7 @@ export default function AddResult() {
   // a set already done: its result, to change (the figures it was saved with, not an empty form)
   const prior = useMemo(() => {
     const id = params.get('task');
-    return id && !editing ? combined(s.logs.filter((l) => l.date === startDate && l.taskId === id)) : undefined;
+    return id && !editing ? combineLogs(s.logs.filter((l) => l.date === startDate && l.taskId === id)) : undefined;
   }, [params, s.logs, startDate, editing]);
 
   const [d, setD] = useState<Draft>(() => draftFrom(editing ?? prior, plannedTask, startDate, s.logs.at(-1)));
