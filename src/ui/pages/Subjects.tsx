@@ -229,7 +229,7 @@ export default function Subjects() {
       </p>
       <CourseCard model={cfModel} />
       {weak.length > 0 && (
-        <section className="card">
+        <section className="card" id="find-weak">
           <h2>Needs work</h2>
           <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
           <ul className="weak">
@@ -272,7 +272,7 @@ function ComingReviews({
   const list = day ? coming.topics.filter((c) => (day === t ? c.due <= t : c.due === day)) : coming.topics;
   const shown = all || day ? list : list.slice(0, 8);
   return (
-    <section className="card">
+    <section className="card" id="find-reviews">
       <h2>Coming reviews</h2>
       <p className="sm mut">
         Topics that come back in the next 7 days if you practise nothing else. Overdue ones count for today. Change how often in{' '}
@@ -353,7 +353,7 @@ function YourNotes({ onShow }: { onShow: (code: SubjectCode, topic: string) => v
     items: list.filter((n) => n.found!.subject.code === x.code).sort((a, b) => b.at.localeCompare(a.at)),
   })).filter((g) => g.items.length);
   return (
-    <details className="card your-notes">
+    <details className="card your-notes" id="find-notes">
       <summary>
         <h2>Your notes ({list.length})</h2>
         <span className="sm mut">to read before a test</span>

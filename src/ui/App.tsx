@@ -9,6 +9,7 @@ import { useCalendarRefresh } from './calendar';
 import SyncBadge from './components/SyncBadge';
 import Logo from './components/Logo';
 import ThemeToggle from './components/ThemeToggle';
+import Search from './components/Search';
 import SyncPrompt from './components/SyncPrompt';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
@@ -189,6 +190,7 @@ export default function App() {
           <OfflineChip />
           <SyncBadge />
           <ThemeToggle />
+          <Search />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
             <Icon name="guide" />
           </NavLink>

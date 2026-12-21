@@ -337,7 +337,7 @@ function RemindersCard() {
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
-    <section className="card remind-card">
+    <section className="card remind-card" id="set-remind">
       <h2>Reminders</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
@@ -821,7 +821,7 @@ function Appearance() {
     ['dark', 'Dark'],
   ];
   return (
-    <section className="card">
+    <section className="card" id="set-look">
       <h2>Appearance</h2>
       <div className="seg" role="group" aria-label="Appearance">
         {opts.map(([v, label]) => (
