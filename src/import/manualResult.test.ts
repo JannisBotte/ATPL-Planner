@@ -33,7 +33,7 @@ describe('figuresOf', () => {
 
 describe('buildLogs', () => {
   it('makes one manual log with all figures and the time it was finished', () => {
-    const logs = buildLogs({ ...base, skipped: 2, correct: 28, minutes: 45, name: '  PT 2  ', subtopic: '050-01-02' });
+    const logs = buildLogs({ ...base, skipped: 2, correct: 28, minutes: 45, name: '  PT 2  ', subtopics: ['050-01-02'] });
     expect(logs).toHaveLength(1);
     const [l] = logs as Exclude<typeof logs, { error: string }>;
     expect(l).toMatchObject({
@@ -73,5 +73,24 @@ describe('buildLogs', () => {
   it('checks the date and minutes', () => {
     expect(buildLogs({ ...base, date: '' })).toHaveProperty('error');
     expect(buildLogs({ ...base, minutes: 900 })).toHaveProperty('error');
+  });
+  it('takes subtopics that were not planned, and their topics with them', () => {
+    const logs = buildLogs({ ...base, topics: ['050-01'], subtopics: ['050-01-02', '050-02-01', '050-01-02', '010-01-01'] });
+    expect(logs).toMatchObject([{ topics: ['050-01', '050-02'], subtopics: ['050-01-02', '050-02-01'] }]);
+  });
+  it('gives each topic of a split its own subtopics', () => {
+    const logs = buildLogs({
+      ...base,
+      topics: ['050-01', '050-02'],
+      subtopics: ['050-02-01'],
+      split: [
+        { topic: '050-01', questions: 20, correct: 15 },
+        { topic: '050-02', questions: 20, correct: 15 },
+      ],
+    });
+    expect(logs).toMatchObject([
+      { topics: ['050-01'], subtopics: undefined },
+      { topics: ['050-02'], subtopics: ['050-02-01'] },
+    ]);
   });
 });

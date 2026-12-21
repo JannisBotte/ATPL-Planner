@@ -24,7 +24,7 @@ interface Draft {
   bank: Bank;
   subject: SubjectCode;
   topics: string[];
-  subtopic: string;
+  subtopics: string[];
   mode: Mode;
   name: string;
   total: string;
@@ -48,7 +48,7 @@ function combined(logs: ResultLog[]): ResultLog | undefined {
   return {
     ...logs[0],
     topics: [...new Set(logs.flatMap((l) => l.topics))],
-    subtopics: undefined,
+    subtopics: [...new Set(logs.flatMap((l) => l.subtopics ?? []))],
     questions,
     correct: sum((l) => l.correct),
     skipped: logs.reduce((a, l) => a + (l.skipped ?? 0), 0) || undefined,
@@ -65,7 +65,7 @@ function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: str
       bank: log.bank,
       subject: log.subject,
       topics: log.topics,
-      subtopic: log.subtopics?.[0] ?? '',
+      subtopics: log.subtopics ?? [],
       mode: log.mode === 'preview' ? 'mixed' : log.mode,
       name: log.name ?? '',
       total: String(log.questions + (log.skipped ?? 0)),
@@ -82,7 +82,7 @@ function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: str
     bank: task?.bank ?? last?.bank ?? 'atplq',
     subject: task?.subject ?? last?.subject ?? '010',
     topics: task?.topics ?? [],
-    subtopic: task?.subtopics?.length === 1 ? task.subtopics[0] : '',
+    subtopics: task?.subtopics ?? [],
     mode: task && task.mode !== 'preview' ? task.mode : 'unseen',
     name: '',
     total: task ? String(task.questions) : '',
@@ -156,7 +156,7 @@ export default function AddResult() {
     bank: d.bank,
     subject: d.subject,
     topics: d.topics,
-    subtopic: d.subtopic || undefined,
+    subtopics: d.subtopics,
     mode: taskOk ? tasks.find((t) => t.id === d.taskId)!.mode : d.mode,
     name: d.name,
     total: num(d.total) ?? 0,
@@ -220,7 +220,6 @@ export default function AddResult() {
     );
 
   const topics = SUBJECT[d.subject].topics;
-  const one = d.topics.length === 1 ? topics.find((t) => t.id === d.topics[0]) : undefined;
   const setLine = (t: Task) =>
     `${MODE_LABEL[t.mode]} · ${SUBJECT[t.subject].short} ${t.topics.length ? t.topics.join(', ') : 'all topics'} · ${t.questions} questions`;
 
@@ -278,19 +277,28 @@ export default function AddResult() {
 
       <form onSubmit={save} aria-label={editing ? 'Edit result' : 'Add a result'}>
         {picked ? (
-          <section className="card picked">
-            <span className="tag bank">{BANK_LABEL[picked.bank]}</span>
-            <div className="grow">
-              <b>{SUBJECT[picked.subject].name}</b>
-              <br />
-              <span className="sm mut">
-                {d.date === today() ? 'Today' : fmtDate(d.date)} · {setLine(picked)}
-              </span>
-            </div>
-            <button type="button" className="ghost" onClick={() => setStep(open.length ? 'pick' : 'full')}>
-              Change
-            </button>
-          </section>
+          <>
+            <section className="card picked">
+              <span className="tag bank">{BANK_LABEL[picked.bank]}</span>
+              <div className="grow">
+                <b>{SUBJECT[picked.subject].name}</b>
+                <br />
+                <span className="sm mut">
+                  {d.date === today() ? 'Today' : fmtDate(d.date)} · {setLine(picked)}
+                </span>
+              </div>
+              <button type="button" className="ghost" onClick={() => setStep(open.length ? 'pick' : 'full')}>
+                Change
+              </button>
+            </section>
+            <details className="card more-topics">
+              <summary>
+                <b>Did other topics or subtopics too?</b> <span className="sm mut">{chosenLine(d)}</span>
+              </summary>
+              <p className="sm mut">Add what you took in beyond the plan. A topic without a subtopic ticked counts as the whole topic.</p>
+              <TopicPicker d={d} set={set} />
+            </details>
+          </>
         ) : (
           <>
             <section className="card">
@@ -329,7 +337,7 @@ export default function AddResult() {
                 Subject
                 <select
                   value={d.subject}
-                  onChange={(e) => set({ subject: e.target.value as SubjectCode, topics: [], subtopic: '', taskId: '' })}
+                  onChange={(e) => set({ subject: e.target.value as SubjectCode, topics: [], subtopics: [], taskId: '' })}
                 >
                   {SUBJECTS.map((x) => (
                     <option key={x.code} value={x.code}>
@@ -338,42 +346,7 @@ export default function AddResult() {
                   ))}
                 </select>
               </label>
-              <div className="field">
-                <span className="lbl">
-                  Topics <span className="sm">{d.topics.length ? `${d.topics.length} chosen` : 'none chosen: the whole subject'}</span>
-                </span>
-                <div className="chips" role="group" aria-label="Topics">
-                  {topics.map((t) => {
-                    const on = d.topics.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        className="chip"
-                        aria-pressed={on}
-                        onClick={() => set({ topics: on ? d.topics.filter((x) => x !== t.id) : [...d.topics, t.id].sort(), subtopic: '' })}
-                      >
-                        <b>{t.id.slice(4)}</b> {t.title}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {one && one.subtopics.length > 0 && (
-                <label className="f">
-                  <span>
-                    Subtopic <span className="sm">(optional)</span>
-                  </span>
-                  <select value={d.subtopic} onChange={(e) => set({ subtopic: e.target.value })}>
-                    <option value="">Whole topic</option>
-                    {one.subtopics.map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.id} {x.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <TopicPicker d={d} set={set} />
             </section>
           </>
         )}
@@ -569,5 +542,55 @@ export default function AddResult() {
         </div>
       </form>
     </main>
+  );
+}
+
+/** What is chosen, in one short line. */
+function chosenLine(d: Draft): string {
+  if (!d.topics.length) return 'Now: the whole subject';
+  const n = d.subtopics.length;
+  return `Now: ${d.topics.map((t) => t.slice(4)).join(', ')}${n ? ` · ${n} subtopic${n > 1 ? 's' : ''}` : ''}`;
+}
+
+/** Topics of the subject to tick, and under each ticked topic its subtopics. */
+function TopicPicker({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void }) {
+  const topics = SUBJECT[d.subject].topics;
+  const toggleTopic = (id: string) =>
+    d.topics.includes(id)
+      ? set({ topics: d.topics.filter((x) => x !== id), subtopics: d.subtopics.filter((x) => !x.startsWith(`${id}-`)) })
+      : set({ topics: [...d.topics, id].sort() });
+  const toggleSub = (id: string) =>
+    set({ subtopics: d.subtopics.includes(id) ? d.subtopics.filter((x) => x !== id) : [...d.subtopics, id].sort() });
+  return (
+    <>
+      <div className="field">
+        <span className="lbl">
+          Topics <span className="sm">{d.topics.length ? `${d.topics.length} chosen` : 'none chosen: the whole subject'}</span>
+        </span>
+        <div className="chips" role="group" aria-label="Topics">
+          {topics.map((t) => (
+            <button key={t.id} type="button" className="chip" aria-pressed={d.topics.includes(t.id)} onClick={() => toggleTopic(t.id)}>
+              <b>{t.id.slice(4)}</b> {t.title}
+            </button>
+          ))}
+        </div>
+      </div>
+      {topics
+        .filter((t) => d.topics.includes(t.id) && t.subtopics.length > 0)
+        .map((t) => (
+          <div className="field" key={t.id}>
+            <span className="lbl">
+              Subtopics of {t.id.slice(4)} {t.title} <span className="sm">(optional; none: the whole topic)</span>
+            </span>
+            <div className="chips" role="group" aria-label={`Subtopics of ${t.id}`}>
+              {t.subtopics.map((x) => (
+                <button key={x.id} type="button" className="chip" aria-pressed={d.subtopics.includes(x.id)} onClick={() => toggleSub(x.id)}>
+                  <b>{x.id.slice(7)}</b> {x.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+    </>
   );
 }

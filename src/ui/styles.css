@@ -5318,3 +5318,13 @@ main #lba-h,
     display: none;
   }
 }
+/* a planned set: topics or subtopics added beyond the plan */
+.add details.more-topics {
+  display: block;
+}
+.more-topics > * + * {
+  margin-top: 14px;
+}
+.more-topics summary {
+  cursor: pointer;
+}
