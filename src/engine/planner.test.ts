@@ -594,6 +594,17 @@ describe('catching up after missed days', () => {
     expect(catchUpFor(s, TODAY, 300)!.missed).toBe(minutesAvailable(addDays(D0, 4), s));
   });
 
+  it('days you took off are not missed time', () => {
+    const off = missed((x) => (x.settings.restDays = [addDays(D0, 3), addDays(D0, 4)]));
+    expect(catchUpFor(off, TODAY, 300)).toBeNull();
+    const p = planDay(TODAY, off, [], TODAY);
+    expect(p.catchUp).toBeUndefined();
+    expect(p.notes.some(isCatchUpNote)).toBe(false);
+    // one of the two days off: only the other counts
+    const one = missed((x) => (x.settings.restDays = [addDays(D0, 4)]));
+    expect(catchUpFor(one, TODAY, 300)!.missed).toBe(minutesAvailable(addDays(D0, 3), one));
+  });
+
   it('only today: a day ahead or the forecast does not count days not lived yet as missed', () => {
     const s = missed();
     expect(planDay(TODAY, s).catchUp).toBeUndefined();
