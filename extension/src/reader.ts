@@ -91,6 +91,8 @@ export interface ReaderOptions {
   store?: () => Promise<StoreRead>;
   /** Finished tests in a piece of data the site loaded (ATPLQ: test reports and the dashboard). */
   attemptsIn?: (data: unknown) => Attempt[];
+  /** Adds what else is known about the attempts (ATPLQ: subtopics from the test's analytics panel). */
+  enrich?: (attempts: Attempt[] | undefined) => Promise<Attempt[] | undefined>;
 }
 
 export function startReader(source: Bank, opts: ReaderOptions = {}) {
@@ -146,9 +148,10 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
       tests: netAttempts?.length,
     });
     const stats = [...rows.values()];
-    const attempts = mergeAttempts(stored?.ok ? stored.attempts : undefined, netAttempts);
+    const merged = mergeAttempts(stored?.ok ? stored.attempts : undefined, netAttempts);
+    const attempts = opts.enrich ? await opts.enrich(merged).catch(() => merged) : merged;
     if (!stats.length && !attempts?.length) return;
-    const key = JSON.stringify([stats, attempts?.map((a) => a.id + a.at)]);
+    const key = JSON.stringify([stats, attempts?.map((a) => a.id + a.at + (a.subtopics?.length ?? 0))]);
     if (key === last) return;
     last = key;
     void queue({ schema: SYNC_SCHEMA, source, capturedAt: new Date().toISOString(), stats, ...(attempts ? { attempts } : {}) });
