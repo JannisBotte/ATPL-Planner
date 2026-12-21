@@ -72,6 +72,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 const PREPARED = 'preparedSet';
 const ATPLQ_TABS = ['https://app.atplquestions.com/*', 'https://*.atplquestions.com/*'];
 const area = () => chrome.storage.session ?? chrome.storage.local;
+const NEW_TEST_URL = 'newTestUrl';
+/** An ATPLQ page address without query or fragment. */
+const ATPLQ_URL = /^https:\/\/([a-z0-9-]+\.)*atplquestions\.com\/[\w\-/]*$/i;
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (sender.id !== chrome.runtime.id) return;
@@ -83,7 +86,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         await chrome.tabs.update(tab.id, { active: true });
         if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
         await chrome.tabs.sendMessage(tab.id, { kind: 'prepare-now' }).catch(() => undefined);
-      } else await chrome.tabs.create({ url: 'https://app.atplquestions.com/' });
+      } else {
+        // New Test's address, once a prepared set has been there
+        const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
+        await chrome.tabs.create({ url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/' });
+      }
       reply({ ok: true });
     })().catch((e) => reply({ ok: false, error: String(e) }));
     return true;
@@ -95,4 +102,6 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     return true;
   }
   if (msg?.kind === 'prepared-used') void area().remove(PREPARED);
+  if (msg?.kind === 'new-test-url' && typeof msg.url === 'string' && ATPLQ_URL.test(msg.url))
+    void chrome.storage.local.set({ [NEW_TEST_URL]: msg.url });
 });

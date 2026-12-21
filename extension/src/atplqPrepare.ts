@@ -1,9 +1,9 @@
 /**
- * On ATPLQ: when the planner asked to prepare a set, waits for the New Test form, fills it in for that set
+ * On ATPLQ: when the planner asked to prepare a set, goes to New Test (by its menu link), fills it in for that set
  * and says what is ready and what is left. Start Test stays yours to click.
  */
 import type { PreparedSet } from '../../src/shared/schema';
-import { fillNewTest, isNewTest } from './newTestForm';
+import { fillNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
 import { showResult } from './banner';
 
 /** A prepared set is used once, within this time of asking. */
@@ -17,11 +17,18 @@ async function run() {
   if (!set || Date.now() - set.at > FRESH_MS) return;
   busy = true;
   try {
-    // you may still be logging in or on another page: wait for the form
-    for (let t = 0; !isNewTest(document); t += 500) {
+    // on another page: go to New Test by its menu link; still logging in: wait until there is one
+    let tried = false;
+    for (let t = 0; !isNewTestPage(document); t += 500) {
       if (t > FRESH_MS) return;
+      if (!tried && newTestLink(document)) {
+        tried = true;
+        if (await openNewTest(document)) break;
+      }
       await new Promise((res) => setTimeout(res, 500));
     }
+    // next time the tab opens right there
+    await chrome.runtime.sendMessage({ kind: 'new-test-url', url: location.origin + location.pathname }).catch(() => undefined);
     await chrome.runtime.sendMessage({ kind: 'prepared-used' }).catch(() => undefined);
     showResult(set, await fillNewTest(document, set));
   } finally {

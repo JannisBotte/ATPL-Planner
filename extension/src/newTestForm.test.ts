@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PreparedSet } from '../../src/shared/schema';
-import { countryNames, fillNewTest, isNewTest } from './newTestForm';
+import { countryNames, fillNewTest, isNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
 
 /** A made-up New Test page with the same parts as the real one: subject select, Study/Exam, filters, topic tree, count, Start Test. */
 const TOPICS: Record<string, [string, string[]][]> = {
@@ -211,5 +211,44 @@ describe('countries and the number of questions', () => {
     expect((document.getElementById('n') as HTMLInputElement).value).toBe('59');
     expect(r.done).toContain('All 59 questions');
     expect(r.todo).toEqual([]);
+  });
+});
+
+describe('getting to New Test', () => {
+  beforeEach(() => (document.body.innerHTML = ''));
+
+  it('goes there by the menu link, also while the menu is folded away, and waits for the form', async () => {
+    document.body.innerHTML = `<nav hidden><a href="/dashboard">Dashboard</a><a href="/new-test" id="go"><i>+</i> New Test</a></nav><h1>Dashboard</h1>`;
+    let clicked = 0;
+    document.getElementById('go')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      clicked++;
+      // the site's own page change, a moment later
+      setTimeout(() => page('050 - Meteorology'), 100);
+    });
+    expect(isNewTestPage(document)).toBe(false);
+    expect(newTestLink(document)?.id).toBe('go');
+    expect(await openNewTest(document, fast, 2000)).toBe(true);
+    expect(clicked).toBe(1);
+    expect(isNewTest(document)).toBe(true);
+  });
+
+  it('is already there, or has no way there yet (logged out)', async () => {
+    page();
+    expect(await openNewTest(document, fast)).toBe(true);
+    document.body.innerHTML = '<h1>Log in</h1><button>Log in</button>';
+    expect(await openNewTest(document, fast)).toBe(false);
+  });
+
+  it('fills in a New Test page whose topics show only after Study', async () => {
+    page('050 - Meteorology');
+    const tree = document.getElementById('tree')!;
+    const html = tree.innerHTML;
+    tree.innerHTML = '';
+    expect(isNewTestPage(document)).toBe(true);
+    document.getElementById('study')!.addEventListener('click', () => setTimeout(() => (tree.innerHTML = html), 100));
+    const r = await fillNewTest(document, set({ topics: ['050-02'], questions: 0, progress: '' }), fast);
+    expect(r.todo).toEqual([]);
+    expect(r.done).toContain('Topics 050-02');
   });
 });

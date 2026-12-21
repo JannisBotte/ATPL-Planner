@@ -92,6 +92,32 @@ const START = /^(?:.{0,3}\s)?Start Test$/i;
 /** Is this the New Test form? */
 export const isNewTest = (doc: Document) => byText(doc, START).length > 0 && topicRows(doc).size > 0;
 
+/** The subject choice of the New Test page ("050 - Meteorology"), there before any topics show. */
+const subjectSelect = (doc: Document) =>
+  Array.from(doc.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => /^\d{3}\s*-\s/.test(o.text.trim())));
+
+/** The New Test page, also before its topics show (the form fills in what is missing). */
+export const isNewTestPage = (doc: Document) => isNewTest(doc) || (byText(doc, START).length > 0 && !!subjectSelect(doc));
+
+const NEW_TEST = /^(?:\W{0,3}\s*)?new test$/i;
+
+/** The way to New Test on any ATPLQ page: its link in the menu (also while the menu is folded away). */
+export function newTestLink(doc: Document): HTMLElement | null {
+  const hits = Array.from(doc.querySelectorAll<HTMLElement>('a, button, [role=link], [role=menuitem], [role=tab]')).filter((e) =>
+    NEW_TEST.test(text(e)),
+  );
+  return hits.find((e) => e instanceof HTMLAnchorElement && e.getAttribute('href')) ?? hits[0] ?? null;
+}
+
+/** Goes to New Test from wherever you are on ATPLQ, and waits for its form. False when there is no way there yet. */
+export async function openNewTest(doc: Document, wait: Wait = sleep, ms = 8000): Promise<boolean> {
+  if (isNewTestPage(doc)) return true;
+  const link = newTestLink(doc);
+  if (!link) return false;
+  link.click();
+  return !!(await until(() => isNewTestPage(doc), wait, ms));
+}
+
 async function until<T>(get: () => T | null | undefined, wait: Wait, ms = 4000): Promise<T | null> {
   for (let t = 0; t <= ms; t += 200) {
     const v = get();
@@ -196,9 +222,9 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
   const subj = new RegExp(`^${set.subject}\\b`);
 
   // 1. subject: the select with an option like "050 - Meteorology"
-  const select = Array.from(doc.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => subj.test(o.text.trim())));
-  if (select) {
-    const opt = Array.from(select.options).find((o) => subj.test(o.text.trim()))!;
+  const select = subjectSelect(doc);
+  const opt = select && Array.from(select.options).find((o) => subj.test(o.text.trim()));
+  if (select && opt) {
     if (select.value !== opt.value) {
       setValue(select, opt.value);
       // the topic list follows the subject
@@ -215,6 +241,10 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
     kind.click();
     done.push(set.kind === 'exam' ? 'Exam' : 'Study');
   } else todo.push(set.kind === 'exam' ? 'Choose Exam' : 'Choose Study');
+
+  // the topics may show only once the subject and Study or Exam are chosen
+  if (!Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-')))
+    await until(() => Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-')), wait, 3000);
 
   // 3. only real exam questions
   if (set.realExam) {

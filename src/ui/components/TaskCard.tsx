@@ -95,9 +95,9 @@ function GoBar({ task }: { task: Task }) {
           {state === 'sent'
             ? 'ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.'
             : state === 'copied'
-              ? 'Copied. In ATPLQ open New Test, tap ATPL Prepare in your favourites and allow Paste.'
+              ? 'Copied. In ATPLQ tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
               : state === 'copiedApp'
-                ? 'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ › New Test, tap ATPL Prepare in your favourites and allow Paste.'
+                ? 'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ, tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
                 : state === 'nocopy'
                   ? 'Could not copy the set. Use the steps below instead.'
                   : 'The extension did not answer. Use Open ATPLQ instead.'}
