@@ -2,7 +2,7 @@
  * Data the browser extension sends to the planner. Shared by the extension and the web app;
  * bump SYNC_SCHEMA when the shape changes.
  */
-import type { Bank, Exam, SubjectCode, TimetableEntry } from '../domain/types';
+import type { Bank, Exam, ResultPart, SubjectCode, TimetableEntry } from '../domain/types';
 
 export const SYNC_SCHEMA = 1;
 export const MESSAGE_TYPE = 'atpl-planner/sync';
@@ -36,6 +36,10 @@ export interface Attempt {
   /** The bank's own name for it, e.g. a progress test. */
   name?: string;
   minutes?: number;
+  /** Questions left unanswered, if the bank tells them. */
+  skipped?: number;
+  /** Answers per topic or subtopic (EASA ids), if the bank tells them. */
+  parts?: ResultPart[];
   /** Only the summary was seen (e.g. a list of recent tests): a full record of the same quiz replaces it. */
   partial?: boolean;
 }

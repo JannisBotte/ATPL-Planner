@@ -5328,3 +5328,17 @@ main #lba-h,
 .more-topics summary {
   cursor: pointer;
 }
+/* Progress: subtopic scores under a topic, from tests read per subtopic */
+.sub-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 4px;
+  color: var(--mut);
+}
+.sub-scores b {
+  white-space: nowrap;
+}
+.hist-parts b {
+  white-space: nowrap;
+}

@@ -28,6 +28,10 @@ interface Part {
   right: number;
   topics: Set<string>;
   subs: Set<string>;
+  /** Questions left unanswered. */
+  empty: number;
+  /** Answers per topic or subtopic, as the report's chart gives them. */
+  byId: Map<string, { questions: number; correct: number }>;
 }
 
 function fromReport(r: Obj): Attempt[] {
@@ -49,7 +53,18 @@ function fromReport(r: Obj): Attempt[] {
     const right = num(c.correctSum) ?? 0;
     const n = right + (num(c.wrongSum) ?? 0);
     if (n <= 0) continue;
-    const p = parts.get(ref.subject) ?? { subject: ref.subject, n: 0, right: 0, topics: new Set<string>(), subs: new Set<string>() };
+    const p = parts.get(ref.subject) ?? {
+      subject: ref.subject,
+      n: 0,
+      right: 0,
+      topics: new Set<string>(),
+      subs: new Set<string>(),
+      empty: 0,
+      byId: new Map<string, { questions: number; correct: number }>(),
+    };
+    p.empty += num(c.unansweredSum) ?? 0;
+    const one = p.byId.get(ref.id) ?? { questions: 0, correct: 0 };
+    p.byId.set(ref.id, { questions: one.questions + n, correct: one.correct + right });
     p.n += n;
     p.right += right;
     const bits = ref.id.split('-');
@@ -62,9 +77,16 @@ function fromReport(r: Obj): Attempt[] {
     const n = right + (num(test.falseAnswerCount) ?? 0);
     const subject = idFromCode(name ?? '')?.subject ?? (name ? findSubject(name) : undefined);
     if (!subject || n <= 0) return [];
-    parts.set(subject, { subject, n, right, topics: new Set(), subs: new Set() });
+    parts.set(subject, { subject, n, right, topics: new Set(), subs: new Set(), empty: 0, byId: new Map() });
   }
   const total = [...parts.values()].reduce((a, p) => a + p.n, 0);
+  // questions not answered: named by the report, or the test's size beyond the answers
+  const size = num(test.questionCount) ?? num(test.totalQuestionCount);
+  const empty =
+    num(test.emptyAnswerCount) ??
+    num(test.unansweredCount) ??
+    num(test.blankAnswerCount) ??
+    (size != null && size > total ? size - total : 0);
   return [...parts.values()].map((p) => ({
     id: parts.size > 1 ? `${id}:${p.subject}` : id,
     at,
@@ -73,6 +95,8 @@ function fromReport(r: Obj): Attempt[] {
     correct: p.right,
     topics: p.topics.size ? [...p.topics].sort() : undefined,
     subtopics: p.subs.size ? [...p.subs].sort() : undefined,
+    parts: p.byId.size ? [...p.byId].sort(([a], [b]) => (a < b ? -1 : 1)).map(([id, x]) => ({ id, ...x })) : undefined,
+    skipped: p.empty > 0 ? Math.round(p.empty) : parts.size === 1 && empty > 0 ? Math.round(empty) : undefined,
     kind,
     name,
     minutes: seconds > 0 ? Math.max(1, Math.round(((seconds / 60) * p.n) / total)) : undefined,

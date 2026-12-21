@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { SUBJECT } from '../domain/syllabus';
 import type { PlannerState } from '../domain/types';
-import { subjectTotalOf, topicTotalOf } from './model';
+import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 
 const withCounts = (counts: Record<string, number>): PlannerState => {
   const s = defaultState();
@@ -33,5 +33,34 @@ describe('question counts', () => {
     expect(subjectTotalOf(s, '050', 'atplq').v).toBe(3000);
     const rest = topics.slice(1).reduce((a, id) => a + topicTotalOf(s, id, 'atplq').v, 0);
     expect(Math.abs(rest - 2900)).toBeLessThanOrEqual(topics.length);
+  });
+});
+
+describe('answers per topic and subtopic', () => {
+  it('scores and covers each topic and subtopic by what the bank reported, not evenly', () => {
+    const s = defaultState();
+    const log = {
+      id: 'l1',
+      date: '2027-01-05',
+      bank: 'atplq' as const,
+      subject: '050' as const,
+      topics: ['050-01', '050-02'],
+      mode: 'unseen' as const,
+      questions: 20,
+      pct: 70,
+      source: 'extension' as const,
+      parts: [
+        { id: '050-01-02', questions: 16, correct: 16 },
+        { id: '050-02', questions: 4, correct: 0 },
+      ],
+    };
+    const m = buildModel({ ...s, logs: [log] }, null).topics;
+    expect(m['050-01'].practices).toEqual([{ date: '2027-01-05', pct: 100, questions: 16 }]);
+    expect(m['050-02'].practices).toEqual([{ date: '2027-01-05', pct: 0, questions: 4 }]);
+    // the answers of 050-01 went to its subtopic 02 only
+    expect(Object.keys(m['050-01'].subSeen)).toEqual(['050-01-02']);
+    // without parts the same result is spread evenly, at one score
+    const even = buildModel({ ...s, logs: [{ ...log, parts: undefined }] }, null).topics;
+    expect(even['050-01'].practices[0]).toMatchObject({ pct: 70, questions: 10 });
   });
 });

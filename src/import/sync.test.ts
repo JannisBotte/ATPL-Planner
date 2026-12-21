@@ -290,6 +290,43 @@ describe('quizzes from the bank history', () => {
     expect(none.rows).toHaveLength(0);
     expect(none.quiet).toBe(true);
   });
+  it('keeps right and wrong answers, unanswered questions and the answers per subtopic of a quiz', () => {
+    const p = proposeSync(
+      base(),
+      [
+        read(atDay('2027-01-05', 9), [
+          {
+            id: 'd1',
+            at: atDay('2027-01-05', 8),
+            subject: '050',
+            questions: 19,
+            correct: 14,
+            skipped: 1,
+            topics: ['050-09'],
+            subtopics: ['050-09-01', '050-09-02'],
+            parts: [
+              { id: '050-09-01', questions: 15, correct: 12 },
+              { id: '050-09-02', questions: 4, correct: 2 },
+              { id: '010-01', questions: 3, correct: 3 }, // another subject: left out
+              { id: '050-09-03', questions: 2, correct: 5 }, // does not add up: left out
+            ],
+          },
+        ]),
+      ],
+      '2027-01-05',
+    )!;
+    const s = acceptSync(base(), p, acceptAll(p));
+    expect(s.logs.at(-1)).toMatchObject({
+      questions: 19,
+      correct: 14,
+      skipped: 1,
+      pct: 74,
+      parts: [
+        { id: '050-09-01', questions: 15, correct: 12 },
+        { id: '050-09-02', questions: 4, correct: 2 },
+      ],
+    });
+  });
 });
 
 describe('quizzes arriving late or left out', () => {

@@ -159,7 +159,29 @@ export default function History() {
                         {l.subject} {SUBJECT[l.subject].name}
                       </b>
                       {l.name && <span className="sm">{l.name}</span>}
-                      {refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>}
+                      {l.parts?.length ? (
+                        <span className="sm hist-parts">
+                          {l.parts.map((x, i) => {
+                            const pct = Math.round((x.correct / x.questions) * 100);
+                            return (
+                              <span key={x.id}>
+                                {i > 0 && ' · '}
+                                {refLabel(x.id)} <b className={scoreClass(pct)}>{pct} %</b>{' '}
+                                <span className="mut">
+                                  ({x.correct}/{x.questions})
+                                </span>
+                              </span>
+                            );
+                          })}
+                        </span>
+                      ) : (
+                        refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
+                      )}
+                      {l.correct != null && (
+                        <span className="sm mut">
+                          {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
+                        </span>
+                      )}
                       {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
                     </span>
                     <span className="hist-num hist-q">

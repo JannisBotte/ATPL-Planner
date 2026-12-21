@@ -184,6 +184,43 @@ function addCoverage(m: TopicModel, subIds: string[], amount: number) {
   if (left > 1e-9 && subIds.length) for (const id of subIds) m.subSeen[id] = (m.subSeen[id] ?? 0) + left / subIds.length;
 }
 
+interface TopicPart {
+  questions: number;
+  correct: number;
+  /** Questions per subtopic. */
+  subs: Map<string, number>;
+  /** Questions the bank gave for the topic as a whole. */
+  whole: number;
+}
+
+/**
+ * A result's answers per topic, from the parts the bank reported, scaled to the questions the result
+ * counts; null when it has none (they are then spread over its topics).
+ */
+export function partsByTopic(log: ResultLog): Map<string, TopicPart> | null {
+  const parts = (log.parts ?? []).filter(
+    (p) =>
+      p.questions > 0 &&
+      p.correct >= 0 &&
+      p.correct <= p.questions &&
+      topicById(p.id.split('-').slice(0, 2).join('-'))?.subject.code === log.subject,
+  );
+  const sum = parts.reduce((a, p) => a + p.questions, 0);
+  if (!sum) return null;
+  const k = log.questions > 0 ? log.questions / sum : 1;
+  const out = new Map<string, TopicPart>();
+  for (const p of parts) {
+    const tid = p.id.split('-').slice(0, 2).join('-');
+    const t = out.get(tid) ?? { questions: 0, correct: 0, subs: new Map<string, number>(), whole: 0 };
+    t.questions += p.questions * k;
+    t.correct += p.correct * k;
+    if (p.id === tid) t.whole += p.questions * k;
+    else t.subs.set(p.id, (t.subs.get(p.id) ?? 0) + p.questions * k);
+    out.set(tid, t);
+  }
+  return out;
+}
+
 /** Shares of a whole-subject set per topic: by the questions each has left, else by its size; null for even shares. */
 function spread(ms: (TopicModel | undefined)[] | null): number[] | null {
   if (!ms) return null;
@@ -231,34 +268,43 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       if (log.pct != null) (mocks[log.subject] ||= []).push({ date: log.date, pct: log.pct });
       if (log.mode === 'mock') continue;
     }
-    const tids = log.topics.length ? log.topics : SUBJECT[log.subject].topics.map((t) => t.id);
+    // a bank that reports the answers per topic and subtopic says where they went and how each went
+    const parts = partsByTopic(log);
+    const tids = parts ? [...parts.keys()] : log.topics.length ? log.topics : SUBJECT[log.subject].topics.map((t) => t.id);
     // a set on the whole subject draws its questions from where most are left, not evenly from every topic
-    const share = spread(log.topics.length ? null : tids.map((t) => topics[t]));
+    const share = parts ? null : spread(log.topics.length ? null : tids.map((t) => topics[t]));
     for (const [i, tid] of tids.entries()) {
       const m = topics[tid];
       if (!m) continue;
-      const per = share ? log.questions * share[i] : log.questions / tids.length;
+      const part = parts?.get(tid);
+      const per = part ? part.questions : share ? log.questions * share[i] : log.questions / tids.length;
+      const pct = part ? (part.correct / part.questions) * 100 : log.pct;
       // coverage: only this bank
       const counts = log.bank === bank;
       if (counts && COVERAGE[log.mode] > 0) {
-        const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
-        addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * COVERAGE[log.mode]);
+        if (part) {
+          for (const [sid, n] of part.subs) addCoverage(m, [sid], n * COVERAGE[log.mode]);
+          if (part.whole > 0) addCoverage(m, Object.keys(m.subTotal), part.whole * COVERAGE[log.mode]);
+        } else {
+          const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
+          addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * COVERAGE[log.mode]);
+        }
       }
       // practice history from every bank: reviews follow knowledge, not the bank
       if (log.mode === 'wrong') {
-        if (log.pct != null) m.wrongOpen = Math.max(0, m.wrongOpen - per * (log.pct / 100));
+        if (pct != null) m.wrongOpen = Math.max(0, m.wrongOpen - per * (pct / 100));
         continue;
       }
-      if (log.pct != null && log.bank === bank) m.wrongOpen += per * COVERAGE[log.mode] * (1 - log.pct / 100);
+      if (pct != null && log.bank === bank) m.wrongOpen += per * COVERAGE[log.mode] * (1 - pct / 100);
       const last = m.practices.at(-1);
       if (last && last.date === log.date) {
-        if (log.pct != null) {
+        if (pct != null) {
           const prev = last.pct == null ? 0 : last.pct * last.questions;
           const n = (last.pct == null ? 0 : last.questions) + per;
-          last.pct = (prev + log.pct * per) / n;
+          last.pct = (prev + pct * per) / n;
           last.questions = n;
         }
-      } else m.practices.push({ date: log.date, pct: log.pct ?? null, questions: per });
+      } else m.practices.push({ date: log.date, pct: pct ?? null, questions: per });
       m.lastPractice = log.date;
     }
   }
