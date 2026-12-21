@@ -12,6 +12,7 @@ import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
 import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
+import { partsWithSubtopics } from '../../domain/subtopicParts';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 
 const MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== 'preview');
@@ -113,6 +114,14 @@ export default function AddResult() {
   // 'pick': choose the set; 'set': a planned set, only the figures to fill in; 'full': everything
   const [step, setStep] = useState<'pick' | 'set' | 'full'>(() => (editing ? 'full' : plannedTask ? 'set' : open.length ? 'pick' : 'full'));
   const [split, setSplit] = useState<Record<string, { q: string; c: string }>>({});
+  // scores per subtopic of a result being changed, e.g. one the extension read without them
+  const [subScores, setSubScores] = useState<Record<string, { q: string; c: string }>>(() =>
+    Object.fromEntries(
+      (editing?.parts ?? [])
+        .filter((p) => p.id.split('-').length === 3)
+        .map((p) => [p.id, { q: String(p.questions), c: String(p.correct) }]),
+    ),
+  );
   const [msg, setMsg] = useState('');
   const [saved, setSaved] = useState<string | null>(null);
   const set = (p: Partial<Draft>) => {
@@ -156,8 +165,27 @@ export default function AddResult() {
     const logs = buildLogs(input);
     if ('error' in logs) return setMsg(logs.error);
     // the bank's answers per topic stay with a result whose figures were not changed
-    if (editing?.parts && logs.length === 1 && logs[0].subject === editing.subject && logs[0].questions === editing.questions)
-      logs[0].parts = editing.parts;
+    const same = !!editing && logs.length === 1 && logs[0].subject === editing.subject && logs[0].questions === editing.questions;
+    if (same && editing?.parts) logs[0].parts = editing.parts;
+    // scores per subtopic typed in: they become the result's parts
+    const entries = Object.entries(subScores)
+      .map(([id, x]) => ({ id, questions: num(x.q) ?? 0, correct: num(x.c) ?? 0 }))
+      .filter((x) => x.questions > 0 && x.id.startsWith(d.subject + '-'));
+    const hadSubs = editing?.parts?.some((p) => p.id.split('-').length === 3);
+    if (editing && logs.length === 1 && (entries.length || hadSubs)) {
+      // what the bank said per topic (subtopics folded into their topic), while the figures are the same
+      const byTopic = new Map<string, { id: string; questions: number; correct: number }>();
+      for (const p of same ? (editing.parts ?? []) : []) {
+        const t = p.id.split('-').slice(0, 2).join('-');
+        const x = byTopic.get(t) ?? { id: t, questions: 0, correct: 0 };
+        byTopic.set(t, { id: t, questions: x.questions + p.questions, correct: x.correct + p.correct });
+      }
+      const parts = partsWithSubtopics({ ...logs[0], parts: byTopic.size ? [...byTopic.values()] : undefined }, entries);
+      if ('error' in parts) return setMsg(parts.error);
+      logs[0].parts = parts.length ? parts : undefined;
+      const subs = parts.filter((p) => p.id.split('-').length === 3).map((p) => p.id);
+      logs[0].subtopics = subs.length ? subs : logs[0].subtopics?.filter((x) => !hadSubs || !editing.parts?.some((p) => p.id === x));
+    }
     saveResults(logs, {
       replaceId: editing?.id,
       replaceTask: input.taskId ? { taskId: input.taskId, date: input.date } : undefined,
@@ -459,6 +487,14 @@ export default function AddResult() {
               </table>
             </details>
           )}
+          {editing && (
+            <SubtopicScores
+              subject={d.subject}
+              topics={editing.parts?.length ? [...new Set(editing.parts.map((p) => p.id.slice(0, 6)))] : d.topics}
+              value={subScores}
+              set={setSubScores}
+            />
+          )}
         </section>
 
         {picked ? (
@@ -575,5 +611,79 @@ function TopicPicker({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void })
           </div>
         ))}
     </>
+  );
+}
+
+/** Scores per subtopic for a result being changed: questions and correct answers, as the bank showed them. */
+function SubtopicScores({
+  subject,
+  topics,
+  value,
+  set,
+}: {
+  subject: SubjectCode;
+  topics: string[];
+  value: Record<string, { q: string; c: string }>;
+  set: (v: Record<string, { q: string; c: string }>) => void;
+}) {
+  const list = SUBJECT[subject].topics.filter((t) => topics.includes(t.id));
+  const filled = Object.values(value).filter((x) => x.q.trim()).length;
+  return (
+    <details className="split sub-scores-edit" open={filled > 0}>
+      <summary>Score per subtopic{filled ? ` (${filled})` : ' (optional)'}</summary>
+      <p className="sm mut">
+        As ATPLQ’s Study analytics shows them during a test: questions and correct answers for each subtopic you know. The rest of a topic’s
+        answers stays with the topic.
+      </p>
+      {list.length ? (
+        <table>
+          <thead>
+            <tr>
+              <th>Subtopic</th>
+              <th className="r">Questions</th>
+              <th className="r">Correct</th>
+            </tr>
+          </thead>
+          {list.map((t) => (
+            <tbody key={t.id}>
+              <tr className="sub-scores-topic">
+                <th colSpan={3}>
+                  {t.id} {t.title}
+                </th>
+              </tr>
+              {t.subtopics.map((x) => (
+                <tr key={x.id}>
+                  <td>
+                    <b>{x.id.slice(7)}</b> {x.title}
+                  </td>
+                  <td className="r">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      aria-label={`Questions in ${x.id}`}
+                      value={value[x.id]?.q ?? ''}
+                      onChange={(e) => set({ ...value, [x.id]: { q: e.target.value, c: value[x.id]?.c ?? '' } })}
+                    />
+                  </td>
+                  <td className="r">
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      aria-label={`Correct in ${x.id}`}
+                      value={value[x.id]?.c ?? ''}
+                      onChange={(e) => set({ ...value, [x.id]: { q: value[x.id]?.q ?? '', c: e.target.value } })}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          ))}
+        </table>
+      ) : (
+        <p className="sm mut">Pick the topics of this result above first.</p>
+      )}
+    </details>
   );
 }

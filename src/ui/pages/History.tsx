@@ -188,6 +188,11 @@ export default function History() {
                         </span>
                       )}
                       {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
+                      {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
+                        <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
+                          + Scores per subtopic
+                        </Link>
+                      )}
                     </span>
                     <span className="hist-num hist-q">
                       <b>{l.questions}</b> <span className="sm mut">questions</span>
