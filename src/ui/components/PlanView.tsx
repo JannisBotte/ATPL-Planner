@@ -8,6 +8,7 @@ import { usePlanner } from '../hooks';
 import { LESSON_LABEL } from '../labels';
 import Icon from './Icon';
 import TaskCard from './TaskCard';
+import { taskResult } from '../../domain/taskResult';
 import TopicPicker, { type PickedTopics } from './TopicPicker';
 
 /** Set what a lesson covered: then it gets its own ATPLQ set. */
@@ -104,7 +105,7 @@ export default function PlanView({
   hideNote?: (note: string) => boolean;
 }) {
   const logs = useStore((s) => s.logs);
-  const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
+  const logOf = (id: string) => taskResult(logs, date, id);
   // a day behind you has no "next" set: nothing opens by itself there
   const nextId = canSave && date >= today() ? plan.tasks.find((t) => !logOf(t.id))?.id : undefined;
   // undefined: follow the next open set; null: all closed; an id: that set open

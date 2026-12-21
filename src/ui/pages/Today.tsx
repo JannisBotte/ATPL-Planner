@@ -31,6 +31,7 @@ import PtProgress from '../components/PtProgress';
 import { MiniTimeline } from '../components/TimelineBar';
 import { cachedForecast, usePlanner } from '../hooks';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
+import { taskResult } from '../../domain/taskResult';
 import { scoreClass } from '../components/SyncPrompt';
 
 /** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
@@ -56,7 +57,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
   }, [s, date, plan, done]);
   const [open, setOpen] = useState<string | null>(null);
   if (!sets.length && !done.length) return null;
-  const logOf = (id: string) => logs.find((l) => l.date === date && l.taskId === id);
+  const logOf = (id: string) => taskResult(logs, date, id);
   const rows = [...done, ...sets.map((x) => ({ ...x.task, reason: x.why }))];
   const why = new Map(sets.map((x) => [x.task.id, x.why]));
   return (
