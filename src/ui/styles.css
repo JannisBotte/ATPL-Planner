@@ -1820,21 +1820,115 @@ fieldset.choice label.chk {
 fieldset.choice input {
   margin-top: 4px;
 }
-.bankline {
+/* the data link to the banks, top right of Today's head */
+.hero-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 6px 16px;
   flex-wrap: wrap;
-  padding: 6px 14px;
+}
+.datalink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px 2px 2px 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--surface) 80%, transparent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mut);
+  position: relative;
 }
-.bankline .icon {
+.dl-bank {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 0;
+  white-space: nowrap;
+}
+.dl-bank + .dl-bank {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.dl-bank i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mut);
+  opacity: 0.45;
+}
+.dl-bank.ok i {
+  background: var(--ok);
+  opacity: 1;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 22%, transparent);
+}
+.dl-bank.old i {
+  background: var(--warn);
+  opacity: 1;
+}
+.dl-when {
+  font-weight: 500;
+  color: color-mix(in oklab, var(--mut) 85%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.dl-bank.old .dl-when {
+  color: var(--warn);
+}
+.dl-refresh {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--brand);
+  cursor: pointer;
 }
-.bankline button {
-  min-height: 32px;
+.dl-refresh:hover {
+  background: var(--neutral-soft);
+}
+.dl-refresh svg {
+  width: 15px;
+  height: 15px;
+}
+.dl-refresh.busy svg {
+  animation: dl-spin 0.9s linear infinite;
+}
+@keyframes dl-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dl-refresh.busy svg {
+    animation: none;
+  }
+}
+.dl-msg {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+@media (max-width: 560px) {
+  .datalink {
+    margin-left: 0;
+  }
 }
 
 /* ---------- readiness and weak topics ---------- */
@@ -3282,8 +3376,7 @@ html[data-theme='dark'] {
   border: 1px solid var(--line);
 }
 .callout .icon,
-.menu .icon,
-.bankline .icon {
+.menu .icon {
   color: var(--mut);
 }
 .page-icon {

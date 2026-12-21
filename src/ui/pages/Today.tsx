@@ -197,7 +197,10 @@ export default function Today() {
   return (
     <main>
       <Hero>
-        <span className="eyebrow">{fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <div className="hero-top">
+          <span className="eyebrow">{fmtDate(t, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <BankStatus />
+        </div>
         <h1>
           {greet}
           {festive && (
@@ -289,7 +292,6 @@ export default function Today() {
       <StartSmall plan={plan} date={t} />
       <HolidayAsk date={t} />
       <Setup />
-      <BankStatus />
       <SchoolLine date={t} />
       <PtProgress date={t} />
       <PlanChanged plan={plan} />
