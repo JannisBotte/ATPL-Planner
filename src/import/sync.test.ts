@@ -401,3 +401,57 @@ describe('a bank known only by its tests (ATPLQ reports)', () => {
     ]);
   });
 });
+
+describe('a review done as two ATPLQ tests', () => {
+  const at = (h: number) => new Date(`2027-01-05T${String(h).padStart(2, '0')}:00:00`).toISOString();
+  const state = (): PlannerState => {
+    const s = defaultState();
+    const task = (id: string, mode: 'review' | 'unseen') => ({
+      id,
+      bank: 'atplq' as const,
+      subject: '050' as const,
+      mode,
+      topics: ['050-09'],
+      questions: 40,
+      minutes: 40,
+      reason: '',
+      steps: [],
+    });
+    const plan: DayPlan = {
+      date: '2027-01-05',
+      phase: 'course',
+      dayType: 'study',
+      minutesAvailable: 120,
+      notes: [],
+      createdAt: '',
+      tasks: [task('r1', 'review'), task('u1', 'unseen')],
+    };
+    return {
+      ...s,
+      plans: { '2027-01-05': plan },
+      lastSync: { atplq: at(7) },
+      historyFrom: { atplq: at(7) },
+      // test 1 (the wrong answers) came in an earlier read
+      logs: [
+        {
+          id: 'atplq-t1',
+          date: '2027-01-05',
+          bank: 'atplq',
+          subject: '050',
+          topics: ['050-09'],
+          mode: 'review',
+          questions: 8,
+          taskId: 'r1',
+          source: 'extension',
+        },
+      ],
+    };
+  };
+  const pay = (attempts: SyncPayload['attempts']): SyncPayload => ({ schema: SYNC_SCHEMA, source: 'atplq', capturedAt: at(12), attempts });
+  const quiz = (id: string, h: number) => ({ id, at: at(h), subject: '050' as const, questions: 32, correct: 25, topics: ['050-09'] });
+
+  it('counts the second test as the same set, and a third one no more', () => {
+    const p = proposeSync(state(), [pay([quiz('t2', 9), quiz('t3', 10)])], '2027-01-05')!;
+    expect(p.rows.map((r) => r.taskId)).toEqual(['r1', 'u1']);
+  });
+});

@@ -29,6 +29,7 @@ import type {
   TimetableEntry,
 } from '../domain/types';
 import { planDay } from '../engine/planner';
+import { twoTests } from '../engine/clickpath';
 import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
 export interface ProposalRow {
@@ -145,9 +146,13 @@ const KIND_MODE: Record<NonNullable<Attempt['kind']>, Mode> = {
   preview: 'preview',
 };
 
-/** A set of that day for a quiz: same bank and subject, sharing a topic, or any one when the quiz names none. */
-function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>): Task | undefined {
-  const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && !done.has(t.id));
+/**
+ * A set of that day for a quiz: same bank and subject, sharing a topic, or any one when the quiz names none.
+ * A set done as two tests (wrong answers, then new ones) still takes its second test.
+ */
+function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>, tests: Map<string, number>): Task | undefined {
+  const open = (t: Task) => !done.has(t.id) || (twoTests(t) && (tests.get(t.id) ?? 0) < 2);
+  const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && open(t));
   const topics = a.topics ?? [];
   const shares = (t: Task) => t.topics.some((x) => topics.includes(x)) || !!t.subtopics?.some((x) => a.subtopics?.includes(x));
   if (a.kind === 'exam') return fits.find((t) => t.mode === 'mock' || t.mode === 'last100');
@@ -173,6 +178,16 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
   const doneOf = (d: ISODate) => {
     if (!doneCache.has(d)) doneCache.set(d, new Set(state.logs.filter((l) => l.date === d && l.taskId).map((l) => l.taskId!)));
     return doneCache.get(d)!;
+  };
+  // quizzes from the bank's history counted as each set so far, by day
+  const testsCache = new Map<ISODate, Map<string, number>>();
+  const testsOf = (d: ISODate) => {
+    if (!testsCache.has(d)) {
+      const m = new Map<string, number>();
+      for (const l of state.logs) if (l.date === d && l.taskId && l.source === 'extension') m.set(l.taskId, (m.get(l.taskId) ?? 0) + 1);
+      testsCache.set(d, m);
+    }
+    return testsCache.get(d)!;
   };
   const known = new Set([...state.logs.map((l) => l.id), ...state.deletedLogs]);
   const days = new Set<ISODate>([date]);
@@ -231,7 +246,8 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         days.add(day);
         const topics = (a.topics ?? []).filter((t) => topicById(t)?.subject.code === a.subject);
         const subtopics = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
-        const task = matchAttempt(tasksOf(day), p.source, { ...a, topics, subtopics }, doneOf(day));
+        const task = matchAttempt(tasksOf(day), p.source, { ...a, topics, subtopics }, doneOf(day), testsOf(day));
+        if (task) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
         rows.push({
           key: `${p.source}:a:${a.id}`,
           bank: p.source,

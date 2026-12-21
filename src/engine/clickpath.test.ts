@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
-import { preparedSet, quickLine } from './clickpath';
+import { preparedSet, twoTests, quickLine } from './clickpath';
 
 describe('the set at a glance', () => {
   it('names subject, topics, what to pick and the questions', () => {
@@ -39,9 +39,29 @@ describe('a set for the extension to prepare', () => {
       realExam: true,
       countries: ['Germany (LBA)'],
       kind: 'study',
-      label: 'MET 050-01, 050-06 · test 1: every wrong answer',
+      label: 'MET 050-01, 050-06 · test 1 of 2: every wrong answer',
       at: 5,
     });
+  });
+  it('then new questions for the rest of a review, as many as its step says', () => {
+    const steps = [
+      'Open ATPLQ',
+      'Test 1 · My progress: Incorrectly answered, all of them (about 12)',
+      'Test 2 · My progress: Previously unseen questions, the rest (about 68)',
+    ];
+    expect(preparedSet({ ...base, mode: 'review', questions: 80, steps }, st, 5, 2)).toMatchObject({
+      questions: 68,
+      progress: 'Previously unseen',
+      label: 'MET 050-01, 050-06 · test 2 of 2: 68 new questions',
+    });
+    // without the step: the whole set; a set of one test has no second part
+    expect(preparedSet({ ...base, mode: 'afterLesson', questions: 30 }, st, 5, 2).questions).toBe(30);
+    expect(preparedSet({ ...base, mode: 'unseen', questions: 50 }, st, 5, 2)).toMatchObject({
+      questions: 50,
+      label: 'MET 050-01, 050-06 · 50 questions',
+    });
+    expect(twoTests({ bank: 'atplq', mode: 'review' })).toBe(true);
+    expect(twoTests({ bank: 'freetas', mode: 'review' })).toBe(false);
   });
   it('names every country chosen in Settings, and none when there is none', () => {
     const two = { ...st, atplqCountries: ['Germany (LBA)', 'Austria (Austro Control)'] };
