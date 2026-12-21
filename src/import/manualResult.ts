@@ -4,6 +4,7 @@
  * do not count as done. With a split by topic, each topic becomes its own result (same time and name),
  * so weak topics show up on Progress.
  */
+import { subtopicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, ResultLog, SubjectCode } from '../domain/types';
 
 export interface TopicSplit {
@@ -19,7 +20,8 @@ export interface ManualResult {
   bank: Bank;
   subject: SubjectCode;
   topics: string[];
-  subtopic?: string;
+  /** Subtopics done; their topics count as done too. A topic without one of its subtopics here counts whole. */
+  subtopics?: string[];
   mode: Mode;
   name?: string;
   /** Questions in the test. */
@@ -71,6 +73,14 @@ export function buildLogs(r: ManualResult): Omit<ResultLog, 'id'>[] | { error: s
   const name = r.name?.trim() ? r.name.trim().slice(0, 80) : undefined;
   const base = { date: r.date, at, bank: r.bank, subject: r.subject, mode: r.mode, name, taskId: r.taskId, source: 'manual' as const };
 
+  // a subtopic added to the set brings its topic along
+  const subs = [...new Set(r.subtopics ?? [])].filter((id) => subtopicById(id)?.subject.code === r.subject).sort();
+  const topics = [...new Set([...r.topics, ...subs.map((id) => subtopicById(id)!.topic.id)])].sort();
+  const subsOf = (ts: string[]) => {
+    const l = subs.filter((id) => ts.includes(subtopicById(id)!.topic.id));
+    return l.length ? l : undefined;
+  };
+
   const rows = (r.split ?? []).filter((s) => s.questions > 0);
   if (rows.length) {
     const sum = rows.reduce((a, s) => a + s.questions, 0);
@@ -80,6 +90,7 @@ export function buildLogs(r: ManualResult): Omit<ResultLog, 'id'>[] | { error: s
     return rows.map((s) => ({
       ...base,
       topics: [s.topic],
+      subtopics: subsOf([s.topic]),
       questions: s.questions,
       correct: s.correct,
       pct: Math.round((s.correct / s.questions) * 100),
@@ -89,8 +100,8 @@ export function buildLogs(r: ManualResult): Omit<ResultLog, 'id'>[] | { error: s
   return [
     {
       ...base,
-      topics: r.topics,
-      subtopics: r.subtopic && r.topics.length === 1 ? [r.subtopic] : undefined,
+      topics,
+      subtopics: subsOf(topics),
       questions: f.answered,
       correct: f.correct,
       skipped: whole(r.skipped) || undefined,
