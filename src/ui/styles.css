@@ -5021,118 +5021,278 @@ html.xmas .week.year {
   color: var(--bad);
 }
 
-/* momentum: rank, the chain of study days and badges */
-.momentum .mo-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px 28px;
+/* momentum: rank as a shoulder board, the way to the next rank as a route, the logbook and badges */
+.momentum {
+  --gold: light-dark(#b8891f, #e0b54a);
+  --board: light-dark(#1d2c4c, #2a3d68);
+}
+.mo-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.mo-run {
+  display: inline-flex;
   align-items: center;
-  margin-top: 8px;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--ok) 14%, var(--surface));
+  color: var(--ok);
+  font-size: 13px;
+  font-weight: 700;
+}
+.mo-run svg {
+  width: 14px;
+  height: 14px;
+}
+.mo-top {
+  display: grid;
+  grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 36px;
+  margin-top: 4px;
 }
 .mo-rank {
   display: flex;
   gap: 14px;
   align-items: center;
-  min-width: 0;
 }
-.mo-wings {
-  position: relative;
+.mo-epaulette {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--c-pt) 14%, var(--surface));
-  color: color-mix(in oklab, var(--c-pt) 80%, var(--ink));
+  width: 30px;
+  height: 50px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
 }
-.mo-wings svg {
-  width: 34px;
-  height: 34px;
+.mo-epaulette .board {
+  fill: var(--board);
+  stroke: color-mix(in oklab, var(--gold) 45%, transparent);
+  stroke-width: 1;
 }
-.mo-wings i {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--c-pt);
-  color: var(--surface);
-  font: 700 11px/20px inherit;
-  font-style: normal;
-  text-align: center;
+.mo-epaulette .gold {
+  fill: var(--gold);
 }
 .mo-rank-text {
+  display: grid;
   min-width: 0;
-  flex: 1;
 }
 .mo-rank-text > b {
-  font-size: 18px;
+  font-size: 20px;
+  line-height: 1.2;
 }
-.mo-rank-text .progress {
-  margin: 6px 0 4px;
-}
-.mo-rank-text .progress i {
-  background: var(--c-pt);
-}
-.mo-chain-wrap {
-  display: flex;
-  gap: 6px;
-}
-.mo-days {
+.mo-route {
   display: grid;
-  grid-template-rows: repeat(7, 14px);
-  gap: 3px;
-  font-size: 9px;
-  line-height: 14px;
+  grid-template-columns: auto minmax(60px, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+.mo-icao {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.mo-icao.to {
   color: var(--mut);
 }
-.mo-chain {
-  display: flex;
-  gap: 3px;
+.mo-track {
+  position: relative;
+  height: 2px;
+  margin: 12px 4px;
+  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px);
 }
-.mo-week {
-  display: grid;
-  grid-template-rows: repeat(7, 14px);
-  gap: 3px;
+.mo-track > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+  border-radius: 2px;
 }
-.mo-day {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
+.mo-track::before,
+.mo-track::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
   box-sizing: border-box;
-  vertical-align: -2px;
 }
-.mo-day.study {
+.mo-track::before {
+  left: -5px;
+  background: var(--gold);
+}
+.mo-track::after {
+  right: -5px;
+  border: 2px solid var(--mut);
+  background: var(--surface);
+}
+.mo-plane {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+.mo-plane svg {
+  width: 18px;
+  height: 18px;
+}
+.mo-eta {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-top: -2px;
+}
+.mo-logbook {
+  margin-top: 16px;
+  padding: 12px 14px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--neutral-soft) 60%, var(--surface));
+}
+.mo-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.mo-log {
+  display: flex;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0 0 18px;
+}
+.mo-wp {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  outline-offset: 2px;
+}
+/* the line to the next day: solid while the chain holds, broken by a day without practice */
+.mo-wp::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 100%;
+  height: 2px;
   background: var(--ok);
 }
-.mo-day.rest {
-  background: repeating-linear-gradient(135deg, var(--line) 0 2px, transparent 2px 4px);
-  border: 1px solid var(--line);
+.mo-wp.link-none::after {
+  display: none;
 }
-.mo-day.missed {
-  border: 1.5px solid color-mix(in oklab, var(--mut) 45%, transparent);
+.mo-wp.link-faint::after {
+  background: var(--line);
 }
-.mo-day.open {
-  border: 1.5px dashed var(--ok);
+.mo-wp.link-broken::after {
+  height: 0;
+  border-top: 2px dashed color-mix(in oklab, var(--bad) 45%, transparent);
+  background: none;
 }
-.mo-legend {
-  margin: 12px 0 0;
+.mo-mark {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-sizing: border-box;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
 }
-.mo-legend .mo-day {
+.mo-wp.study .mo-mark {
   width: 11px;
   height: 11px;
-  border-radius: 3px;
-  margin: 0 2px 0 6px;
+  background: var(--ok);
+  box-shadow: 0 0 0 2px var(--surface);
 }
-.mo-legend .mo-day:first-child {
-  margin-left: 0;
+.mo-wp.rest .mo-mark {
+  border: 2px solid var(--ok);
+  background: var(--surface);
+}
+.mo-wp.missed .mo-mark {
+  width: 14px;
+  height: 14px;
+  color: var(--bad);
+  background: var(--surface);
+}
+.mo-wp.before .mo-mark {
+  width: 5px;
+  height: 5px;
+  background: var(--line);
+}
+.mo-wp.open .mo-mark {
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1.5px dashed var(--ok);
+}
+.mo-wp.open .mo-mark svg {
+  width: 13px;
+  height: 13px;
+}
+.mo-tick {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  font-size: 10px;
+  color: var(--mut);
+  white-space: nowrap;
+  border-left: 1px solid var(--line);
+  padding: 2px 0 0 3px;
+  margin-left: -0.5px;
+}
+.mo-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 4px 0 0;
+}
+.mo-legend .nw {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mo-key {
+  display: inline-grid;
+  place-items: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  line-height: 1;
+}
+.mo-key.study {
+  background: var(--ok);
+}
+.mo-key.rest {
+  border: 2px solid var(--ok);
+}
+.mo-key.missed {
+  width: auto;
+  color: var(--bad);
+  font-weight: 700;
 }
 .mo-badges {
-  margin-top: 10px;
+  margin-top: 12px;
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
@@ -5153,32 +5313,46 @@ html.xmas .week.year {
   gap: 10px;
   min-width: 0;
 }
+/* badges as round patches with a gold rim */
 .mo-badge-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: color-mix(in oklab, var(--ok) 15%, var(--surface));
-  color: var(--ok);
-}
-.mo-badge.rank .mo-badge-icon {
-  background: color-mix(in oklab, var(--c-pt) 15%, var(--surface));
-  color: var(--c-pt);
+  background: var(--board);
+  color: var(--gold);
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    inset 0 0 0 4px var(--board),
+    inset 0 0 0 5px color-mix(in oklab, var(--gold) 50%, transparent);
 }
 .mo-badge-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
-@media (max-width: 560px) {
-  .momentum .mo-grid {
+@media (max-width: 720px) {
+  .mo-top {
     grid-template-columns: minmax(0, 1fr);
   }
-  .mo-chain-wrap {
-    justify-content: center;
+}
+@media (max-width: 560px) {
+  .mo-route {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .mo-route .mo-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .mo-icao.to {
+    text-align: right;
+  }
+  .mo-tick {
+    font-size: 9px;
   }
 }
+
 textarea.why-text {
   display: block;
   margin-top: 4px;

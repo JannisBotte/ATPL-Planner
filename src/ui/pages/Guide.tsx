@@ -151,8 +151,9 @@ export default function Guide() {
           </li>
           <li>
             <b>Momentum</b> on Today shows your rank on the way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by
-            questions answered), the chain of study days of the last 8 weeks (rest days do not break it) and your badges. A new badge or
-            rank is said once at the top of Today. Switch it all off under Settings › Motivation.
+            questions answered) as a shoulder board with one to four stripes, the route to the next rank, the logbook of the last 4 weeks
+            (every day with practice is a waypoint on one line; rest days keep it going, a day without practice breaks it) and your badges.
+            A new badge or rank is said once at the top of Today. Switch it all off under Settings › Motivation.
           </li>
         </ol>
         <div className="tip">
