@@ -5342,3 +5342,41 @@ main #lba-h,
 .hist-parts b {
   white-space: nowrap;
 }
+
+/* tooltips: terms with an explanation have a dotted underline; one box shows it on hover or tap */
+[data-tip] {
+  cursor: help;
+}
+.stat > span[data-tip],
+.stat > b[data-tip],
+th span[data-tip] {
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+}
+.tooltip {
+  position: fixed;
+  z-index: 60;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: light-dark(#1d2735, #e9eef5);
+  color: light-dark(#f4f7fb, #121a26);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 22%);
+  pointer-events: none;
+  animation: tip-in 0.12s ease-out;
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tooltip {
+    animation: none;
+  }
+}

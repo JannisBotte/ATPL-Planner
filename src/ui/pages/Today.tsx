@@ -32,6 +32,7 @@ import { MiniTimeline } from '../components/TimelineBar';
 import { cachedForecast, usePlanner } from '../hooks';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 import { taskResult } from '../../domain/taskResult';
+import { PHASE_TIP, TIP } from '../tips';
 import { scoreClass } from '../components/SyncPrompt';
 
 /** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
@@ -244,7 +245,7 @@ export default function Today() {
 
       <div className="stats">
         <div className="stat">
-          <span>Progress today</span>
+          <span data-tip={TIP.progressToday}>Progress today</span>
           <b>
             {done.length} / {plan.tasks.length} sets
           </b>
@@ -253,14 +254,14 @@ export default function Today() {
           </div>
         </div>
         <div className="stat">
-          <span>Time left</span>
+          <span data-tip={TIP.timeLeft}>Time left</span>
           <b>{fmtMinutes(left)}</b>
           <small>
             {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))} planned
           </small>
         </div>
-        <Link className="stat stat-link" to="/exams" title="Your exams">
-          <span>Next exam</span>
+        <Link className="stat stat-link" to="/exams">
+          <span data-tip={TIP.nextExam}>Next exam</span>
           <b>
             {next
               ? daysBetween(t, next.date) <= 0
@@ -276,9 +277,9 @@ export default function Today() {
               : 'Add your exams'}
           </small>
         </Link>
-        <Link className="stat stat-link" to="/calendar" title="Calendar and flight plan">
-          <span>Phase</span>
-          <b>{PHASE_LABEL[info.phase]}</b>
+        <Link className="stat stat-link" to="/calendar">
+          <span data-tip={TIP.phase}>Phase</span>
+          <b data-tip={PHASE_TIP[info.phase]}>{PHASE_LABEL[info.phase]}</b>
           <MiniTimeline state={s} />
           <small>{w && daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : ' '}</small>
         </Link>

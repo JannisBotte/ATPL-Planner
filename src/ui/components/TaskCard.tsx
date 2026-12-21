@@ -17,6 +17,7 @@ import { compareVersions, useExtensionInfo } from '../version';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
 const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
+import { BANK_TIP, MODE_TIP, TIP } from '../tips';
 import { BREAK_MIN, breakDue, clock, elapsedMs, goalReached, minutesOf, useTimer } from '../timer';
 
 interface Props {
@@ -138,7 +139,7 @@ function GoBar({ task, date }: { task: Task; date: string }) {
                   : 'The extension did not answer. Use Open ATPLQ instead.'}
         </span>
       )}
-      <span className="go-line" aria-label="This set at a glance">
+      <span className="go-line" aria-label="This set at a glance" data-tip={TIP.quickLine}>
         {quickLine(task).map((x, i) => (
           <b key={i} className={i === 0 ? 'go-sub' : undefined}>
             {x}
@@ -306,8 +307,12 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
         </span>
         <span className="task-title">
           <span className="tags">
-            <span className="tag">{MODE_LABEL[task.mode]}</span>
-            <span className="tag bank">{BANK_LABEL[task.bank]}</span>
+            <span className="tag" data-tip={MODE_TIP[task.mode]}>
+              {MODE_LABEL[task.mode]}
+            </span>
+            <span className="tag bank" data-tip={BANK_TIP[task.bank]}>
+              {BANK_LABEL[task.bank]}
+            </span>
             {task.when && (
               <span className="tag when" title={`Planned for the ${DAY_PART_LABEL[task.when].toLowerCase()}, ${DAY_PART_HOURS[task.when]}`}>
                 {DAY_PART_LABEL[task.when]}

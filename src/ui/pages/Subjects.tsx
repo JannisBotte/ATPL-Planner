@@ -16,6 +16,7 @@ import WrongCard from '../components/WrongCard';
 import TopicNotes from '../components/TopicNotes';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
+import { TIP } from '../tips';
 import { subjectGroup } from '../labels';
 
 const pct = (v: number | null) => (v == null ? '–' : `${Math.round(v)} %`);
@@ -107,7 +108,7 @@ export default function Subjects() {
           </b>
           <span>topics started</span>
         </div>
-        <div className="kpi" title="85 % or more in your sets and in the last 2 mocks">
+        <div className="kpi" data-tip={TIP.examReady}>
           <b>{ready} / 13</b>
           <span>subjects exam&#8209;ready</span>
         </div>
@@ -117,12 +118,24 @@ export default function Subjects() {
           <thead>
             <tr>
               <th>Subject</th>
-              <th>In class</th>
-              <th>ATPLQ seen</th>
-              <th className="r">Score</th>
-              <th className="r">FreeTAS</th>
-              <th className="r">Mocks</th>
-              <th className="r">Last practised</th>
+              <th>
+                <span data-tip={TIP.inClass}>In class</span>
+              </th>
+              <th>
+                <span data-tip={TIP.seen}>ATPLQ seen</span>
+              </th>
+              <th className="r">
+                <span data-tip={TIP.score}>Score</span>
+              </th>
+              <th className="r">
+                <span data-tip={TIP.freetas}>FreeTAS</span>
+              </th>
+              <th className="r">
+                <span data-tip={TIP.mocks}>Mocks</span>
+              </th>
+              <th className="r">
+                <span data-tip={TIP.lastPractised}>Last practised</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -183,9 +196,15 @@ export default function Subjects() {
                             <thead>
                               <tr>
                                 <th>Topic</th>
-                                <th>Seen</th>
-                                <th className="r">Score</th>
-                                <th className="r">Open wrong</th>
+                                <th>
+                                  <span data-tip={TIP.seen}>Seen</span>
+                                </th>
+                                <th className="r">
+                                  <span data-tip={TIP.score}>Score</span>
+                                </th>
+                                <th className="r">
+                                  <span data-tip={TIP.openWrong}>Open wrong</span>
+                                </th>
                                 <th className="r">Last</th>
                               </tr>
                             </thead>

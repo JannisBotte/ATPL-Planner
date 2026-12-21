@@ -10,6 +10,7 @@ import WeekCard from '../components/WeekCard';
 import YearCard from '../components/YearCard';
 import ExtensionCheck from '../components/ExtensionCheck';
 import { scoreClass } from '../components/SyncPrompt';
+import { BANK_TIP, MODE_TIP } from '../tips';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
 
 const PERIODS: [string, number][] = [
@@ -151,8 +152,12 @@ export default function History() {
                     <span className="hist-time">{time(l) || '–'}</span>
                     <span className="hist-what">
                       <span className="tags">
-                        <span className={`tag m-${l.mode}`}>{MODE_LABEL[l.mode]}</span>
-                        <span className="tag bank">{BANK_LABEL[l.bank]}</span>
+                        <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
+                          {MODE_LABEL[l.mode]}
+                        </span>
+                        <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
+                          {BANK_LABEL[l.bank]}
+                        </span>
                         {l.source === 'extension' && <span className="sm mut">via extension</span>}
                       </span>
                       <b>
