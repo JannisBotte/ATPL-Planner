@@ -10,6 +10,7 @@ import SyncBadge from './components/SyncBadge';
 import Logo from './components/Logo';
 import ThemeToggle from './components/ThemeToggle';
 import Search from './components/Search';
+import Tooltip from './components/Tooltip';
 import SyncPrompt from './components/SyncPrompt';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
@@ -220,6 +221,7 @@ export default function App() {
         </Routes>
       </Suspense>
       <Footer />
+      <Tooltip />
       <nav className="tabbar" aria-label="Pages">
         {DAILY().map((p) => (
           <NavLink key={p.to} to={p.to} end={p.to === '/'}>
