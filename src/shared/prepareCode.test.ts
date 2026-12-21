@@ -10,6 +10,7 @@ const set: PreparedSet = {
   questions: 80,
   progress: 'Incorrectly answered',
   realExam: true,
+  countries: ['Germany (LBA)', 'Austria (Austro Control)'],
   kind: 'study',
   label: 'MET 050-01, 050-06 · test 1: every wrong answer',
   at: 1797716775589,
@@ -30,5 +31,9 @@ describe('the set handed to the Safari bookmark', () => {
     expect(decodeSet(encodeSet({ ...set, topics: ['<img>'] }))).toBeNull();
     expect(decodeSet(encodeSet({ ...set, questions: -1 }))).toBeNull();
     expect(decodeSet(encodeSet({ ...set, kind: 'other' as 'study' }))).toBeNull();
+    expect(decodeSet(encodeSet({ ...set, countries: ['x'.repeat(61)] }))).toBeNull();
+    expect(decodeSet(encodeSet({ ...set, countries: [1 as unknown as string] }))).toBeNull();
+    const { countries: _c, ...old } = set;
+    expect(decodeSet(encodeSet(old))).toEqual(old);
   });
 });

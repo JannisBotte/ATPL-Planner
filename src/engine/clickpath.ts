@@ -143,6 +143,7 @@ export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings
           : '';
   const ids = whole ? [] : task.subtopics?.length ? task.subtopics : task.topics;
   const questions = whole || firstWrong ? 0 : task.questions;
+  const countries = atplqCountriesOf(settings);
   return {
     bank: 'atplq',
     subject: task.subject,
@@ -151,6 +152,7 @@ export function preparedSet(task: Omit<Task, 'steps' | 'id'>, settings: Settings
     questions,
     progress,
     realExam: /real exam/i.test(settings.atplqFilter),
+    ...(countries.length ? { countries } : {}),
     kind: task.mode === 'mock' ? 'exam' : 'study',
     label: `${sub.short} ${ids.length ? ids.join(', ') : 'all topics'} · ${firstWrong ? 'test 1: every wrong answer' : questions ? `${questions} questions` : task.mode === 'mock' ? 'exam' : 'all questions'}`,
     at,
