@@ -1,21 +1,10 @@
 import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Hero from '../components/Hero';
+import { GUIDE_SECTIONS } from '../search';
 
 /** Built by the deploy workflow next to the site (see .github/workflows/deploy.yml). */
 const EXTENSION_ZIP = `${import.meta.env.BASE_URL}atpl-planner-extension.zip`;
-
-const SECTIONS: [string, string][] = [
-  ['start', 'Set up in 10 minutes'],
-  ['daily', 'Your daily routine'],
-  ['course', 'Your timetable and the course'],
-  ['flags', 'How to flag questions'],
-  ['pages', 'What each page does'],
-  ['extension', 'Browser extension'],
-  ['sync', 'Laptop, iPad and iPhone'],
-  ['backup', 'Backup'],
-  ['help', 'Questions and problems'],
-];
 
 export default function Guide() {
   const { hash } = useLocation();
@@ -35,7 +24,7 @@ export default function Guide() {
 
       <nav className="card toc" aria-label="Contents">
         <ol>
-          {SECTIONS.map(([id, t]) => (
+          {GUIDE_SECTIONS.map(([id, t]) => (
             <li key={id}>
               <a href={`#${id}`} onClick={(e) => jump(e, id)}>
                 {t}

@@ -5221,3 +5221,100 @@ textarea.why-text {
   font-size: 0.85em;
   white-space: nowrap;
 }
+
+/* search: a button in the app bar, a box near the top of the screen */
+.appbar .theme-toggle.search-btn {
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  .appbar .search-btn + .help {
+    margin-left: 0;
+  }
+}
+.search-back {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(10 20 30 / 35%);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: calc(12px + env(safe-area-inset-top)) 12px 12px;
+}
+.search-box {
+  width: min(560px, 100%);
+  margin-top: min(10vh, 80px);
+  padding: 8px;
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top));
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--mut);
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  font-size: 17px;
+  padding: 12px 0;
+  color: var(--ink);
+}
+.search-close {
+  flex: none;
+}
+.search-results {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+}
+.search-results li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.search-results li[aria-selected='true'] {
+  background: var(--brand-soft);
+}
+.search-results li[aria-selected='true'] b {
+  color: var(--brand);
+}
+.search-none {
+  padding: 12px;
+  margin: 0;
+}
+main [id^='find-'],
+main #pt-h,
+main #lba-h,
+.guide section[id] {
+  scroll-margin-top: calc(72px + env(safe-area-inset-top));
+}
+@media (max-width: 760px) {
+  .search-box {
+    margin-top: 0;
+  }
+}
+@media (max-width: 760px) {
+  .appbar .bar {
+    gap: 10px;
+  }
+}
+@media (max-width: 379px) {
+  .brand .name {
+    display: none;
+  }
+}
