@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Attempt } from '../../src/shared/schema';
-import { analyticsPanel, foldedTopics, partsOf, readPanel, studyIdOf, withSubtopics, type StudyBreakdown } from './studyAnalytics';
+import {
+  analyticsPanel,
+  foldedTopics,
+  matchNote,
+  partsOf,
+  readPanel,
+  readingSummary,
+  studyIdOf,
+  withSubtopics,
+  type StudyBreakdown,
+} from './studyAnalytics';
 
 /** A made-up "Study analytics" panel like ATPLQ's: score, counts, then topics that unfold into subtopics. */
 function panel(open = true) {
@@ -115,5 +125,14 @@ describe('ATPLQ’s Study analytics panel', () => {
     // a test's own report is exact
     expect(withSubtopics(attempt({ id: '999', correct: 8 }), [seen()]).subtopics).toBeUndefined();
     expect(withSubtopics({ ...line, correct: 7 }, [seen()]).subtopics).toBeUndefined();
+  });
+
+  it('says for the diagnostics what was read and why a test got its subtopics or not', () => {
+    expect(readingSummary(seen())).toMatchObject({ id: '4711', subtopics: 2, answered: 12, correct: 9, topicsOnly: ['010-06'] });
+    expect(matchNote(attempt(), [seen()])).toBe('matched (2 subtopics)');
+    expect(matchNote(attempt({ id: '999', correct: 8 }), [seen()])).toBe(
+      "not matched; reading 4711: 12 answered, 9 correct, 2 subtopics, -20 min from the test's time",
+    );
+    expect(matchNote(attempt(), [])).toBe('no Study analytics reading kept');
   });
 });

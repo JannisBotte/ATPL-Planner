@@ -5,7 +5,7 @@
  * left), reads it and closes it again, once per test.
  */
 import type { Attempt } from '../../src/shared/schema';
-import { analyticsPanel, foldedTopics, readPanel, studyIdOf, withSubtopics, type StudyBreakdown } from './studyAnalytics';
+import { analyticsPanel, foldedTopics, matchNote, readPanel, studyIdOf, withSubtopics, type StudyBreakdown } from './studyAnalytics';
 
 const KEY = 'studyParts';
 const KEEP = 40;
@@ -20,10 +20,32 @@ async function keep(b: StudyBreakdown) {
   await chrome.storage.local.set({ [KEY]: [b, ...all].slice(0, KEEP) });
 }
 
+const NOTES = 'studyMatch';
+
+/** How the latest tests fared, for the popup's details: figures and ids only. */
+export async function matchNotes(): Promise<unknown[]> {
+  const v = await chrome.storage.local.get(NOTES);
+  return Array.isArray(v[NOTES]) ? v[NOTES] : [];
+}
+
 /** Attempts with the subtopics their panel showed. */
 export async function addSubtopics(attempts: Attempt[] | undefined): Promise<Attempt[] | undefined> {
   if (!attempts?.length) return attempts;
   const kept = await storedBreakdowns();
+  // the newest tests, and why each got its subtopics or not
+  const notes = [...attempts]
+    .sort((x, y) => (x.at < y.at ? 1 : -1))
+    .slice(0, 12)
+    .map((a) => ({
+      id: a.id,
+      at: a.at,
+      subject: a.subject,
+      questions: a.questions,
+      correct: a.correct,
+      partial: !!a.partial,
+      note: matchNote(a, kept),
+    }));
+  await chrome.storage.local.set({ [NOTES]: notes }).catch(() => undefined);
   return kept.length ? attempts.map((a) => withSubtopics(a, kept)) : attempts;
 }
 
