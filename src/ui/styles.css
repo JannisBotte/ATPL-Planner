@@ -5967,3 +5967,246 @@ button.linkish {
   font-weight: 600;
   color: var(--brand);
 }
+
+/* Progress: at a glance */
+.pc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px 32px;
+}
+.pc-h {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.pc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 6px;
+}
+.pc-legend i {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+.pc-key-bar {
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--brand);
+}
+.pc-key-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.pc-key-line {
+  width: 0;
+  height: 12px;
+  border-left: 2px dashed var(--mut);
+}
+.pc-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.pc-row {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 30px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pc-row:hover,
+.pc-row:focus-visible {
+  background: var(--brand-soft);
+}
+.pc-name {
+  font-size: 13px;
+}
+.pc-track {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+}
+.pc-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: var(--brand);
+}
+.pc-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  border-left: 2px dashed var(--mut);
+  opacity: 0.7;
+}
+.pc-mark.safe {
+  opacity: 0.4;
+}
+.pc-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.pc-dot.bad {
+  background: var(--bad);
+}
+.pc-dot.warn {
+  background: var(--warn);
+}
+.pc-dot.ok {
+  background: var(--ok);
+}
+.pc-val {
+  width: 92px;
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.pc-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 102px 0 66px;
+  font-size: 11px;
+}
+.pc-cols {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  align-items: end;
+  height: 120px;
+  border-bottom: 1px solid var(--line);
+}
+.pc-col {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  cursor: default;
+}
+.pc-col i {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--brand);
+  opacity: 0.75;
+}
+.pc-col.now i,
+.pc-col:hover i {
+  opacity: 1;
+}
+.pc-top {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  font-size: 11px;
+}
+.pc-weeks .pc-h + .pc-cols {
+  margin-top: 14px;
+}
+.pc-weeks .pc-h:not(:first-child) {
+  margin-top: 16px;
+}
+.pc-score {
+  position: relative;
+  height: 90px;
+  border-bottom: 1px solid var(--line);
+}
+.pc-score svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pc-score polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  opacity: 0.55;
+}
+.pc-pass {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed var(--mut);
+  opacity: 0.7;
+}
+.pc-pass span {
+  position: absolute;
+  right: 0;
+  top: -18px;
+  font-size: 11px;
+}
+.pc-pt {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.pc-pt.bad {
+  background: var(--bad);
+}
+.pc-pt.warn {
+  background: var(--warn);
+}
+.pc-pt.ok {
+  background: var(--ok);
+}
+.pc-xlabels {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  margin: 4px 0 8px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pc-table {
+  margin-top: 8px;
+  width: 100%;
+  border-collapse: collapse;
+}
+.pc-table td,
+.pc-table th {
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 520px) {
+  .pc-row {
+    grid-template-columns: 44px 1fr auto;
+    gap: 8px;
+  }
+  .pc-val {
+    width: 80px;
+  }
+  .pc-axis {
+    margin: 2px 88px 0 56px;
+  }
+}

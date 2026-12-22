@@ -13,6 +13,7 @@ import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
 import WrongCard from '../components/WrongCard';
+import ProgressCharts from '../components/ProgressCharts';
 import TopicNotes from '../components/TopicNotes';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
@@ -113,6 +114,14 @@ export default function Subjects() {
           <span>subjects exam&#8209;ready</span>
         </div>
       </section>
+      <ProgressCharts
+        state={s}
+        model={m}
+        onOpen={(code) => {
+          setOpen(code);
+          requestAnimationFrame(() => document.getElementById(`subj-${code}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        }}
+      />
       <section className="card" style={{ overflowX: 'auto' }}>
         <table className="subj-table">
           <thead>
@@ -145,7 +154,7 @@ export default function Subjects() {
               const st = s.subjectStatus[x.code] ?? subjectStatusOn(s, x.code, today());
               return (
                 <Fragment key={x.code}>
-                  <tr className="subj-row">
+                  <tr className="subj-row" id={`subj-${x.code}`}>
                     <td className="subj-name">
                       <button className="link" onClick={() => setOpen(open === x.code ? null : x.code)} aria-expanded={open === x.code}>
                         <b data-sg={subjectGroup(x.code)}>{x.short}</b>
