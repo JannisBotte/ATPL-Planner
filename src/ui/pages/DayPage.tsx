@@ -5,6 +5,7 @@ import { SUBJECT } from '../../domain/syllabus';
 import { daySummary } from '../../engine/insights';
 import { planDay } from '../../engine/planner';
 import DayTime from '../components/DayTime';
+import DayFocus from '../components/DayFocus';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -77,6 +78,7 @@ export default function DayPage() {
       {date < today() && plan.tasks.length > 0 && <h2 className="day-planned">Planned that day</h2>}
       <PlanView plan={plan} date={date} canSave={date <= today()} />
       {date >= today() && <DayTime date={date} label="Study time for this day" />}
+      {date >= today() && <DayFocus date={date} />}
       {date <= today() && (
         <Link className="btn big add-btn" to={`/add?date=${date}`}>
           <Icon name="plus" />

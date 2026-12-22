@@ -7,6 +7,7 @@ import { lessonSlot, recordLessonTopics, withLessonTopics } from '../domain/less
 import type {
   Bank,
   Exam,
+  FocusDay,
   ISODate,
   Motivation,
   PlannerState,
@@ -52,6 +53,8 @@ interface Actions {
   setNote: (topic: string, text: string) => void;
   /** Sets the study minutes of one day, or (null) gives it its usual time back. */
   setDayMinutes: (d: ISODate, minutes: number | null) => void;
+  /** Gives a day to one subject (mostly or wholly), or takes the focus away with null. */
+  setFocusDay: (d: ISODate, focus: FocusDay | null) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
@@ -192,6 +195,14 @@ export const useStore = create<Store>()(
               plans: dropFuturePlans(s.plans),
               ...stamp(),
             };
+          }),
+        setFocusDay: (d, focus) =>
+          set((s) => {
+            // days long past are dropped, so the list stays short
+            const keep = Object.entries(s.settings.focusDays ?? {}).filter(([k]) => k !== d && k >= addDays(today(), -30));
+            const focusDays = Object.fromEntries(focus ? [...keep, [d, focus]] : keep);
+            const { [d]: _p, ...plans } = s.plans;
+            return { settings: { ...s.settings, focusDays }, plans: d >= today() ? plans : s.plans, ...stamp() };
           }),
         toggleRestDay: (d) =>
           set((s) => {

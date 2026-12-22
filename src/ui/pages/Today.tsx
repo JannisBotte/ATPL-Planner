@@ -17,6 +17,7 @@ import { inSeason, useXmas } from '../season';
 import Hero from '../components/Hero';
 import RestingCard from '../components/RestingCard';
 import DayTime from '../components/DayTime';
+import DayFocus from '../components/DayFocus';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import MomentumCard from '../components/MomentumCard';
@@ -309,6 +310,7 @@ export default function Today() {
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
       {!allDone && <DayTime date={t} folded />}
+      {!allDone && <DayFocus date={t} folded />}
       <MoreToDo key={String(allDone)} plan={plan} date={t} folded={!allDone} />
       <PreviewCard date={t} />
       <RestingCard plan={plan} />

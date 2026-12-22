@@ -1420,3 +1420,43 @@ describe('the note that today’s plan changed', () => {
     );
   });
 });
+
+describe('focus days', () => {
+  const day = addDays(D0, 2);
+  const mins = (ts: Task[], f: (t: Task) => boolean) => ts.filter(f).reduce((a, t) => a + t.minutes, 0);
+
+  it('gives the whole day to the chosen subject', () => {
+    const s = fixture((x) => (x.settings.focusDays = { [day]: { subject: '061', share: 'all' } }));
+    const plan = planDay(day, s);
+    expect(plan.tasks.length).toBeGreaterThan(0);
+    expect(plan.tasks.every((t) => t.subject === '061')).toBe(true);
+    expect(mins(plan.tasks, () => true)).toBeGreaterThan(plan.minutesAvailable * 0.8);
+    expect(plan.notes.some((n) => n.startsWith('Focus day: the whole day'))).toBe(true);
+  });
+
+  it('gives most of the day to it and keeps the others going with the rest', () => {
+    const s = fixture((x) => (x.settings.focusDays = { [day]: { subject: '061', share: 'most' } }));
+    const plan = planDay(day, s);
+    const focus = mins(plan.tasks, (t) => t.subject === '061');
+    const total = mins(plan.tasks, () => true);
+    expect(focus / total).toBeGreaterThan(0.55);
+    expect(plan.tasks.some((t) => t.subject !== '061')).toBe(true);
+    // the subject does not come twice: no second set of the same kind on it
+    const keys = plan.tasks.filter((t) => t.subject === '061').map((t) => `${t.mode}|${t.topics.join()}`);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it('takes a subject not taught yet, on all its topics', () => {
+    const s = fixture((x) => (x.settings.focusDays = { [day]: { subject: '022', share: 'all' } }));
+    const plan = planDay(day, s);
+    expect(plan.tasks.length).toBeGreaterThan(0);
+    expect(plan.tasks.every((t) => t.subject === '022')).toBe(true);
+  });
+
+  it('leaves other days and days without a focus as they were', () => {
+    const s = fixture((x) => (x.settings.focusDays = { [day]: { subject: '061', share: 'all' } }));
+    const other = planDay(addDays(day, 1), s);
+    const plain = planDay(addDays(day, 1), fixture());
+    expect(other.tasks.map((t) => [t.subject, t.mode, t.questions])).toEqual(plain.tasks.map((t) => [t.subject, t.mode, t.questions]));
+  });
+});
