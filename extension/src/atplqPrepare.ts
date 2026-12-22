@@ -45,7 +45,10 @@ async function run() {
 
 if (window.top === window) {
   void run();
-  chrome.runtime.onMessage.addListener((msg, sender) => {
-    if (sender.id === chrome.runtime.id && msg?.kind === 'prepare-now') void run();
+  chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (sender.id !== chrome.runtime.id || msg?.kind !== 'prepare-now') return;
+    // the background page learns that this tab still hears the extension
+    reply({ ok: true });
+    void run();
   });
 }
