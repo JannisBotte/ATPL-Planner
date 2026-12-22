@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { partsWithSubtopics } from './subtopicParts';
+import { logsWithSubtopics, partsWithSubtopics } from './subtopicParts';
+import type { ResultLog } from './types';
 
 const log = { subject: '010' as const, questions: 12, correct: 9, topics: ['010-05', '010-06'] };
 
@@ -69,5 +70,61 @@ describe('scores per subtopic typed in for a result', () => {
     expect(partsWithSubtopics(one, [{ id: '010-06-02', questions: 2, correct: 1 }])).toEqual({
       error: '010-06 is not part of this result.',
     });
+  });
+});
+
+describe('subtopic scores for a new result', () => {
+  const log = (
+    topics: string[],
+    questions: number,
+    correct: number,
+  ): Pick<ResultLog, 'subject' | 'topics' | 'questions' | 'correct' | 'parts' | 'subtopics'> => ({
+    subject: '010',
+    topics,
+    questions,
+    correct,
+  });
+
+  it('a result on one topic takes them, the rest staying on the topic', () => {
+    const out = logsWithSubtopics([log(['010-05'], 12, 9)], [{ id: '010-05-02', questions: 5, correct: 4 }]);
+    expect(out).toEqual([
+      {
+        ...log(['010-05'], 12, 9),
+        parts: [
+          { id: '010-05', questions: 7, correct: 5 },
+          { id: '010-05-02', questions: 5, correct: 4 },
+        ],
+        subtopics: ['010-05-02'],
+      },
+    ]);
+  });
+
+  it('a result split by topic: each topic’s result takes its own subtopics', () => {
+    const out = logsWithSubtopics(
+      [log(['010-05'], 9, 6), log(['010-06'], 3, 3)],
+      [
+        { id: '010-05-01', questions: 4, correct: 2 },
+        { id: '010-05-02', questions: 5, correct: 4 },
+      ],
+    );
+    expect(Array.isArray(out) && out.map((l) => [l.parts, l.subtopics])).toEqual([
+      [
+        [
+          { id: '010-05-01', questions: 4, correct: 2 },
+          { id: '010-05-02', questions: 5, correct: 4 },
+        ],
+        ['010-05-01', '010-05-02'],
+      ],
+      [undefined, undefined],
+    ]);
+  });
+
+  it('says when a subtopic’s topic has no score, or the figures do not fit', () => {
+    expect(logsWithSubtopics([log(['010-05'], 9, 6), log(['010-06'], 3, 3)], [{ id: '010-07-01', questions: 2, correct: 1 }])).toEqual({
+      error: '010-07 has no score above: enter its score per topic too, or leave out 010-07-01.',
+    });
+    expect('error' in logsWithSubtopics([log(['010-05'], 4, 3)], [{ id: '010-05-02', questions: 5, correct: 4 }])).toBe(true);
+    // nothing typed in: as it was
+    expect(logsWithSubtopics([log(['010-05'], 4, 3)], [])).toEqual([log(['010-05'], 4, 3)]);
   });
 });
