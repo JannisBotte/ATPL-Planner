@@ -342,7 +342,8 @@ function RemindersCard() {
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
         everything is done. The morning preview names the day’s sets and the next exam when it is close. The hours are the same on all your
-        devices; turn reminders on once on each device that should get them.
+        devices; turn reminders on once on each device that should get them. They come from a job in the planner’s GitHub repository, so
+        only its owner can set them up (see One-time setup below).
       </p>
       {!syncOn ? (
         <p className="sm">Turn on sync between devices above first.</p>
