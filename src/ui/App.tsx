@@ -7,6 +7,9 @@ import Icon from './components/Icon';
 import { DAILY, isSetupPage } from './pages';
 import { useCalendarRefresh } from './calendar';
 import SyncBadge from './components/SyncBadge';
+import AccountChip from './components/AccountChip';
+import Welcome from './components/Welcome';
+import { accountsAvailable } from '../sync/firebaseConfig';
 import Logo from './components/Logo';
 import ThemeToggle from './components/ThemeToggle';
 import Search from './components/Search';
@@ -191,7 +194,7 @@ export default function App() {
             <SetupLink className="setup-link" />
           </nav>
           <OfflineChip />
-          <SyncBadge />
+          {accountsAvailable() ? <AccountChip /> : <SyncBadge />}
           <ThemeToggle />
           <Search />
           <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
@@ -203,6 +206,7 @@ export default function App() {
       <TimerNudge />
       <TimerPill />
       <SyncPrompt />
+      <Welcome />
       <Suspense fallback={<main className="page-loading" aria-busy="true" />}>
         <Routes>
           <Route path="/" element={<Today />} />

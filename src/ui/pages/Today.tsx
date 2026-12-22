@@ -129,8 +129,13 @@ function PlanChanged({ plan }: { plan: DayPlan }) {
 
 function Setup() {
   const s = usePlanner();
+  const changed = useStore((x) => x.changed);
+  // a nickname alone (from the welcome window) does not set the dates; set up before changes were tracked: name and exams
+  const datesSet =
+    !!(changed?.['settings.courseEnd'] || changed?.['settings.planStart'] || changed?.['settings.dayProfiles']) ||
+    (s.settings.name !== '' && (!changed || s.exams.some((e) => e.kind === 'lba')));
   const steps = [
-    { done: s.settings.name !== '', text: 'Your name, course dates and study time', to: '/settings' },
+    { done: datesSet, text: 'Your course dates and study time', to: '/settings' },
     { done: s.exams.some((e) => e.kind === 'lba'), text: 'Your LBA exam days and progress tests', to: '/exams' },
     { done: s.timetable.length > 0, text: 'Import your timetable (calendar link or PDF)', to: '/timetable' },
     { done: Object.keys(s.subjectStatus).length > 0, text: 'Subjects you have already finished', to: '/subjects' },
