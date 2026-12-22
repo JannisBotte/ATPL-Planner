@@ -5676,3 +5676,14 @@ th span[data-tip] {
   color: var(--mut);
   text-align: left;
 }
+
+.account-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: end;
+  margin: 10px 0;
+}
+.account-form .f {
+  flex: 1 1 220px;
+}

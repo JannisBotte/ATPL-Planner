@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { accountsAvailable } from '../../sync/firebaseConfig';
 import Hero from '../components/Hero';
 import { GUIDE_SECTIONS } from '../search';
 
@@ -491,10 +492,20 @@ export default function Guide() {
 
       <section className="card" id="sync">
         <h2>7. Laptop, iPad and iPhone</h2>
-        <p>
-          Your data lives in the browser you use. To see the same plan on several devices, the planner keeps a copy in a <b>private gist</b>{' '}
-          (a small private file) in your GitHub account. You need a free GitHub account for this.
-        </p>
+        {accountsAvailable() ? (
+          <p>
+            Your data lives in the browser you use. To see the same plan on several devices, <b>sign in</b> under{' '}
+            <Link to="/settings">Setup › Your account</Link> on each of them, with the same email: by email link, password or Google. The
+            first time, what that browser holds goes into your account. In the planner installed on the home screen of an iPad or iPhone,
+            sign in with a password or Google, because a link from an email opens in Safari instead. (Sync through a private GitHub gist is
+            still there for those who used it before.)
+          </p>
+        ) : (
+          <p>
+            Your data lives in the browser you use. To see the same plan on several devices, the planner keeps a copy in a{' '}
+            <b>private gist</b> (a small private file) in your GitHub account. You need a free GitHub account for this.
+          </p>
+        )}
         <h3>Put the planner on your home screen</h3>
         <p>
           On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an app,
@@ -592,17 +603,20 @@ export default function Guide() {
         </p>
         <ul>
           <li>
-            <b>Everyone has their own data.</b> Plans, results, exams and settings stay in the browser of the person who uses the planner.
-            Nothing goes to a server except their own gist when they turn on sync, and nobody sees anyone else’s data, also not the person
-            who shared the link.
+            <b>Everyone has their own data.</b>{' '}
+            {accountsAvailable()
+              ? 'Each friend signs in with their own account (Setup › Your account: email link, password or Google), and their plan, results, exams and settings are then the same on all their devices. Nobody sees anyone else’s data, also not the person who shared the link. Without signing in, the planner keeps everything in that one browser.'
+              : 'Plans, results, exams and settings stay in the browser of the person who uses the planner. Nothing goes to a server except their own gist when they turn on sync, and nobody sees anyone else’s data, also not the person who shared the link.'}
           </li>
           <li>
             <b>Each friend starts with</b> section 1 above: their dates, study time and exams. The extension is the same download (section
             6); each one installs it in their own browser.
           </li>
-          <li>
-            <b>Sync between their own devices</b> works with their own GitHub account and token (section 7), into a gist of their own.
-          </li>
+          {!accountsAvailable() && (
+            <li>
+              <b>Sync between their own devices</b> works with their own GitHub account and token (section 7), into a gist of their own.
+            </li>
+          )}
           <li>
             <b>FreeTAS is the school’s own bank:</b> its question counts per progress test are built in from the school’s exports, so they
             fit everyone in the same course. Friends who only use ATPLQ simply leave FreeTAS out.

@@ -10,8 +10,11 @@ import type { DayProfiles, Settings } from '../../domain/types';
 import { learnSwitches, logHabits } from '../../engine/habits';
 import { exportState } from '../../import/jsonBackup';
 import { syncNow, useSyncStatus } from '../../sync/autoSync';
+import { loadAccount } from '../../sync/accountSync';
+import { accountsAvailable } from '../../sync/firebaseConfig';
 import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
 import { useStore } from '../../store/useStore';
+import AccountCard from '../components/AccountCard';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { ago } from '../time';
@@ -201,7 +204,7 @@ function SyncCard() {
           : '';
   return (
     <section className="card sync-card" id="set-sync">
-      <h2>Sync between devices</h2>
+      <h2>{accountsAvailable() ? 'Sync through GitHub (advanced)' : 'Sync between devices'}</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Keeps laptop, iPad and iPhone in step through one private GitHub gist: results, plans, exams, timetable and all settings. It runs by
         itself when you open the planner, a few seconds after each change and every 5 minutes. On each device you connect once with a GitHub
@@ -533,6 +536,7 @@ export default function SettingsPage() {
         <p className="lede">Your study time, how reviews are spaced, ATPLQ filters, sync between devices and backup.</p>
       </Hero>
       <JumpBar />
+      <AccountCard />
 
       <section className="card" id="set-dates">
         <h2>You and your dates</h2>
@@ -792,9 +796,11 @@ export default function SettingsPage() {
             onClick={() => {
               if (
                 confirm(
-                  loadGistConfig()
-                    ? 'Delete all results, exams and settings on this device? Sync is on: at the next sync your data comes back from the gist. Switch sync off first to start empty.'
-                    : 'Delete all results, exams and settings on this device?',
+                  loadAccount()
+                    ? 'Delete all results, exams and settings on this device? You are signed in: at the next sync your data comes back from your account. Sign out first (and remove the data there), or delete the account, to start empty.'
+                    : loadGistConfig()
+                      ? 'Delete all results, exams and settings on this device? Sync is on: at the next sync your data comes back from the gist. Switch sync off first to start empty.'
+                      : 'Delete all results, exams and settings on this device?',
                 )
               )
                 reset();
@@ -935,6 +941,7 @@ function SafariPrepare() {
 }
 
 const JUMPS: [string, string][] = [
+  ...(accountsAvailable() ? ([['set-account', 'Account']] as [string, string][]) : []),
   ['set-dates', 'Dates'],
   ['set-time', 'Study time'],
   ['set-motivation', 'Motivation'],
