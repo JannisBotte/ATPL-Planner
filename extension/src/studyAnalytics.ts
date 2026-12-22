@@ -87,7 +87,9 @@ export function partsOf(rows: StudyBreakdown['rows']): ResultPart[] {
 
 /**
  * A finished test's attempt with the subtopics from its panel: by the test's id, or else by subject, answers and
- * time (read within 6 hours before it ended). Only when the panel's figures add up to the attempt's.
+ * time (read within 6 hours of the time the attempt gives: its end, or for a dashboard line its start). Only when
+ * the panel's figures add up to the attempt's; a dashboard line's right answers come from a rounded score, so
+ * one either way is fine there.
  */
 export function withSubtopics(a: Attempt, breakdowns: StudyBreakdown[]): Attempt {
   if (a.parts?.some((p) => p.id.split('-').length === 3) && a.subtopics?.length) return a;
@@ -96,19 +98,22 @@ export function withSubtopics(a: Attempt, breakdowns: StudyBreakdown[]): Attempt
     const parts = partsOf(b.rows);
     const n = parts.reduce((x, p) => x + p.questions, 0);
     const right = parts.reduce((x, p) => x + p.correct, 0);
-    return n === a.questions && (a.correct == null || right === a.correct) && parts.every((p) => p.id.startsWith(a.subject + '-'));
+    const close = a.correct == null || Math.abs(right - a.correct) <= (a.partial ? 1 : 0);
+    return n === a.questions && close && parts.every((p) => p.id.startsWith(a.subject + '-'));
   };
   const own = breakdowns.find((b) => a.id === b.id || a.id.startsWith(b.id + ':'));
   const b =
     (own && fits(own) ? own : undefined) ??
     breakdowns.find((x) => {
       const t = Date.parse(x.at);
-      return x.subject === a.subject && t <= end + 60_000 && end - t < 6 * 3600_000 && fits(x);
+      return x.subject === a.subject && Math.abs(end - t) < 6 * 3600_000 && fits(x);
     });
   if (!b) return a;
   const parts = partsOf(b.rows);
   const subs = parts.filter((p) => p.id.split('-').length === 3).map((p) => p.id);
   if (!subs.length) return a;
   const topics = [...new Set([...(a.topics ?? []), ...parts.map((p) => p.id.split('-').slice(0, 2).join('-'))])].sort();
-  return { ...a, parts, topics, subtopics: subs };
+  // a dashboard line's figures are a guess: the panel's are the test's own
+  const right = parts.reduce((x, p) => x + p.correct, 0);
+  return { ...a, parts, topics, subtopics: subs, ...(a.partial ? { correct: right } : {}) };
 }

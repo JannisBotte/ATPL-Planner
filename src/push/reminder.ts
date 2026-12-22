@@ -9,6 +9,7 @@ import { entriesOn, isLesson, lbaWindow, ptBlocks } from '../engine/phases';
 import { planDay, refreshPlan } from '../engine/planner';
 import { BANK_LABEL, MODE_LABEL } from '../ui/labels';
 import type { PushDevice } from './pushFile';
+import { doneIds } from '../engine/setDone';
 
 export interface Reminder {
   title: string;
@@ -25,7 +26,7 @@ export function dayStatus(state: PlannerState, date: ISODate): { open: Task[]; d
   const fresh = planDay(date, state, [], date);
   // with no plan made yet today, the fresh one stands in, so work done outside a plan still counts
   const plan = refreshPlan(state.plans[date] ?? fresh, state, fresh);
-  const logged = new Set(state.logs.filter((l) => l.date === date && l.taskId).map((l) => l.taskId));
+  const logged = doneIds(state.logs, date, plan.tasks);
   const open = plan.tasks.filter((t) => !logged.has(t.id));
   return { open, done: plan.tasks.length - open.length };
 }

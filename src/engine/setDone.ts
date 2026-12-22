@@ -1,0 +1,40 @@
+/**
+ * When a planned set counts as done. A result you entered or marked yourself closes it. Results the
+ * extension read close it once they reach the set's questions, or when the bank's test(s) were finished:
+ * one test with nothing left unanswered, two for a review done as two tests (wrong answers, then new
+ * ones). Until then the set is started, not done: one test of two, or a test stopped early. Pure.
+ */
+import type { ISODate, ResultLog, Task } from '../domain/types';
+import { twoTests } from './clickpath';
+
+type SetOf = Pick<Task, 'id' | 'bank' | 'mode' | 'questions'>;
+
+/** Done, from the results saved for this set (all of them belong to it). */
+export function setDone(task: Omit<SetOf, 'id'>, logs: ResultLog[]): boolean {
+  if (!logs.length) return false;
+  if (logs.some((l) => l.source !== 'extension')) return true;
+  if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions) return true;
+  const finished = logs.filter((l) => !l.skipped).length;
+  return finished >= (twoTests(task) ? 2 : 1);
+}
+
+/** The results of a set on a day. */
+export const logsOf = (logs: ResultLog[], date: ISODate, taskId: string) => logs.filter((l) => l.date === date && l.taskId === taskId);
+
+/** Done on that day. */
+export const doneOn = (logs: ResultLog[], date: ISODate, task: SetOf) => setDone(task, logsOf(logs, date, task.id));
+
+/** The ids of the day's sets that are done. */
+export function doneIds(logs: ResultLog[], date: ISODate, tasks: SetOf[]): Set<string> {
+  const day = logs.filter((l) => l.date === date && l.taskId);
+  return new Set(
+    tasks
+      .filter((t) =>
+        setDone(
+          t,
+          day.filter((l) => l.taskId === t.id),
+        ),
+      )
+      .map((t) => t.id),
+  );
+}

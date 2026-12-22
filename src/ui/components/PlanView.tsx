@@ -9,6 +9,7 @@ import { LESSON_LABEL } from '../labels';
 import Icon from './Icon';
 import TaskCard from './TaskCard';
 import { taskResult } from '../../domain/taskResult';
+import { doneIds } from '../../engine/setDone';
 import TopicPicker, { type PickedTopics } from './TopicPicker';
 
 /** Set what a lesson covered: then it gets its own ATPLQ set. */
@@ -106,14 +107,15 @@ export default function PlanView({
 }) {
   const logs = useStore((s) => s.logs);
   const logOf = (id: string) => taskResult(logs, date, id);
+  const doneSet = doneIds(logs, date, plan.tasks);
   // a day behind you has no "next" set: nothing opens by itself there
-  const nextId = canSave && date >= today() ? plan.tasks.find((t) => !logOf(t.id))?.id : undefined;
+  const nextId = canSave && date >= today() ? plan.tasks.find((t) => !doneSet.has(t.id))?.id : undefined;
   // undefined: follow the next open set; null: all closed; an id: that set open
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const openId = open === undefined ? nextId : open;
   // all done: the sets fold into one line, so what comes next is near the top
   const doneLogs = plan.tasks.map((t) => logOf(t.id)).filter((l): l is NonNullable<typeof l> => !!l);
-  const allDone = canSave && plan.tasks.length > 0 && doneLogs.length === plan.tasks.length;
+  const allDone = canSave && plan.tasks.length > 0 && doneSet.size === plan.tasks.length;
   const [showDone, setShowDone] = useState(false);
   const q = doneLogs.reduce((a, l) => a + l.questions, 0);
   const scored = doneLogs.filter((l) => l.pct != null && l.questions > 0);
@@ -157,6 +159,7 @@ export default function PlanView({
               date={date}
               canSave={canSave}
               log={logOf(t.id)}
+              done={doneSet.has(t.id)}
               next={t.id === nextId}
               open={openId === t.id}
               onToggle={() => setOpen(openId === t.id ? null : t.id)}

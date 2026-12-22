@@ -25,6 +25,8 @@ interface Props {
   index: number;
   date: ISODate;
   log?: ResultLog;
+  /** The set is done (see setDone); without it, any result counts as done. */
+  done?: boolean;
   canSave: boolean;
   open: boolean;
   next: boolean;
@@ -50,8 +52,11 @@ export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'htt
 
 /** The set at a glance and one tap into the bank. The timer is yours to start, once you begin. */
 /** Which test of a two-test set to prepare next, kept for the browser session. */
-function usePart(key: string): [1 | 2, (p: 1 | 2) => void] {
-  const [part, setPart] = useState<1 | 2>(() => (sessionStorage.getItem(key) === '2' ? 2 : 1));
+function usePart(key: string, first: 1 | 2): [1 | 2, (p: 1 | 2) => void] {
+  const [part, setPart] = useState<1 | 2>(() => {
+    const kept = sessionStorage.getItem(key);
+    return kept === '2' ? 2 : kept === '1' ? 1 : first;
+  });
   return [
     part,
     (p) => {
@@ -61,10 +66,11 @@ function usePart(key: string): [1 | 2, (p: 1 | 2) => void] {
   ];
 }
 
-function GoBar({ task, date }: { task: Task; date: string }) {
+function GoBar({ task, date, started }: { task: Task; date: string; started: boolean }) {
   const settings = useStore((x) => x.settings);
   const two = twoTests(task);
-  const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`);
+  // test 1 already read for this set: test 2 is next
+  const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
   const ext = useExtensionInfo((x) => x.version);
   const safari = useBookmarklet();
   const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'copiedApp' | 'nocopy'>('');
@@ -253,11 +259,15 @@ function TimerChip({ date, taskId }: { date: string; taskId: string }) {
   );
 }
 
-export default function TaskCard({ task, index, date, log, canSave, open, next, onToggle, onSaved, note }: Props) {
+export default function TaskCard({ task, index, date, log, done, canSave, open, next, onToggle, onSaved, note }: Props) {
   const addLog = useStore((s) => s.addLog);
-  const [n, setN] = useState(String(log?.questions ?? task.questions));
-  const [pct, setPct] = useState(log?.pct != null ? String(log.pct) : '');
-  const [min, setMin] = useState(log?.minutes ? String(log.minutes) : '');
+  const finished = done ?? !!log;
+  // started, not done: one test of two read, or a test stopped early
+  const started = !!log && !finished;
+  const kept = finished ? log : undefined;
+  const [n, setN] = useState(String(kept?.questions ?? task.questions));
+  const [pct, setPct] = useState(kept?.pct != null ? String(kept.pct) : '');
+  const [min, setMin] = useState(kept?.minutes ? String(kept.minutes) : '');
   const sub = SUBJECT[task.subject];
   const timerOn = useTimer((x) => !!x.timer && x.timer.date === date && x.timer.taskId === task.id);
   const preview = task.mode === 'preview';
@@ -300,10 +310,10 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
     </p>
   );
   return (
-    <li className={`task m-${task.mode}${log ? ' done' : ''}${next ? ' next' : ''}`}>
+    <li className={`task m-${task.mode}${finished ? ' done' : ''}${started ? ' started' : ''}${next ? ' next' : ''}`}>
       <button className="task-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
         <span className="num" aria-hidden="true">
-          {log ? <Icon name="check" /> : index + 1}
+          {finished ? <Icon name="check" /> : index + 1}
         </span>
         <span className="task-title">
           <span className="tags">
@@ -318,7 +328,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
                 {DAY_PART_LABEL[task.when]}
               </span>
             )}
-            {!log && <TimerChip date={date} taskId={task.id} />}
+            {!finished && <TimerChip date={date} taskId={task.id} />}
             {next && (
               <span className="tag" style={{ ['--mc' as string]: 'var(--accent)' }}>
                 Up next
@@ -332,7 +342,14 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
             <b>{task.questions} questions</b> · {fmtMinutes(task.minutes)}
           </span>
           {note && !log && <span className="task-note sm mut">{note}</span>}
-          {log && (
+          {started && log && (
+            <span className="saved started">
+              {twoTests(task) ? 'Test 1 of 2 done: ' : 'Started: '}
+              {log.questions} of {task.questions} questions{log.pct != null ? ` at ${log.pct} %` : ''}
+              {log.skipped ? `, ${log.skipped} left unanswered` : ''}
+            </span>
+          )}
+          {finished && log && (
             <span className="saved">
               Done: {log.questions} questions{log.pct != null ? ` at ${log.pct} %` : ''}
               {log.minutes ? ` in ${fmtMinutes(log.minutes)}` : ''}
@@ -347,7 +364,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
       </button>
       {open && (
         <div className="task-body" id={id}>
-          {!log && <GoBar task={task} date={date} />}
+          {!finished && <GoBar task={task} date={date} started={started} />}
           <ol className="steps">
             {task.steps.map((s, i) => (
               <li key={i}>
@@ -373,7 +390,7 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
               why
             ))}
           <TopicNotes topics={task.topics} />
-          {canSave && !log && <TimerRow date={date} taskId={task.id} />}
+          {canSave && !finished && <TimerRow date={date} taskId={task.id} />}
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
               <label>
@@ -406,10 +423,13 @@ export default function TaskCard({ task, index, date, log, canSave, open, next, 
                   onChange={(e) => setMin(e.target.value)}
                 />
               </label>
-              <button className={log ? '' : 'pri'} type="submit">
+              <button className={finished ? '' : 'pri'} type="submit">
                 <Icon name="check" />
-                {log ? 'Update' : 'Mark as done'}
+                {finished ? 'Update' : 'Mark as done'}
               </button>
+              {started && (
+                <p className="sm mut save-note">Mark as done saves the whole set with these figures, in place of what was read so far.</p>
+              )}
             </form>
           ) : null}
           {canSave && !preview ? (

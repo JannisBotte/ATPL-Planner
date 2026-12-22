@@ -14,6 +14,7 @@ import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
 import { partsWithSubtopics } from '../../domain/subtopicParts';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
+import { doneIds } from '../../engine/setDone';
 
 const MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== 'preview');
 const PASS = 75;
@@ -106,7 +107,7 @@ export default function AddResult() {
     for (const day of [today(), addDays(today(), -1)]) {
       if (day < s.settings.planStart) continue;
       const plan = s.plans[day] ?? (day === today() ? planDay(day, s) : undefined);
-      const done = new Set(s.logs.filter((l) => l.date === day && l.taskId).map((l) => l.taskId));
+      const done = doneIds(s.logs, day, plan?.tasks ?? []);
       for (const t of plan?.tasks ?? []) if (t.mode !== 'preview' && !done.has(t.id)) out.push({ date: day, task: t });
     }
     return out;

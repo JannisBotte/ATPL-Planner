@@ -32,6 +32,7 @@ import { MiniTimeline } from '../components/TimelineBar';
 import { cachedForecast, usePlanner } from '../hooks';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
 import { taskResult } from '../../domain/taskResult';
+import { doneIds, doneOn } from '../../engine/setDone';
 import { PHASE_TIP, TIP } from '../tips';
 import { scoreClass } from '../components/SyncPrompt';
 
@@ -74,6 +75,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
             date={date}
             canSave
             log={logOf(task.id)}
+            done={doneOn(logs, date, task)}
             next={false}
             open={open === task.id}
             onToggle={() => setOpen(open === task.id ? null : task.id)}
@@ -183,7 +185,8 @@ export default function Today() {
   const next = [...ptBlocks(s).map((b) => ({ name: b.name, date: b.from, endDate: b.to })), ...(lbaP ? [lbaP] : [])]
     .filter((e) => e.endDate >= t)
     .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
-  const done = plan.tasks.filter((x) => logs.some((l) => l.date === t && l.taskId === x.id));
+  const doneSet = doneIds(logs, t, plan.tasks);
+  const done = plan.tasks.filter((x) => doneSet.has(x.id));
   const total = plan.tasks.reduce((a, x) => a + x.minutes, 0);
   const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
   const hr = new Date().getHours();

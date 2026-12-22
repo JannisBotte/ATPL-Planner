@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { DayPlan, ISODate } from '../../domain/types';
 import { missedInARow } from '../../engine/momentum';
 import { CATCH_UP_NOTE, isCatchUpNote } from '../../engine/planner';
+import { doneOn } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import { useTimer } from '../timer';
@@ -20,7 +21,7 @@ export function useStartSmall(plan: DayPlan, date: ISODate) {
   const logs = useStore((x) => x.logs);
   const running = useTimer((x) => !!x.timer && x.timer.date === date);
   const missed = useMemo(() => missedInARow(s, date), [s, date]);
-  const next = plan.tasks.find((t) => !logs.some((l) => l.date === date && l.taskId === t.id));
+  const next = plan.tasks.find((t) => !doneOn(logs, date, t));
   const shown = !!next && !running && !logs.some((l) => l.date === date && l.mode !== 'preview');
   return { next: shown ? next : undefined, missed, comeback: shown && missed > 0 };
 }
