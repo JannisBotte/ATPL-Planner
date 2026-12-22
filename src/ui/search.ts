@@ -23,10 +23,12 @@ export const GUIDE_SECTIONS: [string, string][] = [
   ['extension', 'Browser extension'],
   ['sync', 'Laptop, iPad and iPhone'],
   ['backup', 'Backup'],
+  ['share', 'Share with friends'],
   ['help', 'Questions and problems'],
 ];
 
 const GUIDE_WORDS: Record<string, string> = {
+  share: 'friends classmates share link own data free privacy',
   start: 'first steps begin install onboarding',
   daily: 'routine every day how to use timer tick done',
   course: 'lessons school timetable reviews spaced repetition evening after lesson topics',

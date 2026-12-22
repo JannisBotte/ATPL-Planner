@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Hero from '../components/Hero';
 import { GUIDE_SECTIONS } from '../search';
@@ -585,8 +585,37 @@ export default function Guide() {
         </p>
       </section>
 
+      <section className="card" id="share">
+        <h2>9. Share with friends</h2>
+        <p>
+          The planner is free, and anyone can use it with the link: <ShareLink />
+        </p>
+        <ul>
+          <li>
+            <b>Everyone has their own data.</b> Plans, results, exams and settings stay in the browser of the person who uses the planner.
+            Nothing goes to a server except their own gist when they turn on sync, and nobody sees anyone else’s data, also not the person
+            who shared the link.
+          </li>
+          <li>
+            <b>Each friend starts with</b> section 1 above: their dates, study time and exams. The extension is the same download (section
+            6); each one installs it in their own browser.
+          </li>
+          <li>
+            <b>Sync between their own devices</b> works with their own GitHub account and token (section 7), into a gist of their own.
+          </li>
+          <li>
+            <b>FreeTAS is the school’s own bank:</b> its question counts per progress test are built in from the school’s exports, so they
+            fit everyone in the same course. Friends who only use ATPLQ simply leave FreeTAS out.
+          </li>
+          <li>
+            <b>Reminders</b> come from a job on GitHub that only the owner of the planner’s repository can set up, so they are not there for
+            friends.
+          </li>
+        </ul>
+      </section>
+
       <section className="card" id="help">
-        <h2>9. Questions and problems</h2>
+        <h2>10. Questions and problems</h2>
         <dl>
           <dt>Today shows nothing to do.</dt>
           <dd>
@@ -613,6 +642,37 @@ export default function Guide() {
         </dl>
       </section>
     </main>
+  );
+}
+
+/** The planner's address, to share: the phone's share sheet where there is one, else copied. */
+function ShareLink() {
+  const url = `${location.origin}${import.meta.env.BASE_URL}`;
+  const [note, setNote] = useState('');
+  const share = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'ATPL Planner', text: 'A free day-by-day planner for ATPL theory.', url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setNote('Link copied.');
+      }
+    } catch (e) {
+      if ((e as Error)?.name !== 'AbortError') setNote('Could not share here: copy the link instead.');
+    }
+  };
+  return (
+    <>
+      <a href={url}>{url}</a>{' '}
+      <button type="button" className="sm" onClick={() => void share()}>
+        Share link
+      </button>
+      {note && (
+        <span className="sm mut" role="status">
+          {' '}
+          {note}
+        </span>
+      )}
+    </>
   );
 }
 
