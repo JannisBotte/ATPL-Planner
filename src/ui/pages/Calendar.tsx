@@ -80,6 +80,12 @@ export default function Calendar() {
           </span>
         ))}
         {rest ? <span className="q mut">Rest day</span> : f && q > 0 && <span className="q">{q} Q</span>}
+        {!rest && s.settings.focusDays?.[d] && (
+          <span className="focus">
+            Focus {SUBJECT[s.settings.focusDays[d].subject].short}
+            {s.settings.focusDays[d].share === 'most' ? ' (mostly)' : ''}
+          </span>
+        )}
         {did && did.questions > 0 && (
           <span className="q did" title={`Done: ${did.questions} questions${did.avg != null ? ` at ${did.avg} %` : ''}`}>
             <Icon name="check" className="icon inline" />

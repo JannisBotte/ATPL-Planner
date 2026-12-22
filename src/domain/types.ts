@@ -180,6 +180,8 @@ export interface Settings {
   weeklyGoal?: WeeklyGoal;
   /** Minutes of focus before the set timer suggests a break: 25 (5 min break), 50 (10 min break) or 0 for none. Default 50. */
   timerBreaks?: 0 | 25 | 50;
+  /** Days given mostly or wholly to one subject, chosen by you (optional). */
+  focusDays?: Record<ISODate, FocusDay>;
   /** Study minutes set for single days ("no time today"), instead of the day's usual time. */
   dayMinutes?: Record<ISODate, number>;
   /** Share of the coverage that should be reached before the mock weeks, 0..1. */
@@ -233,6 +235,12 @@ export interface Settings {
   motivation?: Motivation;
   /** One-time questions on Today already answered (e.g. 'xmas-2026'), so they are not asked again. */
   asked?: string[];
+}
+
+/** A day given to one subject: most of the day's time ('most', about 70 %) or all of it ('all'). */
+export interface FocusDay {
+  subject: SubjectCode;
+  share: 'most' | 'all';
 }
 
 export interface Motivation {

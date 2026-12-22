@@ -4,7 +4,7 @@
  */
 import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
-import type { Bank, DayPlan, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
 import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
@@ -91,6 +91,8 @@ interface Ctx {
   notes: string[];
   budget: number;
   daysCache: Map<string, number>;
+  /** A subject already planned by a focus day: the rest of the day leaves it out. */
+  exclude?: SubjectCode;
 }
 
 function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
@@ -133,7 +135,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   const cfg = reviewConfig(state.settings);
   const boosts = new Map(SUBJECTS.map((x) => [x.code, examBoost(state, x.code, date)?.factor ?? 1]));
   for (const s of SUBJECTS) {
-    if (subjects && !subjects.includes(s.code)) continue;
+    if ((subjects && !subjects.includes(s.code)) || s.code === ctx.exclude) continue;
     const exam = nextExamFor(state, s.code, date)?.date ?? null;
     const avail = new Set(availableTopics(state, s.code, date, phase));
     for (const t of s.topics) {
@@ -287,13 +289,13 @@ function subtopicsFor(m: TopicModel, n: number): string[] {
 /** New-question sets smaller than this join the set before, when there is one. */
 export const SMALL_SET = 15;
 
-function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: SubjectCode[]) {
+function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: SubjectCode[], open?: (code: SubjectCode) => string[]) {
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
   const phase = phaseOf(date, state).phase;
-  const cands = SUBJECTS.filter((s) => !only || only.includes(s.code))
+  const cands = SUBJECTS.filter((s) => (!only || only.includes(s.code)) && s.code !== ctx.exclude)
     .map((s) => {
-      const topics = availableTopics(state, s.code, date, phase);
+      const topics = open?.(s.code) ?? availableTopics(state, s.code, date, phase);
       return { code: s.code, topics, ...urgencyOf(ctx, s.code, topics, bank) };
     })
     .filter((c) => c.topics.length && c.rank > 0)
@@ -353,7 +355,7 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
   const phase = phaseOf(date, state).phase;
   const c = SUBJECTS.map((s) => s.code)
-    .filter((code) => availableTopics(state, code, date, phase).length)
+    .filter((code) => code !== ctx.exclude && availableTopics(state, code, date, phase).length)
     .sort((a, b) => (model.subjects[a].score ?? 101) - (model.subjects[b].score ?? 101))[0];
   if (!c) return;
   const all = availableTopics(state, c, date, phase);
@@ -637,7 +639,60 @@ function ptDebrief(ctx: Ctx) {
   });
 }
 
+/* ---------- focus days ---------- */
+
+/** Share of the day a focus day set to 'most' gives to its subject. */
+export const FOCUS_MOST = 0.7;
+
+/** The focus day set for a date, if any. */
+export const focusDayOf = (state: PlannerState, date: ISODate) => state.settings.focusDays?.[date] ?? null;
+
+/**
+ * A day given to one subject: its reviews, then unseen questions (on every topic of it, also those not taught
+ * yet, since you chose it), then mixed questions in it if minutes are left. Returns false when the subject has
+ * nothing left to practise, so the day is planned as usual.
+ */
+function focusPart(ctx: Ctx, f: FocusDay): boolean {
+  const { state, date } = ctx;
+  const code = f.subject;
+  const part = f.share === 'all' ? ctx.budget : Math.round(ctx.budget * FOCUS_MOST);
+  const stop = ctx.budget - part;
+  const before = ctx.tasks.length;
+  reviewsFor(ctx, part * 0.4, 'atplq', [code]);
+  const open = (c: SubjectCode) => {
+    const taught = availableTopics(state, c, date);
+    return taught.length ? taught : SUBJECT[c].topics.map((t) => t.id);
+  };
+  for (let i = 0; i < 2 && ctx.budget - stop >= 15; i++) if (!unseenFor(ctx, ctx.budget - stop, 'atplq', [code], open)) break;
+  if (ctx.budget - stop >= 15) {
+    const q = qForMinutes(ctx, code, ctx.budget - stop);
+    if (q >= 10)
+      addTask(ctx, {
+        bank: 'atplq',
+        subject: code,
+        mode: 'mixed',
+        topics: [],
+        questions: Math.min(q, 100),
+        reason: `Focus day: mixed questions over all of ${SUBJECT[code].short} to keep the whole subject in view.`,
+      });
+  }
+  if (ctx.tasks.length === before) return false;
+  ctx.exclude = code;
+  ctx.notes.push(
+    f.share === 'all'
+      ? `Focus day: the whole day goes to ${SUBJECT[code].short}. Reviews and other subjects due today move to the next days.`
+      : `Focus day: most of the day (about ${Math.round(FOCUS_MOST * 100)} %) goes to ${SUBJECT[code].short}; the rest keeps the other subjects going.`,
+  );
+  return true;
+}
+
 function standardDay(ctx: Ctx, sprint: boolean) {
+  const focus = focusDayOf(ctx.state, ctx.date);
+  if (focus) {
+    if (focusPart(ctx, focus) && focus.share === 'all') return;
+    if (!ctx.exclude)
+      ctx.notes.push(`Focus day: ${SUBJECT[focus.subject].short} has nothing left to practise, so the day is planned as usual.`);
+  }
   const cfg = reviewConfig(ctx.state.settings);
   const weak = Object.values(ctx.atplq.topics).some((m) => m.lastPractice && m.score != null && m.score < cfg.keepMark);
   // the share set for reviews; more while a topic is weak, less in the sprint where coverage comes first
@@ -989,9 +1044,11 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     }
     case 'mock':
       ctx.notes.push('Mock exam weeks: timed mocks, then your wrong answers.');
+      if (focusDayOf(state, date)) ctx.notes.push('Focus day set, but the mock weeks follow their own plan.');
       mockDay(ctx);
       return plan();
     case 'ptPrep':
+      if (focusDayOf(state, date)) ctx.notes.push('Focus day set, but this is a progress test prep day: it goes to the test.');
       ptPrepDay(ctx);
       return plan();
     case 'sprint':

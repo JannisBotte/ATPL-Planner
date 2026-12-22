@@ -135,6 +135,11 @@ export default function Guide() {
             page.
           </li>
           <li>
+            Want a day for one subject? <b>Focus on one subject today?</b> (also on every coming day’s page) is optional: pick the subject
+            and <b>Mostly</b> (about 70 % of the day, the rest keeps the other subjects going) or <b>All day</b> (only that subject; other
+            reviews move to the next days). It also works for a subject not taught yet. <b>Off</b> undoes it. The calendar marks focus days.
+          </li>
+          <li>
             <b>Start timer</b> in a set counts your study time; its minutes go into the result. After 50 minutes of focus it suggests a 10
             min break (change it under Settings › Study time). Breaks do not count as study time. While it runs, a small pill at the bottom
             of every other page shows the time; tap it to go back to the set.
