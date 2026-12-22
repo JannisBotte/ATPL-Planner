@@ -17,8 +17,10 @@ export interface StudyBreakdown {
   /** When it was read (ISO). */
   at: string;
   subject: string;
-  /** Per topic and per subtopic, as far as the panel showed them. */
+  /** Per topic and per subtopic, as far as the panel showed them. A topic row holds all of the topic's answers. */
   rows: { id: string; correct: number; wrong: number; left: number }[];
+  /** Read from the panel (default) or counted from the answers the site saved (studyAnswers.ts). */
+  source?: 'panel' | 'answers';
 }
 
 const ROW = /(\d{3})-(\d{2})(?:-(\d{2}))?\s+-\s+.*?(\d+)\s*correct.*?(\d+)\s*wrong.*?(\d+)\s*left/gi;
@@ -74,15 +76,18 @@ export function foldedTopics(panel: Element): HTMLElement[] {
   return out;
 }
 
-/** The parts for a result: subtopics where the panel showed them, else their topic. */
+/** The parts for a result: subtopics where the panel showed them, and on the topic what its subtopics do not hold. */
 export function partsOf(rows: StudyBreakdown['rows']): ResultPart[] {
   const subs = rows.filter((r) => r.id.split('-').length === 3);
-  const withSubs = new Set(subs.map((r) => r.id.split('-').slice(0, 2).join('-')));
-  return rows
-    .filter((r) => r.id.split('-').length === 3 || !withSubs.has(r.id))
-    .map((r) => ({ id: r.id, questions: r.correct + r.wrong, correct: r.correct }))
-    .filter((p) => p.questions > 0)
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const topicOf = (id: string) => id.split('-').slice(0, 2).join('-');
+  const out = subs.map((r) => ({ id: r.id, questions: r.correct + r.wrong, correct: r.correct }));
+  for (const t of rows.filter((r) => r.id.split('-').length === 2)) {
+    const mine = subs.filter((s) => topicOf(s.id) === t.id);
+    const questions = t.correct + t.wrong - mine.reduce((a, s) => a + s.correct + s.wrong, 0);
+    const correct = t.correct - mine.reduce((a, s) => a + s.correct, 0);
+    if (questions > 0 && correct >= 0 && correct <= questions) out.push({ id: t.id, questions, correct });
+  }
+  return out.filter((p) => p.questions > 0).sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
 /**
@@ -101,9 +106,8 @@ export function withSubtopics(a: Attempt, breakdowns: StudyBreakdown[]): Attempt
     const close = a.correct == null || Math.abs(right - a.correct) <= (a.partial ? 1 : 0);
     return n === a.questions && close && parts.every((p) => p.id.startsWith(a.subject + '-'));
   };
-  const own = breakdowns.find((b) => a.id === b.id || a.id.startsWith(b.id + ':'));
   const b =
-    (own && fits(own) ? own : undefined) ??
+    breakdowns.find((x) => (a.id === x.id || a.id.startsWith(x.id + ':')) && fits(x)) ??
     breakdowns.find((x) => {
       const t = Date.parse(x.at);
       return x.subject === a.subject && Math.abs(end - t) < 6 * 3600_000 && fits(x);
@@ -125,6 +129,7 @@ export function readingSummary(b: StudyBreakdown) {
     id: b.id,
     at: b.at,
     subject: b.subject,
+    source: b.source ?? 'panel',
     rows: b.rows.length,
     subtopics: parts.filter((p) => p.id.split('-').length === 3).length,
     answered: parts.reduce((x, p) => x + p.questions, 0),

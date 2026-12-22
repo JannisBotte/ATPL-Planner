@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDays, fmtDate, today } from '../../domain/dates';
 import { resultInputOf } from '../../domain/defaults';
 import { SUBJECT } from '../../domain/syllabus';
-import type { Bank } from '../../domain/types';
+import type { Bank, ResultPart } from '../../domain/types';
 import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
 import { snapshot, useStore, usePending } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
@@ -179,6 +179,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                       <div className="sm mut">
                         {r.attempt ? `done ${r.date === today() ? '' : dayName(r.date) + ', '}${clock(r.at)}` : `read ${when(r.at)}`}
                       </div>
+                      {r.attempt && <PartsLine bank={r.bank} parts={r.attempt.parts} />}
                       {r.big && <div className="sm bad">Many answers at once: tick it if you really did this many.</div>}
                     </td>
                     <td className="r">{r.answered}</td>
@@ -232,5 +233,28 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
         )}
       </div>
     </section>
+  );
+}
+
+/** A quiz's answers per subtopic (and what stayed on a topic), to check before it is added. */
+function PartsLine({ bank, parts }: { bank: Bank; parts?: ResultPart[] }) {
+  const subs = parts?.filter((p) => p.id.split('-').length === 3) ?? [];
+  if (!subs.length)
+    return bank === 'atplq' ? <div className="sm mut imp-parts">No subtopic scores read (add them later under History › Edit).</div> : null;
+  return (
+    <ul className="sm imp-parts" aria-label="Per subtopic">
+      {parts!.map((p) => {
+        const pct = Math.round((p.correct / p.questions) * 100);
+        return (
+          <li key={p.id}>
+            <span className="mut">{p.id.split('-').length === 3 ? p.id : `${p.id} other`}</span>{' '}
+            <span className={scoreClass(pct)}>{pct} %</span>{' '}
+            <span className="mut">
+              ({p.correct}/{p.questions})
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

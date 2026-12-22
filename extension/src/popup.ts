@@ -1,6 +1,6 @@
 import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
 import { readingSummary } from './studyAnalytics';
-import { matchNotes, storedBreakdowns } from './studyWatch';
+import { allBreakdowns, matchNotes } from './studyWatch';
 
 const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
@@ -10,7 +10,7 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     getPending(),
     getDiag(),
     lastChecked(),
-    storedBreakdowns(),
+    allBreakdowns(),
     matchNotes(),
   ]);
   const ago = (t?: string) => {
