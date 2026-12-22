@@ -1,9 +1,18 @@
 import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
+import { readingSummary } from './studyAnalytics';
+import { matchNotes, storedBreakdowns } from './studyWatch';
 
 const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 (async () => {
-  const [last, pending, diag, checked] = await Promise.all([lastCapture(), getPending(), getDiag(), lastChecked()]);
+  const [last, pending, diag, checked, readings, notes] = await Promise.all([
+    lastCapture(),
+    getPending(),
+    getDiag(),
+    lastChecked(),
+    storedBreakdowns(),
+    matchNotes(),
+  ]);
   const ago = (t?: string) => {
     if (!t) return '';
     const m = Math.round((Date.now() - Date.parse(t)) / 60000);
@@ -32,7 +41,15 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
       }.</span> Use the site as usual; if that doesn’t help, send the outline below.`;
     return `<p><b>${label}:</b> ${state}</p>`;
   };
-  document.getElementById('status')!.innerHTML = line('atplq', 'ATPLQ') + line('freetas', 'FreeTAS');
+  const subs = readings.filter((r) => readingSummary(r).subtopics > 0).length;
+  document.getElementById('status')!.innerHTML =
+    line('atplq', 'ATPLQ') +
+    line('freetas', 'FreeTAS') +
+    `<p><b>Subtopics:</b> ${
+      readings.length
+        ? `Study analytics read for ${readings.length} test${readings.length === 1 ? '' : 's'}${subs < readings.length ? `, ${subs} with subtopics` : ''}.`
+        : '<span class="warn">no Study analytics read yet</span>: open it during a test (the score at the bottom left).'
+    }</p>`;
 
   const outline = JSON.stringify(
     Object.fromEntries(
@@ -52,7 +69,9 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     1,
   );
   const box = document.getElementById('outline') as HTMLTextAreaElement;
-  box.value = Object.keys(diag).length ? outline : '';
+  // Study analytics: what was read, and how the latest tests fared (figures and ids only)
+  const studyOutline = JSON.stringify({ subtopics: { readings: readings.slice(0, 12).map(readingSummary), tests: notes } }, null, 1);
+  box.value = Object.keys(diag).length || readings.length || notes.length ? `${studyOutline}\n${outline}` : '';
   document.getElementById('copy')!.addEventListener('click', async () => {
     await navigator.clipboard.writeText(box.value);
     (document.getElementById('copy') as HTMLButtonElement).textContent = 'Copied';

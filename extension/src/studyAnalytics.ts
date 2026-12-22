@@ -117,3 +117,37 @@ export function withSubtopics(a: Attempt, breakdowns: StudyBreakdown[]): Attempt
   const right = parts.reduce((x, p) => x + p.correct, 0);
   return { ...a, parts, topics, subtopics: subs, ...(a.partial ? { correct: right } : {}) };
 }
+
+/** A reading in short, for the diagnostics: figures and EASA ids only. */
+export function readingSummary(b: StudyBreakdown) {
+  const parts = partsOf(b.rows);
+  return {
+    id: b.id,
+    at: b.at,
+    subject: b.subject,
+    rows: b.rows.length,
+    subtopics: parts.filter((p) => p.id.split('-').length === 3).length,
+    answered: parts.reduce((x, p) => x + p.questions, 0),
+    correct: parts.reduce((x, p) => x + p.correct, 0),
+    /** Topics read without their subtopics (left folded). */
+    topicsOnly: parts.filter((p) => p.id.split('-').length === 2).map((p) => p.id),
+  };
+}
+
+/** Why an attempt got its subtopics or not, in words, for the diagnostics. */
+export function matchNote(a: Attempt, breakdowns: StudyBreakdown[]): string {
+  if (a.parts?.some((p) => p.id.split('-').length === 3) && a.subtopics?.length) return 'has subtopics';
+  if (!breakdowns.length) return 'no Study analytics reading kept';
+  const got = withSubtopics(a, breakdowns);
+  if (got !== a && got.subtopics?.length) return `matched (${got.subtopics.length} subtopics)`;
+  const end = Date.parse(a.at);
+  const near = breakdowns
+    .filter(
+      (b) => b.id === a.id || a.id.startsWith(b.id + ':') || (b.subject === a.subject && Math.abs(end - Date.parse(b.at)) < 6 * 3600_000),
+    )
+    .map((b) => {
+      const r = readingSummary(b);
+      return `reading ${r.id}${r.id === a.id ? ' (same id)' : ''}: ${r.answered} answered, ${r.correct} correct, ${r.subtopics} subtopics, ${Math.round((Date.parse(b.at) - end) / 60000)} min from the test's time`;
+    });
+  return near.length ? `not matched; ${near.join('; ')}` : 'no reading of this subject within 6 hours';
+}
