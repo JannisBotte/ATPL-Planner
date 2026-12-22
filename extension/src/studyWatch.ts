@@ -6,6 +6,17 @@
  */
 import type { Attempt } from '../../src/shared/schema';
 import { analyticsPanel, foldedTopics, matchNote, readPanel, studyIdOf, withSubtopics, type StudyBreakdown } from './studyAnalytics';
+import {
+  breakdownOf,
+  lessonCodes,
+  loadedQuestion,
+  mergeAnswers,
+  reportAnswers,
+  savedAnswer,
+  testQuestions,
+  type QuestionPlace,
+  type TestAnswers,
+} from './studyAnswers';
 
 const KEY = 'studyParts';
 const KEEP = 40;
@@ -28,10 +39,72 @@ export async function matchNotes(): Promise<unknown[]> {
   return Array.isArray(v[NOTES]) ? v[NOTES] : [];
 }
 
-/** Attempts with the subtopics their panel showed. */
+const ANSWERS = 'studyAnswers';
+const CODES = 'atplqLessons';
+
+async function storedAnswers(): Promise<TestAnswers[]> {
+  const v = await chrome.storage.local.get(ANSWERS);
+  return Array.isArray(v[ANSWERS]) ? (v[ANSWERS] as TestAnswers[]) : [];
+}
+
+/** The tests' answers counted per subtopic, in the panel's form. */
+async function answerBreakdowns(): Promise<StudyBreakdown[]> {
+  const [tests, v] = await Promise.all([storedAnswers(), chrome.storage.local.get(CODES)]);
+  const codes = (v[CODES] ?? {}) as Record<string, string>;
+  return tests.map((t) => breakdownOf(t, codes)).filter((b): b is StudyBreakdown => !!b);
+}
+
+// writes one after the other, so two answers in quick succession both stay
+let chain: Promise<unknown> = Promise.resolve();
+const later = (f: () => Promise<unknown>) => (chain = chain.then(f, f));
+
+function addAnswers(add: Partial<TestAnswers> & { id: string }) {
+  later(async () => {
+    const all = await storedAnswers();
+    const next = mergeAnswers(
+      all.find((t) => t.id === add.id),
+      { ...add, at: new Date().toISOString() },
+    );
+    await chrome.storage.local.set({ [ANSWERS]: [next, ...all.filter((t) => t.id !== add.id)].slice(0, KEEP) });
+  });
+}
+
+let lastQuestion: { qid: string; place: QuestionPlace; test: string } | null = null;
+
+/** Data the site loaded: the subject tree, a test's questions, the answer just given, a test's report. */
+export function noteStudyData(url: string, data: unknown) {
+  const path = url.toLowerCase();
+  if (path.endsWith('/getuserdata')) {
+    const codes = lessonCodes(data);
+    if (codes) later(() => chrome.storage.local.set({ [CODES]: codes }));
+  } else if (path.endsWith('/gettestdetail')) {
+    const t = testQuestions(data);
+    if (t) addAnswers({ id: t.testId, q: t.q });
+  } else if (path.endsWith('/getquestion')) {
+    const q = loadedQuestion(data);
+    const test = studyIdOf(location.pathname);
+    lastQuestion = q && test ? { ...q, test } : null;
+    if (q && test) addAnswers({ id: test, q: { [q.qid]: q.place } });
+  } else if (path.endsWith('/saveanswer')) {
+    const right = savedAnswer(data);
+    const q = lastQuestion;
+    if (right != null && q && q.test === studyIdOf(location.pathname)) addAnswers({ id: q.test, answers: { [q.qid]: right } });
+  } else if (path.endsWith('/getreportdetail')) {
+    const r = reportAnswers(data);
+    if (r && Object.keys(r.answers).length) addAnswers({ id: r.testId, answers: r.answers, q: r.q });
+  }
+}
+
+/** Everything known per test: counted from the answers first, then what the panel showed. */
+export async function allBreakdowns(): Promise<StudyBreakdown[]> {
+  return [...(await answerBreakdowns()), ...(await storedBreakdowns())];
+}
+
+/** Attempts with their subtopics: from the answers counted during the test, else from the panel. */
 export async function addSubtopics(attempts: Attempt[] | undefined): Promise<Attempt[] | undefined> {
   if (!attempts?.length) return attempts;
-  const kept = await storedBreakdowns();
+  await chain;
+  const kept = await allBreakdowns();
   // the newest tests, and why each got its subtopics or not
   const notes = [...attempts]
     .sort((x, y) => (x.at < y.at ? 1 : -1))

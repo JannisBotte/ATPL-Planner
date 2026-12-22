@@ -91,6 +91,8 @@ export interface ReaderOptions {
   store?: () => Promise<StoreRead>;
   /** Finished tests in a piece of data the site loaded (ATPLQ: test reports and the dashboard). */
   attemptsIn?: (data: unknown) => Attempt[];
+  /** Every piece of data the site loaded, with its path (ATPLQ: the answers of a running test). */
+  onData?: (url: string, data: unknown) => void;
   /** Adds what else is known about the attempts (ATPLQ: subtopics from the test's analytics panel). */
   enrich?: (attempts: Attempt[] | undefined) => Promise<Attempt[] | undefined>;
 }
@@ -180,6 +182,11 @@ export function startReader(source: Bank, opts: ReaderOptions = {}) {
     if (ev.source !== window || ev.data?.type !== NET_TYPE) return;
     const again = typeof ev.data.replay === 'string' && ev.data.replay.startsWith('/') ? ev.data.replay : null;
     take(ev.data.data, String(ev.data.url ?? '').slice(0, 120), again);
+    try {
+      opts.onData?.(String(ev.data.url ?? ''), ev.data.data);
+    } catch {
+      // a reader of extra data never stops the main one
+    }
     soon();
   });
 
