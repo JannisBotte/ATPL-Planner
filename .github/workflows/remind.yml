@@ -1,7 +1,8 @@
 name: Reminders
 
 # Sends a push notification to each device with reminders when today's sets are still open
-# (src/push/send.ts). Needs the secret PLANNER_GISTS: the planner's gist id (Settings → Reminders).
+# (src/push/send.ts). Reads every account's reminders from Firebase with the secret FIREBASE_SERVICE_ACCOUNT
+# (the project's service account key, JSON); PLANNER_GISTS (gist ids, from before accounts) is optional.
 on:
   # every 10 minutes: GitHub starts scheduled jobs late or skips runs, so the job sends what is due
   # and not yet sent, and keeps a record of what it sent (below)
@@ -42,6 +43,7 @@ jobs:
       - run: node dist-remind/send.mjs
         env:
           REMIND_SENT: .remind/sent.json
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           PLANNER_GISTS: ${{ secrets.PLANNER_GISTS }}
           REMIND_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
           TZ: Europe/Berlin

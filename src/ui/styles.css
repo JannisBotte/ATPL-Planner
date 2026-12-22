@@ -5941,3 +5941,15 @@ th span[data-tip] {
 .signin .seg button {
   padding: 0 6px;
 }
+button.linkish {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

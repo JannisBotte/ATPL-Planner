@@ -9,15 +9,14 @@ import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { learnSwitches, logHabits } from '../../engine/habits';
 import { exportState } from '../../import/jsonBackup';
-import { syncNow, useSyncStatus } from '../../sync/autoSync';
+import { useSyncStatus } from '../../sync/autoSync';
+import { useAccount } from '../../sync/accountSession';
 import { loadAccount } from '../../sync/accountSync';
-import { accountsAvailable } from '../../sync/firebaseConfig';
 import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
 import { useStore } from '../../store/useStore';
 import AccountCard from '../components/AccountCard';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
-import { ago } from '../time';
 import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
@@ -188,94 +187,31 @@ function MultiChoice({
   );
 }
 
+/** GitHub gist sync, from before accounts: only shown on a device that still has it, to move it to an account. */
 function SyncCard() {
-  const status = useSyncStatus();
-  const [cfg, setCfg] = useState(loadGistConfig);
-  const [token, setToken] = useState('');
-  const [note, setNote] = useState('');
-  const on = !!cfg && status.state !== 'off';
-  const line =
-    status.state === 'syncing'
-      ? 'Syncing…'
-      : status.state === 'error' || status.state === 'offline'
-        ? status.message
-        : status.at
-          ? `Last synced ${ago(status.at)}.`
-          : '';
+  // re-read after each sync: the first account sync switches GitHub sync off
+  useSyncStatus((st) => st.at);
+  const [, redraw] = useState(0);
+  if (!loadGistConfig()) return null;
   return (
     <section className="card sync-card" id="set-sync">
-      <h2>{accountsAvailable() ? 'Sync through GitHub (advanced)' : 'Sync between devices'}</h2>
-      <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Keeps laptop, iPad and iPhone in step through one private GitHub gist: results, plans, exams, timetable and all settings. It runs by
-        itself when you open the planner, a few seconds after each change and every 5 minutes. On each device you connect once with a GitHub
-        token (classic, only the <b>gist</b> scope: GitHub → Settings → Developer settings → Personal access tokens). The token stays in
-        this browser; it is not part of the synced data or backups.
+      <h2>GitHub sync (old)</h2>
+      <p className="sm" style={{ maxWidth: '75ch' }}>
+        This device still syncs through your GitHub gist, the way the planner worked before accounts. Sign in above with your account: the
+        first time, everything from this device goes into it, and GitHub sync then switches off here by itself.
       </p>
-      {on ? (
-        <>
-          <p className={`sync-line ${status.state}`} role="status">
-            <Icon name="cloud" /> <b>{status.state === 'error' ? 'Not syncing.' : 'On.'}</b> {line}
-          </p>
-          <div className="row">
-            <button className="pri" disabled={status.state === 'syncing'} onClick={() => void syncNow()}>
-              Sync now
-            </button>
-            <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(cfg!.token);
-                  setNote(
-                    'Token copied. Paste it on your other device under Settings → Sync, then clear the clipboard. Treat it like a password.',
-                  );
-                } catch {
-                  setNote('Copying is not allowed here. Use the token you created on GitHub.');
-                }
-              }}
-            >
-              Copy token for another device
-            </button>
-            <button
-              className="danger"
-              onClick={() => {
-                saveGistConfig(null);
-                setCfg(null);
-                useSyncStatus.setState({ state: 'off', at: undefined, message: undefined });
-                setNote('Sync switched off on this device. Your data stays here and in the gist.');
-              }}
-            >
-              Switch off
-            </button>
-          </div>
-        </>
-      ) : (
-        <form
-          className="row"
-          style={{ alignItems: 'end' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            const c = { token: token.trim() };
-            if (!c.token) return;
-            saveGistConfig(c);
-            setCfg(c);
-            setToken('');
-            setNote('');
-            void syncNow();
+      <div className="row">
+        <button
+          className="danger"
+          onClick={() => {
+            saveGistConfig(null);
+            redraw((n) => n + 1);
+            useSyncStatus.setState({ state: loadAccount() ? 'ok' : 'off', message: undefined });
           }}
         >
-          <label className="f" style={{ flex: '1 1 280px' }}>
-            GitHub token (gist scope)
-            <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
-          </label>
-          <button className="pri" type="submit">
-            Connect and sync
-          </button>
-        </form>
-      )}
-      {note && <p className="sm">{note}</p>}
-      <p className="sm mut">
-        A new device: open the planner, connect here with the same token, and everything from your other devices comes over. If two devices
-        changed the same setting, the later change wins; results from both are kept.
-      </p>
+          Switch GitHub sync off now
+        </button>
+      </div>
     </section>
   );
 }
@@ -289,20 +225,17 @@ const hourList = (hs: number[]) =>
     .map(hourLabel)
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1');
-/** Where the repository's secrets are set (this deployment's own repository). */
-const SECRETS_URL = 'https://github.com/JannisBotte/ATPL-Planner/settings/secrets/actions';
-const RUN_URL = 'https://github.com/JannisBotte/ATPL-Planner/actions/workflows/remind.yml';
 
 function RemindersCard() {
   const sync = useSyncStatus();
-  const syncOn = sync.state !== 'off' && !!loadGistConfig();
+  const user = useAccount((a) => a.user);
   const support = pushSupport();
   const [status, setStatus] = useState<RemindersStatus | null>(null);
   const [hours, setHours] = useState<number[]>([18]);
   const [morning, setMorning] = useState<number | undefined>(8);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
-  const ready = syncOn && !!loadGistConfig()?.gistId;
+  const ready = !!user;
 
   useEffect(() => {
     if (!ready) return;
@@ -345,13 +278,18 @@ function RemindersCard() {
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
         everything is done. The morning preview names the day’s sets and the next exam when it is close. The hours are the same on all your
-        devices; turn reminders on once on each device that should get them. They come from a job in the planner’s GitHub repository, so
-        only its owner can set them up (see One-time setup below).
+        devices; turn reminders on once on each device that should get them. They are kept in your account; a reminder service looks every
+        10 minutes for what is due, so a message can come a few minutes after its hour.
       </p>
-      {!syncOn ? (
-        <p className="sm">Turn on sync between devices above first.</p>
+      {user === null ? (
+        <p className="sm">
+          <a href="#set-account" onClick={(e) => (e.preventDefault(), document.getElementById('set-account')?.scrollIntoView())}>
+            Sign in
+          </a>{' '}
+          first: reminders are kept in your account.
+        </p>
       ) : !ready ? (
-        <p className="sm">Waiting for the first sync…</p>
+        <p className="sm">Loading…</p>
       ) : support === 'install' ? (
         <p className="sm">
           On iPhone and iPad, notifications need the planner on the Home Screen: in Safari tap <b>Share</b> → <b>Add to Home Screen</b>,
@@ -473,46 +411,6 @@ function RemindersCard() {
         </ul>
       )}
       {note && <p className="sm">{note}</p>}
-      {status && (
-        <details className="remind-setup">
-          <summary>One-time setup on GitHub</summary>
-          <p className="sm">
-            The reminders are sent by a job on GitHub that looks every 10 minutes for what is due. GitHub sometimes starts it late, so a
-            message can come a little after its hour, but it comes once. The job needs to know your gist once:
-          </p>
-          <ol className="sm">
-            <li>
-              <button
-                className="sm"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(status.gistId);
-                    setNote('Gist id copied. It lets anyone read your planner data: keep it private.');
-                  } catch {
-                    setNote('Copying is not allowed here.');
-                  }
-                }}
-              >
-                Copy gist id
-              </button>
-            </li>
-            <li>
-              Open the repository’s{' '}
-              <a href={SECRETS_URL} target="_blank" rel="noreferrer">
-                Actions secrets
-              </a>
-              , choose <b>New repository secret</b>, name it <code>PLANNER_GISTS</code> and paste the id.
-            </li>
-            <li>
-              To try it: open the{' '}
-              <a href={RUN_URL} target="_blank" rel="noreferrer">
-                Reminders job
-              </a>
-              , <b>Run workflow</b> with <b>Send a test now</b> ticked. Every device with reminders gets a notification within a minute.
-            </li>
-          </ol>
-        </details>
-      )}
     </section>
   );
 }
@@ -533,7 +431,7 @@ export default function SettingsPage() {
     <main>
       <Hero page="/settings">
         <h1>Settings</h1>
-        <p className="lede">Your study time, how reviews are spaced, ATPLQ filters, sync between devices and backup.</p>
+        <p className="lede">Your account, study time, how reviews are spaced, ATPLQ filters, reminders and backup.</p>
       </Hero>
       <JumpBar />
       <AccountCard />
@@ -941,7 +839,7 @@ function SafariPrepare() {
 }
 
 const JUMPS: [string, string][] = [
-  ...(accountsAvailable() ? ([['set-account', 'Account']] as [string, string][]) : []),
+  ['set-account', 'Account'],
   ['set-dates', 'Dates'],
   ['set-time', 'Study time'],
   ['set-motivation', 'Motivation'],
@@ -950,7 +848,6 @@ const JUMPS: [string, string][] = [
   ['set-atplq', 'ATPLQ'],
   ['set-ext', 'Extension'],
   ['set-ios', 'iPad & iPhone'],
-  ['set-sync', 'Sync'],
   ['set-backup', 'Backup'],
 ];
 
@@ -981,7 +878,7 @@ function StorageLine() {
     </p>
   ) : (
     <p className="sm storage-line">
-      This browser may clear your data when space runs low or after weeks without a visit. Sync between devices or a backup keeps it safe.{' '}
+      This browser may clear your data when space runs low or after weeks without a visit. Your account or a backup keeps it safe.{' '}
       <button type="button" className="link" onClick={ask}>
         Ask the browser to keep it
       </button>
