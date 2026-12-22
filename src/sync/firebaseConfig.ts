@@ -14,8 +14,15 @@ const fromEnv = (): FirebaseOptions | null => {
   }
 };
 
-/** The planner's own project: null until it is set up, and accounts stay hidden until then. */
-const PROJECT: FirebaseOptions | null = null;
+/** The planner's own project (Jannis's Firebase project "atpl-planner"). */
+const PROJECT: FirebaseOptions | null = {
+  apiKey: 'AIzaSyDE-t2FqqEVJgx91Mp3c9f-DvfC-icpCL4',
+  authDomain: 'atpl-planner.firebaseapp.com',
+  projectId: 'atpl-planner',
+  storageBucket: 'atpl-planner.firebasestorage.app',
+  messagingSenderId: '781189116577',
+  appId: '1:781189116577:web:928bf01a360cc3ea44f6e0',
+};
 
 export const FIREBASE_CONFIG: FirebaseOptions | null = fromEnv() ?? PROJECT;
 export const accountsAvailable = () => !!FIREBASE_CONFIG;
