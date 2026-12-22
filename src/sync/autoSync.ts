@@ -78,8 +78,9 @@ async function round() {
       setDataOwner(acc.uid);
       pulled ||= !!r.state;
       pushed ||= r.pushed;
-      if (!loadGistConfig())
-        return useSyncStatus.setState({ state: 'ok', at: r.cfg.syncedAt, message: undefined, last: { pulled, pushed } });
+      // the account holds everything now: GitHub gist sync, from before accounts, ends on this device
+      if (loadGistConfig()) saveGistConfig(null);
+      return useSyncStatus.setState({ state: 'ok', at: r.cfg.syncedAt, message: undefined, last: { pulled, pushed } });
     } catch (e) {
       const { accountError } = await import('./firebase');
       const code = (e as { code?: string })?.code;

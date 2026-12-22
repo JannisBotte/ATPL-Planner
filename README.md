@@ -9,7 +9,7 @@ It plans around:
 - **Your results**: spaced repetition per topic (1-3-7-14-30 days; under 75 % a topic comes back the next day), even coverage across all topics, weak subjects first
 - **Phases**: course, PT prep (FreeTAS first), full-bank sprint, mock-exam weeks, "last 100", exam eve
 
-Everything runs in the browser. Data stays in `localStorage`; a private GitHub gist can sync laptop and iPad.
+Everything runs in the browser. Data stays in `localStorage`; signing in with an account (Firebase) syncs laptop, iPad and iPhone and keeps the reminder settings. Reminders are sent by a scheduled GitHub job (`src/push/send.ts`, `.github/workflows/remind.yml`) that reads accounts with a service account key (secret `FIREBASE_SERVICE_ACCOUNT`).
 
 ## Use it
 
@@ -34,7 +34,7 @@ npm run build      # production build in dist/
 | `src/engine/`          | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath` |
 | `src/store/`           | zustand store persisted to localStorage                                                     |
 | `src/import/`          | Extension bridge, JSON backup                                                               |
-| `src/sync/`            | Gist sync and the merge of two devices' data                                                |
+| `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data               |
 | `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                          |
 | `src/shared/schema.ts` | Data format between the extension and the app                                               |
 | `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in                      |

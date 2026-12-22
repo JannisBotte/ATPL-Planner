@@ -1,11 +1,10 @@
 /**
  * Reminders on this device: asks the browser for a push subscription and records it, with the hours
- * chosen, in the gist file the scheduled job reads (src/push/send.ts). Needs sync, since the job reads the
- * plan from the gist.
+ * chosen, in the account, where the scheduled job reads them with the plan (src/push/send.ts). Needs an account.
  */
-import { PUSH_FILE, parsePushFile, pushFileText, type PushDevice, type PushFile, type PushSchedule } from '../push/pushFile';
+import { parsePushFile, pushFileText, type PushDevice, type PushFile, type PushSchedule } from '../push/pushFile';
 import { fromB64url, generateVapidKeys } from '../push/webpush';
-import { loadGistConfig, readGistFile, writeGistFile } from '../sync/gistSync';
+import { loadAccount } from '../sync/accountSync';
 
 const KEY = 'atplPlanner.push';
 
@@ -49,14 +48,17 @@ export function deviceLabel(ua = navigator.userAgent, touch = navigator.maxTouch
   return 'Computer';
 }
 
-function gist() {
-  const cfg = loadGistConfig();
-  if (!cfg?.gistId) throw new Error('Turn on sync between devices first: reminders read your plan from there.');
-  return cfg;
+async function store() {
+  if (!loadAccount()) throw new Error('Sign in first: reminders are kept in your account.');
+  return (await import('../sync/firebase')).pushStore();
 }
 
 async function readFile(): Promise<PushFile | null> {
-  return parsePushFile(await readGistFile(gist(), PUSH_FILE));
+  return parsePushFile(await (await store()).read());
+}
+
+async function writeFile(f: PushFile): Promise<void> {
+  await (await store()).write(pushFileText(f));
 }
 
 export interface RemindersStatus {
@@ -64,12 +66,10 @@ export interface RemindersStatus {
   here: PushDevice | null;
   /** The schedule all devices share; from an older file, the one of this device or of the last one turned on. */
   schedule: Omit<PushSchedule, 'at'> | null;
-  gistId: string;
 }
 
 /** The devices with reminders, this device's entry if it has one, and the shared hours. */
 export async function remindersStatus(): Promise<RemindersStatus> {
-  const cfg = gist();
   const file = await readFile();
   const id = loadLocal()?.id;
   const devices = file?.devices ?? [];
@@ -77,7 +77,7 @@ export async function remindersStatus(): Promise<RemindersStatus> {
   const from = here ?? devices[devices.length - 1];
   const schedule =
     file?.schedule ?? (from ? { hours: from.hours, ...(from.morning === undefined ? {} : { morning: from.morning }) } : null);
-  return { devices, here, schedule, gistId: cfg.gistId! };
+  return { devices, here, schedule };
 }
 
 const scheduleFrom = (hours: number[], morning?: number): PushSchedule => ({
@@ -88,12 +88,11 @@ const scheduleFrom = (hours: number[], morning?: number): PushSchedule => ({
 
 /** Sets when reminders come, for every device at once. */
 export async function saveSchedule(hours: number[], morning?: number): Promise<void> {
-  const cfg = gist();
   const file = await readFile();
   if (!file) throw new Error('Turn on reminders on a device first.');
   const schedule = scheduleFrom(hours, morning);
   const devices = file.devices.map((d) => ({ ...d, hours: schedule.hours, morning: schedule.morning }));
-  await writeGistFile(cfg, PUSH_FILE, pushFileText({ ...file, devices, schedule }));
+  await writeFile({ ...file, devices, schedule });
 }
 
 const sameKey = (sub: PushSubscription, key: Uint8Array) => {
@@ -105,7 +104,6 @@ const sameKey = (sub: PushSubscription, key: Uint8Array) => {
 
 /** Turns reminders on here, with the hours all devices share, asking for permission to show notifications. */
 export async function enableReminders(hours: number[], morning?: number): Promise<PushDevice> {
-  const cfg = gist();
   if ((await Notification.requestPermission()) !== 'granted')
     throw new Error('Notifications are not allowed for the planner on this device.');
   const reg = await navigator.serviceWorker.ready;
@@ -140,21 +138,20 @@ export async function enableReminders(hours: number[], morning?: number): Promis
       .map((d) => ({ ...d, hours: schedule.hours, morning: schedule.morning })),
     device,
   ];
-  await writeGistFile(cfg, PUSH_FILE, pushFileText({ ...file, devices, schedule }));
+  await writeFile({ ...file, devices, schedule });
   localStorage.setItem(KEY, JSON.stringify({ id }));
   return device;
 }
 
 /** Turns reminders off here; with `id`, takes another device off the list. */
 export async function disableReminders(id = loadLocal()?.id): Promise<void> {
-  const cfg = gist();
   const file = await readFile();
   if (id === loadLocal()?.id) {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
     await sub?.unsubscribe().catch(() => false);
     localStorage.removeItem(KEY);
   }
-  if (file && id) await writeGistFile(cfg, PUSH_FILE, pushFileText({ ...file, devices: file.devices.filter((d) => d.id !== id) }));
+  if (file && id) await writeFile({ ...file, devices: file.devices.filter((d) => d.id !== id) });
 }
 
 /** Shows a notification here at once, to see how one looks and that it is allowed. */
@@ -170,13 +167,12 @@ export async function showSample(): Promise<void> {
 }
 
 /**
- * When the planner opens: if the browser renewed this device's subscription, the list in the gist gets
+ * When the planner opens: if the browser renewed this device's subscription, the list in the account gets
  * the new one, so reminders keep arriving.
  */
 export async function refreshSubscription(): Promise<void> {
   const local = loadLocal();
-  const cfg = loadGistConfig();
-  if (!local || !cfg?.gistId || pushSupport() !== 'ok' || Notification.permission !== 'granted') return;
+  if (!local || !loadAccount() || pushSupport() !== 'ok' || Notification.permission !== 'granted') return;
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
   const file = await readFile();
   const here = file?.devices.find((d) => d.id === local.id);

@@ -126,12 +126,34 @@ export async function cloudStore(): Promise<CloudStore & { remove(): Promise<voi
   };
 }
 
+/** The signed-in user's reminder settings (src/push/pushFile.ts), kept as text beside the planner data. */
+export async function pushStore(): Promise<{
+  read(): Promise<string | null>;
+  write(text: string): Promise<void>;
+  remove(): Promise<void>;
+}> {
+  const { auth, db, f } = await fb();
+  const user = auth.currentUser;
+  if (!user) throw new Error('Sign in first: reminders are kept in your account.');
+  const ref = f.doc(db, 'users', user.uid, 'data', 'push');
+  return {
+    read: async () => {
+      const s = await f.getDoc(ref);
+      const t = s.exists() ? s.data().text : null;
+      return typeof t === 'string' ? t : null;
+    },
+    write: (text) => f.setDoc(ref, { text, updatedAt: new Date().toISOString() }),
+    remove: () => f.deleteDoc(ref),
+  };
+}
+
 /** Deletes the planner data in the account, then the account itself. */
 export async function deleteAccount() {
   const { a, auth } = await fb();
   const user = auth.currentUser;
   if (!user) throw new Error('Not signed in.');
   await (await cloudStore()).remove();
+  await (await pushStore()).remove();
   await a.deleteUser(user);
 }
 

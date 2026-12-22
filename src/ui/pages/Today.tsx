@@ -10,8 +10,7 @@ import { doneExtras, extraSets } from '../../engine/extra';
 import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
 import { loadAccount } from '../../sync/accountSync';
-import { accountsAvailable } from '../../sync/firebaseConfig';
-import { loadGistConfig } from '../../sync/gistSync';
+import { openSignIn } from '../welcome';
 import BankStatus from '../components/BankStatus';
 import { seasonGreeting } from '../../domain/season';
 import { inSeason, useXmas } from '../season';
@@ -150,20 +149,16 @@ function Setup() {
           {done} of {steps.length} done
         </span>
       </div>
-      {!loadGistConfig() && !loadAccount() && (
+      {!loadAccount() && (
         <p className="callout">
           <Icon name="cloud" />
-          {accountsAvailable() ? (
-            <span>
-              <b>Already set up on another device?</b> <Link to="/settings">Sign in</Link> under Setup › Your account and everything comes
-              over: dates, timetable, results and settings. New here? Signing in keeps your planner on all your devices.
-            </span>
-          ) : (
-            <span>
-              <b>Already set up on another device?</b> Connect <Link to="/settings">sync</Link> with your GitHub token and everything comes
-              over: dates, timetable, results and settings. No need to set it up again.
-            </span>
-          )}
+          <span>
+            <b>Already set up on another device?</b>{' '}
+            <button type="button" className="linkish" onClick={openSignIn}>
+              Sign in
+            </button>{' '}
+            with the same account and everything comes over: dates, timetable, results and settings.
+          </span>
         </p>
       )}
       <div className="progress" aria-hidden="true">

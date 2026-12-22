@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { accountsAvailable } from '../../sync/firebaseConfig';
 import Hero from '../components/Hero';
 import { GUIDE_SECTIONS } from '../search';
 
@@ -492,20 +491,17 @@ export default function Guide() {
 
       <section className="card" id="sync">
         <h2>7. Laptop, iPad and iPhone</h2>
-        {accountsAvailable() ? (
-          <p>
-            Your data lives in the browser you use. To see the same plan on several devices, <b>sign in</b> under{' '}
-            <Link to="/settings">Setup › Your account</Link> on each of them, with the same email: by email link, password or Google. The
-            first time, what that browser holds goes into your account. In the planner installed on the home screen of an iPad or iPhone,
-            sign in with a password or Google, because a link from an email opens in Safari instead. (Sync through a private GitHub gist is
-            still there for those who used it before.)
-          </p>
-        ) : (
-          <p>
-            Your data lives in the browser you use. To see the same plan on several devices, the planner keeps a copy in a{' '}
-            <b>private gist</b> (a small private file) in your GitHub account. You need a free GitHub account for this.
-          </p>
-        )}
+        <p>
+          Your data lives in the browser you use. To see the same plan on several devices, <b>sign in</b> on each of them with the same
+          account: the window that greets you, the round button at the top, or <Link to="/settings">Setup › Your account</Link>. Use an
+          email link, a password or Google. The first time, what that browser holds goes into your account. In the planner installed on the
+          home screen of an iPad or iPhone, sign in with a password or Google, because a link from an email opens in Safari instead.
+        </p>
+        <p>
+          Everything comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every setting. Sync runs when
+          you open the planner, a few seconds after each change, when you are back online and every 5 minutes. The dot on the round button
+          at the top shows its state. If two devices change the same setting, the later change wins; results from all devices are kept.
+        </p>
         <h3>Put the planner on your home screen</h3>
         <p>
           On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an app,
@@ -534,42 +530,11 @@ export default function Guide() {
           seconds per question appear while you type. For a test over several topics you can enter the score per topic, so weak topics show
           up on Progress. Tap ✎ on History to correct a result.
         </p>
-        <h3>Create a token (once)</h3>
-        <ol className="big">
-          <li>
-            On GitHub, open <b>Settings → Developer settings → Personal access tokens → Tokens (classic)</b> and choose{' '}
-            <b>Generate new token (classic)</b>.
-          </li>
-          <li>
-            Name it “ATPL Planner”, pick an expiry date, and tick <b>only</b> the scope <b>gist</b>. Nothing else.
-          </li>
-          <li>Generate it and copy the token. GitHub shows it only once.</li>
-        </ol>
-        <h3>Connect each device</h3>
-        <ol className="big">
-          <li>
-            Open <Link to="/settings">Settings → Sync between devices</Link>, paste the token and press <b>Connect and sync</b>.
-          </li>
-          <li>
-            Do the same on your iPad and iPhone (Safari). On a Mac and iPhone with the same Apple ID, <b>Copy token for another device</b>{' '}
-            on the laptop and paste it on the iPhone (Universal Clipboard).
-          </li>
-        </ol>
-        <p>
-          That is all. Everything else comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every
-          setting, including the review settings. Sync runs when you open the planner, a few seconds after each change, when you are back
-          online and every 5 minutes. The cloud at the top shows its state; tap it to sync at once. If two devices change the same setting,
-          the later change wins; results from all devices are kept.
-        </p>
-        <p className="mut sm">
-          Keep the token to yourself: don’t send it in chats or emails. It stays in the browser where you entered it and is never part of a
-          backup. If it leaks, delete it on GitHub and create a new one.
-        </p>
         <h3>Reminders</h3>
         <p>
           The planner can send a notification when today’s sets are still open, at the hours you pick: “2 of 4 sets still open today” with
-          what is left. Nothing comes on rest days or once everything is done. It reads your plan from sync, so it needs sync on every
-          device you study on.
+          what is left. Nothing comes on rest days or once everything is done. Reminders are kept in your account, so you need to be signed
+          in.
         </p>
         <ol className="big">
           <li>
@@ -581,8 +546,8 @@ export default function Guide() {
             notifications when asked. Do this on each device that should remind you.
           </li>
           <li>
-            Once: open <b>One-time setup on GitHub</b> on that card and follow the three steps. A job on GitHub then checks your plan every
-            hour and sends the reminders; it may come up to half an hour late.
+            A reminder service checks every 10 minutes for what is due, so a message may come a few minutes after its hour, but it comes
+            once.
           </li>
         </ol>
       </section>
@@ -592,7 +557,7 @@ export default function Guide() {
         <p>
           Clearing the browser’s website data deletes the planner’s data on that device. Now and then, open{' '}
           <Link to="/settings">Settings → Backup</Link>, press <b>Show backup</b>, and save the text in a file. To bring it back, paste the
-          text into the box and press <b>Restore from text below</b>. With sync switched on, the gist is a second copy.
+          text into the box and press <b>Restore from text below</b>. When you are signed in, your account is a second copy.
         </p>
       </section>
 
@@ -603,27 +568,20 @@ export default function Guide() {
         </p>
         <ul>
           <li>
-            <b>Everyone has their own data.</b>{' '}
-            {accountsAvailable()
-              ? 'Each friend signs in with their own account (Setup › Your account: email link, password or Google), and their plan, results, exams and settings are then the same on all their devices. Nobody sees anyone else’s data, also not the person who shared the link. Without signing in, the planner keeps everything in that one browser.'
-              : 'Plans, results, exams and settings stay in the browser of the person who uses the planner. Nothing goes to a server except their own gist when they turn on sync, and nobody sees anyone else’s data, also not the person who shared the link.'}
+            <b>Everyone has their own data.</b> Each friend signs in with their own account (the window that greets them: email link,
+            password or Google), and their plan, results, exams and settings are then the same on all their devices. No other user can see
+            them. Without signing in, the planner keeps everything in that one browser.
           </li>
           <li>
             <b>Each friend starts with</b> section 1 above: their dates, study time and exams. The extension is the same download (section
             6); each one installs it in their own browser.
           </li>
-          {!accountsAvailable() && (
-            <li>
-              <b>Sync between their own devices</b> works with their own GitHub account and token (section 7), into a gist of their own.
-            </li>
-          )}
           <li>
             <b>FreeTAS is the school’s own bank:</b> its question counts per progress test are built in from the school’s exports, so they
             fit everyone in the same course. Friends who only use ATPLQ simply leave FreeTAS out.
           </li>
           <li>
-            <b>Reminders</b> come from a job on GitHub that only the owner of the planner’s repository can set up, so they are not there for
-            friends.
+            <b>Reminders</b> work for everyone with an account: Setup › Reminders on each device (section 7).
           </li>
         </ul>
       </section>
@@ -649,8 +607,8 @@ export default function Guide() {
           <dd>Open the planner in the same browser and profile where the extension is installed, and reload the page.</dd>
           <dt>My iPad shows old data.</dt>
           <dd>
-            Look at the cloud at the top on both devices: it should say “Synced” (tap it to sync at once). A red cloud means the token was
-            refused: connect again in Settings with a valid token. The device where you studied syncs a few seconds after each change, as
+            Tap the round button at the top on both devices: both should be signed in to the same account and say “Synced” (Sync now syncs
+            at once). A red dot means sync failed: the menu says why. The device where you studied syncs a few seconds after each change, as
             long as it is online.
           </dd>
         </dl>
