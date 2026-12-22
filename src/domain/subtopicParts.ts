@@ -75,3 +75,32 @@ export function partsWithSubtopics(
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
+
+/**
+ * A new result with subtopic scores typed in: each result (one per topic, when the result was split by topic) takes
+ * the subtopics of its topics, as parts and in its subtopics. A single result takes all of them. An error, in words,
+ * when a subtopic's topic is in none of them or the figures do not fit.
+ */
+export function logsWithSubtopics<
+  L extends Pick<ResultLog, 'questions' | 'correct' | 'pct' | 'topics' | 'subject' | 'parts' | 'subtopics'>,
+>(logs: L[], entries: SubtopicEntry[]): L[] | { error: string } {
+  const typed = entries.filter((e) => e.questions > 0);
+  if (!typed.length) return logs;
+  if (logs.length > 1) {
+    const stray = typed.find((e) => !logs.some((l) => l.topics.includes(topicOf(e.id))));
+    if (stray) return { error: `${topicOf(stray.id)} has no score above: enter its score per topic too, or leave out ${stray.id}.` };
+  }
+  const out: L[] = [];
+  for (const log of logs) {
+    const mine = logs.length === 1 ? typed : typed.filter((e) => log.topics.includes(topicOf(e.id)));
+    if (!mine.length) {
+      out.push(log);
+      continue;
+    }
+    const parts = partsWithSubtopics(log, mine);
+    if ('error' in parts) return parts;
+    const subs = parts.filter((p) => p.id.split('-').length === 3).map((p) => p.id);
+    out.push({ ...log, parts, subtopics: [...new Set([...(log.subtopics ?? []), ...subs])].sort() });
+  }
+  return out;
+}

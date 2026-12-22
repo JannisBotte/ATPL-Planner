@@ -12,7 +12,7 @@ import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
 import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
-import { partsWithSubtopics } from '../../domain/subtopicParts';
+import { logsWithSubtopics, partsWithSubtopics } from '../../domain/subtopicParts';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import { doneIds } from '../../engine/setDone';
 
@@ -163,8 +163,9 @@ export default function AddResult() {
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const logs = buildLogs(input);
-    if ('error' in logs) return setMsg(logs.error);
+    const built = buildLogs(input);
+    if ('error' in built) return setMsg(built.error);
+    let logs = built;
     // the bank's answers per topic stay with a result whose figures were not changed
     const same = !!editing && logs.length === 1 && logs[0].subject === editing.subject && logs[0].questions === editing.questions;
     if (same && editing?.parts) logs[0].parts = editing.parts;
@@ -172,6 +173,11 @@ export default function AddResult() {
     const entries = Object.entries(subScores)
       .map(([id, x]) => ({ id, questions: num(x.q) ?? 0, correct: num(x.c) ?? 0 }))
       .filter((x) => x.questions > 0 && x.id.startsWith(d.subject + '-'));
+    if (!editing && entries.length) {
+      const withSubs = logsWithSubtopics(logs, entries);
+      if ('error' in withSubs) return setMsg(withSubs.error);
+      logs = withSubs;
+    }
     const hadSubs = editing?.parts?.some((p) => p.id.split('-').length === 3);
     if (editing && logs.length === 1 && (entries.length || hadSubs)) {
       // what the bank said per topic (subtopics folded into their topic), while the figures are the same
@@ -488,14 +494,16 @@ export default function AddResult() {
               </table>
             </details>
           )}
-          {editing && (
-            <SubtopicScores
-              subject={d.subject}
-              topics={editing.parts?.length ? [...new Set(editing.parts.map((p) => p.id.slice(0, 6)))] : d.topics}
-              value={subScores}
-              set={setSubScores}
-            />
-          )}
+          <SubtopicScores
+            subject={d.subject}
+            topics={
+              editing?.parts?.length
+                ? [...new Set(editing.parts.map((p) => p.id.slice(0, 6)))]
+                : [...new Set([...d.topics, ...d.subtopics.map((x) => x.slice(0, 6))])]
+            }
+            value={subScores}
+            set={setSubScores}
+          />
         </section>
 
         {picked ? (
@@ -615,7 +623,7 @@ function TopicPicker({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void })
   );
 }
 
-/** Scores per subtopic for a result being changed: questions and correct answers, as the bank showed them. */
+/** Scores per subtopic for a result: questions and correct answers, as the bank showed them. */
 function SubtopicScores({
   subject,
   topics,
@@ -634,7 +642,7 @@ function SubtopicScores({
       <summary>Score per subtopic{filled ? ` (${filled})` : ' (optional)'}</summary>
       <p className="sm mut">
         As ATPLQ’s Study analytics shows them during a test: questions and correct answers for each subtopic you know. The rest of a topic’s
-        answers stays with the topic.
+        answers stays with the topic. With several topics, enter their score per topic too, or subtopics that add up to the whole result.
       </p>
       {list.length ? (
         <table>
