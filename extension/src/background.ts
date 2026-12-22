@@ -85,7 +85,17 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (tab?.id != null) {
         await chrome.tabs.update(tab.id, { active: true });
         if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
-        await chrome.tabs.sendMessage(tab.id, { kind: 'prepare-now' }).catch(() => undefined);
+        const heard = await chrome.tabs
+          .sendMessage(tab.id, { kind: 'prepare-now' })
+          .then((r: { ok?: boolean } | undefined) => !!r?.ok)
+          .catch(() => false);
+        // a tab opened before the extension was updated no longer hears it: load New Test there, which starts afresh
+        if (!heard) {
+          const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
+          await chrome.tabs.update(tab.id, {
+            url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/test',
+          });
+        }
       } else {
         // New Test's address, once a prepared set has been there
         const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
