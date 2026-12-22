@@ -4,6 +4,7 @@
  */
 import { addDays, weekday } from '../domain/dates';
 import type { ISODate, PlannerState, ResultLog } from '../domain/types';
+import { doneIds } from './setDone';
 
 /** study: a result that day; rest: a rest day; missed: a study day without a result; open: today, nothing yet. */
 export type ChainKind = 'study' | 'rest' | 'missed' | 'open' | 'future' | 'before';
@@ -173,7 +174,7 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
     if (DAY_MARKS.includes(studyDays))
       got({ id: `days${studyDays}`, kind: 'days', title: `${studyDays} study days`, text: `${studyDays} days with practice.`, date: d });
     const plan = state.plans[d];
-    if (plan && plan.tasks.length && plan.tasks.every((t) => logs.some((l) => l.date === d && l.taskId === t.id))) {
+    if (plan && plan.tasks.length && doneIds(logs, d, plan.tasks).size === plan.tasks.length) {
       clean++;
       if (CLEAN_MARKS.includes(clean))
         got({

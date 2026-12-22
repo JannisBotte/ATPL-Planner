@@ -11,6 +11,7 @@ import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
+import { doneIds } from './setDone';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -101,7 +102,7 @@ function weekFigures(state: PlannerState, from: ISODate, to: ISODate): WeekFigur
     const plan = state.plans[d];
     if (!plan) continue;
     planned += plan.tasks.length;
-    done += plan.tasks.filter((t) => logs.some((l) => l.date === d && l.taskId === t.id)).length;
+    done += doneIds(logs, d, plan.tasks).size;
   }
   const scored = logs.filter((l) => l.pct != null && l.questions > 0);
   const n = scored.reduce((a, l) => a + l.questions, 0);

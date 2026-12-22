@@ -795,6 +795,13 @@ details > summary {
   color: var(--ok);
   font-weight: 600;
 }
+.saved.started {
+  color: var(--warn);
+}
+.save .save-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 
 /* ---------- calendar ---------- */
 .cal {

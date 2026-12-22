@@ -30,6 +30,7 @@ import type {
 } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { twoTests } from '../engine/clickpath';
+import { doneIds } from '../engine/setDone';
 import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
 export interface ProposalRow {
@@ -80,6 +81,11 @@ export interface Proposal {
   totals: TotalChange[];
   /** Only figures changed (e.g. a bank's totals): nothing to ask. */
   quiet: boolean;
+  /**
+   * Results already added from a quiz that a fuller record of the same quiz now corrects (e.g. the test's
+   * report after its line on the dashboard, or with its subtopics). Taken over without asking.
+   */
+  updates?: ResultLog[];
   payloads: SyncPayload[];
 }
 
@@ -148,15 +154,47 @@ const KIND_MODE: Record<NonNullable<Attempt['kind']>, Mode> = {
 
 /**
  * A set of that day for a quiz: same bank and subject, sharing a topic, or any one when the quiz names none.
- * A set done as two tests (wrong answers, then new ones) still takes its second test.
+ * A set not done yet takes it (see setDone): a set done as two tests (wrong answers, then new ones) its
+ * second test too. `tests` counts each set's finished tests (read before or in this read), so a set gets
+ * no more tests than it has; a test stopped early leaves room for one more.
  */
 function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>, tests: Map<string, number>): Task | undefined {
-  const open = (t: Task) => !done.has(t.id) || (twoTests(t) && (tests.get(t.id) ?? 0) < 2);
+  const open = (t: Task) => !done.has(t.id) && (tests.get(t.id) ?? 0) < (twoTests(t) ? 2 : 1);
   const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && open(t));
   const topics = a.topics ?? [];
   const shares = (t: Task) => t.topics.some((x) => topics.includes(x)) || !!t.subtopics?.some((x) => a.subtopics?.includes(x));
   if (a.kind === 'exam') return fits.find((t) => t.mode === 'mock' || t.mode === 'last100');
   return fits.find(shares) ?? fits.find((t) => !t.topics.length && !t.subtopics?.length) ?? (topics.length ? undefined : fits[0]);
+}
+
+const isSub = (id: string) => id.split('-').length === 3;
+
+/**
+ * A result added from a quiz, corrected by a fuller record of the same quiz: its answers, score and what was
+ * left, and its subtopics when the record has them and the result does not. The set it counts as, its day
+ * and mode stay. Undefined when nothing changes (or the result is not the extension's).
+ */
+function upgraded(log: ResultLog | undefined, a: Attempt): ResultLog | undefined {
+  if (!log || log.source !== 'extension' || !plausibleAttempt(a)) return undefined;
+  const correct = whole(a.correct) && a.correct <= a.questions ? a.correct : undefined;
+  const skipped = whole(a.skipped) && a.skipped > 0 ? a.skipped : undefined;
+  const parts = partsOf(a);
+  const moreSubs = !!parts?.some((x) => isSub(x.id)) && !log.parts?.some((x) => isSub(x.id));
+  // a dashboard line (partial) never corrects a result's figures, it may only bring its subtopics
+  if (a.partial && !(moreSubs && a.questions === log.questions)) return undefined;
+  if (log.questions === a.questions && (correct == null || log.correct === correct) && log.skipped === skipped && !moreSubs)
+    return undefined;
+  const subs = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
+  return {
+    ...log,
+    questions: a.questions,
+    correct: correct ?? (log.questions === a.questions ? log.correct : undefined),
+    skipped,
+    pct: correct != null ? Math.round((correct / a.questions) * 100) : log.questions === a.questions ? log.pct : undefined,
+    ...(parts && (moreSubs || !log.parts?.some((x) => isSub(x.id))) ? { parts } : {}),
+    ...(subs.length ? { subtopics: subs } : {}),
+    minutes: a.minutes ?? log.minutes,
+  };
 }
 
 /** Log id for a bank quiz: the same quiz read on another device or again later gives the same id. */
@@ -176,15 +214,16 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
   };
   const doneCache = new Map<ISODate, Set<string>>();
   const doneOf = (d: ISODate) => {
-    if (!doneCache.has(d)) doneCache.set(d, new Set(state.logs.filter((l) => l.date === d && l.taskId).map((l) => l.taskId!)));
+    if (!doneCache.has(d)) doneCache.set(d, doneIds(state.logs, d, tasksOf(d)));
     return doneCache.get(d)!;
   };
-  // quizzes from the bank's history counted as each set so far, by day
+  // finished tests from the bank's history counted as each set so far, by day
   const testsCache = new Map<ISODate, Map<string, number>>();
   const testsOf = (d: ISODate) => {
     if (!testsCache.has(d)) {
       const m = new Map<string, number>();
-      for (const l of state.logs) if (l.date === d && l.taskId && l.source === 'extension') m.set(l.taskId, (m.get(l.taskId) ?? 0) + 1);
+      for (const l of state.logs)
+        if (l.date === d && l.taskId && l.source === 'extension' && !l.skipped) m.set(l.taskId, (m.get(l.taskId) ?? 0) + 1);
       testsCache.set(d, m);
     }
     return testsCache.get(d)!;
@@ -193,6 +232,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
   const days = new Set<ISODate>([date]);
 
   const rows: ProposalRow[] = [];
+  const updates = new Map<string, ResultLog>();
   const baseline: Proposal['baseline'] = [];
   let changed = false;
   for (const p of valid) {
@@ -240,14 +280,24 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         // clearly wrong readings are not offered at all
         if (!plausibleAttempt(a)) continue;
         const logId = attemptLogId(p.source, a.id);
-        if (known.has(logId)) continue;
+        if (known.has(logId)) {
+          const fuller = upgraded(
+            state.logs.find((l) => l.id === logId),
+            a,
+          );
+          if (fuller) {
+            updates.set(logId, fuller);
+            changed = true;
+          }
+          continue;
+        }
         changed = true;
         const day = dayOf(a.at);
         days.add(day);
         const topics = (a.topics ?? []).filter((t) => topicById(t)?.subject.code === a.subject);
         const subtopics = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
         const task = matchAttempt(tasksOf(day), p.source, { ...a, topics, subtopics }, doneOf(day), testsOf(day));
-        if (task) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
+        if (task && !(whole(a.skipped) && a.skipped > 0)) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
         rows.push({
           key: `${p.source}:a:${a.id}`,
           bank: p.source,
@@ -305,7 +355,18 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
       .filter((t) => t.mode !== 'preview')
       .map((t) => ({ ...t, date: d })),
   );
-  return { date, rows, baseline, exams, timetable, tasks, totals, quiet, payloads: valid };
+  return {
+    date,
+    rows,
+    baseline,
+    exams,
+    timetable,
+    tasks,
+    totals,
+    quiet,
+    payloads: valid,
+    ...(updates.size ? { updates: [...updates.values()] } : {}),
+  };
 }
 
 /** Everything as suggested: every row with its matched set, exams and lessons. */
@@ -384,6 +445,7 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     groups.set(k, [...(groups.get(k) ?? []), { ...r, taskId: task?.id }]);
   }
   const replaced = new Set<string>();
+  const fixes = new Map((proposal.updates ?? []).map((l) => [l.id, l]));
   for (const g of groups.values()) {
     const task = g[0].taskId ? proposal.tasks.find((t) => t.id === g[0].taskId && t.date === g[0].date) : undefined;
     const questions = g.reduce((a, r) => a + r.answered, 0);
@@ -431,7 +493,12 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     settings,
     bankStats,
     lastSync,
-    logs: [...state.logs.filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`))), ...logs],
+    logs: [
+      ...state.logs
+        .filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`)))
+        .map((l) => (choice.skipBanks?.includes(l.bank) ? l : (fixes.get(l.id) ?? l))),
+      ...logs,
+    ],
     exams,
     timetable,
     historyFrom,

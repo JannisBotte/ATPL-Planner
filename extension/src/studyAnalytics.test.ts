@@ -105,4 +105,15 @@ describe('ATPLQ’s Study analytics panel', () => {
     // read long before the test ended: another test
     expect(withSubtopics(attempt({ id: '999' }), [seen({ at: '2026-12-20T08:00:00.000Z' })]).subtopics).toBeUndefined();
   });
+
+  it('also to a dashboard line, timed at the test’s start, whose right answers come from a rounded score', () => {
+    // the dashboard gives the start, before the panel was read, and 9 of 12 as 70 %: about 8
+    const line = attempt({ id: '999', at: '2026-12-21T19:50:00.000Z', correct: 8, partial: true, topics: ['010-05'] });
+    const a = withSubtopics(line, [seen()]);
+    expect(a.subtopics).toEqual(['010-05-01', '010-05-02']);
+    expect(a.correct).toBe(9);
+    // a test's own report is exact
+    expect(withSubtopics(attempt({ id: '999', correct: 8 }), [seen()]).subtopics).toBeUndefined();
+    expect(withSubtopics({ ...line, correct: 7 }, [seen()]).subtopics).toBeUndefined();
+  });
 });

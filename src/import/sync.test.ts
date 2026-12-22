@@ -455,3 +455,71 @@ describe('a review done as two ATPLQ tests', () => {
     expect(p.rows.map((r) => r.taskId)).toEqual(['r1', 'u1']);
   });
 });
+
+describe('a quiz read again, more fully', () => {
+  const at = (h: number) => new Date(`2027-01-05T${String(h).padStart(2, '0')}:00:00`).toISOString();
+  const state = (): PlannerState => {
+    const s = defaultState();
+    const plan: DayPlan = {
+      date: '2027-01-05',
+      phase: 'course',
+      dayType: 'study',
+      minutesAvailable: 120,
+      notes: [],
+      createdAt: '',
+      tasks: [
+        { id: 'r1', bank: 'atplq', subject: '050', mode: 'review', topics: ['050-09'], questions: 80, minutes: 80, reason: '', steps: [] },
+      ],
+    };
+    return { ...s, plans: { '2027-01-05': plan }, lastSync: { atplq: at(7) }, historyFrom: { atplq: at(7) } };
+  };
+  const pay = (attempts: SyncPayload['attempts'], h = 12): SyncPayload => ({
+    schema: SYNC_SCHEMA,
+    source: 'atplq',
+    capturedAt: at(h),
+    attempts,
+  });
+  const quiz = (extra: Partial<NonNullable<SyncPayload['attempts']>[number]> = {}) => ({
+    id: 't1',
+    at: at(9),
+    subject: '050' as const,
+    questions: 11,
+    correct: 8,
+    topics: ['050-09'],
+    ...extra,
+  });
+  const take = (s: PlannerState, p: SyncPayload) => {
+    const prop = proposeSync(s, [p], '2027-01-05');
+    return prop ? acceptSync(s, prop, acceptAll(prop)) : s;
+  };
+
+  it('a dashboard line first, then the test’s report: the result takes the report’s figures and stays with its set', () => {
+    // the dashboard knows the test's size and a rounded score; the report what was answered
+    let s = take(state(), pay([quiz({ questions: 75, correct: 54, partial: true })]));
+    expect(s.logs).toHaveLength(1);
+    expect(s.logs[0]).toMatchObject({ questions: 75, taskId: 'r1' });
+    s = take(s, pay([quiz({ skipped: 64 })], 13));
+    expect(s.logs).toHaveLength(1);
+    expect(s.logs[0]).toMatchObject({ id: 'atplq-t1', questions: 11, correct: 8, pct: 73, skipped: 64, taskId: 'r1', mode: 'review' });
+  });
+
+  it('takes the subtopics when they come later, and a dashboard line never undoes a report', () => {
+    let s = take(state(), pay([quiz()]));
+    const parts = [
+      { id: '050-09-01', questions: 6, correct: 5 },
+      { id: '050-09-02', questions: 5, correct: 3 },
+    ];
+    s = take(s, pay([quiz({ parts, subtopics: ['050-09-01', '050-09-02'] })], 13));
+    expect(s.logs[0]).toMatchObject({ questions: 11, correct: 8, parts, subtopics: ['050-09-01', '050-09-02'] });
+    const before = s.logs[0];
+    s = take(s, pay([quiz({ questions: 75, correct: 54, partial: true })], 14));
+    expect(s.logs[0]).toEqual(before);
+  });
+
+  it('leaves a result alone that you deleted', () => {
+    let s = take(state(), pay([quiz()]));
+    s = { ...s, logs: [], deletedLogs: ['atplq-t1'] };
+    s = take(s, pay([quiz({ skipped: 3 })], 13));
+    expect(s.logs).toHaveLength(0);
+  });
+});

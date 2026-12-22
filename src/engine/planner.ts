@@ -28,6 +28,7 @@ import {
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
 import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
+import { doneIds } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
@@ -1041,7 +1042,7 @@ export function forecast(state: PlannerState, from: ISODate, n: number): Forecas
     const frozen = state.plans[date];
     const plan = frozen ?? planDay(date, state, sim);
     out.push({ date, plan, frozen: !!frozen });
-    const logged = new Set(state.logs.filter((l) => l.date === date && l.taskId).map((l) => l.taskId));
+    const logged = doneIds(state.logs, date, plan.tasks);
     sim.push(...simulateLogs({ ...plan, tasks: plan.tasks.filter((t) => !logged.has(t.id)) }, state, sim));
   }
   return out;
