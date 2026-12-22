@@ -417,6 +417,17 @@ describe('on ATPLQ’s real New Test page', () => {
     expect(r.log.join('\n')).toMatch(/countries field: div\.multiselect-dropdown/);
   });
 
+  it('knows New Test by its address before Start Test shows (only once a subject and Study are chosen)', () => {
+    atplq();
+    for (const el of Array.from(document.querySelectorAll('button')).filter((b) => /Start Test/.test(b.textContent ?? ''))) el.remove();
+    document.querySelectorAll('.accordion-group').forEach((el) => el.remove());
+    history.replaceState(null, '', '/dashboard');
+    expect(isNewTestPage(document)).toBe(false);
+    history.replaceState(null, '', '/test');
+    expect(isNewTestPage(document)).toBe(true);
+    history.replaceState(null, '', '/');
+  });
+
   it('waits for ATPLQ to load its subjects when the page has just opened', async () => {
     atplq();
     const lesson = document.getElementById('lesson') as HTMLSelectElement;

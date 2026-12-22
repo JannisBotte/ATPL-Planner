@@ -136,12 +136,19 @@ export const isNewTest = (doc: Document) => byText(doc, START).length > 0 && top
 const subjectSelect = (doc: Document) =>
   Array.from(doc.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => /^\d{3}\s*-\s/.test(o.text.trim())));
 
-/** The New Test page, also before its topics show (the form fills in what is missing). */
-export const isNewTestPage = (doc: Document) => isNewTest(doc) || (byText(doc, START).length > 0 && !!subjectSelect(doc));
-
-const NEW_TEST = /^(?:\W{0,3}\s*)?(?:new )?test$/i;
 /** ATPLQ's New Test page: app.atplquestions.com/test. */
 const TEST_PATH = /^\/(?:new-?)?test\/?$/i;
+
+/**
+ * The New Test page, also before its topics show (the form fills in what is missing): its subject choice, with
+ * Start Test or at New Test's address (ATPLQ shows Start Test only once a subject and Study are chosen).
+ */
+export const isNewTestPage = (doc: Document) =>
+  isNewTest(doc) ||
+  (!!(doc.querySelector('select#lesson') ?? subjectSelect(doc)) &&
+    (byText(doc, START).length > 0 || TEST_PATH.test(doc.location?.pathname ?? '')));
+
+const NEW_TEST = /^(?:\W{0,3}\s*)?(?:new )?test$/i;
 
 /** The way to New Test on any ATPLQ page: its link in the menu ("TEST", or "New Test"), also while the menu is folded away. */
 export function newTestLink(doc: Document): HTMLElement | null {
