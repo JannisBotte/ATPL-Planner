@@ -417,6 +417,18 @@ describe('on ATPLQ’s real New Test page', () => {
     expect(r.log.join('\n')).toMatch(/countries field: div\.multiselect-dropdown/);
   });
 
+  it('waits for ATPLQ to load its subjects when the page has just opened', async () => {
+    atplq();
+    const lesson = document.getElementById('lesson') as HTMLSelectElement;
+    const air = lesson.options[1];
+    air.remove();
+    setTimeout(() => lesson.append(air), 400);
+    const r = await fillNewTest(document, set({ subject: '010', topics: ['010-06'], progress: '', questions: 50, realExam: false }), fast);
+    expect(r.done.some((d) => d.startsWith('Subject 010'))).toBe(true);
+    expect(r.todo.join()).not.toMatch(/Choose subject/);
+    expect(boxOf('010-06').checked).toBe(true);
+  });
+
   it('ticks a folded-away subtopic by its box', async () => {
     atplq();
     const r = await fillNewTest(
