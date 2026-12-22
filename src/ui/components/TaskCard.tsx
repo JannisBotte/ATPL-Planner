@@ -73,7 +73,7 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
   const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
   const ext = useExtensionInfo((x) => x.version);
   const safari = useBookmarklet();
-  const [state, setState] = useState<'' | 'sent' | 'error' | 'copied' | 'copiedApp' | 'nocopy'>('');
+  const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'copied' | 'copiedApp' | 'nocopy'>('');
   // the extension can fill in ATPLQ's New Test form for this set (laptop) …
   const viaExt = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
   // … and on iPad or iPhone, the Safari bookmark set up in Settings
@@ -100,10 +100,16 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
   };
   const prepare = () => {
     if (viaBookmark) return copyAndOpen();
+    // no answer at all: the extension was updated or restarted since this page loaded
+    const silent = window.setTimeout(() => {
+      window.removeEventListener('message', onReply);
+      setState('reload');
+    }, 4000);
     const onReply = (ev: MessageEvent) => {
       if (ev.source !== window || ev.data?.type !== `${PREPARE_TYPE}/reply`) return;
       window.removeEventListener('message', onReply);
-      setState(ev.data.ok ? 'sent' : 'error');
+      window.clearTimeout(silent);
+      setState(ev.data.ok ? 'sent' : ev.data.error === 'reload' || /context invalidated/i.test(ev.data.error ?? '') ? 'reload' : 'error');
       if (ev.data.ok) setDone(part);
     };
     window.addEventListener('message', onReply);
@@ -131,18 +137,28 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
         <span aria-hidden="true">↗</span>
       </a>
       {state && (
-        <span className={`sm go-state ${state === 'error' || state === 'nocopy' ? 'error' : ''}`} role="status">
-          {state === 'sent'
-            ? `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
-                two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
-              }`
-            : state === 'copied'
-              ? 'Copied. In ATPLQ tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
-              : state === 'copiedApp'
-                ? 'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ, tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
-                : state === 'nocopy'
-                  ? 'Could not copy the set. Use the steps below instead.'
-                  : 'The extension did not answer. Use Open ATPLQ instead.'}
+        <span className={`sm go-state ${state === 'error' || state === 'nocopy' || state === 'reload' ? 'error' : ''}`} role="status">
+          {state === 'sent' ? (
+            `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
+              two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
+            }`
+          ) : state === 'copied' ? (
+            'Copied. In ATPLQ tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
+          ) : state === 'copiedApp' ? (
+            'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ, tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
+          ) : state === 'nocopy' ? (
+            'Could not copy the set. Use the steps below instead.'
+          ) : state === 'reload' ? (
+            <>
+              The extension did not answer: it was updated or restarted since this page opened.{' '}
+              <button type="button" className="sm" onClick={() => location.reload()}>
+                Reload the planner
+              </button>{' '}
+              and press Prepare again.
+            </>
+          ) : (
+            'The extension did not answer. Use Open ATPLQ instead.'
+          )}
         </span>
       )}
       <span className="go-line" aria-label="This set at a glance" data-tip={TIP.quickLine}>

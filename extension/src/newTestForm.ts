@@ -340,9 +340,14 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
   const ofSubject = () => Array.from(topicRows(doc).keys()).some((id) => id.startsWith(set.subject + '-'));
   log('start');
 
-  // 1. subject: ATPLQ's #lesson, or the select with an option like "050 - Meteorology"
-  const select = doc.querySelector<HTMLSelectElement>('select#lesson') ?? subjectSelect(doc);
-  const opt = select && Array.from(select.options).find((o) => subj.test(o.text.trim()));
+  // 1. subject: ATPLQ's #lesson, or the select with an option like "050 - Meteorology". Right after the page
+  // opens, ATPLQ may still be loading its subjects: wait for the set's subject to be there
+  const subjectSelectNow = () => doc.querySelector<HTMLSelectElement>('select#lesson') ?? subjectSelect(doc);
+  const optionOf = (s: HTMLSelectElement | null | undefined) =>
+    s ? Array.from(s.options).find((o) => subj.test(o.text.trim())) : undefined;
+  if (!ofSubject()) await until(() => optionOf(subjectSelectNow()), wait, 10000);
+  const select = subjectSelectNow();
+  const opt = optionOf(select);
   if (select && opt) {
     if (select.value !== opt.value) {
       setValue(select, opt.value);
@@ -356,10 +361,12 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
   }
   log(`subject: ${desc(select)} → ${opt ? set.subject : 'not found'}`);
 
-  // 2. Study or Exam, where the page has them
-  const kind = byText(doc, set.kind === 'exam' ? /^exam$/i : /^study$/i).map((el) => el.closest('button') ?? el)[0];
+  // 2. Study or Exam, where the page has them (they may show only once the subject is chosen)
+  const kindRe = set.kind === 'exam' ? /^exam$/i : /^study$/i;
+  const kind = byText(doc, kindRe)[0] ?? (opt ? ((await until(() => byText(doc, kindRe)[0], wait, 2000)) ?? undefined) : undefined);
+  if (kind) log(`kind: ${desc(kind.closest('button') ?? kind)}`);
   if (kind) {
-    kind.click();
+    (kind.closest('button') ?? kind).click();
     done.push(set.kind === 'exam' ? 'Exam' : 'Study');
   } else if (!ofSubject()) todo.push(set.kind === 'exam' ? 'Choose Exam' : 'Choose Study');
 

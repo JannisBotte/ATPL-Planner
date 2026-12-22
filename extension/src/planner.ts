@@ -34,10 +34,16 @@ window.addEventListener('message', (ev) => {
   }
   if (ev.data.type === PREPARE_TYPE) {
     const req = ev.data as PrepareRequest;
-    chrome.runtime.sendMessage({ kind: 'prepare', set: req.set }, (r?: { ok: boolean; error?: string }) => {
-      const error = chrome.runtime.lastError?.message;
-      window.postMessage({ type: `${PREPARE_TYPE}/reply`, ok: !!r?.ok, error: r?.error ?? error }, location.origin);
-    });
+    const reply = (ok: boolean, error?: string) => window.postMessage({ type: `${PREPARE_TYPE}/reply`, ok, error }, location.origin);
+    try {
+      chrome.runtime.sendMessage({ kind: 'prepare', set: req.set }, (r?: { ok: boolean; error?: string }) => {
+        const error = chrome.runtime.lastError?.message;
+        reply(!!r?.ok, r?.error ?? error);
+      });
+    } catch {
+      // the extension was updated or restarted since this page loaded: only a reload connects them again
+      reply(false, 'reload');
+    }
   }
   if (ev.data.type === FETCH_TYPE) {
     const req = ev.data as FetchRequest;
