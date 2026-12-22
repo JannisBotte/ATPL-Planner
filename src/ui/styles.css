@@ -5687,3 +5687,257 @@ th span[data-tip] {
 .account-form .f {
   flex: 1 1 220px;
 }
+
+/* ---------- account in the app bar ---------- */
+.account-menu-wrap {
+  position: relative;
+  flex: none;
+}
+.account-chip {
+  position: relative;
+  flex: none;
+  gap: 6px;
+  white-space: nowrap;
+}
+.account-chip.out {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--brand);
+  color: var(--brand);
+  background: transparent;
+  font-weight: 600;
+}
+.account-chip.in {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 700;
+  font-size: 15px;
+  flex: none;
+}
+.avatar.big {
+  width: 42px;
+  height: 42px;
+  font-size: 19px;
+}
+.account-chip .dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--ok);
+  border: 2px solid var(--surface);
+}
+.account-chip.syncing .dot {
+  background: var(--brand);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+.account-chip.offline .dot,
+.account-chip.off .dot {
+  background: var(--mut);
+}
+.account-chip.error .dot {
+  background: var(--bad);
+}
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 60;
+  width: min(300px, calc(100vw - 24px));
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  box-shadow: var(--shadow-lg, var(--shadow));
+}
+.account-menu .who {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 4px;
+  overflow-wrap: anywhere;
+}
+.account-menu .sync-line {
+  margin: 0 0 6px;
+}
+.account-menu [role='menuitem'] {
+  justify-content: flex-start;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  width: 100%;
+}
+.account-menu [role='menuitem']:hover {
+  background: var(--surface-2);
+}
+@media (max-width: 760px) {
+  .appbar .account-chip.out .txt {
+    display: none;
+  }
+  .appbar .account-chip.out {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* ---------- welcome: sign in, nickname, intro ---------- */
+.welcome-back {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg, #000) 72%, transparent);
+  backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+.welcome {
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 26px 24px 20px;
+  display: grid;
+  gap: 12px;
+}
+.welcome-head {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+}
+.welcome-head svg,
+.welcome-head .logo {
+  width: 48px;
+  height: 48px;
+}
+.welcome-head h2,
+.tour h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+.welcome-head p {
+  margin: 0;
+}
+.signin {
+  display: grid;
+  gap: 10px;
+}
+.signin .seg {
+  justify-self: start;
+}
+.signin .seg-help {
+  margin: 0;
+}
+.signin .account-form {
+  margin: 0;
+}
+.google-btn {
+  width: 100%;
+  min-height: 46px;
+  gap: 10px;
+  font-weight: 600;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line, var(--surface-2));
+}
+.ok-note {
+  color: var(--ok);
+}
+.welcome-why {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--mut);
+}
+.welcome-why li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.welcome-skip {
+  justify-self: center;
+  text-decoration: underline;
+}
+.welcome .welcome-nav {
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.tour {
+  display: grid;
+  gap: 8px;
+}
+.tour p {
+  margin: 0;
+  line-height: 1.5;
+}
+.tour-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.tour-icon .icon {
+  width: 28px;
+  height: 28px;
+}
+.tour-dots {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+.tour-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface-2);
+}
+.tour-dots i.on {
+  background: var(--brand);
+  width: 22px;
+  border-radius: 4px;
+}
+.account-card .nick {
+  max-width: 320px;
+  margin: 8px 0;
+}
+.signin .seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-self: stretch;
+}
+.signin .seg button {
+  padding: 0 6px;
+}

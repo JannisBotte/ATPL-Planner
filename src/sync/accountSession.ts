@@ -9,7 +9,7 @@ import { accountsAvailable } from './firebaseConfig';
 
 export interface AccountSession {
   /** null: signed out; undefined: not known yet (SDK not loaded). */
-  user?: { uid: string; email?: string; provider?: string } | null;
+  user?: { uid: string; email?: string; name?: string; provider?: string } | null;
   /** A sign-in link was opened in a browser that does not know its email. */
   needEmail?: boolean;
   error?: string;
@@ -36,7 +36,9 @@ export function startAccount(): Promise<void> {
       if (u) {
         const old = loadAccount();
         if (old?.uid !== u.uid) saveAccount({ uid: u.uid, email: u.email ?? undefined });
-        useAccount.setState({ user: { uid: u.uid, email: u.email ?? undefined, provider: u.providerData[0]?.providerId } });
+        useAccount.setState({
+          user: { uid: u.uid, email: u.email ?? undefined, name: u.displayName ?? undefined, provider: u.providerData[0]?.providerId },
+        });
         if (old?.uid !== u.uid) void syncNow();
       } else {
         if (loadAccount()) {

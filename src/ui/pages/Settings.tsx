@@ -542,7 +542,7 @@ export default function SettingsPage() {
         <h2>You and your dates</h2>
         <div className="grid" style={{ marginTop: 10 }}>
           <label className="f">
-            First name
+            Nickname
             <input value={st.name} maxLength={30} onChange={(e) => set({ name: e.target.value })} />
           </label>
           <label className="f">
