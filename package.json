@@ -1,7 +1,7 @@
 {
   "name": "atpl-planner",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.9.2",
   "type": "module",
   "scripts": {
     "dev": "node extension/bookmarklet.mjs && vite",
@@ -15,6 +15,7 @@
     "build:remind": "vite build --config remind.config.mjs"
   },
   "dependencies": {
+    "firebase": "^12.19.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

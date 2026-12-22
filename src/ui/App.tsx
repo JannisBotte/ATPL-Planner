@@ -12,6 +12,7 @@ import ThemeToggle from './components/ThemeToggle';
 import Search from './components/Search';
 import Tooltip from './components/Tooltip';
 import SyncPrompt from './components/SyncPrompt';
+import { startAccountIfUsed } from '../sync/accountSession';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
 import TimerNudge from './components/TimerNudge';
@@ -166,6 +167,7 @@ export default function App() {
   useLivePlan();
   usePreload();
   useEffect(() => startAutoSync(), []);
+  useEffect(() => startAccountIfUsed(), []);
   // a renewed push subscription goes to the gist, so reminders keep arriving
   useEffect(() => {
     const id = setTimeout(() => void import('./push').then((m) => m.refreshSubscription()).catch(() => {}), 8000);

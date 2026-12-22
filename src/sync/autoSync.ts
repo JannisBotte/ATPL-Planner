@@ -4,9 +4,16 @@
  * minutes while it is open. Only one round runs at a time; a change during a round leads to another.
  */
 import { create } from 'zustand';
+import type { PlannerState } from '../domain/types';
 import { snapshot, useStore } from '../store/useStore';
+import { accountRound, dataOwner, loadAccount, saveAccount, setDataOwner } from './accountSync';
 import { loadGistConfig, saveGistConfig, SyncError, syncRound } from './gistSync';
 import { mergeStates } from './merge';
+
+/** Sync is on: an account is signed in on this device, or a gist is connected. */
+export const syncOn = () => !!loadAccount() || !!loadGistConfig();
+/** The state this device last synced, by whichever way. */
+const syncedUpdatedAt = () => loadAccount()?.syncedUpdatedAt ?? loadGistConfig()?.syncedUpdatedAt;
 
 export type SyncState = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
 
@@ -20,8 +27,8 @@ interface SyncStatus {
 }
 
 export const useSyncStatus = create<SyncStatus>(() => {
-  const cfg = loadGistConfig();
-  return { state: cfg ? 'ok' : 'off', at: cfg?.syncedAt };
+  const at = loadAccount()?.syncedAt ?? loadGistConfig()?.syncedAt;
+  return { state: syncOn() ? 'ok' : 'off', at };
 });
 
 const AFTER_CHANGE_MS = 3000;
@@ -45,22 +52,55 @@ export function syncNow(): Promise<void> {
   return running;
 }
 
+/** Takes a state that came in, merged once more with what is on this device now, so a change made during the round stays. */
+function takeIn(state: PlannerState, replace = false): string {
+  const merged = replace ? state : mergeStates(snapshot(useStore.getState()), state);
+  useStore.getState().replaceAll(merged);
+  return merged.updatedAt;
+}
+
 async function round() {
-  const cfg = loadGistConfig();
-  if (!cfg) return useSyncStatus.setState({ state: 'off', message: undefined });
+  if (!syncOn()) return useSyncStatus.setState({ state: 'off', message: undefined });
   useSyncStatus.setState({ state: 'syncing' });
+  let pulled = false;
+  let pushed = false;
+  const acc = loadAccount();
+  if (acc) {
+    try {
+      const { cloudStore } = await import('./firebase');
+      // another account used this browser last: its data is not taken into this one
+      const owner = dataOwner();
+      const adopt = !acc.syncedAt && !!owner && owner !== acc.uid;
+      const r = await accountRound(acc, await cloudStore(), () => snapshot(useStore.getState()), adopt);
+      if (loadAccount()?.uid !== acc.uid) return; // signed out meanwhile
+      if (r.state) r.cfg.syncedUpdatedAt = takeIn(r.state, adopt);
+      saveAccount(r.cfg);
+      setDataOwner(acc.uid);
+      pulled ||= !!r.state;
+      pushed ||= r.pushed;
+      if (!loadGistConfig())
+        return useSyncStatus.setState({ state: 'ok', at: r.cfg.syncedAt, message: undefined, last: { pulled, pushed } });
+    } catch (e) {
+      const { accountError } = await import('./firebase');
+      const code = (e as { code?: string })?.code;
+      const offline = code === 'unavailable' || code === 'auth/network-request-failed' || !navigator.onLine;
+      return useSyncStatus.setState({ state: offline ? 'offline' : 'error', message: accountError(e) });
+    }
+  }
+  const cfg = loadGistConfig();
+  if (!cfg) return;
   try {
     const r = await syncRound(cfg, () => snapshot(useStore.getState()));
     // the token may have been removed while we waited
     if (!loadGistConfig()) return useSyncStatus.setState({ state: 'off' });
-    if (r.state) {
-      // merge once more with what is on this device now, so a change made during the round stays
-      const merged = mergeStates(snapshot(useStore.getState()), r.state);
-      useStore.getState().replaceAll(merged);
-      r.cfg.syncedUpdatedAt = merged.updatedAt;
-    }
+    if (r.state) r.cfg.syncedUpdatedAt = takeIn(r.state);
     saveGistConfig(r.cfg);
-    useSyncStatus.setState({ state: 'ok', at: r.cfg.syncedAt, message: undefined, last: { pulled: !!r.state, pushed: r.pushed } });
+    useSyncStatus.setState({
+      state: 'ok',
+      at: r.cfg.syncedAt,
+      message: undefined,
+      last: { pulled: pulled || !!r.state, pushed: pushed || r.pushed },
+    });
   } catch (e) {
     const offline = e instanceof SyncError && e.kind === 'offline';
     useSyncStatus.setState({
@@ -88,7 +128,7 @@ export function startAutoSync(): () => void {
       if (!fresh()) void syncNow();
     }
     // leaving the page: send a change that is still waiting
-    else if (timer && loadGistConfig()?.syncedUpdatedAt !== useStore.getState().updatedAt) {
+    else if (timer && syncedUpdatedAt() !== useStore.getState().updatedAt) {
       clearTimeout(timer);
       void syncNow();
     }
@@ -96,9 +136,9 @@ export function startAutoSync(): () => void {
   const onOnline = () => void syncNow();
   const onFocus = () => !fresh() && void syncNow();
   const unsub = useStore.subscribe((s, prev) => {
-    if (s.updatedAt === prev.updatedAt || !loadGistConfig()) return;
+    if (s.updatedAt === prev.updatedAt || !syncOn()) return;
     // a state that came from the sync itself needs no round
-    if (s.updatedAt === loadGistConfig()?.syncedUpdatedAt) return;
+    if (s.updatedAt === syncedUpdatedAt()) return;
     soon();
   });
   const every = setInterval(() => document.visibilityState === 'visible' && void syncNow(), EVERY_MS);
