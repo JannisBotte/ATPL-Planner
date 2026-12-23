@@ -55,12 +55,6 @@ export const PAGES: PageInfo[] = [
   { to: '/guide', label: 'Guide', icon: 'guide', group: 'Help', what: 'How the planner works, step by step' },
 ];
 
-export const GROUPS: { id: PageGroup; title: string }[] = [
-  { id: 'Daily', title: 'Daily use' },
-  { id: 'Setup', title: 'Setup' },
-  { id: 'Help', title: 'Help' },
-];
-
 /** The pages of daily use: the app bar and the tab bar. */
 export const DAILY = () => PAGES.filter((p) => p.group === 'Daily');
 /** Setup pages (and help), behind the Setup tab. */

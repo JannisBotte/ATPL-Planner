@@ -1,3 +1,4 @@
+import { reviewYear } from '../../domain/season';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
@@ -38,6 +39,9 @@ function avg(logs: ResultLog[]): number | undefined {
 }
 
 /** Every result, newest first: when, which bank, subject and topic, which kind of set, how many questions, which score. */
+/** Room for the figures beside the results; else they are folded above them. */
+const wide = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1080px)').matches;
+
 export default function History() {
   const logs = useStore((s) => s.logs);
   const plans = useStore((s) => s.plans);
@@ -59,10 +63,6 @@ export default function History() {
   }, [shown]);
 
   const total = shown.reduce((a, l) => a + l.questions, 0);
-  // the figures follow the filters below: say which
-  const scope = [days ? `last ${days} days` : 'all time', subject && SUBJECT[subject].short, bank && BANK_LABEL[bank]]
-    .filter(Boolean)
-    .join(' · ');
   const score = avg(shown);
   const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
 
@@ -76,163 +76,171 @@ export default function History() {
         </p>
       </Hero>
 
-      <p className="kpi-scope">{scope}</p>
-      <div className="kpis three">
-        <div className="kpi">
-          <b>{total.toLocaleString('en-GB')}</b>
-          <span>questions</span>
-        </div>
-        <div className="kpi">
-          <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
-          <span>average score</span>
-        </div>
-        <div className="kpi">
-          <b>{byDay.length}</b>
-          <span>days with practice</span>
-        </div>
-      </div>
-
-      <YearCard />
-      <WeekCard />
-      <StudyTimeCard />
-
-      <Link className="btn big add-btn" to="/add">
+      <Link className="btn big pri add-btn" to="/add">
         <Icon name="plus" />
         Add a result
       </Link>
 
       <ExtensionCheck />
 
-      <div className="row filters">
-        <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">
-          <option value="">All subjects</option>
-          {SUBJECTS.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.code} {s.name}
-            </option>
-          ))}
-        </select>
-        <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
-          <option value="">Both banks</option>
-          <option value="atplq">ATPLQ</option>
-          <option value="freetas">FreeTAS</option>
-        </select>
-        <div className="seg" role="group" aria-label="Period">
-          {PERIODS.map(([l, d]) => (
-            <button key={l} aria-pressed={days === d} onClick={() => setDays(d)}>
-              {l}
-            </button>
-          ))}
+      <div className="hist-grid">
+        <details className="hist-side" open={wide}>
+          <summary>This week, study time{reviewYear(today()) ? ' and your year' : ''}</summary>
+          <div>
+            <WeekCard />
+            <StudyTimeCard />
+            <YearCard />
+          </div>
+        </details>
+        <div className="hist-main">
+          <div className="row filters">
+            <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">
+              <option value="">All subjects</option>
+              {SUBJECTS.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.code} {s.name}
+                </option>
+              ))}
+            </select>
+            <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
+              <option value="">Both banks</option>
+              <option value="atplq">ATPLQ</option>
+              <option value="freetas">FreeTAS</option>
+            </select>
+            <div className="seg" role="group" aria-label="Period">
+              {PERIODS.map(([l, d]) => (
+                <button key={l} aria-pressed={days === d} onClick={() => setDays(d)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="kpis three">
+            <div className="kpi">
+              <b>{total.toLocaleString('en-GB')}</b>
+              <span>questions</span>
+            </div>
+            <div className="kpi">
+              <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
+              <span>average score</span>
+            </div>
+            <div className="kpi">
+              <b>{byDay.length}</b>
+              <span>days with practice</span>
+            </div>
+          </div>
+
+          {!byDay.length && (
+            <div className="callout">
+              Nothing here yet for this selection. Save a set on Today, or let the extension read ATPLQ or FreeTAS and confirm the new
+              results.
+            </div>
+          )}
+
+          {byDay.map(([date, items]) => {
+            const s = avg(items);
+            return (
+              <section key={date} className="card hist">
+                <div className="shd">
+                  <h2>
+                    <Link to={`/day/${date}`}>{dayTitle(date)}</Link>
+                  </h2>
+                  <span className="sm mut">
+                    {items.reduce((a, l) => a + l.questions, 0)} questions
+                    {s != null && (
+                      <>
+                        {' · '}
+                        <b className={scoreClass(s)}>{s} %</b>
+                      </>
+                    )}
+                  </span>
+                </div>
+                <ul className="hist-list">
+                  {items.map((l) => {
+                    const set = setOf(l);
+                    const refs = l.subtopics?.length ? l.subtopics : l.topics;
+                    return (
+                      <li key={l.id}>
+                        <span className="hist-time">{time(l) || '–'}</span>
+                        <span className="hist-what">
+                          <span className="tags">
+                            <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
+                              {MODE_LABEL[l.mode]}
+                            </span>
+                            <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
+                              {BANK_LABEL[l.bank]}
+                            </span>
+                            {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
+                          </span>
+                          <b>
+                            {l.subject} {SUBJECT[l.subject].name}
+                          </b>
+                          {l.name && <span className="sm">{l.name}</span>}
+                          {l.parts?.length ? (
+                            <span className="sm hist-parts">
+                              {l.parts.map((x, i) => {
+                                const pct = Math.round((x.correct / x.questions) * 100);
+                                return (
+                                  <span key={x.id}>
+                                    {i > 0 && ' · '}
+                                    {refLabel(x.id)} <b className={scoreClass(pct)}>{pct} %</b>{' '}
+                                    <span className="mut">
+                                      ({x.correct}/{x.questions})
+                                    </span>
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          ) : (
+                            refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
+                          )}
+                          {l.correct != null && (
+                            <span className="sm mut">
+                              {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
+                            </span>
+                          )}
+                          {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
+                          {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
+                            <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
+                              + Scores per subtopic
+                            </Link>
+                          )}
+                        </span>
+                        <span className="hist-num hist-q">
+                          <b>{l.questions}</b> <span className="sm mut">questions</span>
+                        </span>
+                        <span className={`hist-num ${scoreClass(l.pct)}`}>
+                          <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
+                        </span>
+                        <span className="hist-actions">
+                          <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
+                            ✎
+                          </Link>
+                          <button
+                            className="ghost sm"
+                            aria-label="Delete this result"
+                            title="Delete"
+                            onClick={() => {
+                              if (confirm('Delete this result?')) removeLog(l.id);
+                            }}
+                          >
+                            ✕
+                          </button>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            );
+          })}
+          <p className="sm mut hist-foot">
+            Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result under{' '}
+            <i>Something else</i>.
+          </p>
         </div>
       </div>
-
-      {!byDay.length && (
-        <div className="callout">
-          Nothing here yet for this selection. Save a set on Today, or let the extension read ATPLQ or FreeTAS and confirm the new results.
-        </div>
-      )}
-
-      {byDay.map(([date, items]) => {
-        const s = avg(items);
-        return (
-          <section key={date} className="card hist">
-            <div className="shd">
-              <h2>
-                <Link to={`/day/${date}`}>{dayTitle(date)}</Link>
-              </h2>
-              <span className="sm mut">
-                {items.reduce((a, l) => a + l.questions, 0)} questions
-                {s != null && (
-                  <>
-                    {' · '}
-                    <b className={scoreClass(s)}>{s} %</b>
-                  </>
-                )}
-              </span>
-            </div>
-            <ul className="hist-list">
-              {items.map((l) => {
-                const set = setOf(l);
-                const refs = l.subtopics?.length ? l.subtopics : l.topics;
-                return (
-                  <li key={l.id}>
-                    <span className="hist-time">{time(l) || '–'}</span>
-                    <span className="hist-what">
-                      <span className="tags">
-                        <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
-                          {MODE_LABEL[l.mode]}
-                        </span>
-                        <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
-                          {BANK_LABEL[l.bank]}
-                        </span>
-                        {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
-                      </span>
-                      <b>
-                        {l.subject} {SUBJECT[l.subject].name}
-                      </b>
-                      {l.name && <span className="sm">{l.name}</span>}
-                      {l.parts?.length ? (
-                        <span className="sm hist-parts">
-                          {l.parts.map((x, i) => {
-                            const pct = Math.round((x.correct / x.questions) * 100);
-                            return (
-                              <span key={x.id}>
-                                {i > 0 && ' · '}
-                                {refLabel(x.id)} <b className={scoreClass(pct)}>{pct} %</b>{' '}
-                                <span className="mut">
-                                  ({x.correct}/{x.questions})
-                                </span>
-                              </span>
-                            );
-                          })}
-                        </span>
-                      ) : (
-                        refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
-                      )}
-                      {l.correct != null && (
-                        <span className="sm mut">
-                          {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
-                        </span>
-                      )}
-                      {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
-                      {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
-                        <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
-                          + Scores per subtopic
-                        </Link>
-                      )}
-                    </span>
-                    <span className="hist-num hist-q">
-                      <b>{l.questions}</b> <span className="sm mut">questions</span>
-                    </span>
-                    <span className={`hist-num ${scoreClass(l.pct)}`}>
-                      <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
-                    </span>
-                    <span className="hist-actions">
-                      <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                        ✎
-                      </Link>
-                      <button
-                        className="ghost sm"
-                        aria-label="Delete this result"
-                        title="Delete"
-                        onClick={() => {
-                          if (confirm('Delete this result?')) removeLog(l.id);
-                        }}
-                      >
-                        ✕
-                      </button>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      <p className="sm mut hist-foot">
-        Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result under{' '}
-        <i>Something else</i>.
-      </p>
     </main>
   );
 }

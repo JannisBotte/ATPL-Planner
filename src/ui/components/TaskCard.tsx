@@ -191,11 +191,11 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
   if (!mine)
     return (
       <div className="timer-row">
-        <button type="button" className="ghost" onClick={() => start(date, taskId)}>
+        <button type="button" className="tool" title="Its minutes go into the result" onClick={() => start(date, taskId)}>
           <Icon name="timer" />
           Start timer
         </button>
-        <span className="sm mut">{timer ? 'Stops the timer of your other set.' : 'Its minutes go into the result.'}</span>
+        {timer && <span className="sm mut">Stops the timer of your other set.</span>}
       </div>
     );
   if (onBreak) {
@@ -416,17 +416,17 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           ) : (
             steps
           )}
-          {!(note && !log) &&
-            (narrow ? (
+          {!(note && !log) && !narrow && why}
+          <div className="task-tools">
+            {canSave && !finished && <TimerRow date={date} taskId={task.id} />}
+            <TopicNotes topics={task.topics} />
+            {!(note && !log) && narrow && (
               <details className="why-fold">
                 <summary>Why today</summary>
                 {why}
               </details>
-            ) : (
-              why
-            ))}
-          <TopicNotes topics={task.topics} />
-          {canSave && !finished && <TimerRow date={date} taskId={task.id} />}
+            )}
+          </div>
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
               <label>

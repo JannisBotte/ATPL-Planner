@@ -21,8 +21,8 @@ export default function Sparkline({ trend, label }: { trend: ScoreTrend; label: 
   return (
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       <line className="spark-pass" x1={PAD} x2={W - PAD} y1={y(PASS_MARK)} y2={y(PASS_MARK)} />
-      <text className="spark-pass-t" x={W - PAD} y={y(PASS_MARK) - 3} textAnchor="end">
-        {PASS_MARK} %
+      <text className="spark-pass-t" x={PAD} y={y(PASS_MARK) - 3}>
+        pass {PASS_MARK} %
       </text>
       {trend.points.length > 1 && <path className="spark-line" d={line} />}
       {trend.points.map((p) => (
@@ -30,10 +30,10 @@ export default function Sparkline({ trend, label }: { trend: ScoreTrend; label: 
           <title>{`${fmtDate(p.date)}: ${p.pct} % on ${p.questions} questions`}</title>
         </circle>
       ))}
-      <text className="spark-pass-t" x={PAD} y={H - 1}>
+      <text className="spark-pass-t" x={PAD} y={H - 4}>
         {fmtDate(start, { day: 'numeric', month: 'short' })}
       </text>
-      <text className="spark-pass-t" x={W - PAD} y={H - 1} textAnchor="end">
+      <text className="spark-pass-t" x={W - PAD} y={H - 4} textAnchor="end">
         today
       </text>
       {trend.exams.map((e) => (

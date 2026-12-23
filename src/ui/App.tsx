@@ -230,7 +230,16 @@ export default function App() {
       <TimerPill />
       <SyncPrompt />
       <Welcome />
-      <Suspense fallback={<main className="page-loading" aria-busy="true" />}>
+      <Suspense
+        fallback={
+          <main className="page-loading" aria-busy="true" aria-label="Loading">
+            <i className="sk-title" />
+            <i className="sk-panel" />
+            <i />
+            <i />
+          </main>
+        }
+      >
         <Routes>
           <Route path="/" element={<Today />} />
           <Route path="/calendar" element={<Calendar />} />

@@ -3,6 +3,7 @@ import { PASS_MARK, SAFE_MARK, SUBJECTS } from '../../domain/syllabus';
 import type { SubjectCode } from '../../domain/types';
 import type { Model } from '../../engine/model';
 import { subjectGroup } from '../labels';
+import Icon from './Icon';
 import Ring from './Ring';
 
 const status = (v: number | null) => (v == null ? '' : v < PASS_MARK ? 'bad' : v >= SAFE_MARK ? 'ok' : 'warn');
@@ -22,27 +23,14 @@ export default function SubjectTiles({
   onOpen: (code: SubjectCode | null) => void;
   detail: (code: SubjectCode) => ReactNode;
 }) {
+  const idle = (code: SubjectCode) => !model.subjects[code].seen && model.subjects[code].score == null;
+  const active = SUBJECTS.filter((x) => !idle(x.code));
+  const waiting = SUBJECTS.filter((x) => idle(x.code));
   return (
     <>
-      <div className="tile-legend sm mut">
-        <span>
-          <i className="tile-key-ring" /> questions seen
-        </span>
-        <span>
-          <i className="tile-key-col" /> one column per topic, as high as its score
-        </span>
-        <span>
-          <i className="tile-key bad" /> below {PASS_MARK} %
-        </span>
-        <span>
-          <i className="tile-key warn" /> {PASS_MARK}–{SAFE_MARK - 1} %
-        </span>
-        <span>
-          <i className="tile-key ok" /> {SAFE_MARK} % or more
-        </span>
-      </div>
+      {active.length > 0 && <Legend />}
       <div className="tile-grid">
-        {SUBJECTS.map((x) => {
+        {active.map((x) => {
           const sm = model.subjects[x.code];
           const share = sm.seen / Math.max(1, sm.total);
           // a few questions of many are not "0 %"
@@ -54,7 +42,7 @@ export default function SubjectTiles({
               <button
                 type="button"
                 id={`subj-${x.code}`}
-                className={`tile${on ? ' on' : ''}${sm.seen || score != null ? '' : ' idle'}`}
+                className={`tile${on ? ' on' : ''}`}
                 aria-expanded={on}
                 aria-label={`${x.name}: ${seen} % of the questions seen, ${score == null ? 'no score yet' : `score ${score} %`}`}
                 onClick={() => onOpen(on ? null : x.code)}
@@ -94,6 +82,59 @@ export default function SubjectTiles({
           );
         })}
       </div>
+      {waiting.length > 0 && (
+        <>
+          <h3 className="tile-rest-title">
+            No ATPLQ results yet <small>{waiting.length}</small>
+          </h3>
+          <div className="tile-grid rest">
+            {waiting.map((x) => {
+              const on = open === x.code;
+              return (
+                <Fragment key={x.code}>
+                  <button
+                    type="button"
+                    id={`subj-${x.code}`}
+                    className={`tile idle${on ? ' on' : ''}`}
+                    aria-expanded={on}
+                    aria-label={`${x.name}: no ATPLQ results yet`}
+                    onClick={() => onOpen(on ? null : x.code)}
+                  >
+                    <span className="tile-txt">
+                      <b className="tile-name" data-sg={subjectGroup(x.code)}>
+                        {x.short}
+                      </b>
+                      <span className="tile-full">{x.name}</span>
+                    </span>
+                    <Icon name="chevron" className="icon inline" />
+                  </button>
+                  {on && <div className="tile-detail">{detail(x.code)}</div>}
+                </Fragment>
+              );
+            })}
+          </div>
+        </>
+      )}
     </>
   );
 }
+
+const Legend = () => (
+  <div className="tile-legend sm mut">
+    <span>
+      <i className="tile-key-ring" /> questions seen
+    </span>
+    <span>
+      <i className="tile-key-col" /> one column per topic, as high as its score
+    </span>
+    <span>
+      <i className="tile-key bad" /> below {PASS_MARK} %
+    </span>
+    <span>
+      <i className="tile-key warn" /> {PASS_MARK}–{SAFE_MARK - 1} %
+    </span>
+    <span>
+      <i className="tile-key ok" /> {SAFE_MARK} % or more
+    </span>
+  </div>
+);
