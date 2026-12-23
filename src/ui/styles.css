@@ -317,9 +317,9 @@ a.btn:hover {
 }
 button.pri,
 a.btn.pri {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--brand-ink);
+  background: var(--go);
+  border-color: var(--go);
+  color: var(--go-ink);
   font-weight: 600;
 }
 button.pri:hover,
@@ -3340,6 +3340,9 @@ html[data-theme='dark'] {
 
 /* ---------- calmer colours: blue only for actions, links and where you are; the rest in neutral tones ---------- */
 :root {
+  /* what you do next: every filled button; and the sets done */
+  --go: light-dark(#17683f, #6fd39b);
+  --go-ink: light-dark(#ffffff, #052614);
   --brand: light-dark(#1d5fd1, #7fb0ff);
   --brand-ink: light-dark(#ffffff, #071a3a);
   --brand-soft: light-dark(#e8f0fe, #14284b);
@@ -6336,7 +6339,7 @@ button.linkish {
   place-items: center;
   flex: none;
 }
-.ring svg {
+.ring > svg {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -6357,44 +6360,49 @@ button.linkish {
   transition: stroke-dasharray 0.5s ease;
 }
 
-/* Today: the day at a glance, an instrument panel in the logo's night blue, the same in light and dark */
+/* Today: the day at a glance: the sets as a ring, the next exam as a calendar leaf, the way to the LBA */
 .panel {
-  color-scheme: dark;
-  --ink: #f4f8ff;
-  --mut: #a9bddf;
-  --ring: #ffc53d;
-  --ring-track: rgb(255 255 255 / 14%);
-  color: var(--ink);
-  background: radial-gradient(120% 160% at 0% 0%, rgb(70 140 255 / 38%), transparent 55%), linear-gradient(135deg, #123f8f, #091f4b);
+  --ring: var(--go);
+  --ring-track: light-dark(#d3dfd8, #2c4038);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 20px;
-  padding: 20px 22px;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  padding: 0;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1.25fr);
   gap: 0;
-  align-items: center;
-  box-shadow: 0 8px 24px rgb(10 42 102 / 20%);
+  align-items: stretch;
+  box-shadow: var(--shadow);
 }
 .panel small {
   color: var(--mut);
   font-size: 13px;
   line-height: 1.35;
 }
-.panel-day {
+.panel-day,
+.panel-part {
   display: flex;
   align-items: center;
   gap: 18px;
+  padding: 20px 22px;
+  min-width: 0;
 }
-.panel-day > div,
-.panel-part {
-  display: grid;
-  gap: 2px;
-  align-content: center;
+.panel-day {
+  border-radius: 19px 0 0 19px;
+  background: linear-gradient(90deg, var(--ok-soft), var(--surface));
 }
 .panel-part {
-  align-self: stretch;
   color: inherit;
   text-decoration: none;
-  padding-left: 22px;
-  border-left: 1px solid rgb(255 255 255 / 14%);
+  border-left: 1px solid var(--line);
+}
+a.panel-part {
+  gap: 14px;
+}
+.panel-text {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
 }
 a.panel-part:hover .panel-v {
   text-decoration: underline;
@@ -6402,20 +6410,29 @@ a.panel-part:hover .panel-v {
 }
 .panel-k {
   justify-self: start;
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--mut);
 }
 .panel-v {
-  font-size: 26px;
+  font-size: 25px;
   line-height: 1.15;
   letter-spacing: -0.015em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.panel-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.panel .tl-mini {
+  margin: 5px 0 2px;
 }
 .panel .ring b {
-  font-size: 26px;
+  font-size: 25px;
   font-variant-numeric: tabular-nums;
 }
 .panel .ring b small {
@@ -6423,34 +6440,75 @@ a.panel-part:hover .panel-v {
   font-weight: 600;
 }
 .panel .ring .icon {
-  width: 34px;
-  height: 34px;
-  color: var(--ring);
+  width: 36px;
+  height: 36px;
+  color: var(--go);
+}
+.leaf {
+  flex: none;
+  width: 56px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  text-align: center;
+}
+.leaf i {
+  display: block;
+  padding: 3px 0;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.leaf b {
+  display: block;
+  padding: 5px 0 6px;
+  font-size: 23px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 760px) {
   .panel {
-    grid-template-columns: 1fr 1fr;
-    padding: 16px;
-    row-gap: 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .panel-day,
+  .panel-part {
+    padding: 14px 16px;
   }
   .panel-day {
     grid-column: 1 / -1;
-    padding-bottom: 14px;
-    border-bottom: 1px solid rgb(255 255 255 / 14%);
+    border-radius: 19px 19px 0 0;
+    background: linear-gradient(90deg, var(--ok-soft), var(--surface));
   }
   .panel-part {
-    padding-left: 14px;
-    align-content: start;
-  }
-  .panel-day + .panel-part {
-    padding-left: 0;
     border-left: 0;
+    border-top: 1px solid var(--line);
   }
-  .panel-v {
-    font-size: 21px;
+  .panel-part:last-child {
+    border-left: 1px solid var(--line);
   }
-  .panel-day .panel-v {
-    font-size: 26px;
+  a.panel-part {
+    gap: 10px;
+  }
+  .leaf {
+    width: 46px;
+  }
+  .leaf b {
+    font-size: 19px;
+  }
+  .panel-part .panel-v {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 379px) {
+  .panel-part {
+    padding-inline: 12px;
+  }
+  .panel-part .panel-v {
+    font-size: 18px;
   }
 }
 

@@ -6,6 +6,7 @@ export default function Ring({
   size = 64,
   width = 7,
   mark,
+  parts = 1,
   children,
 }: {
   /** 0 to 1. */
@@ -14,6 +15,8 @@ export default function Ring({
   width?: number;
   /** A small line across the ring at this share, such as the pass mark. */
   mark?: number;
+  /** Splits the ring into this many pieces with gaps, such as one for each set. */
+  parts?: number;
   children?: ReactNode;
 }) {
   const r = (size - width) / 2;
@@ -23,9 +26,37 @@ export default function Ring({
     <span className="ring" style={{ width: size, height: size }}>
       <svg viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <g transform={`rotate(-90 ${size / 2} ${size / 2})`} fill="none" strokeWidth={width}>
-          <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} />
-          {v > 0 && (
-            <circle className="ring-fill" cx={size / 2} cy={size / 2} r={r} strokeLinecap="round" strokeDasharray={`${v * len} ${len}`} />
+          {parts > 1 ? (
+            Array.from({ length: parts }, (_, i) => {
+              // the round ends reach half the width further on each side
+              const gap = width + 4;
+              return (
+                <circle
+                  key={i}
+                  className={i < Math.round(v * parts) ? 'ring-fill' : 'ring-track'}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  strokeLinecap="round"
+                  strokeDasharray={`${Math.max(0.1, len / parts - gap)} ${len}`}
+                  strokeDashoffset={-((i * len) / parts + gap / 2)}
+                />
+              );
+            })
+          ) : (
+            <>
+              <circle className="ring-track" cx={size / 2} cy={size / 2} r={r} />
+              {v > 0 && (
+                <circle
+                  className="ring-fill"
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  strokeLinecap="round"
+                  strokeDasharray={`${v * len} ${len}`}
+                />
+              )}
+            </>
           )}
           {mark != null && (
             <circle
