@@ -36,9 +36,9 @@ const offlineWorker = (): Plugin => ({
   },
 });
 
-// Served from https://<user>.github.io/ATPL-Planner/
+// Served from https://<user>.github.io/ATPL-Planner/, and with SITE_BASE=/ from https://atpl-planner.web.app
 export default defineConfig({
-  base: '/ATPL-Planner/',
+  base: process.env.SITE_BASE ?? '/ATPL-Planner/',
   plugins: [react(), versionFile(), offlineWorker()],
   define: { __APP_BUILD__: JSON.stringify(BUILD) },
   test: {

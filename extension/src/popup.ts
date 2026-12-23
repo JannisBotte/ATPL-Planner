@@ -1,3 +1,4 @@
+import { findSite } from './site';
 import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
 import { readingSummary } from './studyAnalytics';
 import { allBreakdowns, matchNotes } from './studyWatch';
@@ -96,11 +97,12 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
   refreshBox.checked = (await chrome.storage.local.get('refresh')).refresh !== false;
   refreshBox.addEventListener('change', () => void chrome.storage.local.set({ refresh: refreshBox.checked }));
 
-  // a newer extension on the planner's site?
-  try {
-    const r = await fetch(`https://jannisbotte.github.io/ATPL-Planner/version.json?t=${Date.now()}`, { cache: 'no-store' });
-    const latest = ((await r.json()) as { extension?: string }).extension;
-    const mine = chrome.runtime.getManifest().version;
+  // where the planner is, and a newer extension there?
+  const site = await findSite();
+  const mine = chrome.runtime.getManifest().version;
+  if (site) {
+    (document.getElementById('open') as HTMLAnchorElement).href = site.url;
+    const latest = site.extension;
     const newer = (a: string, b: string) => {
       const x = a.split('.').map(Number);
       const y = b.split('.').map(Number);
@@ -110,9 +112,9 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
     const el = document.getElementById('version')!;
     el.innerHTML =
       latest && newer(latest, mine)
-        ? `<span class="warn">Version ${mine}: ${latest} is ready.</span> <a href="https://jannisbotte.github.io/ATPL-Planner/atpl-planner-extension.zip">Download</a>, replace the folder’s contents and reload the extension.`
+        ? `<span class="warn">Version ${mine}: ${latest} is ready.</span> <a href="${site.url}atpl-planner-extension.zip">Download</a>, replace the folder’s contents and reload the extension.`
         : `Version ${mine}, up to date.`;
-  } catch {
-    document.getElementById('version')!.textContent = `Version ${chrome.runtime.getManifest().version}`;
+  } else {
+    document.getElementById('version')!.textContent = `Version ${mine}`;
   }
 })();
