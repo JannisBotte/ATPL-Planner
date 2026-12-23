@@ -1,13 +1,11 @@
 name: Reminders
 
-# Sends a push notification to each device with reminders when today's sets are still open
-# (src/push/send.ts). Reads every account's reminders from Firebase with the secret FIREBASE_SERVICE_ACCOUNT
-# (the project's service account key, JSON); PLANNER_GISTS (gist ids, from before accounts) is optional.
+# Sends reminders by hand (src/push/send.ts), to check them when the reminder service on Cloudflare
+# (src/push/worker.ts), which sends them on time, seems stuck. Reads every account's reminders from Firebase with
+# the secret FIREBASE_SERVICE_ACCOUNT (the project's service account key, JSON); PLANNER_GISTS (gist ids, from
+# before accounts) is optional. It keeps its own record of what it sent, so without "test" a reminder the
+# service already sent can come twice.
 on:
-  # every 10 minutes: GitHub starts scheduled jobs late or skips runs, so the job sends what is due
-  # and not yet sent, and keeps a record of what it sent (below)
-  schedule:
-    - cron: '4-59/10 * * * *'
   workflow_dispatch:
     inputs:
       test:

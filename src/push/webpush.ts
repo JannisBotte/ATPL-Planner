@@ -1,7 +1,7 @@
 /**
  * Web Push without a server library: the VAPID signature (RFC 8292) and the payload encryption
  * (RFC 8291, aes128gcm) with the Web Crypto API, which both the browser and Node have. The browser uses
- * it to make the keys; the scheduled GitHub job (src/push/send.ts) to send.
+ * it to make the keys; the reminder service (src/push/worker.ts) to send.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;
