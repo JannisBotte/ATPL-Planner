@@ -5415,6 +5415,17 @@ th span[data-tip] {
   gap: 4px;
   padding: 14px;
   box-shadow: var(--shadow-lg, var(--shadow));
+  max-height: calc(100dvh - 84px - var(--tabbar) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  /* the badge is not at the edge here: hang the menu on the bar, so it stays on the screen */
+  .account-menu-wrap {
+    position: static;
+  }
+  .account-menu {
+    right: calc(12px + env(safe-area-inset-right));
+  }
 }
 .account-menu .who {
   display: flex;
@@ -5990,7 +6001,7 @@ button.linkish {
   }
   .weak li:has(.weak-bar) > span:last-child {
     grid-column: 3;
-    margin-top: -8px;
+    margin-top: 0;
   }
 }
 .weak-bar {
@@ -7156,5 +7167,139 @@ a.panel-part:hover .panel-v {
   .task-tools :is(.tool, .tnote-add, .why-fold > summary) {
     padding: 0 9px;
     font-size: 13px;
+  }
+}
+
+/* Settings: the parts of the page beside it, or in one line at the top */
+.set-grid,
+.set-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.jump-group {
+  display: contents;
+}
+.jump-title {
+  display: none;
+}
+.jump-bar .jump[aria-current] {
+  background: var(--brand-soft);
+  border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
+  color: var(--brand);
+  font-weight: 600;
+}
+@media (max-width: 999px) {
+  .set-grid > .jump-bar {
+    position: sticky;
+    top: calc(60px + env(safe-area-inset-top));
+    z-index: 4;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 10px 16px 8px;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+  }
+  .set-grid > .jump-bar .jump {
+    flex: none;
+    min-height: 38px;
+  }
+  .set-body > .card {
+    scroll-margin-top: calc(128px + env(safe-area-inset-top));
+  }
+}
+@media (min-width: 1000px) {
+  .set-grid {
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .set-grid > .jump-bar {
+    position: sticky;
+    top: 84px;
+    display: grid;
+    gap: 14px;
+    margin: 0;
+  }
+  .jump-group {
+    display: grid;
+    gap: 2px;
+  }
+  .jump-title {
+    display: block;
+    padding: 0 12px 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--mut);
+  }
+  .set-grid > .jump-bar .jump {
+    justify-content: flex-start;
+    min-height: 36px;
+    border-color: transparent;
+    border-radius: 10px;
+    background: none;
+    font-size: 14px;
+  }
+  .set-grid > .jump-bar .jump:hover {
+    background: var(--surface-2);
+  }
+  .set-grid > .jump-bar .jump[aria-current] {
+    background: var(--brand-soft);
+  }
+}
+
+/* Add a result: what you did beside how it went, where there is room */
+.add-col {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.add .seg.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.add .seg.kinds button {
+  padding-inline: 6px;
+}
+/* one column: the save bar stays in reach along the whole form */
+@media (max-width: 999px) {
+  .add-col {
+    display: contents;
+  }
+}
+@media (min-width: 1000px) {
+  .add form.cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+    gap: 20px;
+    align-items: start;
+  }
+  .add form.cols .save-bar {
+    position: static;
+    padding: 0;
+    background: none;
+  }
+}
+
+/* Timetable: each subject in its colour */
+.entry .what .tag.subj {
+  color: var(--sg);
+  background: color-mix(in oklab, var(--sg) 12%, var(--surface));
+}
+
+@media (max-width: 620px) {
+  /* Progress: small tiles read from the left */
+  .tile.idle {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tile.idle .tile-txt {
+    grid-column: 1;
+    align-self: center;
+  }
+  .wrong-card summary > .mut {
+    display: block;
+    padding-left: 16px;
   }
 }

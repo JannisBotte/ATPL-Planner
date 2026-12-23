@@ -293,7 +293,7 @@ export default function AddResult() {
         </p>
       </Hero>
 
-      <form onSubmit={save} aria-label={editing ? 'Edit result' : 'Add a result'}>
+      <form className={picked ? undefined : 'cols'} onSubmit={save} aria-label={editing ? 'Edit result' : 'Add a result'}>
         {picked ? (
           <>
             <section className="card picked">
@@ -318,7 +318,7 @@ export default function AddResult() {
             </details>
           </>
         ) : (
-          <>
+          <div className="add-col">
             <section className="card">
               <h2>Where and what</h2>
               <div className="field">
@@ -333,7 +333,7 @@ export default function AddResult() {
               </div>
               <div className="field">
                 <span className="lbl">Kind of set</span>
-                <div className="seg" role="group" aria-label="Kind of set">
+                <div className="seg kinds" role="group" aria-label="Kind of set">
                   {MODES.map((m) => (
                     <button key={m} type="button" aria-pressed={d.mode === m} onClick={() => set({ mode: m })}>
                       {MODE_LABEL[m]}
@@ -366,206 +366,214 @@ export default function AddResult() {
               </label>
               <TopicPicker d={d} set={set} />
             </section>
-          </>
-        )}
-
-        <section className="card">
-          <h2>{picked ? 'How did it go?' : 'Result'}</h2>
-          <div className="field">
-            <span className="lbl">I know</span>
-            <div className="seg" role="group" aria-label="Result as">
-              <button type="button" aria-pressed={!d.byPct} onClick={() => set({ byPct: false })}>
-                Correct answers
-              </button>
-              <button type="button" aria-pressed={d.byPct} onClick={() => set({ byPct: true })}>
-                Score in %
-              </button>
-            </div>
           </div>
-          <div className="nums">
-            <label className="f">
-              Questions
-              <input type="number" inputMode="numeric" min={1} max={999} value={d.total} onChange={(e) => set({ total: e.target.value })} />
-            </label>
-            {d.byPct ? (
+        )}
+        <div className="add-col">
+          <section className="card">
+            <h2>{picked ? 'How did it go?' : 'Result'}</h2>
+            <div className="field">
+              <span className="lbl">I know</span>
+              <div className="seg" role="group" aria-label="Result as">
+                <button type="button" aria-pressed={!d.byPct} onClick={() => set({ byPct: false })}>
+                  Correct answers
+                </button>
+                <button type="button" aria-pressed={d.byPct} onClick={() => set({ byPct: true })}>
+                  Score in %
+                </button>
+              </div>
+            </div>
+            <div className="nums">
               <label className="f">
-                Score %
-                <input type="number" inputMode="decimal" min={0} max={100} value={d.pct} onChange={(e) => set({ pct: e.target.value })} />
+                Questions
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={999}
+                  value={d.total}
+                  onChange={(e) => set({ total: e.target.value })}
+                />
               </label>
-            ) : (
+              {d.byPct ? (
+                <label className="f">
+                  Score %
+                  <input type="number" inputMode="decimal" min={0} max={100} value={d.pct} onChange={(e) => set({ pct: e.target.value })} />
+                </label>
+              ) : (
+                <label className="f">
+                  Correct
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={999}
+                    value={d.correct}
+                    onChange={(e) => set({ correct: e.target.value })}
+                  />
+                </label>
+              )}
               <label className="f">
-                Correct
+                Unanswered
                 <input
                   type="number"
                   inputMode="numeric"
                   min={0}
                   max={999}
-                  value={d.correct}
-                  onChange={(e) => set({ correct: e.target.value })}
+                  placeholder="0"
+                  value={d.skipped}
+                  onChange={(e) => set({ skipped: e.target.value })}
                 />
               </label>
-            )}
-            <label className="f">
-              Unanswered
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={999}
-                placeholder="0"
-                value={d.skipped}
-                onChange={(e) => set({ skipped: e.target.value })}
-              />
-            </label>
-            <label className="f">
-              Minutes
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={600}
-                placeholder="optional"
-                value={d.minutes}
-                onChange={(e) => set({ minutes: e.target.value })}
-              />
-            </label>
-          </div>
-          <div className="figures" aria-live="polite">
-            {!fig ? (
-              <span className="mut">Enter the questions and {d.byPct ? 'the score' : 'the correct answers'}.</span>
-            ) : 'error' in fig ? (
-              <span className="bad">{fig.error}</span>
-            ) : (
-              <>
-                <b className={`big ${scoreClass(fig.pct)}`}>{fig.pct} %</b>
-                <span>
-                  {fig.correct} correct · {fig.wrong} wrong{input.skipped ? ` · ${input.skipped} unanswered` : ''}
-                  <br />
-                  <span className={fig.pct >= PASS ? 'ok' : 'bad'}>{fig.pct >= PASS ? 'Pass' : 'Below'} the 75 % pass mark</span>
-                  {input.minutes ? ` · ${Math.round((input.minutes * 60) / fig.answered)} s per question` : ''}
-                </span>
-              </>
-            )}
-          </div>
-
-          {!editing && d.topics.length > 1 && (
-            <details className="split">
-              <summary>Score per topic (optional)</summary>
-              <p className="sm mut">
-                If the bank shows the result per topic, enter it: each topic is saved on its own, so weak topics show up.
-              </p>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Topic</th>
-                    <th className="r">Questions</th>
-                    <th className="r">Correct</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.topics.map((t) => (
-                    <tr key={t}>
-                      <td>
-                        <b>{t.slice(4)}</b> {topics.find((x) => x.id === t)?.title}
-                      </td>
-                      <td className="r">
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          aria-label={`Questions in ${t}`}
-                          value={split[t]?.q ?? ''}
-                          onChange={(e) => setSplit({ ...split, [t]: { q: e.target.value, c: split[t]?.c ?? '' } })}
-                        />
-                      </td>
-                      <td className="r">
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          aria-label={`Correct in ${t}`}
-                          value={split[t]?.c ?? ''}
-                          onChange={(e) => setSplit({ ...split, [t]: { q: split[t]?.q ?? '', c: e.target.value } })}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </details>
-          )}
-          <SubtopicScores
-            subject={d.subject}
-            topics={
-              editing?.parts?.length
-                ? [...new Set(editing.parts.map((p) => p.id.slice(0, 6)))]
-                : [...new Set([...d.topics, ...d.subtopics.map((x) => x.slice(0, 6))])]
-            }
-            value={subScores}
-            set={setSubScores}
-          />
-        </section>
-
-        {picked ? (
-          <details className="card when-small">
-            <summary>
-              Finished at {d.time} {d.date === today() ? 'today' : fmtDate(d.date)}
-            </summary>
-            <label className="f">
-              Finished at
-              <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
-            </label>
-          </details>
-        ) : (
-          <section className="card">
-            <h2>When</h2>
-            <div className="seg" role="group" aria-label="Day">
-              {[today(), addDays(today(), -1)].map((x, i) => (
-                <button key={x} type="button" aria-pressed={d.date === x} onClick={() => set({ date: x, taskId: '' })}>
-                  {i ? 'Yesterday' : 'Today'}
-                </button>
-              ))}
-            </div>
-            <div className="nums two">
               <label className="f">
-                Date
-                <input type="date" value={d.date} max={today()} onChange={(e) => set({ date: e.target.value, taskId: '' })} />
+                Minutes
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={600}
+                  placeholder="optional"
+                  value={d.minutes}
+                  onChange={(e) => set({ minutes: e.target.value })}
+                />
               </label>
+            </div>
+            <div className="figures" aria-live="polite">
+              {!fig ? (
+                <span className="mut">Enter the questions and {d.byPct ? 'the score' : 'the correct answers'}.</span>
+              ) : 'error' in fig ? (
+                <span className="bad">{fig.error}</span>
+              ) : (
+                <>
+                  <b className={`big ${scoreClass(fig.pct)}`}>{fig.pct} %</b>
+                  <span>
+                    {fig.correct} correct · {fig.wrong} wrong{input.skipped ? ` · ${input.skipped} unanswered` : ''}
+                    <br />
+                    <span className={fig.pct >= PASS ? 'ok' : 'bad'}>{fig.pct >= PASS ? 'Pass' : 'Below'} the 75 % pass mark</span>
+                    {input.minutes ? ` · ${Math.round((input.minutes * 60) / fig.answered)} s per question` : ''}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {!editing && d.topics.length > 1 && (
+              <details className="split">
+                <summary>Score per topic (optional)</summary>
+                <p className="sm mut">
+                  If the bank shows the result per topic, enter it: each topic is saved on its own, so weak topics show up.
+                </p>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Topic</th>
+                      <th className="r">Questions</th>
+                      <th className="r">Correct</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.topics.map((t) => (
+                      <tr key={t}>
+                        <td>
+                          <b>{t.slice(4)}</b> {topics.find((x) => x.id === t)?.title}
+                        </td>
+                        <td className="r">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            aria-label={`Questions in ${t}`}
+                            value={split[t]?.q ?? ''}
+                            onChange={(e) => setSplit({ ...split, [t]: { q: e.target.value, c: split[t]?.c ?? '' } })}
+                          />
+                        </td>
+                        <td className="r">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            aria-label={`Correct in ${t}`}
+                            value={split[t]?.c ?? ''}
+                            onChange={(e) => setSplit({ ...split, [t]: { q: split[t]?.q ?? '', c: e.target.value } })}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            )}
+            <SubtopicScores
+              subject={d.subject}
+              topics={
+                editing?.parts?.length
+                  ? [...new Set(editing.parts.map((p) => p.id.slice(0, 6)))]
+                  : [...new Set([...d.topics, ...d.subtopics.map((x) => x.slice(0, 6))])]
+              }
+              value={subScores}
+              set={setSubScores}
+            />
+          </section>
+
+          {picked ? (
+            <details className="card when-small">
+              <summary>
+                Finished at {d.time} {d.date === today() ? 'today' : fmtDate(d.date)}
+              </summary>
               <label className="f">
                 Finished at
                 <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
               </label>
-            </div>
-            {tasks.length > 0 && (
-              <label className="f">
-                Counts as
-                <select value={taskOk ? d.taskId : ''} onChange={(e) => set({ taskId: e.target.value })}>
-                  <option value="">Extra practice</option>
-                  {tasks.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      Planned set: {MODE_LABEL[t.mode]}, {t.topics.join(', ') || 'all topics'}, {t.questions} questions
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-          </section>
-        )}
-
-        <div className="save-bar">
-          {msg && (
-            <p className="bad" role="alert">
-              {msg}
-            </p>
+            </details>
+          ) : (
+            <section className="card">
+              <h2>When</h2>
+              <div className="seg" role="group" aria-label="Day">
+                {[today(), addDays(today(), -1)].map((x, i) => (
+                  <button key={x} type="button" aria-pressed={d.date === x} onClick={() => set({ date: x, taskId: '' })}>
+                    {i ? 'Yesterday' : 'Today'}
+                  </button>
+                ))}
+              </div>
+              <div className="nums two">
+                <label className="f">
+                  Date
+                  <input type="date" value={d.date} max={today()} onChange={(e) => set({ date: e.target.value, taskId: '' })} />
+                </label>
+                <label className="f">
+                  Finished at
+                  <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} />
+                </label>
+              </div>
+              {tasks.length > 0 && (
+                <label className="f">
+                  Counts as
+                  <select value={taskOk ? d.taskId : ''} onChange={(e) => set({ taskId: e.target.value })}>
+                    <option value="">Extra practice</option>
+                    {tasks.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        Planned set: {MODE_LABEL[t.mode]}, {t.topics.join(', ') || 'all topics'}, {t.questions} questions
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </section>
           )}
-          <div className="row">
-            <button className="pri big grow" type="submit">
-              <Icon name="check" />
-              {editing ? 'Save changes' : 'Save result'}
-            </button>
-            <button type="button" className="big" onClick={() => navigate(-1)}>
-              Cancel
-            </button>
+
+          <div className="save-bar">
+            {msg && (
+              <p className="bad" role="alert">
+                {msg}
+              </p>
+            )}
+            <div className="row">
+              <button className="pri big grow" type="submit">
+                <Icon name="check" />
+                {editing ? 'Save changes' : 'Save result'}
+              </button>
+              <button type="button" className="big" onClick={() => navigate(-1)}>
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       </form>
