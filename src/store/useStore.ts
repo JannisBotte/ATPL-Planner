@@ -1,3 +1,4 @@
+import { openedByLesson, withHad } from '../engine/phases';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { addDays, today } from '../domain/dates';
@@ -55,8 +56,8 @@ interface Actions {
   setDayMinutes: (d: ISODate, minutes: number | null) => void;
   /** Gives a day to one subject (mostly or wholly), or takes the focus away with null. */
   setFocusDay: (d: ISODate, focus: FocusDay | null) => void;
-  /** Marks a topic as had in class from today on, or takes that back. */
-  setTaught: (topic: string, had: boolean) => void;
+  /** Says which subtopics of a topic you have had in class: all, some or none of them. */
+  setHad: (topic: string, subs: string[]) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
@@ -141,13 +142,16 @@ export const useStore = create<Store>()(
             // an imported lesson given another type or subject: the next calendar update does the same
             const fixed =
               before && e.title && (e.source === 'ical' || e.source === 'pdf') && (before.kind !== e.kind || before.subject !== e.subject);
+            // what you now set on a past lesson was had, also if you unticked it before (a later lesson opens it on its day)
+            const settings = { ...s.settings, ...openedByLesson(s.settings, before, e, today()) };
             return {
+              settings,
               timetable: [...s.timetable.filter((x) => x.id !== e.id), e],
               ...(lessonTopics ? { lessonTopics } : {}),
               ...(fixed
                 ? {
                     settings: {
-                      ...s.settings,
+                      ...settings,
                       lessonMap: { ...s.settings.lessonMap, [lessonKey(e.title!)]: { kind: e.kind, subject: e.subject } },
                     },
                   }
@@ -206,15 +210,12 @@ export const useStore = create<Store>()(
             const { [d]: _p, ...plans } = s.plans;
             return { settings: { ...s.settings, focusDays }, plans: d >= today() ? plans : s.plans, ...stamp() };
           }),
-        setTaught: (topic, had) =>
-          set((s) => {
-            const { [topic]: _t, ...rest } = s.settings.taughtTopics ?? {};
-            return {
-              settings: { ...s.settings, taughtTopics: had ? { ...rest, [topic]: today() } : rest },
-              plans: dropFuturePlans(s.plans),
-              ...stamp(),
-            };
-          }),
+        setHad: (topic, subs) =>
+          set((s) => ({
+            settings: { ...s.settings, ...withHad(s.settings, topic, subs, today()) },
+            plans: dropFuturePlans(s.plans),
+            ...stamp(),
+          })),
         toggleRestDay: (d) =>
           set((s) => {
             const on = s.settings.restDays.includes(d);

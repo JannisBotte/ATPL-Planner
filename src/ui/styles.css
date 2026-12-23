@@ -6886,10 +6886,59 @@ a.panel-part:hover .panel-v {
 }
 .subj-topics .had {
   width: 34px;
+  vertical-align: top;
 }
 .subj-topics .had input {
   width: 20px;
   height: 20px;
+  margin: 0;
+  accent-color: var(--go);
+}
+.subj-topics .had input,
+.subj-topics .had ~ td label {
+  cursor: pointer;
+}
+.had-why {
+  display: block;
+}
+/* not had yet: there, but quiet */
+.subj-topics tr.not-had > td:not(.had) :is(label > b, .barx, .mut),
+.subj-topics tr.not-had > td.r {
+  opacity: 0.55;
+}
+.had-more {
+  display: flex;
+  padding: 0;
+  text-align: left;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+.had-more .icon {
+  transition: transform 0.2s;
+}
+.had-more[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+.had-subs {
+  list-style: none;
+  margin: 4px 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.had-subs label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.had-subs input {
+  flex: none;
+  width: 18px;
+  height: 18px;
   margin: 0;
   accent-color: var(--go);
 }

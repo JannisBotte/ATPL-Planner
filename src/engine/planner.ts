@@ -24,6 +24,9 @@ import {
   phaseOf,
   progressTests,
   subjectStatusOn,
+  hadSoFar,
+  setSubtopics,
+  type Had,
   taughtTopics,
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
@@ -66,7 +69,17 @@ export function availableTopics(state: PlannerState, code: SubjectCode, date: IS
   const taught = taughtTopics(state, date);
   const practised = practisedTopics(state.logs);
   const ticked = state.settings.taughtTopics ?? {};
-  return all.filter((t) => taught.has(t) || ticked[t] <= date || (practised.has(t) && practised.get(t)! <= date));
+  const { closed, partial } = hadSoFar(state, date);
+  return all.filter(
+    (t) => !closed.has(t) && (taught.has(t) || partial.has(t) || ticked[t] <= date || (practised.has(t) && practised.get(t)! <= date)),
+  );
+}
+
+/** The topics for a set over a whole subject: none named (all of it), or all but those not had yet. */
+function wholeSubject(state: PlannerState, code: SubjectCode, date: ISODate): string[] {
+  const { closed, partial } = hadSoFar(state, date);
+  const ids = SUBJECT[code].topics.map((t) => t.id);
+  return ids.some((t) => closed.has(t) || partial.has(t)) ? ids.filter((t) => !closed.has(t)) : [];
 }
 
 /** Subjects whose lessons are over for now or that the next progress test asks soon, but nothing says what they covered: no new questions until you tell. */
@@ -120,6 +133,9 @@ interface Ctx {
   date: ISODate;
   atplq: Model;
   freetas: Model;
+  /** The FreeTAS figures of whole topics, also of those had only in part. */
+  freetasAll: Model;
+  had: Had;
   tasks: Task[];
   notes: string[];
   budget: number;
@@ -130,8 +146,24 @@ interface Ctx {
   planned: Map<string, number>;
 }
 
-function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
-  if (t.questions < least) return null;
+/** The figures with only the subtopics had, in topics had in part: no set then counts on the others. */
+function onlyHad(model: Model, had: Had): Model {
+  if (!had.partial.size) return model;
+  const topics = { ...model.topics };
+  for (const [t, subs] of had.partial) {
+    const m = topics[t];
+    if (!m) continue;
+    const of = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).filter(([id]) => subs.includes(id)));
+    const sum = (r: Record<string, number>) => Object.values(r).reduce((a, v) => a + v, 0);
+    const [subTotal, subSeen] = [of(m.subTotal), of(m.subSeen)];
+    topics[t] = { ...m, subTotal, subSeen, total: sum(subTotal), seen: Math.min(sum(subTotal), sum(subSeen)) };
+  }
+  return { ...model, topics };
+}
+
+function addTask(ctx: Ctx, set: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
+  if (set.questions < least) return null;
+  const t = { ...set, subtopics: setSubtopics(set, ctx.had) };
   const minutes = t.minutes ?? Math.round(t.questions * minutesPerQuestion(ctx.state, t.subject, t.bank));
   // the same set twice (a second pass on the same topic) becomes one bigger set
   const same = ctx.tasks.find(
@@ -165,6 +197,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
   const taught = taughtTopics(state, addDays(date, -1));
+  const { closed } = ctx.had;
   const due: (DueReview & { m: TopicModel; prio: number })[] = [];
   const phase = phaseOf(date, state).phase;
   const cfg = reviewConfig(state.settings);
@@ -174,6 +207,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     const exam = nextExamFor(state, s.code, date)?.date ?? null;
     const avail = new Set(availableTopics(state, s.code, date, phase));
     for (const t of s.topics) {
+      if (closed.has(t.id)) continue;
       if (only && !only.has(t.id)) continue;
       const m = model.topics[t.id];
       const lesson = taught.get(t.id) ?? null;
@@ -375,6 +409,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
         const extra = Math.round(n * minutesPerQuestion(state, c.code, bank));
         last.topics = [...last.topics, t];
         if (bank === 'atplq') last.subtopics = [...(last.subtopics ?? []), ...subtopicsFor(m, n)];
+        last.subtopics = setSubtopics(last, ctx.had);
         last.questions += n;
         last.minutes += extra;
         last.steps = stepsFor(last, state.settings);
@@ -423,7 +458,7 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
     bank,
     subject: c,
     mode: 'mixed',
-    topics: all.length === SUBJECT[c].topics.length ? [] : all,
+    topics: all.length === SUBJECT[c].topics.length ? wholeSubject(state, c, date) : all,
     questions: q,
     reason: 'Everything you can do here is seen: mixed questions keep it fresh until the next lessons.',
   });
@@ -654,7 +689,17 @@ function ptNote(ctx: Ctx, win: PtWindow) {
   );
 }
 
-const windowOf = (ctx: Ctx) => ptWindow(ctx.state, ctx.date, ctx.freetas, (c) => minutesPerQuestion(ctx.state, c, 'freetas'));
+/** The test FreeTAS is for on this day, without what you said you have not had yet. */
+function windowOf(ctx: Ctx): PtWindow | null {
+  const win = ptWindow(ctx.state, ctx.date, ctx.freetasAll, (c) => minutesPerQuestion(ctx.state, c, 'freetas'));
+  const { closed, partial } = ctx.had;
+  if (!win || !win.pool.some((p) => closed.has(p.topic) || partial.has(p.topic))) return win;
+  const pool = win.pool
+    .filter((p) => !closed.has(p.topic))
+    .map((p) => (partial.has(p.topic) ? { ...p, left: Math.min(p.left, Math.round(unseenLeft(ctx.freetas.topics[p.topic]))) } : p));
+  const left = (ps: PoolTopic[]) => ps.reduce((a, p) => a + p.left, 0);
+  return { ...win, pool, need: (win.need * left(pool)) / Math.max(1, left(win.pool)) };
+}
 
 /* ---------- phases ---------- */
 
@@ -679,9 +724,10 @@ function ptDebrief(ctx: Ctx) {
   if (!low) return;
   const [code, pct] = low;
   if (state.logs.some((l) => l.bank === 'atplq' && l.subject === code && l.date > pt.endDate && l.date < date)) return;
+  const { closed } = ctx.had;
   const topics = SUBJECT[code].topics
     .map((t) => ctx.atplq.topics[t.id])
-    .filter((m) => m && m.wrongOpen >= 1)
+    .filter((m) => m && m.wrongOpen >= 1 && !closed.has(m.id))
     .sort((a, b) => b.wrongOpen - a.wrongOpen);
   const wrong = topics.reduce((a, m) => a + m.wrongOpen, 0);
   const q = Math.min(25, qForMinutes(ctx, code, ctx.budget * 0.35));
@@ -690,7 +736,7 @@ function ptDebrief(ctx: Ctx) {
     bank: 'atplq',
     subject: code,
     mode: wrong >= 10 ? 'wrong' : 'mixed',
-    topics: wrong >= 10 ? topics.slice(0, 3).map((m) => m.id) : [],
+    topics: wrong >= 10 ? topics.slice(0, 3).map((m) => m.id) : wholeSubject(state, code, date),
     questions: wrong >= 10 ? Math.min(q, down5(Math.max(10, wrong))) : q,
     reason: `${pt.name}: ${SUBJECT[code].short} was your lowest result (${Math.round(pct)} %). ${
       wrong >= 10 ? 'Its wrong answers in ATPLQ' : 'A mixed ATPLQ set to find the gaps'
@@ -735,7 +781,9 @@ function focusPart(ctx: Ctx, f: FocusDay): boolean {
   reviewsFor(ctx, part * 0.4, 'atplq', [code]);
   const open = (c: SubjectCode) => {
     const taught = availableTopics(state, c, date);
-    return taught.length ? taught : SUBJECT[c].topics.map((t) => t.id);
+    if (taught.length) return taught;
+    const { closed } = ctx.had;
+    return SUBJECT[c].topics.map((t) => t.id).filter((t) => !closed.has(t));
   };
   for (let i = 0; i < 2 && ctx.budget - stop >= 15; i++) if (!unseenFor(ctx, ctx.budget - stop, 'atplq', [code], open)) break;
   if (ctx.budget - stop >= 15) {
@@ -747,7 +795,7 @@ function focusPart(ctx: Ctx, f: FocusDay): boolean {
         bank: 'atplq',
         subject: code,
         mode: 'mixed',
-        topics: whole ? [] : topics,
+        topics: whole ? wholeSubject(state, code, date) : topics,
         questions: Math.min(q, 100),
         reason: whole
           ? `Focus day: mixed questions over all of ${SUBJECT[code].short} to keep the whole subject in view.`
@@ -823,7 +871,7 @@ function ptPrepDay(ctx: Ctx) {
       bank: 'freetas',
       subject: c,
       mode: 'mixed',
-      topics: [],
+      topics: wholeSubject(ctx.state, c, ctx.date),
       questions: qForMinutes(ctx, c, ft - spent),
       reason: `Practise ${SUBJECT[c].short} for ${pt.name}.`,
     });
@@ -1041,11 +1089,15 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       ? weekdayShare(state, date)
       : null;
   const share = week && Math.abs(week.share - 1) >= 0.05 ? week.share : 1;
+  const had = hadSoFar(state, date);
+  const freetasAll = buildModel(state, date, 'freetas', extraLogs);
   const ctx: Ctx = {
     state,
     date,
-    atplq: buildModel(state, date, 'atplq', extraLogs),
-    freetas: buildModel(state, date, 'freetas', extraLogs),
+    atplq: onlyHad(buildModel(state, date, 'atplq', extraLogs), had),
+    freetas: onlyHad(freetasAll, had),
+    freetasAll,
+    had,
     tasks: [],
     notes: [],
     budget: Math.round(minutes * share),
