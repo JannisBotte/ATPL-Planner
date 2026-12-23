@@ -286,7 +286,7 @@ export default function AddResult() {
 
   return (
     <main className="add">
-      <Hero>
+      <Hero icon={editing ? 'pencil' : 'plus'}>
         <h1>{editing ? 'Edit result' : 'Add a result'}</h1>
         <p className="lede">
           A set, a quiz or a mock exam you did in ATPLQ or FreeTAS. It counts for coverage, scores and readiness, and the plan adapts.

@@ -17,6 +17,7 @@ import AccountCard from '../components/AccountCard';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ReviewCard from '../components/ReviewCard';
+import SideNav, { type NavGroup } from '../components/SideNav';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
@@ -490,7 +491,7 @@ export default function SettingsPage() {
         <p className="lede">Your account, study time, how reviews are spaced, ATPLQ filters, reminders and backup.</p>
       </Hero>
       <div className="set-grid">
-        <JumpBar />
+        <SideNav groups={JUMPS} />
         <div className="set-body">
           <AccountCard />
 
@@ -915,7 +916,7 @@ function SafariConnect() {
   );
 }
 
-const JUMPS: [string, [string, string][]][] = [
+const JUMPS: NavGroup[] = [
   [
     'You',
     [
@@ -949,55 +950,6 @@ const JUMPS: [string, [string, string][]][] = [
     ],
   ],
 ];
-
-/** The part of the page in view: the last one whose top has passed the upper third of the screen. */
-function usePartInView() {
-  const [at, setAt] = useState('set-account');
-  useEffect(() => {
-    const ids = JUMPS.flatMap(([, parts]) => parts.map(([id]) => id));
-    const look = () => {
-      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      const passed = ids.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 3);
-      setAt((end ? ids.at(-1) : passed.at(-1)) ?? ids[0]);
-    };
-    look();
-    window.addEventListener('scroll', look, { passive: true });
-    return () => window.removeEventListener('scroll', look);
-  }, []);
-  return at;
-}
-
-/** The parts of this long page, always in reach: beside it, or as a line at the top (plain buttons: the router owns the URL hash). */
-function JumpBar() {
-  const at = usePartInView();
-  const bar = useRef<HTMLElement>(null);
-  // on a phone the line scrolls sideways: keep the current part visible in it
-  useEffect(() => {
-    const el = bar.current;
-    const b = el?.querySelector<HTMLElement>('[aria-current]');
-    if (el && b && el.scrollWidth > el.clientWidth)
-      el.scrollTo({ left: b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
-  }, [at]);
-  return (
-    <nav className="jump-bar" aria-label="Parts of this page" ref={bar}>
-      {JUMPS.map(([title, parts]) => (
-        <div key={title} className="jump-group">
-          <span className="jump-title">{title}</span>
-          {parts.map(([id, label]) => (
-            <button
-              key={id}
-              className="jump"
-              aria-current={at === id || undefined}
-              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
-}
 
 /** Whether this browser keeps the data for good, or may clear it when space runs low. */
 function StorageLine() {

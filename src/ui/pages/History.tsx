@@ -71,8 +71,8 @@ export default function History() {
       <Hero page="/history">
         <h1>History</h1>
         <p className="lede">
-          Everything you practised, newest first: from the extension once you confirm it, and what you add by hand. Tap ✎ to correct a
-          result.
+          Everything you practised, newest first: from the extension once you confirm it, and what you add by hand. Tap the pencil to
+          correct a result.
         </p>
       </Hero>
 
@@ -203,7 +203,7 @@ export default function History() {
                           {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
                           {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
                             <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
-                              + Scores per subtopic
+                              Add scores per subtopic
                             </Link>
                           )}
                         </span>
@@ -215,7 +215,7 @@ export default function History() {
                         </span>
                         <span className="hist-actions">
                           <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                            ✎
+                            <Icon name="pencil" />
                           </Link>
                           <button
                             className="ghost sm"
@@ -225,7 +225,7 @@ export default function History() {
                               if (confirm('Delete this result?')) removeLog(l.id);
                             }}
                           >
-                            ✕
+                            <Icon name="close" />
                           </button>
                         </span>
                       </li>

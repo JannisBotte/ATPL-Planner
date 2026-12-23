@@ -45,7 +45,7 @@ export default function Setup() {
   const order = ['/settings', '/timetable', '/exams', '/counts'];
   return (
     <main>
-      <Hero>
+      <Hero icon="setup">
         <h1>Setup</h1>
         <p className="lede">What you set once or now and then. For every day, use the tabs: Today, Calendar, Progress and History.</p>
       </Hero>
