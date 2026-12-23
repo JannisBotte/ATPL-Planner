@@ -52,6 +52,14 @@ export function SchoolLine({ date }: { date: ISODate }) {
   const es = entriesOn(state, date).sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
   if (!es.length) return null;
   const edited = es.find((e) => e.id === editing);
+  // a holiday has nothing to set and no times: a quiet line, so the sets stay near the top
+  if (es.every((e) => e.kind === 'holiday'))
+    return (
+      <p className="sm mut pt-line">
+        <Icon name="school" /> {LESSON_LABEL.holiday}
+        {es[0].title && es[0].title !== LESSON_LABEL.holiday ? ` · ${es[0].title}` : ''}
+      </p>
+    );
   return (
     <div className="callout school-line">
       <Icon name="school" />

@@ -43,8 +43,7 @@ function MoreToDo({ plan, date, folded }: { plan: DayPlan; date: string; folded?
   const [unfolded, setUnfolded] = useState(false);
   if (folded && !unfolded)
     return (
-      <button type="button" className="ghost more-sets" onClick={() => setUnfolded(true)}>
-        <Icon name="plus" />
+      <button type="button" className="link more-sets" onClick={() => setUnfolded(true)}>
         More sets, beyond today’s plan
       </button>
     );
@@ -303,15 +302,22 @@ export default function Today() {
 
       <NewBadges />
       <StartSmall plan={plan} date={t} />
-      <HolidayAsk date={t} />
       <Setup />
       <SchoolLine date={t} />
-      <PtProgress date={t} />
+      <PtProgress date={t} show="running" />
       <PlanChanged plan={plan} />
       <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
-      {!allDone && <DayTime date={t} folded />}
-      {!allDone && <DayFocus date={t} folded />}
-      <MoreToDo key={String(allDone)} plan={plan} date={t} folded={!allDone} />
+      {allDone ? (
+        <MoreToDo plan={plan} date={t} />
+      ) : (
+        <div className="day-tools">
+          <DayTime date={t} folded />
+          <DayFocus date={t} folded />
+          <MoreToDo plan={plan} date={t} folded />
+        </div>
+      )}
+      <PtProgress date={t} show="coming" />
+      <HolidayAsk date={t} />
       <PreviewCard date={t} />
       <RestingCard plan={plan} />
       {!allDone && <TomorrowCard date={t} />}

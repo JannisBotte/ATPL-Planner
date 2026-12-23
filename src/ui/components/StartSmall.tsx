@@ -69,7 +69,9 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
         {why && <p className="why-line">“{why}”</p>}
         <div className="start-row">
           {button}
-          <span className="sm mut">Starts the timer on your next set. After {START_MIN} minutes you can stop: today counts.</span>
+          <span className="sm mut start-hint">
+            Starts the timer on your next set. After {START_MIN} minutes you can stop: today counts.
+          </span>
         </div>
       </div>
     </section>

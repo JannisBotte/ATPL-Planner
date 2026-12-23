@@ -23,8 +23,8 @@ export default function HolidayAsk({ date }: { date: ISODate }) {
       <Icon name="calendar" />
       <div>
         <p>
-          <b>Christmas is coming.</b> 24 to 26 December are planned as study days, about {fmtMinutes(minutes)} in all. Take them off? The
-          plan works around them; reviews due then come a little later.
+          <b>Christmas is coming.</b> 24 to 26 December are planned as study days, about {fmtMinutes(minutes)} in all. Take them off, and
+          the plan works around them.
         </p>
         <div className="start-row">
           <button type="button" className="pri" onClick={() => answer(ask.id, ask.days)}>
