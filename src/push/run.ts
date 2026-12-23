@@ -2,9 +2,9 @@
  * Sends what is due now to each planner's devices: shared by the reminder service (src/push/worker.ts) and
  * the GitHub job (src/push/send.ts). A plan is loaded only when one of its devices is due.
  */
-import type { PlannerState } from '../domain/types';
-import { scheduleOf, type PushFile } from './pushFile';
-import { dueNow, localTime, morningPreview, reminderFor, testReminder } from './reminder';
+import type { ISODate, PlannerState } from '../domain/types';
+import { scheduleOf, type PushDevice, type PushFile } from './pushFile';
+import { dueNow, localTime, morningPreview, reminderFor, testDue, testReminder, type Due } from './reminder';
 import { pushRequest } from './webpush';
 
 /** Who sends, for the push services (RFC 8292 asks for a contact: the planner's own site). */
@@ -44,10 +44,14 @@ export async function remind(sources: Source[], { now, record, test, log, keep }
         log(`${name}: no device has reminders on.`);
         continue;
       }
-      const todo = push.devices.flatMap((d) => {
-        const due = test ? null : dueNow(scheduleOf(push, d), now, record);
-        const date = test ? localTime(now, d.tz).date : due?.date;
-        return date ? [{ d, due, date }] : [];
+      const todo = push.devices.flatMap((d): { d: PushDevice; due: Due | null; date: ISODate; keys: string[] }[] => {
+        if (test) return [{ d, due: null, date: localTime(now, d.tz).date, keys: [] }];
+        const asked = testDue(d.id, push.testAt, now, record);
+        const due = dueNow(scheduleOf(push, d), now, record);
+        return [
+          ...(asked ? [{ d, due: null, date: localTime(now, d.tz).date, keys: [asked] }] : []),
+          ...(due ? [{ d, due, date: due.date, keys: due.keys }] : []),
+        ];
       });
       if (!todo.length) continue;
       const state = await loadState();
@@ -55,13 +59,13 @@ export async function remind(sources: Source[], { now, record, test, log, keep }
         log(`${name}: no plan stored yet: sync once.`);
         continue;
       }
-      for (const { d, due, date } of todo) {
+      for (const { d, due, date, keys } of todo) {
         // one device's trouble does not keep the others from their message
         try {
           const msg = !due ? testReminder(state, date) : due.kind === 'morning' ? morningPreview(state, date) : reminderFor(state, date);
           // done once sent, or with nothing to send; a push service error leaves it for the next run
           const done = async () => {
-            due?.keys.forEach((k) => record.add(k));
+            keys.forEach((k) => record.add(k));
             await keep?.();
           };
           if (!msg) {
@@ -74,7 +78,7 @@ export async function remind(sources: Source[], { now, record, test, log, keep }
           if (r.ok) {
             await done();
             sent++;
-            log(`${name}, ${d.label}: sent.`);
+            log(`${name}, ${d.label}: ${due ? '' : 'test '}sent.`);
           } else if (r.status === 404 || r.status === 410) {
             await done();
             log(`${name}, ${d.label}: the browser ended its subscription; turn reminders on again on that device.`);

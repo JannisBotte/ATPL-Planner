@@ -537,7 +537,7 @@ export default function Guide() {
         </p>
         <h3>Reminders</h3>
         <p>
-          The planner can send a notification when today’s sets are still open, at the hours you pick: “2 of 4 sets still open today” with
+          The planner can send a notification when today’s sets are still open, at the times you pick: “2 of 4 sets still open today” with
           what is left. Nothing comes on rest days or once everything is done. Reminders are kept in your account, so you need to be signed
           in.
         </p>
@@ -547,12 +547,12 @@ export default function Guide() {
             show notifications.
           </li>
           <li>
-            Open <Link to="/settings">Settings → Reminders</Link>, pick the hours and press <b>Turn on reminders here</b>. Allow
+            Open <Link to="/settings">Settings → Reminders</Link>, pick any times and press <b>Turn on reminders here</b>. Allow
             notifications when asked. Do this on each device that should remind you.
           </li>
           <li>
-            A reminder service checks every 10 minutes for what is due, so a message may come a few minutes after its hour, but it comes
-            once.
+            A reminder service checks every 5 minutes for what is due, so a message may come a few minutes after its time, but it comes
+            once. <b>Send a test</b> sends one to all your devices with reminders, also when nothing is open.
           </li>
         </ol>
       </section>

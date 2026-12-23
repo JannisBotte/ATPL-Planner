@@ -55,6 +55,24 @@ describe('a run of the reminder service', () => {
     expect(await go()).toEqual({ sent: 0, failed: 0 });
   });
 
+  it('sends a test asked for in the app to every device once, also with no reminder due', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', async (u: string) => (bodies.push(u), new Response(null, { status: 201 })));
+    const file = { ...(await push(await device('a', [22]), await device('b', [22]))), testAt: '2027-01-05T18:05:00Z' };
+    const record = new Set<string>();
+    const lines: string[] = [];
+    const go = () =>
+      remind([{ name: 'account 1', load: async () => ({ push: file, state: async () => plan() }) }], {
+        now,
+        record,
+        log: (l) => lines.push(l),
+      });
+    expect(await go()).toEqual({ sent: 2, failed: 0 });
+    expect(lines).toEqual(['account 1, a: test sent.', 'account 1, b: test sent.']);
+    expect(await go()).toEqual({ sent: 0, failed: 0 });
+    expect(bodies).toHaveLength(2);
+  });
+
   it('does not load a plan while no device is due', async () => {
     const file = await push(await device('later', [20]));
     const state = vi.fn(async () => plan());

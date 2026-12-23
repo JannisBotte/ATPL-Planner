@@ -25,10 +25,14 @@ export interface PushDevice {
 
 /** When reminders come, the same on every device. */
 export interface PushSchedule {
-  /** Full hours of the day (0–23, each device's own time). */
+  /** Full hours of the day (0–23, each device's own time); with `times`, only for older versions of the app. */
   hours: number[];
   /** Hour of the morning preview; missing: none. */
   morning?: number;
+  /** The exact times, in minutes since midnight; missing: the full hours. */
+  times?: number[];
+  /** The preview's exact time, in minutes since midnight; missing: the full hour. */
+  morningAt?: number;
   /** When it was last changed (ISO). */
   at: string;
 }
@@ -39,19 +43,42 @@ export interface PushFile {
   devices: PushDevice[];
   /** The shared schedule; a file from before it has the hours on each device. */
   schedule?: PushSchedule;
+  /** When a test message to every device was last asked for (ISO). */
+  testAt?: string;
 }
 
-/** A device's hours: the shared schedule's, else its own. */
-export const scheduleOf = (f: Pick<PushFile, 'schedule'>, d: PushDevice): PushDevice =>
-  f.schedule ? { ...d, hours: f.schedule.hours, morning: f.schedule.morning } : d;
+/** The times a device or schedule has, in minutes since midnight. */
+export const timesOf = (x: Pick<PushSchedule, 'hours' | 'times'>): number[] => x.times ?? x.hours.map((h) => h * 60);
+export const morningOf = (x: Pick<PushSchedule, 'morning' | 'morningAt'>): number | undefined =>
+  x.morning === undefined ? undefined : (x.morningAt ?? x.morning * 60);
+
+/** A schedule from exact times (minutes since midnight), with the full hours older versions read. */
+export function scheduleFrom(times: number[], morningAt?: number, at = new Date().toISOString()): PushSchedule {
+  const sorted = [...new Set(times)].sort((a, b) => a - b);
+  return {
+    hours: [...new Set(sorted.map((t) => Math.floor(t / 60)))],
+    times: sorted,
+    ...(morningAt === undefined ? {} : { morning: Math.floor(morningAt / 60), morningAt }),
+    at,
+  };
+}
+
+/** A device with the shared schedule's times, else with its own hours. */
+export const scheduleOf = (f: Pick<PushFile, 'schedule'>, d: PushDevice): PushDevice & Pick<PushSchedule, 'times' | 'morningAt'> =>
+  f.schedule ? { ...d, hours: f.schedule.hours, morning: f.schedule.morning, times: f.schedule.times, morningAt: f.schedule.morningAt } : d;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const str = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 
 const hour = (h: unknown) => Number.isInteger(h) && (h as number) >= 0 && (h as number) < 24;
 
+const minute = (m: unknown) => Number.isInteger(m) && (m as number) >= 0 && (m as number) < 24 * 60;
+
 function isSchedule(v: unknown): v is PushSchedule {
-  return isObj(v) && Array.isArray(v.hours) && v.hours.every(hour) && (v.morning === undefined || hour(v.morning)) && str(v.at);
+  if (!isObj(v)) return false;
+  if (v.times !== undefined && !(Array.isArray(v.times) && v.times.every(minute))) return false;
+  if (v.morningAt !== undefined && !minute(v.morningAt)) return false;
+  return Array.isArray(v.hours) && v.hours.every(hour) && (v.morning === undefined || hour(v.morning)) && str(v.at);
 }
 
 function isDevice(d: unknown): d is PushDevice {
@@ -78,7 +105,13 @@ export function parsePushFile(text: string | null | undefined): PushFile | null 
     const devices = Array.isArray(o.devices)
       ? o.devices.filter(isDevice).map((d) => ({ ...d, label: str(d.label) ? d.label : 'Device' }))
       : [];
-    return { version: 1, vapid: o.vapid as unknown as VapidKeys, devices, ...(isSchedule(o.schedule) ? { schedule: o.schedule } : {}) };
+    return {
+      version: 1,
+      vapid: o.vapid as unknown as VapidKeys,
+      devices,
+      ...(isSchedule(o.schedule) ? { schedule: o.schedule } : {}),
+      ...(str(o.testAt) ? { testAt: o.testAt } : {}),
+    };
   } catch {
     return null;
   }
