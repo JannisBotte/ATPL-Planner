@@ -14,10 +14,12 @@ const API = 'https://firebasehosting.googleapis.com/v1beta1';
 export const CONFIG = {
   headers: [
     { glob: '/assets/**', headers: { 'Cache-Control': 'public, max-age=31536000, immutable' } },
-    ...['/', '/index.html', '/sw.js', '/version.json', '/atpl-planner-extension.zip'].map((glob) => ({
-      glob,
-      headers: { 'Cache-Control': 'no-cache' },
-    })),
+    ...['/', '/index.html', '/sw.js', '/version.json', '/atpl-planner-extension.zip', '/atpl-planner.user.js', '/atpl-planner.meta.js'].map(
+      (glob) => ({
+        glob,
+        headers: { 'Cache-Control': 'no-cache' },
+      }),
+    ),
   ],
 };
 

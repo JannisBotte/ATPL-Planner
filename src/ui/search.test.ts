@@ -14,7 +14,7 @@ describe('findPlaces', () => {
   it('finds a setting by another word for it', () => {
     expect(findPlaces('dark')[0]).toMatchObject({ title: 'Appearance', to: '/settings', id: 'set-look' });
     expect(findPlaces('gist')[0].id).toBe('set-sync');
-    expect(findPlaces('bookmark').map((p) => p.id)).toContain('set-ios');
+    expect(findPlaces('userscripts').map((p) => p.id)).toContain('set-ios');
   });
 
   it('needs every word typed', () => {

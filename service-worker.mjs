@@ -37,7 +37,8 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
+          // only the app itself, not another file opened by its address (the Safari script)
+          if (res.ok && url.href.split(/[?#]/)[0] === self.registration.scope) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put('./', copy));
           }

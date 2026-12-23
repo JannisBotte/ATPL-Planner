@@ -119,7 +119,7 @@ export default function Guide() {
             switch apps. On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to the front
             with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics, the number of
             questions, and your countries from Settings). Check it and click <b>Start Test</b> yourself; anything it could not set is named
-            in a banner. On the iPad or iPhone the same works in Safari with a bookmark: see <a href="#sync">Laptop, iPad and iPhone</a>.
+            in a banner. On the iPad or iPhone the same works in Safari: see <a href="#sync">Laptop, iPad and iPhone</a>.
           </li>
           <li>
             After a set, enter <b>Questions done</b> and <b>Correct %</b>, optionally <b>Minutes</b>, and press <b>Mark as done</b>. The
@@ -514,13 +514,16 @@ export default function Guide() {
           full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
           browser’s menu.
         </p>
-        <h3>Prepare a set in Safari</h3>
+        <h3>ATPLQ on the iPad or iPhone</h3>
         <p>
-          Extensions don’t run on the iPad or iPhone, but a bookmark can do the same job in Safari (not in the ATPLQ app). Set it up once
-          under <Link to="/settings">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set copies it and opens ATPLQ;
-          tap the <b>ATPL Prepare</b> bookmark on any ATPLQ page and allow <b>Paste</b>. It opens New Test and fills it in as on the laptop,
-          and you still click <b>Start Test</b> yourself. Planner opened from the Home Screen? Then Prepare only copies the set: links from
-          there open in a small window without bookmarks, so switch to ATPLQ in Safari yourself.
+          Safari can do what the extension does on a laptop, with the free app <b>Userscripts</b>. Set it up once per device under{' '}
+          <Link to="/settings">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set opens New Test filled in, and you
+          still tap <b>Start Test</b> yourself. After a test, ATPLQ shows <b>new results: add to planner</b> at the bottom: tap it, check
+          them and add them. It works in Safari, not in the ATPLQ app.
+        </p>
+        <p>
+          The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens
+          instead, tap the compass in it to move the page to Safari.
         </p>
         <h3>Without a network</h3>
         <p>

@@ -233,6 +233,8 @@ export interface Settings {
   learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean };
   /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
   motivation?: Motivation;
+  /** Set once the planner's Safari script ran on an iPad or iPhone: the Home Screen app, which cannot see it, then offers Prepare too. */
+  safariScript?: boolean;
   /** One-time questions on Today already answered (e.g. 'xmas-2026'), so they are not asked again. */
   asked?: string[];
 }

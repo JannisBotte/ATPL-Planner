@@ -145,7 +145,7 @@ const TOUR: { icon: IconName; title: string; text: string[] }[] = [
     title: 'Do the sets in ATPLQ',
     text: [
       'Each set has a Prepare in ATPLQ button. With the browser extension (Setup › Extension) it opens New Test and fills in subject, topics and filters for you; you only press Start Test.',
-      'On the iPad and iPhone a bookmark does the same in Safari (Setup › iPad & iPhone).',
+      'On the iPad and iPhone the free app Userscripts does the same in Safari (Setup › Settings › iPad & iPhone).',
     ],
   },
   {

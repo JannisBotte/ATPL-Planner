@@ -24,7 +24,8 @@ const loadLocal = (): Local | null => {
 
 export type PushSupport = 'ok' | 'install' | 'unsupported' | 'denied';
 
-const isApple = () =>
+/** An iPhone or iPad (an iPad's Safari calls itself a Mac). */
+export const isApple = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** Opened from the Home Screen (as an app), not in a browser tab. */
 export const standalone = () =>

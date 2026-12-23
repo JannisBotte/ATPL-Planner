@@ -28,16 +28,16 @@ npm run build      # production build in dist/
 
 ## Layout
 
-| Path                   | What                                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| `src/domain/`          | Types, EASA syllabus (subjects, topics, subtopics), dates                                   |
-| `src/engine/`          | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath` |
-| `src/store/`           | zustand store persisted to localStorage                                                     |
-| `src/import/`          | Extension bridge, JSON backup                                                               |
-| `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data               |
-| `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                          |
-| `src/shared/schema.ts` | Data format between the extension and the app                                               |
-| `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in                      |
+| Path                   | What                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/domain/`          | Types, EASA syllabus (subjects, topics, subtopics), dates                                                                                  |
+| `src/engine/`          | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath`                                                |
+| `src/store/`           | zustand store persisted to localStorage                                                                                                    |
+| `src/import/`          | Extension bridge, JSON backup                                                                                                              |
+| `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data                                                              |
+| `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                                                                         |
+| `src/shared/schema.ts` | Data format between the extension and the app                                                                                              |
+| `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in; `safari.mjs` builds the same scripts for Safari on iPad and iPhone |
 
 ## Contributing
 

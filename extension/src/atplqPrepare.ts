@@ -4,7 +4,7 @@
  */
 import type { PreparedSet } from '../../src/shared/schema';
 import { fillNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
-import { showResult } from './banner';
+import { note, showResult } from './banner';
 
 /** A prepared set is used once, within this time of asking. */
 const FRESH_MS = 10 * 60_000;
@@ -37,6 +37,7 @@ async function run() {
     // next time the tab opens right there
     await chrome.runtime.sendMessage({ kind: 'new-test-url', url: location.origin + location.pathname }).catch(() => undefined);
     await chrome.runtime.sendMessage({ kind: 'prepared-used' }).catch(() => undefined);
+    note(`Setting up: ${set.label}`, 'A few seconds, please leave the page as it is.');
     showResult(set, await fillNewTest(document, set));
   } finally {
     busy = false;

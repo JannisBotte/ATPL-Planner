@@ -16,6 +16,7 @@ type Fresh = 'ok' | 'old' | 'none';
  */
 export default function BankStatus() {
   const ext = useExtensionInfo((s) => s.version);
+  const safari = useExtensionInfo((s) => s.safari);
   const checked = useExtensionInfo((s) => s.checked);
   const lastSync = useStore((s) => s.lastSync);
   const pending = usePending((s) => s.payloads);
@@ -68,21 +69,24 @@ export default function BankStatus() {
           <span className="dl-when">{fresh === 'none' ? '–' : said.replace(/^(checked|read) /, '')}</span>
         </span>
       ))}
-      <button
-        type="button"
-        className={`dl-refresh${busy ? ' busy' : ''}`}
-        disabled={busy}
-        aria-label={busy ? 'Updating…' : 'Update now: read the open ATPLQ and FreeTAS tabs again'}
-        data-tip={busy ? 'Updating…' : 'Update now: read the open ATPLQ and FreeTAS tabs again'}
-        onClick={() => {
-          setBusy(true);
-          setMsg('');
-          window.postMessage({ type: MESSAGE_TYPE + '/refresh' }, location.origin);
-          window.setTimeout(() => setBusy(false), 8000);
-        }}
-      >
-        <Icon name="refresh" />
-      </button>
+      {/* Safari reads a bank's tab whenever it is in front: nothing to ask for from here */}
+      {!safari && (
+        <button
+          type="button"
+          className={`dl-refresh${busy ? ' busy' : ''}`}
+          disabled={busy}
+          aria-label={busy ? 'Updating…' : 'Update now: read the open ATPLQ and FreeTAS tabs again'}
+          data-tip={busy ? 'Updating…' : 'Update now: read the open ATPLQ and FreeTAS tabs again'}
+          onClick={() => {
+            setBusy(true);
+            setMsg('');
+            window.postMessage({ type: MESSAGE_TYPE + '/refresh' }, location.origin);
+            window.setTimeout(() => setBusy(false), 8000);
+          }}
+        >
+          <Icon name="refresh" />
+        </button>
+      )}
       {msg && <span className="dl-msg">{msg}</span>}
     </div>
   );
