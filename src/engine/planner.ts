@@ -109,6 +109,8 @@ interface Ctx {
   daysCache: Map<string, number>;
   /** A subject already planned by a focus day: the rest of the day leaves it out. */
   exclude?: SubjectCode;
+  /** New questions planned today per bank and topic: a second pass only takes what is still left. */
+  planned: Map<string, number>;
 }
 
 function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
@@ -129,7 +131,7 @@ function addTask(ctx: Ctx, t: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes
   const task: Task = {
     ...t,
     minutes,
-    id: `t${ctx.tasks.length + 1}`,
+    id: `t${Math.max(0, ...ctx.tasks.map((x) => Number(x.id.slice(1)))) + 1}`,
     steps: stepsFor({ ...t, minutes }, ctx.state.settings, wrongEstimate),
   };
   ctx.tasks.push(task);
@@ -305,6 +307,21 @@ function subtopicsFor(m: TopicModel, n: number): string[] {
 /** New-question sets smaller than this join the set before, when there is one. */
 export const SMALL_SET = 15;
 
+/** A set that grew to the same topics as another one of the day joins it. */
+function joinSame(ctx: Ctx, t: Task): Task {
+  const topics = (x: Task) => [...x.topics].sort().join();
+  const twin = ctx.tasks.find(
+    (x) => x !== t && x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && topics(x) === topics(t),
+  );
+  if (!twin) return t;
+  twin.questions += t.questions;
+  twin.minutes += t.minutes;
+  if (twin.subtopics || t.subtopics) twin.subtopics = [...new Set([...(twin.subtopics ?? []), ...(t.subtopics ?? [])])];
+  twin.steps = stepsFor(twin, ctx.state.settings);
+  ctx.tasks.splice(ctx.tasks.indexOf(t), 1);
+  return twin;
+}
+
 function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: SubjectCode[], open?: (code: SubjectCode) => string[]) {
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
@@ -321,6 +338,8 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
   const picks = cands.slice(0, k);
   const U = picks.reduce((a, c) => a + Math.sqrt(c.pace), 0);
   let used = 0;
+  const plannedOf = (t: string) => ctx.planned.get(`${bank}|${t}`) ?? 0;
+  const plan = (t: string, n: number) => ctx.planned.set(`${bank}|${t}`, plannedOf(t) + n);
   for (const [i, c] of picks.entries()) {
     const share = i === picks.length - 1 ? minutes - used : (minutes * Math.sqrt(c.pace)) / U;
     let q = qForMinutes(ctx, c.code, share);
@@ -329,7 +348,10 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
     for (const t of topicOrder(model, c.topics)) {
       if (q < 5) break;
       const m = model.topics[t];
-      const n = Math.min(q, 50, Math.max(5, down5(unseenLeft(m))));
+      const before = plannedOf(t);
+      // the last few questions of a topic still make a five, once
+      const left = before ? down5(unseenLeft(m) - before) : Math.max(5, down5(unseenLeft(m)));
+      const n = Math.min(q, 50, left);
       if (n < 5) continue;
       // a small rest is not worth a set of its own: it joins the set before as one more topic
       if (n < SMALL_SET && last && last.topics.length < 3) {
@@ -342,6 +364,8 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
         ctx.budget -= extra;
         q -= n;
         used += extra;
+        plan(t, n);
+        last = joinSame(ctx, last);
         continue;
       }
       const cov = Math.round(coverageOf(m) * 100);
@@ -358,6 +382,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
       if (task) {
         q -= n;
         used += task.minutes;
+        plan(t, n);
         last = task;
       }
     }
@@ -804,8 +829,8 @@ function mockDay(ctx: Ctx) {
       .sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
     const k = Math.ceil(todo.length / Math.max(1, daysBetween(date, w.start)));
     for (const [i, c] of todo.slice(0, k).entries()) {
-      // the first one always; more only while they fit into the day (the rest move to the next days)
-      if (i > 0 && 100 * minutesPerQuestion(state, c) > ctx.budget) break;
+      // the first one always, unless you gave the day less time; more only while they fit (the rest move to the next days)
+      if ((i > 0 || state.settings.dayMinutes?.[date] != null) && 100 * minutesPerQuestion(state, c) > ctx.budget) break;
       addTask(ctx, {
         bank: 'atplq',
         subject: c,
@@ -1003,6 +1028,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     notes: [],
     budget: Math.round(minutes * share),
     daysCache: new Map(),
+    planned: new Map(),
   };
   if (setForDay && minutes > 0) ctx.notes.push(`You set ${fmtMinutes(minutes)} for this day; what does not fit goes to the next days.`);
   // the last days left time undone: a little more today, the rest on the next days
