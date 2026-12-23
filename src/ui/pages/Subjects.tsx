@@ -232,7 +232,7 @@ export default function Subjects() {
               <small>%</small>
             </b>
           </Ring>
-          <div>
+          <div className="panel-text">
             <span className="panel-k" data-tip={TIP.seen}>
               ATPLQ seen
             </span>
@@ -241,20 +241,24 @@ export default function Subjects() {
           </div>
         </div>
         <div className="panel-part">
-          <span className="panel-k">Topics started</span>
-          <b className="panel-v">
-            {started} <small>of {Object.keys(m.topics).length}</small>
-          </b>
-          <small>{s.logs.reduce((a, l) => a + l.questions, 0).toLocaleString('en-GB')} questions saved</small>
+          <div className="panel-text">
+            <span className="panel-k">Topics started</span>
+            <b className="panel-v">
+              {started} <small>of {Object.keys(m.topics).length}</small>
+            </b>
+            <small>{s.logs.reduce((a, l) => a + l.questions, 0).toLocaleString('en-GB')} questions saved</small>
+          </div>
         </div>
         <div className="panel-part">
-          <span className="panel-k" data-tip={TIP.examReady}>
-            Exam&#8209;ready
-          </span>
-          <b className="panel-v">
-            {ready} <small>of 13</small>
-          </b>
-          <small>subjects</small>
+          <div className="panel-text">
+            <span className="panel-k" data-tip={TIP.examReady}>
+              Exam&#8209;ready
+            </span>
+            <b className="panel-v">
+              {ready} <small>of 13</small>
+            </b>
+            <small>subjects</small>
+          </div>
         </div>
       </section>
       <section className="subjects">
