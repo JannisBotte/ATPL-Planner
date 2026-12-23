@@ -3,6 +3,7 @@ import { addDays, today } from '../../domain/dates';
 import { badges, rankOf } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
+import Epaulette from './Epaulette';
 import Icon from './Icon';
 
 /** Badges reached since you last looked, said once on Today. Older ones (and all of them the first time) count as seen. */
@@ -31,9 +32,13 @@ export default function NewBadges() {
   const others = fresh.filter((b) => b !== rank);
   return (
     <section className="callout new-badge" role="status">
-      <span className="new-badge-icon" aria-hidden="true">
-        <Icon name={rank ? 'wings' : 'check'} />
-      </span>
+      {rank ? (
+        <Epaulette level={rankOf(s).level} />
+      ) : (
+        <span className="mo-badge-icon" aria-hidden="true">
+          <Icon name="wings" />
+        </span>
+      )}
       <div>
         <p>
           {rank ? (

@@ -4687,305 +4687,355 @@ html.xmas .week.year {
   color: var(--bad);
 }
 
-/* momentum: rank as a shoulder board, the way to the next rank as a route, the logbook and badges */
+/* momentum: a navy band with the rank, the way to the next and the week; unfolded the climb, logbook and badges */
+.momentum,
+.callout.new-badge {
+  --gold: #e6bd5c;
+  --board: #16233f;
+  --navy: linear-gradient(105deg, #14213d, #1f3560 60%, #274577);
+}
 .momentum {
-  --gold: light-dark(#b8891f, #e0b54a);
-  --board: light-dark(#1d2c4c, #2a3d68);
-}
-.mo-label {
   display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--mut);
+  border-radius: var(--radius);
+  border: 1px solid light-dark(transparent, #31456d);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
-.mo-run {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 7px;
-  border-radius: 999px;
-  background: color-mix(in oklab, var(--ok) 14%, var(--surface));
-  color: var(--ok);
-  font-size: 13px;
-  font-weight: 700;
-}
-.mo-run svg {
-  width: 14px;
-  height: 14px;
-}
-.mo-top {
+.mo-strip {
   display: grid;
-  grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 12px 36px;
-  margin-top: 4px;
+  gap: 8px 16px;
+  width: 100%;
+  min-height: 0;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--navy);
+  color: #f3f6fc;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
 }
-.mo-rank {
-  display: flex;
-  gap: 14px;
-  align-items: center;
+.mo-strip:hover {
+  background: var(--navy);
+  filter: brightness(1.08);
+}
+.momentum.open .mo-strip {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.mo-strip small {
+  font-size: 13px;
+  color: #c3cfe6;
+}
+.mo-strip small b {
+  color: #fff;
 }
 .mo-epaulette {
   flex: none;
-  width: 30px;
-  height: 50px;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+  width: 32px;
+  height: 52px;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 25%));
 }
 .mo-epaulette .board {
   fill: var(--board);
-  stroke: color-mix(in oklab, var(--gold) 45%, transparent);
-  stroke-width: 1;
+  stroke: color-mix(in oklab, var(--gold) 60%, transparent);
+  stroke-width: 1.5;
+}
+/* on navy: a darker board with a clear rim */
+:is(.mo-strip, .mo-gain, .new-badge) .mo-epaulette .board {
+  fill: #0a1226;
+  stroke: var(--gold);
+  stroke-width: 2;
 }
 .mo-epaulette .gold {
   fill: var(--gold);
 }
-.mo-rank-text {
+.mo-who {
   display: grid;
-  min-width: 0;
 }
-.mo-rank-text > b {
-  font-size: 20px;
+.mo-who b {
+  font-size: 19px;
+  font-weight: 700;
   line-height: 1.2;
 }
-.mo-route {
+.mo-way,
+.mo-streak {
   display: grid;
-  grid-template-columns: auto minmax(60px, 1fr) auto;
-  align-items: center;
-  gap: 4px 10px;
-}
-.mo-icao {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-.mo-icao.to {
-  color: var(--mut);
-}
-.mo-track {
-  position: relative;
-  height: 2px;
-  margin: 12px 4px;
-  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px);
-}
-.mo-track > i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--gold);
-  border-radius: 2px;
-}
-.mo-track::before,
-.mo-track::after {
-  content: '';
-  position: absolute;
-  top: -4px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-.mo-track::before {
-  left: -5px;
-  background: var(--gold);
-}
-.mo-track::after {
-  right: -5px;
-  border: 2px solid var(--mut);
-  background: var(--surface);
-}
-.mo-plane {
-  position: absolute;
-  top: 50%;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--ink);
-}
-.mo-plane svg {
-  width: 18px;
-  height: 18px;
-}
-.mo-eta {
-  grid-column: 1 / -1;
-  text-align: center;
-  margin-top: -2px;
-}
-.mo-logbook {
-  margin-top: 16px;
-  padding: 12px 14px 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--neutral-soft) 60%, var(--surface));
-}
-.mo-log-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 4px 12px;
-  flex-wrap: wrap;
-}
-.mo-log {
-  display: flex;
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0 0 18px;
-}
-.mo-wp {
-  position: relative;
-  flex: 1;
+  gap: 7px;
   min-width: 0;
-  height: 18px;
-  outline-offset: 2px;
 }
-/* the line to the next day: solid while the chain holds, broken by a day without practice */
-.mo-wp::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  width: 100%;
-  height: 2px;
-  background: var(--ok);
+.mo-way {
+  padding: 0 12px;
 }
-.mo-wp.link-none::after {
-  display: none;
+.mo-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 14%);
 }
-.mo-wp.link-faint::after {
-  background: var(--line);
+.mo-bar i {
+  background: var(--gold);
+  transition: width 700ms ease;
 }
-.mo-wp.link-broken::after {
-  height: 0;
-  border-top: 2px dashed color-mix(in oklab, var(--bad) 45%, transparent);
-  background: none;
+.mo-bar i.ahead {
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--gold) 55%, transparent) 0 5px,
+    color-mix(in srgb, var(--gold) 25%, transparent) 5px 10px
+  );
 }
-.mo-mark {
-  position: absolute;
-  top: 9px;
-  left: 50%;
-  z-index: 1;
+.mo-dots {
+  display: flex;
+  gap: 7px;
+}
+.mo-dots > span {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: #c3cfe6;
+}
+.mo-dots i {
   display: grid;
   place-items: center;
-  width: 9px;
-  height: 9px;
-  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  box-sizing: border-box;
-  font-size: 12px;
+  border: 1.5px solid rgb(255 255 255 / 28%);
+}
+.mo-dots .study i {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #14213d;
+}
+.mo-dots .rest i {
+  border-style: dotted;
+}
+.mo-dots .future i {
+  border-color: rgb(255 255 255 / 14%);
+}
+.mo-dots .today:not(.study) i {
+  border: 2px solid var(--gold);
+}
+.mo-dots .today {
+  color: #fff;
   font-weight: 700;
-  line-height: 1;
 }
-.mo-wp.study .mo-mark {
-  width: 11px;
-  height: 11px;
-  background: var(--ok);
-  box-shadow: 0 0 0 2px var(--surface);
-}
-.mo-wp.rest .mo-mark {
-  border: 2px solid var(--ok);
-  background: var(--surface);
-}
-.mo-wp.missed .mo-mark {
-  width: 14px;
-  height: 14px;
-  color: var(--bad);
-  background: var(--surface);
-}
-.mo-wp.before .mo-mark {
-  width: 5px;
-  height: 5px;
-  background: var(--line);
-}
-.mo-wp.open .mo-mark {
-  width: 22px;
-  height: 22px;
-  color: var(--ink);
-  background: var(--surface);
-  border: 1.5px dashed var(--ok);
-}
-.mo-wp.open .mo-mark svg {
+.mo-dots svg {
   width: 13px;
   height: 13px;
+  stroke-width: 3;
 }
-.mo-tick {
+.mo-chev {
+  transition: transform 0.2s;
+}
+.momentum.open .mo-chev {
+  transform: rotate(180deg);
+}
+.mo-more {
+  display: grid;
+  gap: 24px;
+  padding: 18px;
+}
+.mo-more > div,
+.mo-two > div {
+  min-width: 0;
+}
+.mo-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-bottom: 12px;
+}
+.mo-head h2 {
+  margin: 0;
+}
+.mo-ladder,
+.mo-cal,
+.mo-goals,
+.mo-medals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* the climb: each rank a step higher */
+.mo-ladder {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(88px, 1fr);
+  align-items: end;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.mo-ladder li {
+  display: grid;
+  grid-template-rows: auto auto 2.5em auto;
+  justify-items: center;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.mo-ladder .mo-epaulette {
+  width: 20px;
+  height: 33px;
+  margin-bottom: 5px;
+}
+.mo-step {
+  position: relative;
+  width: 100%;
+  margin-bottom: 7px;
+  border-radius: 6px 6px 2px 2px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.mo-step i {
   position: absolute;
-  top: 22px;
-  left: 50%;
-  font-size: 10px;
-  color: var(--mut);
-  white-space: nowrap;
-  border-left: 1px solid var(--line);
-  padding: 2px 0 0 3px;
-  margin-left: -0.5px;
+  inset: auto 0 0;
+  background: color-mix(in oklab, var(--gold) 60%, var(--surface));
 }
-.mo-legend {
+.mo-ladder :is(.had, .now) .mo-step {
+  background: var(--gold);
+}
+.mo-ladder .ahead .mo-epaulette {
+  opacity: 0.5;
+}
+.mo-ladder :is(.ahead, .next) b {
+  font-weight: 500;
+}
+.mo-ladder .now .sm {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mo-two {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 24px 40px;
+}
+/* the logbook: a small calendar, stronger with more questions */
+.mo-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+.mo-cal li {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mut);
+}
+.mo-cal :is(.before, .future) {
+  border-color: transparent;
+  opacity: 0.6;
+}
+.mo-cal .rest,
+.mo-key .rest {
+  border: 1.5px dotted var(--ok);
+}
+.mo-cal .open {
+  border: 2px solid var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+.mo-cal .study {
+  border-color: transparent;
+  color: var(--ink);
+  font-weight: 600;
+}
+:is(.mo-cal, .mo-key) .s1 {
+  background: color-mix(in oklab, var(--ok) 16%, var(--surface));
+}
+:is(.mo-cal, .mo-key) .s2 {
+  background: color-mix(in oklab, var(--ok) 32%, var(--surface));
+}
+:is(.mo-cal, .mo-key) .s3 {
+  background: color-mix(in oklab, var(--ok) 50%, var(--surface));
+}
+:is(.mo-cal, .mo-key) .s4 {
+  background: light-dark(color-mix(in oklab, var(--ok) 90%, #000), color-mix(in oklab, var(--ok) 72%, var(--surface)));
+}
+.mo-cal .s4 {
+  color: light-dark(#fff, #06140c);
+}
+.mo-key {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 4px 0 0;
+  gap: 4px;
+  margin: 10px 0 0;
 }
-.mo-legend .nw {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.mo-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
 }
-.mo-key {
-  display: inline-grid;
-  place-items: center;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  line-height: 1;
+.mo-key .s4 {
+  margin-right: 3px;
 }
-.mo-key.study {
-  background: var(--ok);
+.mo-key .rest {
+  margin: 0 3px 0 10px;
 }
-.mo-key.rest {
-  border: 2px solid var(--ok);
-}
-.mo-key.missed {
-  width: auto;
-  color: var(--bad);
-  font-weight: 700;
-}
-.mo-badges {
-  margin-top: 12px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-.mo-badges summary {
-  cursor: pointer;
-}
-.mo-badge-list {
-  list-style: none;
-  margin: 10px 0 6px;
-  padding: 0;
+/* the next badges fill a ring; the earned ones are patches with a gold rim */
+.mo-goals {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 16px;
 }
-.mo-badge {
+.mo-goals li {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
 }
-/* badges as round patches with a gold rim */
+.mo-goals li > span:last-child {
+  display: grid;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.mo-ring {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--mut);
+  background: radial-gradient(closest-side, var(--surface) 80%, transparent 82%), conic-gradient(var(--gold) var(--p), var(--surface-2) 0);
+}
+.mo-ring svg {
+  width: 18px;
+  height: 18px;
+}
+.mo-medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px 8px;
+  margin: 18px 0 6px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.mo-medals li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.25;
+}
 .mo-badge-icon {
   flex: none;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 6px;
   border-radius: 50%;
   background: var(--board);
   color: var(--gold);
@@ -4995,27 +5045,104 @@ html.xmas .week.year {
     inset 0 0 0 5px color-mix(in oklab, var(--gold) 50%, transparent);
 }
 .mo-badge-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
 }
-@media (max-width: 720px) {
-  .mo-top {
+/* a result came in: what it added, for a moment */
+.mo-gain-wrap {
+  position: fixed;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 18px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.mo-gain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 10px 22px 10px 16px;
+  border-radius: 16px;
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(10 20 45 / 35%);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: mo-up 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.mo-gain > span {
+  display: grid;
+  font-size: 14px;
+  color: #c3cfe6;
+}
+.mo-gain b {
+  font-size: 18px;
+  color: var(--gold);
+}
+.mo-gain .mo-epaulette {
+  width: 26px;
+  height: 42px;
+}
+@keyframes mo-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@media (max-width: 900px) {
+  .mo-strip {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    padding: 14px 16px;
+  }
+  .mo-chev {
+    grid-area: 1 / 4;
+  }
+  .mo-streak {
+    grid-area: 1 / 3;
+  }
+  .mo-way {
+    grid-column: 1 / -1;
+    padding: 4px 0 0;
+  }
+}
+@media (max-width: 760px) {
+  .mo-two {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 560px) {
-  .mo-route {
-    grid-template-columns: minmax(0, 1fr) auto;
+@media (max-width: 620px) {
+  .mo-strip {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px 12px;
   }
-  .mo-route .mo-track {
-    grid-column: 1 / -1;
-    grid-row: 2;
+  .mo-chev {
+    grid-area: 1 / 3;
   }
-  .mo-icao.to {
-    text-align: right;
+  .mo-streak {
+    grid-area: auto / 1 / auto / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+    padding-top: 10px;
+    border-top: 1px solid rgb(255 255 255 / 14%);
   }
-  .mo-tick {
-    font-size: 9px;
+  .mo-dots {
+    gap: 5px;
+  }
+  .mo-more {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mo-gain {
+    animation: none;
+  }
+  .mo-bar i,
+  .mo-chev {
+    transition: none;
   }
 }
 
@@ -5081,24 +5208,27 @@ textarea.why-text {
 .callout.new-badge p {
   margin: 0;
 }
-.new-badge-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--c-pt);
-  color: var(--surface);
+.callout.new-badge {
+  background: var(--navy);
+  border-color: transparent;
+  color: #fff;
+}
+.callout.new-badge .mo-badge-icon .icon {
+  color: var(--gold);
+}
+.callout.new-badge .mut {
+  color: #c3cfe6;
+}
+.callout.new-badge :is(.mo-epaulette, .mo-badge-icon) {
+  margin: 0;
   animation: done-pop 480ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
-.callout .new-badge-icon .icon {
-  color: inherit;
-  width: 22px;
-  height: 22px;
+.callout.new-badge button {
+  background: var(--gold);
+  color: #14213d;
 }
 @media (prefers-reduced-motion: reduce) {
-  .new-badge-icon {
+  .callout.new-badge :is(.mo-epaulette, .mo-badge-icon) {
     animation: none;
   }
 }
