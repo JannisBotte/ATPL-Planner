@@ -1,0 +1,52 @@
+name: Deploy to Firebase Hosting
+
+# The planner at https://atpl-planner.web.app. Started by hand until the project has Hosting turned on and the new
+# address is checked; then on every push to main, next to GitHub Pages (deploy.yml) while everyone moves over.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hosting
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          SITE_BASE: /
+      # the guide links to this download (src/ui/pages/Guide.tsx)
+      - run: npm run build:extension
+      - run: cd dist-extension && zip -r ../dist/atpl-planner-extension.zip .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist
+          retention-days: 1
+  # a job of its own without npm packages: only deploy-hosting.mjs runs next to the key
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: dist
+      - run: node deploy-hosting.mjs dist
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

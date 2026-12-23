@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ATPL Planner Sync",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "description": "Reads your progress in ATPLQ and FreeTAS while you are logged in and hands it to your ATPL Planner. Nothing leaves your browser.",
   "permissions": ["storage"],
   "host_permissions": [
@@ -9,6 +9,7 @@
     "https://*.atplquestions.com/*",
     "https://freetas.ai.studio/*",
     "https://jannisbotte.github.io/ATPL-Planner/*",
+    "https://atpl-planner.web.app/*",
     "http://localhost/*"
   ],
   "background": {
@@ -52,7 +53,7 @@
       "all_frames": true
     },
     {
-      "matches": ["https://jannisbotte.github.io/ATPL-Planner/*", "http://localhost/*"],
+      "matches": ["https://jannisbotte.github.io/ATPL-Planner/*", "https://atpl-planner.web.app/*", "http://localhost/*"],
       "js": ["planner.js"],
       "run_at": "document_idle"
     }
