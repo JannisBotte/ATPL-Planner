@@ -256,6 +256,7 @@ export default function Today() {
       <DayPanel state={s} plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />
 
       <NewBadges />
+      <MomentumCard plan={plan} date={t} />
       <Setup />
       <div className="today-grid">
         <div className="today-main">
@@ -290,7 +291,6 @@ export default function Today() {
           <RestingCard plan={plan} />
         </aside>
       </div>
-      <MomentumCard />
       <p className="sm mut live-note">
         <Icon name="refresh" />
         <span>

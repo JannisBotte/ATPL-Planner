@@ -189,19 +189,41 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
   return out;
 }
 
+/** Days with every planned set done, up to `date`. */
+export function fullDays(state: PlannerState, date: ISODate): number {
+  const logs = counted(state).filter((l) => l.date <= date);
+  return [...perDay(logs).keys()].filter((d) => {
+    const tasks = state.plans[d]?.tasks ?? [];
+    return tasks.length > 0 && doneIds(logs, d, tasks).size === tasks.length;
+  }).length;
+}
+
+export interface Goal {
+  kind: BadgeKind;
+  title: string;
+  left: string;
+  /** How far you are and what it takes. */
+  have: number;
+  need: number;
+}
+
 /** The next badge of each kind still ahead, with how far there is to go. */
-export function nextGoals(state: PlannerState, date: ISODate): { title: string; left: string }[] {
+export function nextGoals(state: PlannerState, date: ISODate): Goal[] {
   const logs = counted(state).filter((l) => l.date <= date);
   const total = logs.reduce((a, l) => a + l.questions, 0);
   const studyDays = new Set(logs.map((l) => l.date)).size;
   const run = currentRun(state, date);
   const best = longestRun(state, date);
-  const out: { title: string; left: string }[] = [];
+  const full = fullDays(state, date);
+  const out: Goal[] = [];
   const q = QUESTION_MARKS.find((m) => m > total);
-  if (q) out.push({ title: `${n(q)} questions`, left: `${n(q - total)} to go` });
+  if (q) out.push({ kind: 'questions', title: `${n(q)} questions`, left: `${n(q - total)} to go`, have: total, need: q });
   const r = RUN_MARKS.find((m) => m > Math.max(run, best));
-  if (r) out.push({ title: `${r} days in a row`, left: `${r - run} more ${r - run === 1 ? 'day' : 'days'}` });
+  if (r)
+    out.push({ kind: 'run', title: `${r} days in a row`, left: `${r - run} more ${r - run === 1 ? 'day' : 'days'}`, have: run, need: r });
   const d = DAY_MARKS.find((m) => m > studyDays);
-  if (d) out.push({ title: `${d} study days`, left: `${d - studyDays} to go` });
+  if (d) out.push({ kind: 'days', title: `${d} study days`, left: `${d - studyDays} to go`, have: studyDays, need: d });
+  const c = CLEAN_MARKS.find((m) => m > full);
+  if (c) out.push({ kind: 'clean', title: c === 1 ? 'First full day' : `${c} full days`, left: `${c - full} to go`, have: full, need: c });
   return out;
 }

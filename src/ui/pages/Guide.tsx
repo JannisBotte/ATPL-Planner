@@ -152,10 +152,11 @@ export default function Guide() {
                 write under Settings › Motivation.
               </li>
               <li>
-                <b>Momentum</b> on Today shows your rank on the way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by
-                questions answered) as a shoulder board with one to four stripes, the route to the next rank, the logbook of the last 4
-                weeks (every day with practice is a waypoint on one line; rest days keep it going, a day without practice breaks it) and
-                your badges. A new badge or rank is said once at the top of Today. Switch it all off under Settings › Motivation.
+                <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student
+                pilot, First solo … Captain, by questions answered), how far the next rank is and what today’s sets add, and your days this
+                week. Tap it for the climb through all ranks, the logbook of the last 4 weeks (rest days keep your run, a day without
+                practice ends it), your badges and the next ones. After each set it says for a moment what the set added; a new badge or
+                rank is said once at the top of Today. Switch it all off under Settings › Motivation.
               </li>
             </ol>
             <div className="tip">

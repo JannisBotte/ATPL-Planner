@@ -1,13 +1,29 @@
-import { useMemo } from 'react';
-import { fmtDate, today } from '../../domain/dates';
-import { badges, currentRun, nextGoals, rankOf, RANKS, studyChain, type ChainDay } from '../../engine/momentum';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fmtDate } from '../../domain/dates';
+import type { DayPlan, ISODate } from '../../domain/types';
+import {
+  badges,
+  currentRun,
+  longestRun,
+  nextGoals,
+  rankOf,
+  RANKS,
+  studyChain,
+  type Badge,
+  type BadgeKind,
+  type ChainDay,
+  type Goal,
+  type Rank,
+} from '../../engine/momentum';
+import { doneIds } from '../../engine/setDone';
 import { usePlanner } from '../hooks';
-import Icon from './Icon';
+import Epaulette from './Epaulette';
+import Icon, { type IconName } from './Icon';
 
 const n = (x: number) => x.toLocaleString('en-GB');
-
-/** Gold stripes on the shoulder board, as on an airline uniform: one for the first ranks, four for Captain. */
-export const stripesOf = (level: number) => (level >= RANKS.length ? 4 : level >= 9 ? 3 : level >= 6 ? 2 : 1);
+const days = (x: number) => `${x} ${x === 1 ? 'day' : 'days'}`;
+const BADGE_ICON: Record<BadgeKind, IconName> = { rank: 'wings', run: 'plane', days: 'calendar', questions: 'today', clean: 'check' };
+const SHOWN = 6;
 
 function dayTip(d: ChainDay): string {
   const when = fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short' });
@@ -15,41 +31,32 @@ function dayTip(d: ChainDay): string {
   if (d.kind === 'rest') return `${when}: rest day`;
   if (d.kind === 'missed') return `${when}: no practice`;
   if (d.kind === 'open') return `${when}: today, still open`;
+  if (d.kind === 'future') return `${when}: ahead`;
   return `${when}: before your plan`;
 }
 
-/** The rank's shoulder board: navy, a gold button and its stripes. */
-function Epaulette({ level }: { level: number }) {
-  const stripes = stripesOf(level);
+/** Every rank as a climb: reached ones in gold, the way to the next filling up. */
+function Ladder({ rank }: { rank: Rank }) {
+  const box = useRef<HTMLOListElement>(null);
+  // on a phone the climb scrolls sideways: start at your rank
+  useEffect(() => {
+    const el = box.current;
+    const me = el?.querySelector<HTMLElement>('[aria-current]');
+    if (el && me) el.scrollLeft = me.offsetLeft - el.offsetLeft - 24;
+  }, [rank.level]);
   return (
-    <svg className="mo-epaulette" viewBox="0 0 44 72" aria-hidden="true">
-      <path className="board" d="M6 14 L22 3 L38 14 V66 a3 3 0 0 1-3 3 H9 a3 3 0 0 1-3-3 Z" />
-      <circle className="gold" cx="22" cy="14" r="3.2" />
-      {Array.from({ length: stripes }, (_, i) => (
-        <rect key={i} className="gold" x="9" y={60 - i * 7} width="26" height="4" rx="0.6" />
-      ))}
-    </svg>
-  );
-}
-
-/**
- * The logbook: the last four weeks as a flight route. Every day with practice is a waypoint on one line; rest days
- * keep the line going, a day without practice breaks it. Today is the aircraft at the end.
- */
-function Logbook({ days }: { days: ChainDay[] }) {
-  const broken = (d: ChainDay) => d.kind === 'missed';
-  return (
-    <ol className="mo-log" aria-label={`The last ${days.length} days`}>
-      {days.map((d, i) => {
-        const nx = days[i + 1];
-        const link = !nx || nx.kind === 'future' ? 'none' : broken(d) || broken(nx) ? 'broken' : d.kind === 'before' ? 'faint' : 'ok';
-        const monday = new Date(d.date + 'T12:00:00').getDay() === 1;
+    <ol className="mo-ladder" ref={box} aria-label="Ranks" tabIndex={0}>
+      {RANKS.map((r, i) => {
+        const level = i + 1;
+        const state = level < rank.level ? 'had' : level === rank.level ? 'now' : level === rank.level + 1 ? 'next' : 'ahead';
         return (
-          <li key={d.date} className={`mo-wp ${d.kind} link-${link}`} data-tip={dayTip(d)} tabIndex={0} aria-label={dayTip(d)}>
-            <span className="mo-mark" aria-hidden="true">
-              {d.kind === 'open' ? <Icon name="plane" /> : d.kind === 'missed' ? '×' : null}
+          <li key={r.name} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+            <Epaulette level={level} />
+            <span className="mo-step" style={{ height: 10 + i * 6 }}>
+              {state === 'next' && <i style={{ height: `${Math.max(6, rank.progress * 100)}%` }} />}
             </span>
-            {monday && <span className="mo-tick">{fmtDate(d.date, { day: 'numeric', month: 'short' })}</span>}
+            <b>{r.name}</b>
+            <span className="sm mut">{state === 'now' ? 'You are here' : n(r.at)}</span>
           </li>
         );
       })}
@@ -57,137 +64,219 @@ function Logbook({ days }: { days: ChainDay[] }) {
   );
 }
 
-/** Keeping going: your rank on the way to the captain's seat, the logbook of study days and the badges you reached. */
-export default function MomentumCard() {
+/** The last four weeks as a small calendar: the more questions, the stronger the day. */
+function Logbook({ weeks }: { weeks: ChainDay[][] }) {
+  const strength = (q: number) => (q >= 100 ? 4 : q >= 60 ? 3 : q >= 30 ? 2 : 1);
+  return (
+    <ol className="mo-cal" aria-label="The last 4 weeks">
+      {weeks.flat().map((d) => (
+        <li
+          key={d.date}
+          className={`${d.kind}${d.kind === 'study' ? ` s${strength(d.questions)}` : ''}`}
+          data-tip={dayTip(d)}
+          tabIndex={0}
+          aria-label={dayTip(d)}
+        >
+          <span aria-hidden="true">{+d.date.slice(8)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Goals({ goals }: { goals: Goal[] }) {
+  return (
+    <ul className="mo-goals">
+      {goals.map((g) => (
+        <li key={g.title}>
+          <span className="mo-ring" style={{ ['--p' as string]: `${Math.round((g.have / g.need) * 100)}%` }} aria-hidden="true">
+            <Icon name={BADGE_ICON[g.kind]} />
+          </span>
+          <span>
+            <b>{g.title}</b>
+            <span className="sm mut">{g.left}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Earned({ all }: { all: Badge[] }) {
+  const [open, setOpen] = useState(false);
+  const list = [...all].reverse();
+  return (
+    <>
+      <ul className="mo-medals">
+        {(open ? list : list.slice(0, SHOWN)).map((b) => (
+          <li key={b.id} data-tip={b.text}>
+            <span className="mo-badge-icon" aria-hidden="true">
+              <Icon name={BADGE_ICON[b.kind]} />
+            </span>
+            <b>{b.title}</b>
+            <span className="sm mut">{fmtDate(b.date, { day: 'numeric', month: 'short' })}</span>
+          </li>
+        ))}
+      </ul>
+      {!open && list.length > SHOWN && (
+        <button type="button" className="link" onClick={() => setOpen(true)}>
+          Show all {list.length}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Said for a moment when a result of today comes in: what it added and what is left to the next rank. */
+function Gain({ today, rank, run }: { today: number; rank: Rank; run: number }) {
+  const before = useRef(today);
+  const [gain, setGain] = useState<{ q: number; first: boolean } | null>(null);
+  useEffect(() => {
+    const was = before.current;
+    before.current = today;
+    if (today > was) setGain({ q: today - was, first: was === 0 });
+  }, [today]);
+  useEffect(() => {
+    if (!gain) return;
+    const id = setTimeout(() => setGain(null), 5000);
+    return () => clearTimeout(id);
+  }, [gain]);
+  return (
+    <div className="mo-gain-wrap" role="status">
+      {gain && (
+        <p className="mo-gain" onClick={() => setGain(null)}>
+          <Epaulette level={rank.level} />
+          <span>
+            <b>+{n(gain.q)} questions</b>
+            <span>
+              {gain.first && run > 1
+                ? `${days(run)} in a row`
+                : rank.next
+                  ? `${n(rank.next.left)} to ${rank.next.name}`
+                  : 'Well flown, Captain'}
+            </span>
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Keeping going, near the top of Today: your rank, the way to the next one with what today's sets add, and this
+ * week's days. Unfolded: the climb through all ranks, the logbook of four weeks and the badges.
+ */
+export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const s = usePlanner();
-  const t = today();
+  const [open, setOpen] = useState(false);
   const on = s.settings.motivation?.game !== false;
   const data = useMemo(() => {
     if (!on || !s.logs.length) return null;
-    const days = studyChain(s, t, 4)
-      .flat()
-      .filter((d) => d.date <= t);
-    return { rank: rankOf(s), days: days.slice(-28), run: currentRun(s, t), all: badges(s, t), goals: nextGoals(s, t) };
-  }, [s, t, on]);
+    const done = doneIds(s.logs, date, plan.tasks);
+    const weeks = studyChain(s, date, 4);
+    return {
+      rank: rankOf(s),
+      weeks,
+      run: currentRun(s, date),
+      best: longestRun(s, date),
+      all: badges(s, date),
+      goals: nextGoals(s, date),
+      ahead: plan.tasks.filter((t) => t.mode !== 'preview' && !done.has(t.id)).reduce((a, t) => a + t.questions, 0),
+    };
+  }, [s, date, on, plan]);
   if (!data) return null;
-  const { rank, days, run, all, goals } = data;
-  const flown = days.filter((d) => d.kind === 'study').length;
-  const pct = Math.round(rank.progress * 100);
-  const latest = all.at(-1);
+  const { rank, weeks, run, best, all, goals, ahead } = data;
+  const week = weeks[weeks.length - 1];
+  const today = week.find((d) => d.date === date);
+  const pct = rank.progress * 100;
+  const span = rank.next ? rank.next.at - RANKS[rank.level - 1].at : 1;
+  const aheadPct = Math.min(100 - pct, (ahead / span) * 100);
+  const promoted = !!rank.next && ahead >= rank.next.left;
   return (
-    <section className="card momentum" aria-label="Momentum">
-      <div className="shd">
-        <h2>Momentum</h2>
-        {run >= 2 && (
-          <span className="mo-run" data-tip="Days in a row with practice; rest days don’t break it">
-            <Icon name="check" />
-            {run} days in a row
+    <section className={`momentum${open ? ' open' : ''}`} aria-label="Momentum">
+      <button type="button" className="mo-strip" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Epaulette level={rank.level} />
+        <span className="mo-who">
+          <small>
+            Rank {rank.level} of {RANKS.length}
+          </small>
+          <b>{rank.name}</b>
+        </span>
+        <span className="mo-way">
+          <span className="mo-bar" aria-hidden="true">
+            <i style={{ width: `${pct}%` }} />
+            <i className="ahead" style={{ width: `${aheadPct}%` }} />
           </span>
-        )}
-      </div>
-
-      <div className="mo-top">
-        <div className="mo-rank">
-          <Epaulette level={rank.level} />
-          <div className="mo-rank-text">
-            <span className="mo-label">
-              Rank {rank.level} of {RANKS.length}
-            </span>
-            <b>{rank.name}</b>
-            <span className="sm mut">{n(rank.questions)} questions answered</span>
-          </div>
-        </div>
-
-        {rank.next ? (
-          <div
-            className="mo-route"
-            role="progressbar"
-            aria-label={`Way to ${rank.next.name}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={pct}
-          >
-            <span className="mo-icao">{rank.name}</span>
-            <div className="mo-track">
-              <i style={{ width: `${pct}%` }} />
-              <span className="mo-plane" style={{ left: `${pct}%` }} aria-hidden="true">
-                <Icon name="plane" />
+          <small>
+            {rank.next ? (
+              <>
+                <b>{n(rank.next.left)}</b> questions to {rank.next.name}
+                {ahead > 0 && (
+                  <span className="mo-plus">{promoted ? ' · today’s sets take you there' : ` · today’s sets add ${n(ahead)}`}</span>
+                )}
+              </>
+            ) : (
+              'The top of the ladder. Well flown, Captain.'
+            )}
+          </small>
+        </span>
+        <span className="mo-streak">
+          <span className="mo-dots" aria-hidden="true">
+            {week.map((d) => (
+              <span key={d.date} className={`${d.kind}${d.date === date ? ' today' : ''}`}>
+                <i>{d.kind === 'study' && <Icon name="check" />}</i>
+                {fmtDate(d.date, { weekday: 'narrow' })}
               </span>
+            ))}
+          </span>
+          <small>
+            {run > 0 ? (
+              <>
+                <b>{days(run)}</b> in a row{today?.kind === 'open' && ', a set today keeps it'}
+              </>
+            ) : (
+              <>One set starts a new run{best > 1 && <span className="mo-plus"> · best {days(best)}</span>}</>
+            )}
+          </small>
+        </span>
+        <Icon name="chevron" className="icon mo-chev" label={open ? 'Less' : 'More'} />
+      </button>
+      {open && (
+        <div className="mo-more">
+          <div>
+            <div className="mo-head">
+              <h2>Your climb</h2>
+              <span className="sm mut">{n(rank.questions)} questions answered</span>
             </div>
-            <span className="mo-icao to">{rank.next.name}</span>
-            <span className="mo-eta sm mut">{n(rank.next.left)} questions to go</span>
+            <Ladder rank={rank} />
           </div>
-        ) : (
-          <p className="sm mut">The top of the ladder. Well flown, Captain.</p>
-        )}
-      </div>
-
-      <div className="mo-logbook">
-        <div className="mo-log-head">
-          <span className="mo-label">Logbook · last 4 weeks</span>
-          <span className="sm mut">
-            <b>{flown}</b> of {days.length} days with practice
-          </span>
+          <div className="mo-two">
+            <div>
+              <div className="mo-head">
+                <h2>Logbook</h2>
+                <span className="sm mut">last 4 weeks{best > 1 && ` · longest run ${days(best)}`}</span>
+              </div>
+              <Logbook weeks={weeks} />
+              <p className="mo-key sm mut">
+                <i className="s1" />
+                <i className="s2" />
+                <i className="s3" />
+                <i className="s4" /> more questions
+                <i className="rest" /> rest day
+              </p>
+            </div>
+            <div>
+              <div className="mo-head">
+                <h2>Badges</h2>
+                <span className="sm mut">{all.length} earned</span>
+              </div>
+              <Goals goals={goals} />
+              {all.length > 0 && <Earned all={all} />}
+            </div>
+          </div>
         </div>
-        <Logbook days={days} />
-        <p className="mo-legend sm mut">
-          <span className="nw">
-            <span className="mo-key study" /> practice
-          </span>
-          <span className="nw">
-            <span className="mo-key rest" /> rest day
-          </span>
-          <span className="nw">
-            <span className="mo-key missed">×</span> missed: it breaks the line
-          </span>
-        </p>
-      </div>
-
-      {(all.length > 0 || goals.length > 0) && (
-        <details className="mo-badges">
-          <summary>
-            <span className="sm">
-              <b>Badges</b>
-              {latest ? (
-                <>
-                  {' '}
-                  · {all.length} earned, latest <span className="nw">{latest.title}</span>
-                </>
-              ) : (
-                ' · none yet'
-              )}
-            </span>
-          </summary>
-          {all.length > 0 && (
-            <ul className="mo-badge-list">
-              {[...all].reverse().map((b) => (
-                <li key={b.id} className={`mo-badge ${b.kind}`}>
-                  <span className="mo-badge-icon" aria-hidden="true">
-                    <Icon name={b.kind === 'rank' ? 'wings' : b.kind === 'run' || b.kind === 'days' ? 'plane' : 'check'} />
-                  </span>
-                  <span>
-                    <b>{b.title}</b>
-                    <span className="sm mut"> · {fmtDate(b.date)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {goals.length > 0 && (
-            <p className="sm mut">
-              Next:{' '}
-              {goals.map((g, i) => (
-                <span key={g.title}>
-                  {i > 0 && ' · '}
-                  <span className="nw">
-                    {g.title} ({g.left})
-                  </span>
-                </span>
-              ))}
-            </p>
-          )}
-        </details>
       )}
+      <Gain today={today?.questions ?? 0} rank={rank} run={run} />
     </section>
   );
 }

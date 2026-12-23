@@ -69,12 +69,13 @@ describe('momentum', () => {
   it('names the next goals with what is left', () => {
     const s = state([log('2027-03-01', 60), log('2027-03-02', 60)]);
     expect(nextGoals(s, '2027-03-02')).toEqual([
-      { title: '1,000 questions', left: '880 to go' },
-      { title: '3 days in a row', left: '1 more day' },
-      { title: '10 study days', left: '8 to go' },
+      { kind: 'questions', title: '1,000 questions', left: '880 to go', have: 120, need: 1000 },
+      { kind: 'run', title: '3 days in a row', left: '1 more day', have: 2, need: 3 },
+      { kind: 'days', title: '10 study days', left: '8 to go', have: 2, need: 10 },
+      { kind: 'clean', title: 'First full day', left: '1 to go', have: 0, need: 1 },
     ]);
     // the next run is the one above the best so far
     const t = state(['01', '02', '03', '04', '08'].map((d) => log(`2027-03-${d}`, 10)));
-    expect(nextGoals(t, '2027-03-08')[1]).toEqual({ title: '7 days in a row', left: '6 more days' });
+    expect(nextGoals(t, '2027-03-08')[1]).toEqual({ kind: 'run', title: '7 days in a row', left: '6 more days', have: 1, need: 7 });
   });
 });
