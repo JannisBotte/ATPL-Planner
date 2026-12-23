@@ -15,7 +15,7 @@ import Icon from '../components/Icon';
 import ImportReview from '../components/ImportReview';
 import TopicPicker from '../components/TopicPicker';
 import { usePlanner } from '../hooks';
-import { LESSON_LABEL } from '../labels';
+import { LESSON_LABEL, subjectGroup } from '../labels';
 
 const lessonKind = (k: LessonKind) => k === 'class' || k === 'selfStudy';
 
@@ -164,7 +164,10 @@ function EntryRow({
         <span className="what">
           {e.subject ? (
             <>
-              <span className="tag">{SUBJECT[e.subject].short}</span> <b>{SUBJECT[e.subject].name}</b>
+              <span className="tag subj" data-sg={subjectGroup(e.subject)}>
+                {SUBJECT[e.subject].short}
+              </span>{' '}
+              <b>{SUBJECT[e.subject].name}</b>
               {e.kind === 'selfStudy' && <span className="mut"> · self-study</span>}
             </>
           ) : (

@@ -489,285 +489,304 @@ export default function SettingsPage() {
         <h1>Settings</h1>
         <p className="lede">Your account, study time, how reviews are spaced, ATPLQ filters, reminders and backup.</p>
       </Hero>
-      <JumpBar />
-      <AccountCard />
+      <div className="set-grid">
+        <JumpBar />
+        <div className="set-body">
+          <AccountCard />
 
-      <section className="card" id="set-dates">
-        <h2>You and your dates</h2>
-        <div className="grid" style={{ marginTop: 10 }}>
-          <label className="f">
-            Nickname
-            <input value={st.name} maxLength={30} onChange={(e) => set({ name: e.target.value })} />
-          </label>
-          <label className="f">
-            Plan starts
-            <input type="date" value={st.planStart} onChange={(e) => set({ planStart: e.target.value })} />
-          </label>
-          <label className="f">
-            Last day of lessons
-            <input type="date" value={st.courseEnd} onChange={(e) => set({ courseEnd: e.target.value })} />
-          </label>
-          <Num label="Mock weeks: days before the LBA" value={st.mockDays} min={7} max={42} onChange={(v) => set({ mockDays: v })} />
-          <Num label="Last 100: days before the LBA" value={st.last100Days} min={3} max={21} onChange={(v) => set({ last100Days: v })} />
-        </div>
-      </section>
+          <section className="card" id="set-dates">
+            <h2>You and your dates</h2>
+            <div className="grid" style={{ marginTop: 10 }}>
+              <label className="f">
+                Nickname
+                <input value={st.name} maxLength={30} onChange={(e) => set({ name: e.target.value })} />
+              </label>
+              <label className="f">
+                Plan starts
+                <input type="date" value={st.planStart} onChange={(e) => set({ planStart: e.target.value })} />
+              </label>
+              <label className="f">
+                Last day of lessons
+                <input type="date" value={st.courseEnd} onChange={(e) => set({ courseEnd: e.target.value })} />
+              </label>
+              <Num label="Mock weeks: days before the LBA" value={st.mockDays} min={7} max={42} onChange={(v) => set({ mockDays: v })} />
+              <Num
+                label="Last 100: days before the LBA"
+                value={st.last100Days}
+                min={3}
+                max={21}
+                onChange={(v) => set({ last100Days: v })}
+              />
+            </div>
+          </section>
 
-      <Appearance />
+          <Appearance />
 
-      <section className="card" id="set-time">
-        <h2>Study time</h2>
-        <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
-          Minutes of question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
-          holiday. Study day: no school (PT prep without school, after the last lesson, mock weeks).
-        </p>
-        <div className="grid">
-          <Num
-            label={`School day (${fmtMinutes(st.dayProfiles.school)})`}
-            value={st.dayProfiles.school}
-            max={900}
-            step={15}
-            onChange={(v) => setDay('school', v)}
-          />
-          <Num
-            label={`Day off (${fmtMinutes(st.dayProfiles.off)})`}
-            value={st.dayProfiles.off}
-            max={900}
-            step={15}
-            onChange={(v) => setDay('off', v)}
-          />
-          <Num
-            label={`Study day (${fmtMinutes(st.dayProfiles.study)})`}
-            value={st.dayProfiles.study}
-            max={900}
-            step={15}
-            onChange={(v) => setDay('study', v)}
-          />
-          <Num
-            label="Share of the day for FreeTAS before a PT, %"
-            value={Math.round(st.ptPrepShare * 100)}
-            max={100}
-            onChange={(v) => set({ ptPrepShare: v / 100 })}
-          />
-          <Num
-            label="Coverage target, % of the ATPLQ filter"
-            value={Math.round(st.coverageTarget * 100)}
-            min={50}
-            max={100}
-            onChange={(v) => set({ coverageTarget: v / 100 })}
-          />
-          <Num
-            label="Speed, % of exam time per question"
-            value={Math.round(st.speed * 100)}
-            min={40}
-            max={300}
-            step={5}
-            onChange={(v) => set({ speed: v / 100 })}
-          />
-        </div>
-        <h3 style={{ marginTop: 16 }}>Breaks</h3>
-        <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
-          While a set’s timer runs, it suggests a short break after a block of focus. Breaks do not count as study time.
-        </p>
-        <label className="f" style={{ maxWidth: 320 }}>
-          Breaks in the timer
-          <select value={String(st.timerBreaks ?? 50)} onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}>
-            <option value="50">10 min after 50 min</option>
-            <option value="25">5 min after 25 min</option>
-            <option value="0">No break reminders</option>
-          </select>
-        </label>
-        <h3 style={{ marginTop: 16 }}>Weekly goal</h3>
-        <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
-          A target of your own for each week, Monday to Sunday. This week on Today and History shows how far you are and what is left per
-          day. It does not change the plan.
-        </p>
-        <div className="row" style={{ alignItems: 'end' }}>
-          <label className="f">
-            Goal
-            <select
-              value={st.weeklyGoal?.kind ?? ''}
-              onChange={(e) => {
-                const kind = e.target.value as 'minutes' | 'questions' | '';
-                set({ weeklyGoal: kind ? { kind, value: kind === 'minutes' ? 600 : 500 } : undefined });
-              }}
-            >
-              <option value="">No goal</option>
-              <option value="minutes">Hours of study</option>
-              <option value="questions">Questions</option>
-            </select>
-          </label>
-          {st.weeklyGoal?.kind === 'minutes' && (
-            <Num
-              label="Hours a week"
-              value={st.weeklyGoal.value / 60}
-              min={1}
-              max={80}
-              step={0.5}
-              onChange={(v) => set({ weeklyGoal: { kind: 'minutes', value: Math.round(v * 60) } })}
-            />
-          )}
-          {st.weeklyGoal?.kind === 'questions' && (
-            <Num
-              label="Questions a week"
-              value={st.weeklyGoal.value}
-              min={10}
-              max={10000}
-              step={50}
-              onChange={(v) => set({ weeklyGoal: { kind: 'questions', value: Math.round(v) } })}
-            />
-          )}
-        </div>
-      </section>
-
-      <MotivationCard />
-
-      <section className="card" id="set-learn">
-        <h2>Learn from me</h2>
-        <p className="sm mut" style={{ maxWidth: '75ch' }}>
-          The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
-          <Link to="/subjects">Progress</Link> page. Plans already fixed for today stay as they are.
-        </p>
-        <label className="chk" style={{ marginTop: 10 }}>
-          <input
-            type="checkbox"
-            checked={learn.pace}
-            onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
-          />
-          My pace per subject: set sizes follow how long you really take{' '}
-          {sp
-            ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
-            : '(save minutes with your sets to measure it)'}
-        </label>
-        <label className="chk">
-          <input type="checkbox" checked={learn.weekdays} onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })} />
-          What I really do per weekday: plan less on days I usually do less, the rest on other days
-        </label>
-        <label className="chk">
-          <input type="checkbox" checked={learn.timeOfDay} onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })} />
-          My best time of day: new and hard topics when I score best
-        </label>
-        <label className="chk">
-          <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
-          Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
-        </label>
-      </section>
-
-      <ReviewCard settings={st} onChange={set} />
-
-      <section className="card" id="set-atplq">
-        <h2>ATPLQ</h2>
-        <p className="sm mut" style={{ maxWidth: '75ch' }}>
-          The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them, so
-          the question counts match. Not in the list? Choose <i>Other…</i> and type the name as ATPLQ shows it.
-        </p>
-        <div className="grid" style={{ marginTop: 10 }}>
-          <MultiChoice
-            label="Country and authority"
-            options={ATPLQ_COUNTRIES}
-            value={atplqCountriesOf(st)}
-            onChange={(v) => set({ atplqCountries: v, atplqCountry: v[0] ?? '' })}
-          />
-          <Choice
-            label="Question filter"
-            options={ATPLQ_QUESTION_FILTERS}
-            value={st.atplqFilter}
-            onChange={(v) => set({ atplqFilter: v })}
-          />
-        </div>
-        <p className="sm" style={{ marginTop: 10 }}>
-          <Link to="/counts">Question counts</Link>: enter how many questions each subject has with these filters.
-        </p>
-      </section>
-
-      <SafariConnect />
-
-      <section className="card" id="set-ext">
-        <h2>Browser extension</h2>
-        <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
-          The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the next
-          time you open it on the same browser. No password leaves your browser. <Link to="/guide#extension">How to install it</Link>
-        </p>
-        <fieldset className="choice">
-          <legend>How results get into the planner</legend>
-          {(
-            [
-              [
-                'ask',
-                'From the extension, after I check them',
-                'The extension reads ATPLQ and FreeTAS; you check and confirm what is added.',
-              ],
-              ['manual', 'Only what I enter myself', 'You save results on Today and History; the extension’s readings are not used.'],
-            ] as const
-          ).map(([k, title, text]) => (
-            <label key={k} className="chk">
-              <input type="radio" name="resultInput" checked={resultInputOf(st) === k} onChange={() => set({ resultInput: k })} />
-              <span>
-                <b>{title}</b>
-                <br />
-                <span className="sm mut">{text}</span>
-              </span>
+          <section className="card" id="set-time">
+            <h2>Study time</h2>
+            <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
+              Minutes of question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
+              holiday. Study day: no school (PT prep without school, after the last lesson, mock weeks).
+            </p>
+            <div className="grid">
+              <Num
+                label={`School day (${fmtMinutes(st.dayProfiles.school)})`}
+                value={st.dayProfiles.school}
+                max={900}
+                step={15}
+                onChange={(v) => setDay('school', v)}
+              />
+              <Num
+                label={`Day off (${fmtMinutes(st.dayProfiles.off)})`}
+                value={st.dayProfiles.off}
+                max={900}
+                step={15}
+                onChange={(v) => setDay('off', v)}
+              />
+              <Num
+                label={`Study day (${fmtMinutes(st.dayProfiles.study)})`}
+                value={st.dayProfiles.study}
+                max={900}
+                step={15}
+                onChange={(v) => setDay('study', v)}
+              />
+              <Num
+                label="Share of the day for FreeTAS before a PT, %"
+                value={Math.round(st.ptPrepShare * 100)}
+                max={100}
+                onChange={(v) => set({ ptPrepShare: v / 100 })}
+              />
+              <Num
+                label="Coverage target, % of the ATPLQ filter"
+                value={Math.round(st.coverageTarget * 100)}
+                min={50}
+                max={100}
+                onChange={(v) => set({ coverageTarget: v / 100 })}
+              />
+              <Num
+                label="Speed, % of exam time per question"
+                value={Math.round(st.speed * 100)}
+                min={40}
+                max={300}
+                step={5}
+                onChange={(v) => set({ speed: v / 100 })}
+              />
+            </div>
+            <h3 style={{ marginTop: 16 }}>Breaks</h3>
+            <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
+              While a set’s timer runs, it suggests a short break after a block of focus. Breaks do not count as study time.
+            </p>
+            <label className="f" style={{ maxWidth: 320 }}>
+              Breaks in the timer
+              <select value={String(st.timerBreaks ?? 50)} onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}>
+                <option value="50">10 min after 50 min</option>
+                <option value="25">5 min after 25 min</option>
+                <option value="0">No break reminders</option>
+              </select>
             </label>
-          ))}
-        </fieldset>
-        <ul className="sm">
-          {(['atplq', 'freetas'] as const).map((b) => (
-            <li key={b}>
-              {BANK_LABEL[b]}: {s.lastSync[b] ? `last read ${new Date(s.lastSync[b]!).toLocaleString('en-GB')}` : 'not read yet'}
-            </li>
-          ))}
-        </ul>
-      </section>
+            <h3 style={{ marginTop: 16 }}>Weekly goal</h3>
+            <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
+              A target of your own for each week, Monday to Sunday. This week on Today and History shows how far you are and what is left
+              per day. It does not change the plan.
+            </p>
+            <div className="row" style={{ alignItems: 'end' }}>
+              <label className="f">
+                Goal
+                <select
+                  value={st.weeklyGoal?.kind ?? ''}
+                  onChange={(e) => {
+                    const kind = e.target.value as 'minutes' | 'questions' | '';
+                    set({ weeklyGoal: kind ? { kind, value: kind === 'minutes' ? 600 : 500 } : undefined });
+                  }}
+                >
+                  <option value="">No goal</option>
+                  <option value="minutes">Hours of study</option>
+                  <option value="questions">Questions</option>
+                </select>
+              </label>
+              {st.weeklyGoal?.kind === 'minutes' && (
+                <Num
+                  label="Hours a week"
+                  value={st.weeklyGoal.value / 60}
+                  min={1}
+                  max={80}
+                  step={0.5}
+                  onChange={(v) => set({ weeklyGoal: { kind: 'minutes', value: Math.round(v * 60) } })}
+                />
+              )}
+              {st.weeklyGoal?.kind === 'questions' && (
+                <Num
+                  label="Questions a week"
+                  value={st.weeklyGoal.value}
+                  min={10}
+                  max={10000}
+                  step={50}
+                  onChange={(v) => set({ weeklyGoal: { kind: 'questions', value: Math.round(v) } })}
+                />
+              )}
+            </div>
+          </section>
 
-      <SyncCard />
-      <RemindersCard />
+          <MotivationCard />
 
-      <section className="card" id="set-backup">
-        <h2>Backup</h2>
-        <StorageLine />
-        <div className="row" style={{ margin: '10px 0' }}>
-          <button
-            onClick={() => {
-              setBackup(exportState(s));
-              setMsg('Copy the text below and keep it somewhere safe.');
-            }}
-          >
-            Show backup
-          </button>
-          <button
-            onClick={() => {
-              try {
-                restore(backup);
-                setMsg('Restored.');
-              } catch (e) {
-                setMsg(e instanceof Error ? e.message : 'Could not read that.');
-              }
-            }}
-          >
-            Restore from text below
-          </button>
-          <button
-            className="danger"
-            onClick={() => {
-              if (
-                confirm(
-                  loadAccount()
-                    ? 'Delete all results, exams and settings on this device? You are signed in: at the next sync your data comes back from your account. Sign out first (and remove the data there), or delete the account, to start empty.'
-                    : loadGistConfig()
-                      ? 'Delete all results, exams and settings on this device? Sync is on: at the next sync your data comes back from the gist. Switch sync off first to start empty.'
-                      : 'Delete all results, exams and settings on this device?',
-                )
-              )
-                reset();
-            }}
-          >
-            Delete everything
-          </button>
+          <section className="card" id="set-learn">
+            <h2>Learn from me</h2>
+            <p className="sm mut" style={{ maxWidth: '75ch' }}>
+              The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
+              <Link to="/subjects">Progress</Link> page. Plans already fixed for today stay as they are.
+            </p>
+            <label className="chk" style={{ marginTop: 10 }}>
+              <input
+                type="checkbox"
+                checked={learn.pace}
+                onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
+              />
+              My pace per subject: set sizes follow how long you really take{' '}
+              {sp
+                ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
+                : '(save minutes with your sets to measure it)'}
+            </label>
+            <label className="chk">
+              <input
+                type="checkbox"
+                checked={learn.weekdays}
+                onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })}
+              />
+              What I really do per weekday: plan less on days I usually do less, the rest on other days
+            </label>
+            <label className="chk">
+              <input
+                type="checkbox"
+                checked={learn.timeOfDay}
+                onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })}
+              />
+              My best time of day: new and hard topics when I score best
+            </label>
+            <label className="chk">
+              <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
+              Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
+            </label>
+          </section>
+
+          <ReviewCard settings={st} onChange={set} />
+
+          <section className="card" id="set-atplq">
+            <h2>ATPLQ</h2>
+            <p className="sm mut" style={{ maxWidth: '75ch' }}>
+              The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them,
+              so the question counts match. Not in the list? Choose <i>Other…</i> and type the name as ATPLQ shows it.
+            </p>
+            <div className="grid" style={{ marginTop: 10 }}>
+              <MultiChoice
+                label="Country and authority"
+                options={ATPLQ_COUNTRIES}
+                value={atplqCountriesOf(st)}
+                onChange={(v) => set({ atplqCountries: v, atplqCountry: v[0] ?? '' })}
+              />
+              <Choice
+                label="Question filter"
+                options={ATPLQ_QUESTION_FILTERS}
+                value={st.atplqFilter}
+                onChange={(v) => set({ atplqFilter: v })}
+              />
+            </div>
+            <p className="sm" style={{ marginTop: 10 }}>
+              <Link to="/counts">Question counts</Link>: enter how many questions each subject has with these filters.
+            </p>
+          </section>
+
+          <SafariConnect />
+
+          <section className="card" id="set-ext">
+            <h2>Browser extension</h2>
+            <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
+              The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the
+              next time you open it on the same browser. No password leaves your browser.{' '}
+              <Link to="/guide#extension">How to install it</Link>
+            </p>
+            <fieldset className="choice">
+              <legend>How results get into the planner</legend>
+              {(
+                [
+                  [
+                    'ask',
+                    'From the extension, after I check them',
+                    'The extension reads ATPLQ and FreeTAS; you check and confirm what is added.',
+                  ],
+                  ['manual', 'Only what I enter myself', 'You save results on Today and History; the extension’s readings are not used.'],
+                ] as const
+              ).map(([k, title, text]) => (
+                <label key={k} className="chk">
+                  <input type="radio" name="resultInput" checked={resultInputOf(st) === k} onChange={() => set({ resultInput: k })} />
+                  <span>
+                    <b>{title}</b>
+                    <br />
+                    <span className="sm mut">{text}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <ul className="sm">
+              {(['atplq', 'freetas'] as const).map((b) => (
+                <li key={b}>
+                  {BANK_LABEL[b]}: {s.lastSync[b] ? `last read ${new Date(s.lastSync[b]!).toLocaleString('en-GB')}` : 'not read yet'}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <SyncCard />
+          <RemindersCard />
+
+          <section className="card" id="set-backup">
+            <h2>Backup</h2>
+            <StorageLine />
+            <div className="row" style={{ margin: '10px 0' }}>
+              <button
+                onClick={() => {
+                  setBackup(exportState(s));
+                  setMsg('Copy the text below and keep it somewhere safe.');
+                }}
+              >
+                Show backup
+              </button>
+              <button
+                onClick={() => {
+                  try {
+                    restore(backup);
+                    setMsg('Restored.');
+                  } catch (e) {
+                    setMsg(e instanceof Error ? e.message : 'Could not read that.');
+                  }
+                }}
+              >
+                Restore from text below
+              </button>
+              <button
+                className="danger"
+                onClick={() => {
+                  if (
+                    confirm(
+                      loadAccount()
+                        ? 'Delete all results, exams and settings on this device? You are signed in: at the next sync your data comes back from your account. Sign out first (and remove the data there), or delete the account, to start empty.'
+                        : loadGistConfig()
+                          ? 'Delete all results, exams and settings on this device? Sync is on: at the next sync your data comes back from the gist. Switch sync off first to start empty.'
+                          : 'Delete all results, exams and settings on this device?',
+                    )
+                  )
+                    reset();
+                }}
+              >
+                Delete everything
+              </button>
+            </div>
+            <p className="sm mut" role="status">
+              {msg}
+            </p>
+            <textarea aria-label="Backup data" value={backup} onChange={(e) => setBackup(e.target.value)} placeholder="Backup data" />
+          </section>
         </div>
-        <p className="sm mut" role="status">
-          {msg}
-        </p>
-        <textarea aria-label="Backup data" value={backup} onChange={(e) => setBackup(e.target.value)} placeholder="Backup data" />
-      </section>
+      </div>
     </main>
   );
 }
@@ -896,33 +915,85 @@ function SafariConnect() {
   );
 }
 
-const JUMPS: [string, string][] = [
-  ['set-account', 'Account'],
-  ['set-dates', 'Dates'],
-  ['set-look', 'Appearance'],
-  ['set-time', 'Study time'],
-  ['set-motivation', 'Motivation'],
-  ['set-learn', 'Learn'],
-  ['set-reviews', 'Reviews'],
-  ['set-atplq', 'ATPLQ'],
-  ['set-ios', 'iPad & iPhone'],
-  ['set-ext', 'Extension'],
-  ['set-remind', 'Reminders'],
-  ['set-backup', 'Backup'],
+const JUMPS: [string, [string, string][]][] = [
+  [
+    'You',
+    [
+      ['set-account', 'Account'],
+      ['set-dates', 'Dates'],
+      ['set-look', 'Appearance'],
+    ],
+  ],
+  [
+    'Planning',
+    [
+      ['set-time', 'Study time'],
+      ['set-motivation', 'Motivation'],
+      ['set-learn', 'Learn'],
+      ['set-reviews', 'Reviews'],
+    ],
+  ],
+  [
+    'Question banks',
+    [
+      ['set-atplq', 'ATPLQ'],
+      ['set-ios', 'iPad & iPhone'],
+      ['set-ext', 'Extension'],
+    ],
+  ],
+  [
+    'Data',
+    [
+      ['set-remind', 'Reminders'],
+      ['set-backup', 'Backup'],
+    ],
+  ],
 ];
 
-/** Chips to jump to a part of this long page (plain buttons: the router owns the URL hash). */
+/** The part of the page in view: the last one whose top has passed the upper third of the screen. */
+function usePartInView() {
+  const [at, setAt] = useState('set-account');
+  useEffect(() => {
+    const ids = JUMPS.flatMap(([, parts]) => parts.map(([id]) => id));
+    const look = () => {
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const passed = ids.filter((id) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < window.innerHeight / 3);
+      setAt((end ? ids.at(-1) : passed.at(-1)) ?? ids[0]);
+    };
+    look();
+    window.addEventListener('scroll', look, { passive: true });
+    return () => window.removeEventListener('scroll', look);
+  }, []);
+  return at;
+}
+
+/** The parts of this long page, always in reach: beside it, or as a line at the top (plain buttons: the router owns the URL hash). */
 function JumpBar() {
+  const at = usePartInView();
+  const bar = useRef<HTMLElement>(null);
+  // on a phone the line scrolls sideways: keep the current part visible in it
+  useEffect(() => {
+    const el = bar.current;
+    const b = el?.querySelector<HTMLElement>('[aria-current]');
+    if (el && b && el.scrollWidth > el.clientWidth)
+      el.scrollTo({ left: b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+  }, [at]);
   return (
-    <nav className="jump-bar" aria-label="Parts of this page">
-      {JUMPS.map(([id, label]) => (
-        <button
-          key={id}
-          className="jump"
-          onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-        >
-          {label}
-        </button>
+    <nav className="jump-bar" aria-label="Parts of this page" ref={bar}>
+      {JUMPS.map(([title, parts]) => (
+        <div key={title} className="jump-group">
+          <span className="jump-title">{title}</span>
+          {parts.map(([id, label]) => (
+            <button
+              key={id}
+              className="jump"
+              aria-current={at === id || undefined}
+              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       ))}
     </nav>
   );
