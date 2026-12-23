@@ -7,7 +7,7 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicB
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
-import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
+import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel, partsByTopic } from './model';
 import {
   dayTypeOf,
   entriesOn,
@@ -61,10 +61,26 @@ export function availableTopics(state: PlannerState, code: SubjectCode, date: IS
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
   if (st === 'notStarted') return [];
-  // in class: the topics you set for the lessons so far, and all of them once the block is over
+  // in class: the topics you set for the lessons so far and those you practise already, and all once the block is over
   if (blockDone(state, code, date)) return all;
   const taught = taughtTopics(state, date);
-  return all.filter((t) => taught.has(t));
+  const practised = practisedTopics(state.logs);
+  return all.filter((t) => taught.has(t) || (practised.has(t) && practised.get(t)! <= date));
+}
+
+const PRACTISED = new WeakMap<ResultLog[], Map<string, ISODate>>();
+
+/** The topics your results name, each with its first day. A preview before the lesson does not count, nor a result on a whole subject. */
+export function practisedTopics(logs: ResultLog[]): Map<string, ISODate> {
+  const cached = PRACTISED.get(logs);
+  if (cached) return cached;
+  const out = new Map<string, ISODate>();
+  for (const l of logs) {
+    if (l.mode === 'preview' || !l.questions) continue;
+    for (const t of [...(partsByTopic(l)?.keys() ?? []), ...l.topics]) if (!(out.get(t)! <= l.date)) out.set(t, l.date);
+  }
+  PRACTISED.set(logs, out);
+  return out;
 }
 
 /** Weighted study days from a date up to (not including) a date: PT days count 0, prep days partly. */
