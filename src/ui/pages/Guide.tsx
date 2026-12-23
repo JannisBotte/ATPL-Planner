@@ -203,7 +203,8 @@ export default function Guide() {
         <h3>How the plan follows your lessons</h3>
         <ul>
           <li>
-            <b>The calendar only knows the subject</b>, not what a lesson covered, so the planner does not guess topics for questions.
+            <b>The calendar only knows the subject</b>, not what a lesson covered, so the planner does not guess topics for questions. In a
+            subject you have in class, new questions come on the topics you set for its lessons and on those you already practise.
           </li>
           <li>
             <b>ATPLQ is the main bank</b>, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ. New

@@ -512,6 +512,22 @@ describe('lessons without topics', () => {
     expect(availableTopics(s, '010', addDays(D0, 14))).toHaveLength(SUBJECT['010'].topics.length);
   });
 
+  it('opens a topic you practise yourself while the subject is in class', () => {
+    const s = noTopics();
+    const on = addDays(D0, 5);
+    expect(availableTopics(s, '010', on)).toEqual([]);
+    const own = (p: Partial<ResultLog>) => ({ ...s, logs: [log({ subject: '010', date: addDays(D0, 2), questions: 20, pct: 60, ...p })] });
+    expect(availableTopics(own({ topics: ['010-05'] }), '010', on)).toEqual(['010-05']);
+    // answers per subtopic count for their topic
+    expect(availableTopics(own({ topics: [], parts: [{ id: '010-06-01', questions: 5, correct: 3 }] }), '010', on)).toEqual(['010-06']);
+    // not before that day, not from a preview, not from a result on the whole subject
+    expect(availableTopics(own({ topics: ['010-05'] }), '010', addDays(D0, 1))).toEqual([]);
+    expect(availableTopics(own({ topics: ['010-05'], mode: 'preview' }), '010', on)).toEqual([]);
+    expect(availableTopics(own({ topics: [] }), '010', on)).toEqual([]);
+    // a subject still to come stays closed
+    expect(availableTopics({ ...own({ topics: ['022-01'], subject: '022' }), timetable: [] }, '022', on)).toEqual([]);
+  });
+
   it('estimates topics from the lesson order', () => {
     const s = fixture((x) => {
       x.subjectStatus = {};
