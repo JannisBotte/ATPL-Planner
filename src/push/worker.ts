@@ -1,7 +1,8 @@
 /**
  * The reminder service: a Cloudflare Worker (wrangler.jsonc) that looks every 5 minutes which devices are due
- * and sends them today's open sets. It has no web address; only its timer starts it. One Durable Object does
- * the work and remembers what was sent, so each message goes out once.
+ * and sends them today's open sets. One Durable Object does the work and remembers what was sent, so each
+ * message goes out once. Its web address answers only the planner's assistant (POST /ask, src/assistant/);
+ * reminders are started by the timer alone.
  *
  * The free plan allows little computing time per run, so a run first reads the small reminder settings only,
  * loads a plan only when a device is due, and keeps its record after every message: a run that is cut off is
@@ -11,6 +12,10 @@
  * FIRESTORE_EMULATOR_HOST and FIREBASE_PROJECT only in tests.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { book, dayOf, settle, type Day } from '../assistant/budget';
+import { verifyIdToken } from '../assistant/idToken';
+import type { Ai } from '../assistant/models';
+import { handleAsk, type Booked } from '../assistant/service';
 import { unpackState } from '../sync/cloudData';
 import { accessToken, accessWith, emulatorAccess, parseServiceAccount, readPlanner, readPushSettings, type Access } from './firestore';
 import { parsePushFile } from './pushFile';
@@ -18,7 +23,8 @@ import { localTime, recentKeys } from './reminder';
 import { remind } from './run';
 
 interface Env {
-  REMINDERS: { getByName(name: string): { tick(): Promise<void> } };
+  REMINDERS: { getByName(name: string): Pick<Reminders, 'tick' | 'book' | 'settle'> };
+  AI: Ai;
   FIREBASE_SERVICE_ACCOUNT?: string;
   FIRESTORE_EMULATOR_HOST?: string;
   FIREBASE_PROJECT?: string;
@@ -59,9 +65,34 @@ export class Reminders extends DurableObject<Env> {
     );
     console.log(`${accounts.length} account${accounts.length === 1 ? '' : 's'} with reminders: ${sent} sent, ${failed} failed.`);
   }
+
+  /** The assistant: takes one question from today's free amount, or says that it is used up. */
+  async book(uid: string, estimate: number): Promise<Booked> {
+    const r = book(dayOf(await this.ctx.storage.get<Day>('day'), new Date()), uid, estimate);
+    if ('error' in r) return r;
+    await this.ctx.storage.put('day', r.day);
+    return { left: r.left, save: r.save, date: r.day.date };
+  }
+
+  async settle(date: string, estimate: number, real: number): Promise<void> {
+    await this.ctx.storage.put('day', settle(dayOf(await this.ctx.storage.get<Day>('day'), new Date()), date, estimate, real));
+  }
 }
 
+const PROJECT = 'atpl-planner';
+
 export default {
+  fetch(req: Request, env: Env): Promise<Response> {
+    // a record of its own, apart from the reminders'
+    const day = env.REMINDERS.getByName('assistant');
+    return handleAsk(req, {
+      ai: env.AI,
+      verify: (token) => verifyIdToken(token, env.FIREBASE_PROJECT ?? PROJECT),
+      book: (uid, estimate) => day.book(uid, estimate),
+      settle: (date, estimate, real) => day.settle(date, estimate, real),
+      log: console.log,
+    });
+  },
   async scheduled(_event: unknown, env: Env): Promise<void> {
     await env.REMINDERS.getByName('reminders').tick();
   },

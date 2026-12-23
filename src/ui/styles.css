@@ -6479,3 +6479,126 @@ a.panel-part:hover .panel-v {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* the assistant: a window at the side, the whole screen on phones */
+.ask-back {
+  justify-content: flex-end;
+  align-items: stretch;
+}
+.ask-box {
+  width: min(440px, 100%);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 25%);
+}
+.ask-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ask-head .icon {
+  color: var(--brand);
+}
+.ask-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 17px;
+}
+.ask-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ask-body p {
+  margin: 0;
+}
+.ask-start {
+  display: grid;
+  gap: 8px;
+}
+.ask-example {
+  justify-content: flex-start;
+  text-align: left;
+  font-weight: 500;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.ask-q {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--brand-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.ask-a {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.ask-a ol,
+.ask-a ul {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: 4px;
+}
+.ask-err {
+  color: var(--bad);
+}
+.ask-form {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.ask-form p {
+  margin: 0;
+}
+.ask-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ask-field textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 140px;
+  resize: none;
+  field-sizing: content;
+  font: inherit;
+  font-size: 16px;
+}
+.ask-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.search-ask {
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .ask-back {
+    padding: env(safe-area-inset-top) 0 0;
+  }
+  .ask-box {
+    border: 0;
+    border-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
