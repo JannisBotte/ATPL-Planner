@@ -89,8 +89,8 @@ function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDon
         <>
           <p className="sm mut" style={{ margin: '14px 0 6px' }}>
             Topics of this lesson, or just some subtopics. That evening they get a FreeTAS set first, then an ATPLQ set, and a review the
-            days after. Left empty, the lesson gets no question sets of its own: the subject opens once its block before the progress test
-            is over.
+            days after. Left empty, the lesson gets no question sets: new questions only come on topics you set here or already practise,
+            until the subject is Finished or the lessons are over.
           </p>
           <TopicPicker subject={subject} value={{ topics: e.topics ?? [], subtopics: e.subtopics ?? [] }} onChange={(v) => set(v)} />
         </>

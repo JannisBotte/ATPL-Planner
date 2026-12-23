@@ -61,11 +61,23 @@ export function availableTopics(state: PlannerState, code: SubjectCode, date: IS
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
   if (st === 'notStarted') return [];
-  // in class: the topics you set for the lessons so far and those you practise already, and all once the block is over
-  if (blockDone(state, code, date)) return all;
+  // in class: only the topics you set for the lessons so far and those you practise already. That no lesson is
+  // left in the calendar does not open the rest: the subject may go on later, or its lessons are not in there yet
   const taught = taughtTopics(state, date);
   const practised = practisedTopics(state.logs);
   return all.filter((t) => taught.has(t) || (practised.has(t) && practised.get(t)! <= date));
+}
+
+/** Subjects whose lessons are over for now, but nothing says what they covered: no new questions until you tell. */
+function noteUnknownTopics(ctx: Ctx) {
+  const { state, date } = ctx;
+  const codes = SUBJECTS.map((s) => s.code).filter(
+    (c) => subjectStatusOn(state, c, date) === 'inClass' && blockDone(state, c, date) && !availableTopics(state, c, date).length,
+  );
+  if (!codes.length) return;
+  ctx.notes.push(
+    `No new questions yet in ${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Set the topics of a lesson in the Timetable, or mark the subject Finished on Progress once all of it was taught.`,
+  );
 }
 
 const PRACTISED = new WeakMap<ResultLog[], Map<string, ISODate>>();
@@ -1113,6 +1125,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       return plan();
     default:
       standardDay(ctx, false);
+      if (minutes > 0) noteUnknownTopics(ctx);
       if (!ctx.tasks.length && minutes > 0)
         ctx.notes.push('Nothing to practise yet: mark finished subjects on the Progress page, or add lessons in the Timetable.');
       return plan();

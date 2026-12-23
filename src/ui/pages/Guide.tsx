@@ -221,8 +221,9 @@ export default function Guide() {
           </li>
           <li>
             <b>Want a lesson’s questions that evening?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and
-            tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after. Without topics, a
-            subject opens for questions once its block before the progress test is over.
+            tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after. A topic that no
+            lesson names and that you have not practised gets no new questions until you mark the subject as <b>Finished</b> on Progress, or
+            the course’s lessons are over.
           </li>
           <li>
             <b>FreeTAS after a lesson and before a progress test</b>: set the topics of a lesson and that evening its FreeTAS questions come
