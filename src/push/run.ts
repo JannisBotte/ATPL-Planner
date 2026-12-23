@@ -8,7 +8,7 @@ import { dueNow, localTime, morningPreview, reminderFor, testDue, testReminder, 
 import { pushRequest } from './webpush';
 
 /** Who sends, for the push services (RFC 8292 asks for a contact: the planner's own site). */
-const SUBJECT = 'https://jannisbotte.github.io/ATPL-Planner/';
+const SUBJECT = 'https://atpl-planner.web.app/';
 /** A reminder that cannot be delivered within two hours is dropped. */
 const TTL = 2 * 3600;
 

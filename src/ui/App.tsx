@@ -18,6 +18,7 @@ import SyncPrompt from './components/SyncPrompt';
 import { startAccountIfUsed } from '../sync/accountSession';
 import { startAutoSync } from '../sync/autoSync';
 import UpdateBar from './components/UpdateBar';
+import MoveNote from './components/MoveNote';
 import TimerNudge from './components/TimerNudge';
 import TimerPill from './components/TimerPill';
 import { BUILD, builtLabel, useExtensionInfo } from './version';
@@ -203,6 +204,7 @@ export default function App() {
         </div>
       </header>
       <UpdateBar />
+      <MoveNote />
       <TimerNudge />
       <TimerPill />
       <SyncPrompt />

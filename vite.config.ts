@@ -3,11 +3,15 @@ import react from '@vitejs/plugin-react';
 import { BUILD } from './build-info.mjs';
 import { swSource } from './service-worker.mjs';
 
+/** Where the planner lives now; the old address names it in version.json, and the extension follows (extension/src/site.ts). */
+const HOME = 'https://atpl-planner.web.app/';
+const BASE = process.env.SITE_BASE ?? '/ATPL-Planner/';
+
 const versionFile = (): Plugin => ({
   name: 'version-file',
   apply: 'build',
   generateBundle() {
-    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(BUILD) });
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(BASE === '/' ? BUILD : { ...BUILD, home: HOME }) });
   },
 });
 
@@ -36,9 +40,9 @@ const offlineWorker = (): Plugin => ({
   },
 });
 
-// Served from https://<user>.github.io/ATPL-Planner/, and with SITE_BASE=/ from https://atpl-planner.web.app
+// With SITE_BASE=/ for https://atpl-planner.web.app; without it for the old address, https://<user>.github.io/ATPL-Planner/
 export default defineConfig({
-  base: process.env.SITE_BASE ?? '/ATPL-Planner/',
+  base: BASE,
   plugins: [react(), versionFile(), offlineWorker()],
   define: { __APP_BUILD__: JSON.stringify(BUILD) },
   test: {

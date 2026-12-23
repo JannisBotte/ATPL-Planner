@@ -13,7 +13,7 @@ Everything runs in the browser. Data stays in `localStorage`; signing in with an
 
 ## Use it
 
-Live at `https://jannisbotte.github.io/ATPL-Planner/` once GitHub Pages is on (Settings → Pages → Source: **GitHub Actions**). The site deploys from `main`. It is moving to `https://atpl-planner.web.app` (Firebase Hosting): `.github/workflows/hosting.yml` builds it with `SITE_BASE=/` and uploads it with `deploy-hosting.mjs`, signed in with the secret `FIREBASE_SERVICE_ACCOUNT`.
+Live at `https://atpl-planner.web.app` (Firebase Hosting). `.github/workflows/hosting.yml` builds every push to `main` with `SITE_BASE=/` and uploads it with `deploy-hosting.mjs`, signed in with the secret `FIREBASE_SERVICE_ACCOUNT`. The old address, `https://jannisbotte.github.io/ATPL-Planner/` (GitHub Pages, `deploy.yml`), stays up with a note on how to move.
 
 The **Guide** page in the app explains setup, the daily routine, installing the browser extension (download on the Guide page) and sync with iPad/iPhone.
 
