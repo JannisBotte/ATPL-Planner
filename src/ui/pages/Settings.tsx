@@ -896,13 +896,15 @@ function SafariPrepare() {
 const JUMPS: [string, string][] = [
   ['set-account', 'Account'],
   ['set-dates', 'Dates'],
+  ['set-look', 'Appearance'],
   ['set-time', 'Study time'],
   ['set-motivation', 'Motivation'],
   ['set-learn', 'Learn'],
   ['set-reviews', 'Reviews'],
   ['set-atplq', 'ATPLQ'],
-  ['set-ext', 'Extension'],
   ['set-ios', 'iPad & iPhone'],
+  ['set-ext', 'Extension'],
+  ['set-remind', 'Reminders'],
   ['set-backup', 'Backup'],
 ];
 
