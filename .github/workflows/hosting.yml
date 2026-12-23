@@ -1,8 +1,10 @@
 name: Deploy to Firebase Hosting
 
-# The planner at https://atpl-planner.web.app. Started by hand until the project has Hosting turned on and the new
-# address is checked; then on every push to main, next to GitHub Pages (deploy.yml) while everyone moves over.
+# The planner at https://atpl-planner.web.app. GitHub Pages (deploy.yml) keeps serving the old
+# address while everyone moves over.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
