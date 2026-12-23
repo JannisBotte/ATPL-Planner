@@ -1,11 +1,9 @@
 /**
- * Reads every account's planner data and reminder settings for the reminder job, from Firestore through its
- * REST API, signed in as the project's service account (the secret FIREBASE_SERVICE_ACCOUNT: the JSON key file).
- * Only reads. Never logs a user id, an email or any of the data: the job's log is public.
- *
- * FIRESTORE_EMULATOR_HOST (tests only): read from the emulator instead, without a key.
+ * Reads the accounts' reminder settings and plans for the reminder service (src/push/worker.ts) and the
+ * GitHub job (src/push/send.ts), from Firestore through its REST API, signed in as the project's service
+ * account (the secret FIREBASE_SERVICE_ACCOUNT: the JSON key file). Only reads. Never logs a user id, an
+ * email or any of the data.
  */
-declare const process: { env: Record<string, string | undefined> };
 
 /** The parts of a service account key the job needs. */
 export interface ServiceAccount {
@@ -88,18 +86,42 @@ export function accountsFrom(rows: { document?: { name?: string; fields?: Record
   return [...by.values()];
 }
 
-/** Every account that has reminder settings, with its planner data. */
-export async function readAccounts(sa: ServiceAccount | null): Promise<AccountDocs[]> {
-  const emu = process.env.FIRESTORE_EMULATOR_HOST;
-  const project = sa?.project_id ?? process.env.FIREBASE_PROJECT ?? '';
-  if (!emu && !sa) return [];
-  const base = emu ? `http://${emu}/v1` : 'https://firestore.googleapis.com/v1';
-  const token = emu ? 'owner' : await accessToken(sa!);
-  const r = await fetch(`${base}/projects/${project}/databases/(default)/documents:runQuery`, {
+/** How to reach Firestore: where, and as whom. */
+export interface Access {
+  /** The documents' address, without a slash at the end. */
+  docs: string;
+  token: string;
+}
+
+/** Access to the project's Firestore with a token of its service account. */
+export const accessWith = (sa: Pick<ServiceAccount, 'project_id'>, token: string): Access => ({
+  docs: `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents`,
+  token,
+});
+
+/** The Firestore emulator (tests only), which needs no key. */
+export const emulatorAccess = (host: string, project: string): Access => ({
+  docs: `http://${host}/v1/projects/${project}/databases/(default)/documents`,
+  token: 'owner',
+});
+
+/** Every account's reminder settings, without the (large) planner data. */
+export async function readPushSettings(at: Access): Promise<{ uid: string; text: string }[]> {
+  const r = await fetch(`${at.docs}:runQuery`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'data', allDescendants: true }] } }),
+    headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: { select: { fields: [{ fieldPath: 'text' }] }, from: [{ collectionId: 'data', allDescendants: true }] },
+    }),
   });
   if (!r.ok) throw new Error(`Firestore answered ${r.status}`);
-  return accountsFrom(await r.json()).filter((a) => a.push);
+  return accountsFrom(await r.json()).flatMap((a) => (typeof a.push?.text === 'string' ? [{ uid: a.uid, text: a.push.text }] : []));
+}
+
+/** One account's planner document as the app stored it (src/sync/cloudData.ts); null when there is none. */
+export async function readPlanner(at: Access, uid: string): Promise<Record<string, unknown> | null> {
+  const r = await fetch(`${at.docs}/users/${encodeURIComponent(uid)}/data/planner`, { headers: { Authorization: `Bearer ${at.token}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`Firestore answered ${r.status} for a plan`);
+  return fields((await r.json()).fields);
 }

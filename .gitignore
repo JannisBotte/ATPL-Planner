@@ -10,3 +10,7 @@ public/atpl-prepare.js
 
 # screenshots from local checks
 /*.png
+
+# Cloudflare: local runs and secrets
+.wrangler/
+.dev.vars*
