@@ -5,11 +5,14 @@ import { ptStatus } from '../../engine/insights';
 import { usePlanner } from '../hooks';
 import Icon from './Icon';
 
-/** One line on Today: the next progress test's FreeTAS questions, done so far, or when they start. */
-export default function PtProgress({ date }: { date: ISODate }) {
+/**
+ * One line on Today: the next progress test's FreeTAS questions done so far, while they run (above the sets),
+ * or when they start (below them: nothing to do about it today).
+ */
+export default function PtProgress({ date, show }: { date: ISODate; show: 'running' | 'coming' }) {
   const state = usePlanner();
   const st = ptStatus(state, date);
-  if (!st) return null;
+  if (!st || st.on !== (show === 'running')) return null;
   const name = st.pt.name;
   if (!st.on)
     return (

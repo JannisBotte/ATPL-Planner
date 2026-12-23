@@ -2889,12 +2889,6 @@ button.wide {
   background: color-mix(in srgb, var(--bad) 6%, transparent);
 }
 
-.more-sets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 4px 0 14px;
-}
 .more-todo .tasks {
   margin: 8px 0 12px;
 }
@@ -6221,4 +6215,29 @@ button.linkish {
   align-items: center;
   gap: 8px;
   margin-right: 12px;
+}
+
+/* Today: what you can change about the day, one row of links under the sets; one that is open takes its own row */
+.day-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 2px 2px 14px;
+}
+.day-tools > :not(.link):not(:has(> .day-time-open)) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.day-tools .link {
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pt-line + .callout {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  .start-small.comeback .start-hint {
+    display: none;
+  }
 }
