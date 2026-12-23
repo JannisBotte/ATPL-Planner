@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { SUBJECTS, SUBJECT } from '../../domain/syllabus';
 import type { FocusDay, ISODate, SubjectCode } from '../../domain/types';
 import { phaseOf } from '../../engine/phases';
-import { FOCUS_MOST } from '../../engine/planner';
+import { FOCUS_MOST, suggestedFocus } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 
@@ -12,7 +12,8 @@ export default function DayFocus({ date, folded }: { date: ISODate; folded?: boo
   const setFocus = useStore((x) => x.setFocusDay);
   const focus = s.settings.focusDays?.[date] ?? null;
   const [open, setOpen] = useState(false);
-  const [subject, setSubject] = useState<SubjectCode>(focus?.subject ?? SUBJECTS[0].code);
+  // the subject that most needs a day of its own comes first; worked out once, when the picker appears
+  const [subject, setSubject] = useState<SubjectCode>(() => focus?.subject ?? suggestedFocus(s, date));
   const phase = phaseOf(date, s).phase;
   if (phase !== 'course' && phase !== 'sprint') return null;
   if (s.settings.restDays.includes(date)) return null;

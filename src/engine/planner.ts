@@ -644,6 +644,21 @@ function ptDebrief(ctx: Ctx) {
 /** Share of the day a focus day set to 'most' gives to its subject. */
 export const FOCUS_MOST = 0.7;
 
+/**
+ * The subject to offer first for a focus day: the weakest of the next progress test's subjects (one without a
+ * score first), else your weakest scored subject, else the first subject of your next exam.
+ */
+export function suggestedFocus(state: PlannerState, date: ISODate): SubjectCode {
+  const model = buildModel(state, date, 'atplq');
+  const pt = focusPT(state, date);
+  const score = (c: SubjectCode) => model.subjects[c]?.score;
+  if (pt?.subjects.length) return [...pt.subjects].sort((a, b) => (score(a) ?? -1) - (score(b) ?? -1))[0];
+  const scored = SUBJECTS.map((s) => s.code).filter((c) => score(c) != null);
+  if (scored.length) return scored.sort((a, b) => score(a)! - score(b)!)[0];
+  const next = [...progressTests(state), ...lbaExams(state)].filter((e) => e.date > date).sort((a, b) => a.date.localeCompare(b.date))[0];
+  return next?.subjects[0] ?? SUBJECTS[0].code;
+}
+
 /** The focus day set for a date, if any. */
 export const focusDayOf = (state: PlannerState, date: ISODate) => state.settings.focusDays?.[date] ?? null;
 
