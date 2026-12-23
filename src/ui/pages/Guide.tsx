@@ -221,9 +221,12 @@ export default function Guide() {
           </li>
           <li>
             <b>Want a lesson’s questions that evening?</b> Press <b>Set topics</b> on the lesson on Today (or under Timetable › Edit) and
-            tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after. A topic that no
-            lesson names and that you have not practised gets no new questions until you mark the subject as <b>Finished</b> on Progress, or
-            the course’s lessons are over.
+            tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after.{' '}
+          </li>
+          <li>
+            <b>Only topics you have had.</b> In a subject you have in class, new questions come only on topics of your lessons, topics you
+            have practised and topics you tick as had: open the subject on Progress and tick them. All topics open once you set the subject
+            to <b>Finished</b> or the course’s lessons are over. In the prep days of a progress test, FreeTAS brings all its topics.
           </li>
           <li>
             <b>FreeTAS after a lesson and before a progress test</b>: set the topics of a lesson and that evening its FreeTAS questions come

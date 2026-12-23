@@ -6879,3 +6879,17 @@ a.panel-part:hover .panel-v {
     transform: scaleY(0);
   }
 }
+
+/* Progress: the topics had in class, ticked per topic */
+.had-note {
+  margin: 0 0 8px;
+}
+.subj-topics .had {
+  width: 34px;
+}
+.subj-topics .had input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--go);
+}
