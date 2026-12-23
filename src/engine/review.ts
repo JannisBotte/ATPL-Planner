@@ -11,7 +11,7 @@ import { reviewConfig, type ReviewConfig } from '../domain/defaults';
 import { PASS_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { ISODate, PlannerState } from '../domain/types';
 import { buildModel, type TopicModel } from './model';
-import { nextExamFor, taughtTopics } from './phases';
+import { nextExamFor, notHadYet, taughtTopics } from './phases';
 
 const STANDARD = reviewConfig({});
 
@@ -130,12 +130,13 @@ export function reviewForecast(
   const model = buildModel(state, addDays(from, 1));
   const last = addDays(from, days - 1);
   const taught = taughtTopics(state, addDays(last, -1));
+  const closed = notHadYet(state, from);
   const topics: ComingReview[] = [];
   for (const s of SUBJECTS) {
     const exam = nextExamFor(state, s.code, from)?.date ?? null;
     for (const t of s.topics) {
       const m = model.topics[t.id];
-      if (!m) continue;
+      if (!m || closed.has(t.id)) continue;
       // lessons of the last days before `from` and in the coming days; older ones no longer call for a review
       const lesson = taught.get(t.id) ?? null;
       const n = nextDue(m, lesson && lesson >= addDays(from, -AFTER_LESSON_DAYS) ? lesson : null, cfg, exam);

@@ -1,5 +1,5 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
-import { PASS_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
+import { PASS_MARK, SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { DayType, Exam, ISODate, Phase, PlannerState, Settings, SubjectCode, TimetableEntry } from '../domain/types';
 
 const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
@@ -257,6 +257,124 @@ export function taughtTopics(state: PlannerState, date: ISODate, o: TopicOpts = 
     if (isLesson(e) && e.date <= date) for (const t of topicsOf(state, e, o)) if (!m.has(t) || e.date > m.get(t)!) m.set(t, e.date);
   return m;
 }
+
+/** Phases in which the lessons are over, so every topic is open. */
+const LESSONS_OVER: Phase[] = ['sprint', 'mock', 'eve', 'lba'];
+
+/** Whether only the topics had in class are open in a subject on a date (in class, and lessons still going on). */
+export const onlyTaught = (state: PlannerState, code: SubjectCode, date: ISODate) =>
+  subjectStatusOn(state, code, date) === 'inClass' && !LESSONS_OVER.includes(phaseOf(date, state).phase);
+
+/** What of a subject in class you have had, where that is not simply whole topics. */
+export interface Had {
+  /** Topics you unticked as not had yet: nothing is planned on them. */
+  closed: Set<string>;
+  /** Topics had in part, with the subtopics had. */
+  partial: Map<string, string[]>;
+}
+
+/** The subtopics of a topic, or the topic itself when the syllabus names none. */
+const subsOf = (topic: string) => {
+  const ids = topicById(topic)?.topic.subtopics.map((x) => x.id) ?? [];
+  return ids.length ? ids : [topic];
+};
+/** The subtopics a lesson covered of one of its topics: those you narrowed it down to, else all. */
+const lessonSubs = (e: TimetableEntry, topic: string) => {
+  const own = e.subtopics?.filter((x) => x.startsWith(`${topic}-`)) ?? [];
+  return own.length ? own : subsOf(topic);
+};
+
+/**
+ * Topics had in part or not yet, in subjects in class: from the topics and subtopics you set on lessons, and from
+ * what you ticked or unticked on Progress. A lesson after the day you unticked something opens it again.
+ */
+export function hadSoFar(state: PlannerState, date: ISODate): Had {
+  const had: Had = { closed: new Set(), partial: new Map() };
+  const ticked = state.settings.taughtTopics ?? {};
+  const not = state.settings.notTaught ?? {};
+  const lessons = state.timetable.filter((e) => isLesson(e) && e.date <= date && e.topics?.length);
+  const topics = new Set([...Object.keys(ticked), ...Object.keys(not)].map((id) => id.slice(0, 6)));
+  for (const e of lessons) if (e.subtopics?.length) for (const t of e.topics!) topics.add(t);
+  for (const t of topics) {
+    if (!topicById(t) || !onlyTaught(state, t.slice(0, 3) as SubjectCode, date)) continue;
+    const of = lessons.filter((e) => e.topics!.includes(t));
+    let unticked = false;
+    const all = subsOf(t);
+    const open = all.filter((x) => {
+      const lesson = of.filter((e) => lessonSubs(e, t).includes(x)).reduce((a, e) => (e.date > a ? e.date : a), '');
+      const since = not[x] ?? not[t];
+      if (since && since <= date && !(lesson > since)) {
+        unticked = true;
+        return false;
+      }
+      return !!lesson || ticked[x] <= date || ticked[t] <= date;
+    });
+    if (open.length === all.length) continue;
+    if (open.length) had.partial.set(t, open);
+    else if (unticked) had.closed.add(t);
+  }
+  return had;
+}
+
+/** The topics you unticked on Progress as not had yet. */
+export const notHadYet = (state: PlannerState, date: ISODate): Set<string> => hadSoFar(state, date).closed;
+
+/** The subtopics to name on a set, so that it asks nothing of a topic had only in part. */
+export function setSubtopics(t: { topics: string[]; subtopics?: string[] }, had: Had): string[] | undefined {
+  if (!t.topics.some((x) => had.partial.has(x))) return t.subtopics;
+  return t.topics.flatMap((x) => {
+    const own = t.subtopics?.filter((id) => id.startsWith(`${x}-`)) ?? [];
+    return own.length ? own : (had.partial.get(x) ?? topicById(x)?.topic.subtopics.map((s) => s.id) ?? []);
+  });
+}
+
+/**
+ * Your ticks after you say what you have had of a topic: all of it, nothing, or some subtopics. Every subtopic is
+ * then written down, so practice or an earlier lesson does not open the others.
+ */
+export function withHad(
+  settings: Pick<Settings, 'taughtTopics' | 'notTaught'>,
+  topic: string,
+  subs: string[],
+  date: ISODate,
+): Pick<Settings, 'taughtTopics' | 'notTaught'> {
+  const others = (r: Record<string, ISODate> = {}) => Object.fromEntries(Object.entries(r).filter(([id]) => id.slice(0, 6) !== topic));
+  const taughtTopics = others(settings.taughtTopics);
+  const notTaught = others(settings.notTaught);
+  const all = subsOf(topic);
+  const open = all.filter((x) => subs.includes(x));
+  if (open.length === all.length) taughtTopics[topic] = date;
+  else if (!open.length) notTaught[topic] = date;
+  else for (const x of all) (open.includes(x) ? taughtTopics : notTaught)[x] = date;
+  return { taughtTopics, notTaught };
+}
+
+/** Your ticks after a lesson was edited: what it newly covers, up to today, is no longer unticked. */
+export function openedByLesson(
+  settings: Pick<Settings, 'taughtTopics' | 'notTaught'>,
+  before: TimetableEntry | undefined,
+  e: TimetableEntry,
+  now: ISODate,
+): Pick<Settings, 'taughtTopics' | 'notTaught'> {
+  const not = settings.notTaught;
+  if (!not || !isLesson(e) || e.date > now) return {};
+  const notTaught = { ...not };
+  for (const t of e.topics ?? []) {
+    const was = before?.topics?.includes(t) ? lessonSubs(before, t) : [];
+    const added = lessonSubs(e, t).filter((x) => !was.includes(x));
+    if (!added.length) continue;
+    // a topic unticked as a whole: its other subtopics stay so
+    if (notTaught[t]) {
+      for (const x of subsOf(t)) notTaught[x] ??= notTaught[t];
+      delete notTaught[t];
+    }
+    for (const x of added) delete notTaught[x];
+  }
+  return { notTaught };
+}
+
+/** What you have had of a topic, as its subtopics (the topic itself when it has none). `open`: the topic is open at all. */
+export const hadSubs = (topic: string, open: boolean, had: Had) => (open ? (had.partial.get(topic) ?? subsOf(topic)) : []);
 
 /** A stretch of the course on the timeline: lessons, PT prep, revision after the lessons, mock weeks, the LBA. */
 export type SectionKind = 'course' | 'ptPrep' | 'sprint' | 'mock' | 'lba';

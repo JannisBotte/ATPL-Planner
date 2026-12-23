@@ -5,8 +5,8 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
-import { subjectStatusOn, taughtTopics } from '../../engine/phases';
-import { practisedTopics } from '../../engine/planner';
+import { hadSoFar, hadSubs, onlyTaught, subjectStatusOn, taughtTopics } from '../../engine/phases';
+import { availableTopics, practisedTopics } from '../../engine/planner';
 import { reviewForecast } from '../../engine/review';
 import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
@@ -15,6 +15,7 @@ import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
 import WrongCard from '../components/WrongCard';
 import ProgressCharts from '../components/ProgressCharts';
+import Icon from '../components/Icon';
 import Ring from '../components/Ring';
 import SubjectTiles from '../components/SubjectTiles';
 import TopicNotes from '../components/TopicNotes';
@@ -62,10 +63,14 @@ function Trend({ code }: { code: SubjectCode }) {
   );
 }
 
+const allSubs = (t: { id: string; subtopics: { id: string }[] }) => (t.subtopics.length ? t.subtopics.map((x) => x.id) : [t.id]);
+
 export default function Subjects() {
   const s = usePlanner();
   const setStatus = useStore((x) => x.setSubjectStatus);
-  const setTaught = useStore((x) => x.setTaught);
+  const setHad = useStore((x) => x.setHad);
+  // the topic whose subtopics are shown to tick
+  const [ticking, setTicking] = useState<string | null>(null);
   const m = useMemo(() => buildModel(s, null), [s]);
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const cfModel = useMemo(() => buildModel(s, today()), [s]);
@@ -78,7 +83,7 @@ export default function Subjects() {
     setFocus(topic);
     requestAnimationFrame(() => document.getElementById(`topic-${topic}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
-  const weak = useMemo(() => weakTopics(s, 5, m), [s, m]);
+  const weak = useMemo(() => weakTopics(s, 5, m, today()), [s, m]);
   const coming = useMemo(() => reviewForecast(s, today(), 7), [s]);
   const [allComing, setAllComing] = useState(false);
   const seen = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].seen, 0);
@@ -110,39 +115,35 @@ export default function Subjects() {
   // a subject opened: its score over time and every topic, the same in both views
   const detail = (code: SubjectCode) => {
     const x = SUBJECT[code];
-    // in class, only topics you have had get new questions: from a lesson, from practice, or ticked here
-    const inClass = statusOf(code) === 'inClass';
-    const lessons = inClass ? taughtTopics(s, today()) : null;
-    const practised = inClass ? practisedTopics(s.logs) : null;
-    const hadBox = (id: string) => {
-      const lesson = lessons?.get(id);
-      const since = practised?.get(id);
-      const why = lesson ? `In a lesson on ${fmtDate(lesson)}` : since ? `Practised since ${fmtDate(since)}` : null;
-      return (
-        <input
-          type="checkbox"
-          checked={!!why || !!s.settings.taughtTopics?.[id]}
-          disabled={!!why}
-          title={why ?? undefined}
-          onChange={(e) => setTaught(id, e.target.checked)}
-          aria-label={`${id} had in class${why ? ` (${why})` : ''}`}
-        />
-      );
-    };
+    // in class, only topics you have had get questions: from a lesson, from practice, or ticked here
+    const ticks = statusOf(code) === 'inClass' && onlyTaught(s, code, today());
+    const had = new Set(ticks ? availableTopics(s, code, today()) : []);
+    const parts = hadSoFar(s, today());
+    const lessons = taughtTopics(s, today());
+    const practised = practisedTopics(s.logs);
+    /** Why a topic is ticked although you did not tick it. */
+    const why = (id: string) =>
+      !had.has(id) || Object.keys(s.settings.taughtTopics ?? {}).some((x) => x.startsWith(id))
+        ? null
+        : lessons.has(id)
+          ? `lesson on ${fmtDate(lessons.get(id)!)}`
+          : practised.has(id)
+            ? `practised since ${fmtDate(practised.get(id)!)}`
+            : null;
     return (
       <>
         <Trend code={x.code} />
-        {inClass && (
+        {ticks && (
           <p className="sm mut had-note">
-            <b>Tick the topics you have had in class.</b> Only these get new questions until you set the subject to Finished. Topics of your
-            lessons and topics you have practised are ticked already.
+            <b>What have you had in class?</b> Only what is ticked gets questions and reviews until the subject is Finished. Topics and
+            subtopics you set on lessons in the Timetable are ticked already. Untick what you have not had yet.
           </p>
         )}
         <div className="subj-topics">
           <table>
             <thead>
               <tr>
-                {inClass && <th className="had">Had</th>}
+                {ticks && <th className="had">Had</th>}
                 <th>Topic</th>
                 <th>
                   <span data-tip={TIP.seen}>Seen</span>
@@ -160,10 +161,35 @@ export default function Subjects() {
               {x.topics.map((t) => {
                 const tm = m.topics[t.id];
                 return (
-                  <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
-                    {inClass && <td className="had">{hadBox(t.id)}</td>}
+                  <tr
+                    key={t.id}
+                    id={`topic-${t.id}`}
+                    className={`${focus === t.id ? 'topic-focus' : ''}${ticks && !had.has(t.id) ? ' not-had' : ''}`}
+                  >
+                    {ticks && (
+                      <td className="had">
+                        <input
+                          type="checkbox"
+                          id={`had-${t.id}`}
+                          checked={had.has(t.id)}
+                          ref={(el) => {
+                            if (el) el.indeterminate = parts.partial.has(t.id) && had.has(t.id);
+                          }}
+                          onChange={() => setHad(t.id, had.has(t.id) && !parts.partial.has(t.id) ? [] : allSubs(t))}
+                          aria-label={`${t.id} had in class`}
+                        />
+                      </td>
+                    )}
                     <td>
-                      <b>{t.id}</b> {t.title}
+                      {ticks ? (
+                        <label htmlFor={`had-${t.id}`}>
+                          <b>{t.id}</b> {t.title}
+                        </label>
+                      ) : (
+                        <>
+                          <b>{t.id}</b> {t.title}
+                        </>
+                      )}
                       {t.subtopics.some((x) => subScores[x.id]) && (
                         <span className="sub-scores sm">
                           {t.subtopics
@@ -176,6 +202,39 @@ export default function Subjects() {
                         </span>
                       )}
                       <TopicNotes topics={[t.id]} compact />
+                      {ticks && why(t.id) && <span className="had-why sm mut">{why(t.id)}</span>}
+                      {ticks && t.subtopics.length > 1 && (
+                        <button
+                          type="button"
+                          className="link sm had-more"
+                          aria-expanded={ticking === t.id}
+                          onClick={() => setTicking(ticking === t.id ? null : t.id)}
+                        >
+                          {hadSubs(t.id, had.has(t.id), parts).length} of {t.subtopics.length} subtopics had
+                          <Icon name="chevron" className="icon inline" />
+                        </button>
+                      )}
+                      {ticks && ticking === t.id && (
+                        <ul className="had-subs">
+                          {t.subtopics.map((x) => {
+                            const now = hadSubs(t.id, had.has(t.id), parts);
+                            return (
+                              <li key={x.id}>
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    checked={now.includes(x.id)}
+                                    onChange={(e) => setHad(t.id, e.target.checked ? [...now, x.id] : now.filter((id) => id !== x.id))}
+                                  />
+                                  <span>
+                                    <b>{x.id}</b> {x.title}
+                                  </span>
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
                     </td>
                     <td>
                       <div className="barx">

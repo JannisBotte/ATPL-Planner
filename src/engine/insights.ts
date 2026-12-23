@@ -6,7 +6,18 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, daysBetween, fmtMinutes, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { buildModel, unseenLeft, type Model } from './model';
-import { entriesOn, examSubjects, lbaExams, lbaWindow, minutesAvailable, mockStart, progressTests, subjectStatusOn } from './phases';
+import {
+  entriesOn,
+  examSubjects,
+  lbaExams,
+  lbaWindow,
+  minutesAvailable,
+  mockStart,
+  hadSoFar,
+  notHadYet,
+  progressTests,
+  subjectStatusOn,
+} from './phases';
 import { forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
@@ -58,10 +69,11 @@ export interface WeakTopic {
 }
 
 /** Practised topics with the lowest recent score below the safe mark, lowest first. */
-export function weakTopics(state: PlannerState, n = 5, model?: Model): WeakTopic[] {
+export function weakTopics(state: PlannerState, n = 5, model?: Model, date?: ISODate): WeakTopic[] {
   const m = model ?? buildModel(state, null, 'atplq');
+  const closed = date ? notHadYet(state, date) : new Set<string>();
   return Object.values(m.topics)
-    .filter((t) => t.score != null && t.score < SAFE_MARK && t.practices.length > 0)
+    .filter((t) => t.score != null && t.score < SAFE_MARK && t.practices.length > 0 && !closed.has(t.id))
     .sort((a, b) => a.score! - b.score!)
     .slice(0, n)
     .map((t) => ({
@@ -605,18 +617,20 @@ export interface WrongTopic {
  */
 export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: Partial<Record<Bank, Model>>): WrongTopic[] {
   const out: WrongTopic[] = [];
+  const had = hadSoFar(state, date);
   for (const bank of ['atplq', 'freetas'] as const) {
     const m = models?.[bank] ?? buildModel(state, addDays(date, 1), bank);
     for (const t of Object.values(m.topics)) {
       const own = state.bankStats[bank]?.[t.id]?.wrongOpen;
       const wrong = Math.round(own ?? t.wrongOpen);
-      if (wrong < WRONG_MIN) continue;
+      if (wrong < WRONG_MIN || had.closed.has(t.id)) continue;
       const questions = Math.min(WRONG_SET_MAX, wrong);
       const task = {
         bank,
         subject: t.subject,
         mode: 'wrong' as const,
         topics: [t.id],
+        ...(had.partial.has(t.id) ? { subtopics: had.partial.get(t.id) } : {}),
         questions,
         minutes: Math.round(questions * minutesPerQuestion(state, t.subject, bank)),
         reason: `${wrong} wrong answers still open`,

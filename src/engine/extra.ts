@@ -3,7 +3,7 @@ import { SAFE_MARK, SUBJECT } from '../domain/syllabus';
 import type { ISODate, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { stepsFor } from './clickpath';
 import { restingSubjects, weakTopics, wrongTopics } from './insights';
-import { nextExamFor } from './phases';
+import { hadSoFar, nextExamFor, setSubtopics } from './phases';
 import { minutesPerQuestion } from './planner';
 
 /** A set to do on top of a finished day, and why it is suggested. */
@@ -116,7 +116,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
   for (const w of wrongTopics(state, date, 4))
     push(w.set, `${w.wrong} wrong answers still open in this topic.`, 45 + Math.min(25, w.wrong / 2));
 
-  for (const w of weakTopics(state, 4)) {
+  for (const w of weakTopics(state, 4, undefined, date)) {
     const base = {
       bank: 'atplq' as const,
       subject: w.subject,
@@ -137,7 +137,9 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     push(r.set, `${SUBJECT[r.subject].name} has rested ${r.days} days: a short review keeps it fresh.`, 35 + Math.min(25, r.days / 2));
 
   const out: ExtraSet[] = [];
-  const taken = new Set(done.flatMap((t) => t.topics));
+  const had = hadSoFar(state, date);
+  // topics of extra sets done, and those you have not had in class yet
+  const taken = new Set([...done.flatMap((t) => t.topics), ...had.closed]);
   const planned = new Set(today.flatMap((t) => t.topics));
   const perSubject = new Map<SubjectCode, number>();
   for (const t of done) perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
@@ -148,7 +150,9 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     if (capped && (perSubject.get(t.subject) ?? 0) >= PER_SUBJECT) return;
     t.topics.forEach((x) => taken.add(x));
     perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
-    const set = cut(t, max, state);
+    const subtopics = setSubtopics(t, had);
+    const named = subtopics === t.subtopics ? t : { ...t, subtopics };
+    const set = cut(named === t ? t : { ...named, steps: stepsFor(named, state.settings) }, max, state);
     out.push({ task: { ...set, id: idOf(date, set) }, why: c.why });
   };
   const ranked = cands.sort((a, b) => b.score - a.score);

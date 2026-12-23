@@ -13,6 +13,9 @@ import {
   examBoost,
   timeline,
   blockDone,
+  hadSoFar,
+  openedByLesson,
+  withHad,
   classMinutes,
   dayTypeOf,
   estimatedTopics,
@@ -39,7 +42,7 @@ import {
   suggestedFocus,
 } from './planner';
 import { ptPool, ptWindow } from './ptPool';
-import { ptForecast, ptStart, ptStatus, PT_STATUS_AHEAD } from './insights';
+import { ptForecast, ptStart, ptStatus, PT_STATUS_AHEAD, weakTopics } from './insights';
 import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
@@ -567,6 +570,57 @@ describe('lessons without topics', () => {
     const s = noTopics((x) => (x.settings.taughtTopics = { '010-05': addDays(D0, 3) }));
     expect(availableTopics(s, '010', addDays(D0, 2))).toEqual([]);
     expect(availableTopics(s, '010', addDays(D0, 3))).toEqual(['010-05']);
+  });
+
+  it('plans nothing on a topic you unticked as not had yet, though practised, until a later lesson on it', () => {
+    const s = noTopics((x) => {
+      x.logs.push(log({ subject: '010', date: D0, topics: ['010-05'], questions: 20, pct: 40 }));
+      x.logs.push(log({ subject: '010', date: D0, topics: ['010-06'], questions: 20, pct: 40 }));
+      x.settings.notTaught = { '010-05': addDays(D0, 1) };
+    });
+    const on = addDays(D0, 5);
+    expect(availableTopics(s, '010', on)).toEqual(['010-06']);
+    expect(weakTopics(s, 5, undefined, on).map((t) => t.id)).not.toContain('010-05');
+    expect(reviewForecast(s, on).topics.map((t) => t.topic)).not.toContain('010-05');
+    const topics = Array.from({ length: 12 }, (_, i) => planDay(addDays(D0, i + 1), s).tasks.flatMap((t) => t.topics)).flat();
+    expect(topics).toContain('010-06');
+    expect(topics).not.toContain('010-05');
+    // a lesson on it after that day opens it again, and so does a finished subject
+    const lesson = structuredClone(s);
+    lesson.timetable.push({ id: 'later', date: addDays(D0, 3), kind: 'class', subject: '010', topics: ['010-05'] });
+    expect(availableTopics(lesson, '010', addDays(D0, 2))).toEqual(['010-06']);
+    expect(availableTopics(lesson, '010', on)).toEqual(['010-05', '010-06']);
+    expect(availableTopics({ ...s, subjectStatus: { ...s.subjectStatus, '010': 'finished' } }, '010', on)).toContain('010-05');
+  });
+
+  it('asks only the subtopics had of a topic had in part, from the lesson or from your ticks', () => {
+    const on = addDays(D0, 5);
+    const subs = SUBJECT['010'].topics.find((t) => t.id === '010-05')!.subtopics.map((x) => x.id);
+    const asked = (s: PlannerState) =>
+      Array.from({ length: 14 }, (_, i) => planDay(addDays(D0, i), s).tasks.filter((t) => t.topics.includes('010-05'))).flat();
+    // a lesson narrowed down to one subtopic; practice on the topic as a whole does not open the others
+    const lesson = noTopics((x) => {
+      x.timetable[0] = { ...x.timetable[0], topics: ['010-05'], subtopics: [subs[0]] };
+      x.logs.push(log({ subject: '010', date: addDays(D0, 1), topics: ['010-05'], questions: 20, pct: 40 }));
+    });
+    expect(hadSoFar(lesson, on).partial.get('010-05')).toEqual([subs[0]]);
+    expect(asked(lesson).some((t) => t.mode === 'review' || t.mode === 'afterLesson')).toBe(true);
+    for (const t of asked(lesson)) expect(t.subtopics).toEqual([subs[0]]);
+    // ticked on Progress: one more, then all, then none
+    const tick = (s: PlannerState, ids: string[], d: string) => ({
+      ...s,
+      settings: { ...s.settings, ...withHad(s.settings, '010-05', ids, d) },
+    });
+    const two = tick(lesson, subs.slice(0, 2), on);
+    expect(hadSoFar(two, on).partial.get('010-05')).toEqual(subs.slice(0, 2));
+    expect(hadSoFar(tick(two, subs, on), on).partial.size).toBe(0);
+    const none = tick(two, [], on);
+    expect(hadSoFar(none, on).closed.has('010-05')).toBe(true);
+    // set on a lesson of the past afterwards: that subtopic is had, the others stay unticked
+    const e = { ...none.timetable[0], subtopics: [subs[0], subs[1]] };
+    const opened = { ...none, settings: { ...none.settings, ...openedByLesson(none.settings, none.timetable[0], e, on) } };
+    opened.timetable = opened.timetable.map((x) => (x.id === e.id ? e : x));
+    expect(hadSoFar(opened, on).partial.get('010-05')).toEqual([subs[1]]);
   });
 
   it('mixes only topics had in class on a focus day', () => {
