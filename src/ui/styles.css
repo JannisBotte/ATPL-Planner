@@ -2142,8 +2142,11 @@ html:has(.save-bar) {
 .page-head.with-icon > :not(.page-icon) {
   grid-column: 1 / -1;
 }
-.page-head.with-icon > .eyebrow {
+.page-head.with-icon > h1:not(.page-icon) {
   grid-column: 2;
+}
+.page-head.with-icon > .eyebrow {
+  justify-self: start;
 }
 .page-icon {
   width: 34px;
@@ -4587,16 +4590,16 @@ html.xmas body::before {
   z-index: 0;
   pointer-events: none;
   background-image:
-    radial-gradient(circle at 20px 30px, light-dark(#b4c6db, rgb(255 255 255 / 0.4)) 1.6px, transparent 2.2px),
-    radial-gradient(circle at 90px 110px, light-dark(#c3d3e5, rgb(230 238 248 / 0.32)) 2.2px, transparent 2.8px),
-    radial-gradient(circle at 150px 60px, light-dark(#b4c6db, rgb(255 255 255 / 0.4)) 1.2px, transparent 1.8px),
-    radial-gradient(circle at 60px 170px, light-dark(#c3d3e5, rgb(230 238 248 / 0.32)) 1.8px, transparent 2.4px);
+    radial-gradient(circle at 20px 30px, light-dark(#ccd9e8, rgb(255 255 255 / 0.26)) 1.6px, transparent 2.2px),
+    radial-gradient(circle at 90px 110px, light-dark(#d6e1ee, rgb(230 238 248 / 0.2)) 2.2px, transparent 2.8px),
+    radial-gradient(circle at 150px 60px, light-dark(#ccd9e8, rgb(255 255 255 / 0.26)) 1.2px, transparent 1.8px),
+    radial-gradient(circle at 60px 170px, light-dark(#d6e1ee, rgb(230 238 248 / 0.2)) 1.8px, transparent 2.4px);
   background-size:
-    180px 200px,
-    180px 200px,
-    180px 200px,
-    180px 200px;
-  animation: xmas-snow 22s linear infinite;
+    300px 400px,
+    340px 400px,
+    260px 400px,
+    380px 400px;
+  animation: xmas-snow 34s linear infinite;
 }
 @keyframes xmas-snow {
   from {
@@ -4608,10 +4611,10 @@ html.xmas body::before {
   }
   to {
     background-position:
-      40px 400px,
-      -30px 400px,
-      20px 400px,
-      -10px 400px;
+      0 400px,
+      0 400px,
+      0 400px,
+      0 400px;
   }
 }
 html.xmas #root {
@@ -5035,7 +5038,7 @@ textarea.why-text {
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  margin: -4px 0 12px;
+  margin: 0 0 0 auto;
 }
 .start-small.comeback {
   --tone: var(--c-pt);
@@ -6941,4 +6944,217 @@ a.panel-part:hover .panel-v {
   height: 18px;
   margin: 0;
   accent-color: var(--go);
+}
+
+/* loading a page: its shape, only when it takes a moment */
+.page-loading > i {
+  display: block;
+  height: 150px;
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--ink) 6%, var(--bg));
+  animation:
+    sk-in 200ms 180ms backwards,
+    sk-pulse 1.4s 400ms ease-in-out infinite alternate;
+}
+.page-loading > .sk-title {
+  width: 220px;
+  height: 38px;
+}
+.page-loading > .sk-panel {
+  height: 124px;
+}
+@keyframes sk-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sk-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-loading > i {
+    animation: sk-in 1ms 180ms backwards;
+  }
+}
+
+/* an open set: timer, note and reason in one row */
+.task-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 2px 0 12px;
+}
+.task-tools > .timer-row {
+  margin: 0;
+}
+.task-tools > :is(.timer-row.on, .tnote-edit, .why-fold[open], .tnotes:has(.tnote)) {
+  flex: 1 0 100%;
+}
+.task-tools :is(.tool, .tnote-add, .why-fold > summary) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  list-style: none;
+}
+.task-tools :is(.tool, .tnote-add, .why-fold > summary):hover {
+  background: var(--surface-2);
+}
+.task-tools summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Progress: subjects without results, small */
+.tile-rest-title {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+.tile-rest-title small {
+  font-weight: 500;
+}
+.tile-grid.rest {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.tile.idle {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 10px 14px;
+  box-shadow: none;
+}
+.tile.idle .tile-name {
+  font-size: 15px;
+}
+.tile.idle .icon {
+  color: var(--mut);
+  transition: transform 0.2s;
+}
+.tile.idle.on .icon {
+  transform: rotate(180deg);
+}
+@media (max-width: 600px) {
+  .tile-grid.rest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the topics of a subject: name on its own line, its figures below */
+  .tile-detail .subj-topics table,
+  .tile-detail .subj-topics tbody {
+    display: block;
+  }
+  .tile-detail .subj-topics thead {
+    display: none;
+  }
+  .tile-detail .subj-topics tbody > tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 46px 42px 76px;
+    gap: 6px 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .tile-detail .subj-topics tbody > tr:has(> .had) {
+    grid-template-columns: 26px minmax(0, 1fr) 46px 42px 76px;
+  }
+  .tile-detail .subj-topics tbody > tr > td,
+  .tile-detail .subj-topics tbody > tr > td:last-child {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    font-size: 14px;
+  }
+  .tile-detail .subj-topics tbody > tr > td.had {
+    grid-row: 1 / span 2;
+  }
+  .tile-detail .subj-topics tbody > tr > td.st-name {
+    grid-column: span 4;
+    font-size: 15px;
+  }
+  .tile-detail .subj-topics td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--mut);
+  }
+}
+
+/* History: the results, with the figures of the weeks beside them */
+.hist-grid,
+.hist-main,
+.hist-side > div {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+}
+.hist-side > summary {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 1080px) {
+  .hist-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+  .hist-side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .hist-side[open] > summary {
+    display: none;
+  }
+  .hist-side .week .week-figs,
+  .hist-side .week .week-figs.three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.hist-side[open] > summary {
+  margin-bottom: 12px;
+}
+.page-head .lede:empty {
+  display: none;
+}
+
+/* Today: school and the way to start small in one line */
+.today-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.today-top:empty {
+  display: none;
+}
+.today-top > * {
+  margin-block: 0;
+  max-width: 100%;
+}
+.today-top > .comeback {
+  order: -1;
+  flex: 1 0 100%;
+}
+@media (max-width: 420px) {
+  .task-tools {
+    gap: 6px;
+  }
+  .task-tools :is(.tool, .tnote-add, .why-fold > summary) {
+    padding: 0 9px;
+    font-size: 13px;
+  }
 }

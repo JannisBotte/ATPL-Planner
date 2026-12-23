@@ -180,7 +180,7 @@ export default function Subjects() {
                         />
                       </td>
                     )}
-                    <td>
+                    <td className="st-name">
                       {ticks ? (
                         <label htmlFor={`had-${t.id}`}>
                           <b>{t.id}</b> {t.title}
@@ -236,7 +236,7 @@ export default function Subjects() {
                         </ul>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Seen">
                       <div className="barx">
                         <i style={{ width: `${coverageOf(tm) * 100}%` }} />
                       </div>
@@ -244,9 +244,15 @@ export default function Subjects() {
                         {Math.round(tm.seen)} / {tm.total}
                       </span>
                     </td>
-                    <td className={`r ${cls(tm.score)}`}>{pct(tm.score)}</td>
-                    <td className="r">{tm.wrongOpen || '–'}</td>
-                    <td className="r">{tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}</td>
+                    <td data-label="Score" className={`r ${cls(tm.score)}`}>
+                      {pct(tm.score)}
+                    </td>
+                    <td data-label="Wrong" className="r">
+                      {tm.wrongOpen || '–'}
+                    </td>
+                    <td data-label="Last" className="r">
+                      {tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}
+                    </td>
                   </tr>
                 );
               })}

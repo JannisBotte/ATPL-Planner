@@ -259,8 +259,10 @@ export default function Today() {
       <Setup />
       <div className="today-grid">
         <div className="today-main">
-          <StartSmall plan={plan} date={t} />
-          <SchoolLine date={t} />
+          <div className="today-top">
+            <SchoolLine date={t} />
+            <StartSmall plan={plan} date={t} />
+          </div>
           <PtProgress date={t} show="running" />
           <PlanChanged plan={plan} />
           <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
