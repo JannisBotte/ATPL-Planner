@@ -543,7 +543,35 @@ describe('lessons without topics', () => {
     expect(blockDone(s, '010', addDays(D0, 14))).toMatchObject({ pt: { id: 'pt5' }, last: addDays(D0, 14) });
     expect(blockDone(s, '010', addDays(D0, 16))?.pt?.id).toBe('pt5');
     expect(availableTopics(s, '010', addDays(D0, 13))).toEqual([]);
-    expect(availableTopics(s, '010', addDays(D0, 14))).toHaveLength(SUBJECT['010'].topics.length);
+  });
+
+  it('opens no topic class has not covered, also when the calendar holds no more lessons of the subject', () => {
+    const after = addDays(D0, 16);
+    // topics set for one lesson, one practised by yourself: those two, not the rest of the subject
+    const s = noTopics((x) => {
+      x.timetable[0] = { ...x.timetable[0], topics: ['010-05'] };
+      x.logs.push(log({ subject: '010', date: addDays(D0, 2), topics: ['010-06'], questions: 20, pct: 60 }));
+    });
+    expect(blockDone(s, '010', after)).not.toBeNull();
+    expect(availableTopics(s, '010', after)).toEqual(['010-05', '010-06']);
+    for (let i = 0; i <= 25; i++)
+      for (const t of planDay(addDays(D0, i), s).tasks.filter((t) => t.subject === '010' && t.mode === 'unseen' && t.bank === 'atplq'))
+        for (const id of t.topics) expect(['010-05', '010-06']).toContain(id);
+    // marked as finished: all of it
+    expect(availableTopics({ ...s, subjectStatus: { ...s.subjectStatus, '010': 'finished' } }, '010', after)).toHaveLength(
+      SUBJECT['010'].topics.length,
+    );
+  });
+
+  it('says so when it does not know what class covered', () => {
+    const only = (topics?: string[]) =>
+      fixture((x) => {
+        x.subjectStatus = {};
+        x.exams = x.exams.filter((e) => e.kind === 'lba');
+        x.timetable = [{ id: 'a', date: D0, kind: 'class', subject: '032', topics }];
+      });
+    expect(planDay(addDays(D0, 1), only()).notes.join()).toContain('No new questions yet in PERF');
+    expect(planDay(addDays(D0, 1), only(['032-01'])).notes.join()).not.toContain('No new questions yet');
   });
 
   it('opens a topic you practise yourself while the subject is in class', () => {
@@ -576,9 +604,9 @@ describe('lessons without topics', () => {
     expect(est.get('m0')).toEqual(['050-01']);
     expect([...est.keys()]).toHaveLength(10);
     expect(new Set([...est.values()].flat())).toEqual(new Set(SUBJECT['050'].topics.map((t) => t.id)));
-    // the guess is only shown: no questions on guessed topics while the block runs, all once it is over
+    // the guess is only shown: no questions on guessed topics, also once the block is over
     expect(availableTopics(s, '050', addDays(D0, 4))).toEqual([]);
-    expect(availableTopics(s, '050', addDays(D0, 9))).toHaveLength(SUBJECT['050'].topics.length);
+    expect(availableTopics(s, '050', addDays(D0, 9))).toEqual([]);
   });
 });
 
@@ -1451,8 +1479,11 @@ describe('the note that today’s plan changed', () => {
     const keys = (xs: { subject: string; mode: string }[]) => xs.map((x) => `${x.subject} ${x.mode}`);
     const was = old.tasks.map((t) => `${t.subject} ${t.mode}`);
     const now = next.tasks.map((t) => `${t.subject} ${t.mode}`);
-    for (const a of keys(next.changes!.added)) expect(was).not.toContain(a);
-    for (const r of keys(next.changes!.removed)) expect(now).not.toContain(r);
+    // a subject can have two sets of a kind on other topics, so count them: what came in less what went is the difference
+    const count = (xs: string[], k: string) => xs.filter((x) => x === k).length;
+    const [added, removed] = [keys(next.changes!.added), keys(next.changes!.removed)];
+    for (const k of new Set([...was, ...now, ...added, ...removed]))
+      expect(count(added, k) - count(removed, k), k).toBe(count(now, k) - count(was, k));
     expect(next.changes!.added.length + next.changes!.removed.length).toBeGreaterThan(0);
     // the same data again: no new change, the note stays as it was
     expect(refreshPlan(next, changed, planDay(day, changed))).toBe(next);
