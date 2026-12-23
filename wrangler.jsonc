@@ -1,0 +1,14 @@
+// The reminder service on Cloudflare (src/push/worker.ts), deployed with `npx wrangler deploy`.
+// Its secret FIREBASE_SERVICE_ACCOUNT is set in the Cloudflare dashboard, never here.
+{
+  "name": "atpl-planner-reminders",
+  "main": "src/push/worker.ts",
+  "compatibility_date": "2026-09-01",
+  // no web address: only the timer starts it
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "REMINDERS", "class_name": "Reminders" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reminders"] }],
+  "observability": { "enabled": true },
+}
