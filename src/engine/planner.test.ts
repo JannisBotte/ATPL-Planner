@@ -36,6 +36,7 @@ import {
   minutesPerQuestion,
   planDay,
   refreshPlan,
+  suggestedFocus,
 } from './planner';
 import { ptPool, ptWindow } from './ptPool';
 import { ptForecast, ptStart, ptStatus, PT_STATUS_AHEAD } from './insights';
@@ -1458,5 +1459,35 @@ describe('focus days', () => {
     const other = planDay(addDays(day, 1), s);
     const plain = planDay(addDays(day, 1), fixture());
     expect(other.tasks.map((t) => [t.subject, t.mode, t.questions])).toEqual(plain.tasks.map((t) => [t.subject, t.mode, t.questions]));
+  });
+});
+
+describe('the subject offered for a focus day', () => {
+  it('is the weakest subject of a progress test that is close, one without a score first', () => {
+    // PT5 (050, 010) is 15 days after this date, inside the 21-day window
+    const day = addDays(D0, 10);
+    const s = fixture((x) => (x.logs = [log({ subject: '050', topics: ['050-09'], pct: 60, date: addDays(D0, 2) })]));
+    expect(suggestedFocus(s, day)).toBe('010');
+    const t = fixture(
+      (x) =>
+        (x.logs = [
+          log({ subject: '050', pct: 60, date: addDays(D0, 2) }),
+          log({ subject: '010', topics: ['010-07'], pct: 90, date: addDays(D0, 3) }),
+        ]),
+    );
+    expect(suggestedFocus(t, day)).toBe('050');
+  });
+
+  it('is the weakest scored subject without a close progress test, else the next exam’s first subject', () => {
+    const day = addDays(D0, 40);
+    const s = fixture(
+      (x) =>
+        (x.logs = [
+          log({ subject: '061', topics: ['061-01'], pct: 55, date: addDays(D0, 30) }),
+          log({ subject: '081', topics: ['081-01'], pct: 80, date: addDays(D0, 31) }),
+        ]),
+    );
+    expect(suggestedFocus(s, day)).toBe('061');
+    expect(suggestedFocus(fixture(), day)).toBe('010');
   });
 });
