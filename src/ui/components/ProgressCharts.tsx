@@ -10,6 +10,12 @@ const status = (v: number | null) => (v == null ? '' : v < PASS_MARK ? 'bad' : v
 
 /** Each subject on one line: the share of its ATPLQ questions seen as a bar, your score as a dot, the pass marks as lines. */
 function SubjectBars({ model, onOpen }: { model: Model; onOpen: (code: (typeof SUBJECTS)[number]['code']) => void }) {
+  // subjects without a question or a score fold into one line, so the ones you work on stand out
+  const [all, setAll] = useState(false);
+  const started = SUBJECTS.filter((x) => model.subjects[x.code].seen > 0 || model.subjects[x.code].score != null);
+  const rest = SUBJECTS.filter((x) => !started.includes(x));
+  const folds = started.length > 0 && rest.length > 1;
+  const shown = folds && !all ? started : SUBJECTS;
   return (
     <div className="pc-subjects">
       <div className="pc-legend sm mut" aria-hidden="true">
@@ -24,7 +30,7 @@ function SubjectBars({ model, onOpen }: { model: Model; onOpen: (code: (typeof S
         </span>
       </div>
       <ul className="pc-rows">
-        {SUBJECTS.map((x) => {
+        {shown.map((x) => {
           const sm = model.subjects[x.code];
           const seen = Math.round((sm.seen / Math.max(1, sm.total)) * 100);
           const score = sm.score == null ? null : Math.round(sm.score);
@@ -54,6 +60,18 @@ function SubjectBars({ model, onOpen }: { model: Model; onOpen: (code: (typeof S
         <span>50</span>
         <span>100 %</span>
       </div>
+      {folds && (
+        <p className="pc-rest sm mut">
+          {!all && (
+            <>
+              {rest.length} not started: {rest.map((x) => x.short).join(', ')}.{' '}
+            </>
+          )}
+          <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'Only started subjects' : 'Show all'}
+          </button>
+        </p>
+      )}
     </div>
   );
 }
