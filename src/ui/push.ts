@@ -1,8 +1,8 @@
 /**
- * Reminders on this device: asks the browser for a push subscription and records it, with the hours
- * chosen, in the account, where the scheduled job reads them with the plan (src/push/send.ts). Needs an account.
+ * Reminders on this device: asks the browser for a push subscription and records it, with the times
+ * chosen, in the account, where the reminder service reads them with the plan (src/push/worker.ts). Needs an account.
  */
-import { parsePushFile, pushFileText, type PushDevice, type PushFile, type PushSchedule } from '../push/pushFile';
+import { morningOf, parsePushFile, pushFileText, scheduleFrom, timesOf, type PushDevice, type PushFile } from '../push/pushFile';
 import { fromB64url, generateVapidKeys } from '../push/webpush';
 import { loadAccount } from '../sync/accountSync';
 
@@ -64,33 +64,27 @@ async function writeFile(f: PushFile): Promise<void> {
 export interface RemindersStatus {
   devices: PushDevice[];
   here: PushDevice | null;
-  /** The schedule all devices share; from an older file, the one of this device or of the last one turned on. */
-  schedule: Omit<PushSchedule, 'at'> | null;
+  /** When reminders come, in minutes since midnight, the same on every device; null before the first device is on. */
+  schedule: { times: number[]; morning?: number } | null;
 }
 
-/** The devices with reminders, this device's entry if it has one, and the shared hours. */
+/** The devices with reminders, this device's entry if it has one, and the shared times. */
 export async function remindersStatus(): Promise<RemindersStatus> {
   const file = await readFile();
   const id = loadLocal()?.id;
   const devices = file?.devices ?? [];
   const here = devices.find((d) => d.id === id) ?? null;
   const from = here ?? devices[devices.length - 1];
-  const schedule =
-    file?.schedule ?? (from ? { hours: from.hours, ...(from.morning === undefined ? {} : { morning: from.morning }) } : null);
+  const shared = file?.schedule ?? from;
+  const schedule = shared ? { times: timesOf(shared), morning: morningOf(shared) } : null;
   return { devices, here, schedule };
 }
 
-const scheduleFrom = (hours: number[], morning?: number): PushSchedule => ({
-  hours: [...new Set(hours)].sort((a, b) => a - b),
-  ...(morning === undefined ? {} : { morning }),
-  at: new Date().toISOString(),
-});
-
 /** Sets when reminders come, for every device at once. */
-export async function saveSchedule(hours: number[], morning?: number): Promise<void> {
+export async function saveSchedule(times: number[], morning?: number): Promise<void> {
   const file = await readFile();
   if (!file) throw new Error('Turn on reminders on a device first.');
-  const schedule = scheduleFrom(hours, morning);
+  const schedule = scheduleFrom(times, morning);
   const devices = file.devices.map((d) => ({ ...d, hours: schedule.hours, morning: schedule.morning }));
   await writeFile({ ...file, devices, schedule });
 }
@@ -102,8 +96,15 @@ const sameKey = (sub: PushSubscription, key: Uint8Array) => {
   return a.length === key.length && a.every((x, i) => x === key[i]);
 };
 
-/** Turns reminders on here, with the hours all devices share, asking for permission to show notifications. */
-export async function enableReminders(hours: number[], morning?: number): Promise<PushDevice> {
+/** Asks the reminder service for a test message to every device; it comes with its next look, within minutes. */
+export async function askForTest(): Promise<void> {
+  const file = await readFile();
+  if (!file?.devices.length) throw new Error('Turn on reminders on a device first.');
+  await writeFile({ ...file, testAt: new Date().toISOString() });
+}
+
+/** Turns reminders on here, with the times all devices share, asking for permission to show notifications. */
+export async function enableReminders(times: number[], morning?: number): Promise<PushDevice> {
   if ((await Notification.requestPermission()) !== 'granted')
     throw new Error('Notifications are not allowed for the planner on this device.');
   const reg = await navigator.serviceWorker.ready;
@@ -118,6 +119,8 @@ export async function enableReminders(hours: number[], morning?: number): Promis
   const j = sub.toJSON();
   if (!j.endpoint || !j.keys?.p256dh || !j.keys.auth) throw new Error('The browser gave no usable subscription.');
   const id = loadLocal()?.id ?? crypto.randomUUID();
+  // the times are the same everywhere: the other devices follow
+  const schedule = scheduleFrom(times, morning);
   const old = file.devices.find((d) => d.id === id);
   const device: PushDevice = {
     id,
@@ -125,13 +128,11 @@ export async function enableReminders(hours: number[], morning?: number): Promis
     endpoint: j.endpoint,
     p256dh: j.keys.p256dh,
     auth: j.keys.auth,
-    hours: [...new Set(hours)].sort((a, b) => a - b),
+    hours: schedule.hours,
     tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    ...(morning === undefined ? {} : { morning }),
+    ...(schedule.morning === undefined ? {} : { morning: schedule.morning }),
     since: old?.since ?? new Date().toISOString(),
   };
-  // the hours are the same everywhere: the other devices follow
-  const schedule = scheduleFrom(hours, morning);
   const devices = [
     ...file.devices
       .filter((d) => d.id !== id && d.endpoint !== device.endpoint)
@@ -179,5 +180,5 @@ export async function refreshSubscription(): Promise<void> {
   if (!file || !here) return;
   if (sub && sub.endpoint === here.endpoint) return;
   const s = file.schedule ?? here;
-  await enableReminders(s.hours, s.morning);
+  await enableReminders(timesOf(s), morningOf(s));
 }

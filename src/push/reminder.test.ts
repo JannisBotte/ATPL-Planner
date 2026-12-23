@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
 import { planDay } from '../engine/planner';
-import { parsePushFile, pushFileText, scheduleOf, type PushDevice } from './pushFile';
-import { dueNow, localTime, morningPreview, recentKeys, reminderFor, sentKey, setNames, testReminder } from './reminder';
+import { parsePushFile, pushFileText, scheduleOf, type PushDevice, scheduleFrom } from './pushFile';
+import { dueNow, localTime, morningPreview, recentKeys, reminderFor, sentKey, setNames, testDue, testReminder } from './reminder';
 
 const D0 = '2027-01-04'; // a Monday
 
@@ -99,25 +99,25 @@ describe('reminders', () => {
     const sent = new Set<string>();
     // GitHub started the job at 09:40 instead of 08:00: the preview still goes out
     const late = dueNow(d, new Date(Date.UTC(2027, 0, 4, 8, 40)), sent)!;
-    expect(late).toMatchObject({ kind: 'morning', hour: 8, date: D0 });
+    expect(late).toMatchObject({ kind: 'morning', at: 8 * 60, date: D0 });
     late.keys.forEach((k) => sent.add(k));
     expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 8, 50)), sent)).toBeNull();
     // too late: 11:10 is more than three hours after the preview
     expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 10, 10)), new Set())).toBeNull();
     // 19:20: the 18:00 reminder, 80 minutes late
-    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 18, 20)), sent)).toMatchObject({ kind: 'remind', hour: 18 });
-    sent.add(sentKey(d.id, D0, 'remind', 18));
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 18, 20)), sent)).toMatchObject({ kind: 'remind', at: 18 * 60 });
+    sent.add(sentKey(d.id, D0, 'remind', 18 * 60));
     // 19:40: too late for 18:00, not yet 21:00
     expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 18, 40)), sent)).toBeNull();
     // missed 18:00 entirely; at 21:15 only the 21:00 one comes
-    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 20, 15)), new Set())).toMatchObject({ kind: 'remind', hour: 21 });
+    expect(dueNow(d, new Date(Date.UTC(2027, 0, 4, 20, 15)), new Set())).toMatchObject({ kind: 'remind', at: 21 * 60 });
     // a preview at a reminder hour takes its place
     const same = device({ hours: [8], morning: 8 });
     const m = dueNow(same, new Date(Date.UTC(2027, 0, 4, 7, 5)), new Set())!;
     expect(m.kind).toBe('morning');
     expect(dueNow(same, new Date(Date.UTC(2027, 0, 4, 7, 15)), new Set(m.keys))).toBeNull();
-    expect(recentKeys([sentKey('a', '2027-01-01', 'remind', 8), sentKey('a', D0, 'remind', 8)], D0, 2)).toEqual([
-      sentKey('a', D0, 'remind', 8),
+    expect(recentKeys([sentKey('a', '2027-01-01', 'remind', 8 * 60), sentKey('a', D0, 'remind', 8 * 60)], D0, 2)).toEqual([
+      sentKey('a', D0, 'remind', 8 * 60),
     ]);
   });
 
@@ -184,5 +184,51 @@ describe('reminders', () => {
     // a broken schedule is left out
     const bad = parsePushFile(JSON.stringify({ version: 1, vapid, devices: [], schedule: { hours: [25], at: 'x' } }))!;
     expect(bad.schedule).toBeUndefined();
+  });
+});
+
+describe('exact reminder times', () => {
+  const at = (h: number, m: number) => new Date(Date.UTC(2027, 0, 4, h - 1, m)); // Berlin time in January
+
+  it('is due from its minute on, not before', () => {
+    const d = { ...device(), times: [17 * 60 + 40], morningAt: 6 * 60 + 35, morning: 6 };
+    expect(dueNow(d, at(17, 39), new Set())).toBeNull();
+    const due = dueNow(d, at(17, 40), new Set())!;
+    expect(due).toMatchObject({ kind: 'remind', at: 1060 });
+    expect(dueNow(d, at(17, 45), new Set(due.keys))).toBeNull();
+    expect(dueNow(d, at(6, 34), new Set())).toBeNull();
+    expect(dueNow(d, at(6, 35), new Set())).toMatchObject({ kind: 'morning', at: 395 });
+  });
+
+  it('keeps full hours for older versions, and the keys they wrote', () => {
+    const s = scheduleFrom([18 * 60 + 30, 18 * 60, 7 * 60], 6 * 60 + 15, 'x');
+    expect(s).toEqual({ hours: [7, 18], times: [420, 1080, 1110], morning: 6, morningAt: 375, at: 'x' });
+    expect(sentKey('d', D0, 'remind', 1080)).toBe(`d|${D0}|remind|18`);
+    expect(sentKey('d', D0, 'remind', 1110)).toBe(`d|${D0}|remind|18:30`);
+  });
+
+  it('comes through the settings text, and a broken time is not taken', () => {
+    const vapid = { publicKey: 'p', privateKey: { kty: 'EC' } };
+    const file = {
+      version: 1 as const,
+      vapid,
+      devices: [device()],
+      schedule: scheduleFrom([1060], 375, 'x'),
+      testAt: '2027-01-04T10:00:00Z',
+    };
+    const f = parsePushFile(pushFileText(file))!;
+    expect(f.testAt).toBe(file.testAt);
+    expect(scheduleOf(f, f.devices[0])).toMatchObject({ times: [1060], morningAt: 375 });
+    expect(parsePushFile(JSON.stringify({ ...file, schedule: { ...file.schedule, times: [1440] } }))!.schedule).toBeUndefined();
+  });
+
+  it('sends a test once, and only while it is fresh', () => {
+    const asked = '2027-01-04T23:58:00.000Z';
+    const key = testDue('d', asked, new Date('2027-01-04T23:59:00Z'), new Set())!;
+    expect(key).toContain('|test|');
+    expect(testDue('d', asked, new Date('2027-01-05T00:04:00Z'), new Set([key]))).toBeNull();
+    expect(testDue('e', asked, new Date('2027-01-05T00:04:00Z'), new Set([key]))).not.toBeNull();
+    expect(testDue('d', asked, new Date('2027-01-05T00:40:00Z'), new Set())).toBeNull();
+    expect(testDue('d', undefined, new Date(), new Set())).toBeNull();
   });
 });

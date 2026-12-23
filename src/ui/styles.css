@@ -4143,15 +4143,6 @@ b[data-sg],
   display: grid;
   gap: 12px;
 }
-.remind-hours {
-  margin-top: 6px;
-  max-height: none;
-}
-.remind-hours .chip {
-  min-width: 64px;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
 .remind-devices {
   list-style: none;
   padding: 0;
@@ -6209,4 +6200,25 @@ button.linkish {
   .pc-axis {
     margin: 2px 88px 0 56px;
   }
+}
+
+/* Reminder times (Setup) */
+.remind-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.remind-time {
+  display: inline-flex;
+  gap: 4px;
+}
+.remind-time input {
+  width: auto;
+  min-width: 104px;
+}
+.remind-morning {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 12px;
 }

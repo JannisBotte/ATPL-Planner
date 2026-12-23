@@ -3,7 +3,7 @@ import { bookmarkletText, setBookmarkletOn, useBookmarklet } from '../bookmarkle
 import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
@@ -21,7 +21,16 @@ import ReviewCard from '../components/ReviewCard';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
-import { disableReminders, enableReminders, pushSupport, remindersStatus, saveSchedule, showSample, type RemindersStatus } from '../push';
+import {
+  askForTest,
+  disableReminders,
+  enableReminders,
+  pushSupport,
+  remindersStatus,
+  saveSchedule,
+  showSample,
+  type RemindersStatus,
+} from '../push';
 
 function Num({
   label,
@@ -216,23 +225,31 @@ function SyncCard() {
   );
 }
 
-const HOURS = [7, 8, 9, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22];
-/** Hours offered for the morning preview of the day. */
-const MORNING = [6, 7, 8, 9];
-const hourLabel = (h: number) => `${String(h).padStart(2, '0')}:00`;
-const hourList = (hs: number[]) =>
-  hs
-    .map(hourLabel)
+/** The latest time a reminder can have: the service looks every 5 minutes, and a later one would miss its day. */
+const LATEST = 23 * 60 + 55;
+/** Minutes since midnight as "18:05", and back (null while the field is empty). */
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const minutesOf = (v: string) => (/^\d{2}:\d{2}/.test(v) ? Math.min(Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)), LATEST) : null);
+const clockList = (ts: number[]) =>
+  ts
+    .map(clock)
     .join(', ')
     .replace(/, ([^,]*)$/, ' and $1');
+const sortedTimes = (ts: number[]) => [...new Set(ts)].sort((a, b) => a - b);
+
+const MAX_TIMES = 8;
 
 function RemindersCard() {
   const sync = useSyncStatus();
   const user = useAccount((a) => a.user);
   const support = pushSupport();
   const [status, setStatus] = useState<RemindersStatus | null>(null);
-  const [hours, setHours] = useState<number[]>([18]);
-  const [morning, setMorning] = useState<number | undefined>(8);
+  const [times, putTimes] = useState<number[]>([18 * 60]);
+  const [morning, putMorning] = useState<number | undefined>(8 * 60);
+  // times changed here and not saved yet: a sync in the meantime leaves them alone
+  const edited = useRef(false);
+  const setTimes = (v: number[]) => ((edited.current = true), putTimes(v));
+  const setMorning = (v: number | undefined) => ((edited.current = true), putMorning(v));
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const ready = !!user;
@@ -244,9 +261,9 @@ function RemindersCard() {
       .then((r) => {
         if (!live) return;
         setStatus(r);
-        if (r.schedule) {
-          setHours(r.schedule.hours);
-          setMorning(r.schedule.morning);
+        if (r.schedule && !edited.current) {
+          putTimes(r.schedule.times);
+          putMorning(r.schedule.morning);
         }
       })
       .catch((e) => live && setNote(e instanceof Error ? e.message : 'Could not read the reminders.'));
@@ -269,17 +286,17 @@ function RemindersCard() {
   };
   const here = status?.here;
   const sched = status?.schedule;
-  const changed = !!sched && (hours.join() !== sched.hours.join() || morning !== sched.morning);
+  const changed = !!sched && (sortedTimes(times).join() !== sched.times.join() || morning !== sched.morning);
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
     <section className="card remind-card" id="set-remind">
       <h2>Reminders</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        A notification when today’s sets are still open: at the hours you pick, it names what is left. Nothing comes on rest days or once
-        everything is done. The morning preview names the day’s sets and the next exam when it is close. The hours are the same on all your
-        devices; turn reminders on once on each device that should get them. They are kept in your account; a reminder service looks every
-        10 minutes for what is due, so a message can come a few minutes after its hour.
+        A notification when today’s sets are still open: at the times you pick, it names what is left. Nothing comes on rest days or once
+        everything is done. The morning preview names the day’s sets and the next exam when it is close. The times are the same on all your
+        devices; turn reminders on once on each device that should get them. They are kept in your account; a reminder service looks every 5
+        minutes for what is due, so a message can come a few minutes after its time.
       </p>
       {user === null ? (
         <p className="sm">
@@ -307,51 +324,70 @@ function RemindersCard() {
           <p className="sm" role="status">
             {sched && status?.devices.length ? (
               <>
-                On every device with reminders at {hourList(sched.hours)}
-                {sched.morning !== undefined && <>, a preview of the day at {hourLabel(sched.morning)}</>}.{' '}
+                On every device with reminders at {clockList(sched.times)}
+                {sched.morning !== undefined && <>, a preview of the day at {clock(sched.morning)}</>}.{' '}
               </>
             ) : null}
             {here ? <b>On on this {here.label}.</b> : <b>Off on this device.</b>}
           </p>
           <div className="f">
             <span className="sm">Remind me at</span>
-            <div className="chips remind-hours" role="group" aria-label="Reminder hours">
-              {HOURS.map((h) => {
-                const on = hours.includes(h);
-                return (
-                  <button
-                    key={h}
-                    type="button"
-                    className="chip"
-                    aria-pressed={on}
+            <div className="remind-times" role="group" aria-label="Reminder times">
+              {times.map((m, i) => (
+                <span key={i} className="remind-time">
+                  <input
+                    type="time"
+                    aria-label={`Reminder ${i + 1}`}
+                    value={clock(m)}
                     disabled={busy}
-                    // one hour stays picked
-                    onClick={() =>
-                      setHours(on ? (hours.length > 1 ? hours.filter((x) => x !== h) : hours) : [...hours, h].sort((a, b) => a - b))
-                    }
-                  >
-                    {hourLabel(h)}
-                  </button>
-                );
-              })}
+                    onChange={(e) => {
+                      const v = minutesOf(e.target.value);
+                      if (v != null) setTimes(times.map((x, j) => (j === i ? v : x)));
+                    }}
+                  />
+                  {times.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${clock(m)}`}
+                      disabled={busy}
+                      onClick={() => setTimes(times.filter((_, j) => j !== i))}
+                    >
+                      ×
+                    </button>
+                  )}
+                </span>
+              ))}
+              {times.length < MAX_TIMES && (
+                <button type="button" disabled={busy} onClick={() => setTimes([...times, Math.min(Math.max(...times) + 60, LATEST)])}>
+                  <Icon name="plus" /> Add a time
+                </button>
+              )}
             </div>
           </div>
           <div className="f">
-            <span className="sm">Morning preview</span>
-            <div className="chips" role="group" aria-label="Morning preview">
-              {[undefined, ...MORNING].map((h) => (
-                <button
-                  key={h ?? 'off'}
-                  type="button"
-                  className="chip"
-                  aria-pressed={morning === h}
+            <label className="remind-morning">
+              <input
+                type="checkbox"
+                checked={morning !== undefined}
+                disabled={busy}
+                onChange={(e) => setMorning(e.target.checked ? 8 * 60 : undefined)}
+              />{' '}
+              Morning preview
+            </label>
+            {morning !== undefined && (
+              <span className="remind-time">
+                <input
+                  type="time"
+                  aria-label="Morning preview time"
+                  value={clock(morning)}
                   disabled={busy}
-                  onClick={() => setMorning(h)}
-                >
-                  {h === undefined ? 'Off' : hourLabel(h)}
-                </button>
-              ))}
-            </div>
+                  onChange={(e) => {
+                    const v = minutesOf(e.target.value);
+                    if (v != null) setMorning(v);
+                  }}
+                />
+              </span>
+            )}
           </div>
           <div className="row">
             {!here && (
@@ -360,7 +396,8 @@ function RemindersCard() {
                 disabled={busy}
                 onClick={() =>
                   void run(async () => {
-                    await enableReminders(hours, morning);
+                    await enableReminders(times, morning);
+                    edited.current = false;
                     return '';
                   })
                 }
@@ -372,14 +409,32 @@ function RemindersCard() {
               <button
                 className={here ? 'pri' : ''}
                 disabled={busy}
-                onClick={() => void run(async () => (await saveSchedule(hours, morning), 'Saved for all your devices.'))}
+                onClick={() =>
+                  void run(async () => (await saveSchedule(times, morning), (edited.current = false), 'Saved for all your devices.'))
+                }
               >
                 Save for all devices
               </button>
             )}
-            <button disabled={busy} onClick={() => void run(async () => (await showSample(), 'A sample notification was shown.'))}>
-              Show a sample
-            </button>
+            {here ? (
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void run(
+                    async () => (
+                      await askForTest(),
+                      'Test on its way: it reaches every device with reminders within about 5 minutes. You can close the planner.'
+                    ),
+                  )
+                }
+              >
+                Send a test
+              </button>
+            ) : (
+              <button disabled={busy} onClick={() => void run(async () => (await showSample(), 'A sample notification was shown.'))}>
+                Show a sample
+              </button>
+            )}
             {here && (
               <button
                 className="danger"
