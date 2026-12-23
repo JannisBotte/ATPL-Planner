@@ -9,7 +9,7 @@ It plans around:
 - **Your results**: spaced repetition per topic (1-3-7-14-30 days; under 75 % a topic comes back the next day), even coverage across all topics, weak subjects first
 - **Phases**: course, PT prep (FreeTAS first), full-bank sprint, mock-exam weeks, "last 100", exam eve
 
-Everything runs in the browser. Data stays in `localStorage`; signing in with an account (Firebase) syncs laptop, iPad and iPhone and keeps the reminder settings. Reminders are sent by a Cloudflare Worker (`src/push/worker.ts`, `wrangler.jsonc`) that checks every 5 minutes and reads accounts with a service account key (its secret `FIREBASE_SERVICE_ACCOUNT`); Cloudflare deploys it from `main` with `npx wrangler deploy`. The GitHub job (`src/push/send.ts`, `.github/workflows/remind.yml`) sends the same messages, but GitHub starts it only a few times a day; run by hand, it sends a test.
+Everything runs in the browser. Data stays in `localStorage`; signing in with an account (Firebase) syncs laptop, iPad and iPhone and keeps the reminder settings. Reminders are sent by a Cloudflare Worker (`src/push/worker.ts`, `wrangler.jsonc`) that checks every 5 minutes and reads accounts with a service account key (its secret `FIREBASE_SERVICE_ACCOUNT`); Cloudflare deploys it from `main` with `npx wrangler deploy`. The GitHub job (`src/push/send.ts`, `.github/workflows/remind.yml`) sends the same messages and is only started by hand, to check reminders.
 
 ## Use it
 

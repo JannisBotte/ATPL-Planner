@@ -1,6 +1,6 @@
 /**
- * The reminder job on GitHub (.github/workflows/remind.yml), built for Node by `npm run build:remind`. GitHub starts it
- * only a few times a day, so the reminders on time come from the Cloudflare Worker (src/push/worker.ts).
+ * The reminder job on GitHub (.github/workflows/remind.yml), built for Node by `npm run build:remind` and
+ * started by hand to check reminders; the ones on time come from the Cloudflare Worker (src/push/worker.ts).
  * It reads every account's reminder settings and plan (Firestore, src/push/firestore.ts) and, from before accounts,
  * the planner's gists; for each device whose reminder hour it is, it sends today's open sets, if any. It logs
  * counts and device names only, as the job's log is public.
