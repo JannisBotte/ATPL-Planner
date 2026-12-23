@@ -7,7 +7,7 @@
   --ink: light-dark(#0f1a2a, #e6ecf4);
   --mut: light-dark(#5a6678, #95a2b6);
   --line: light-dark(#dde3ea, #253144);
-  --brand: light-dark(#0b6e8a, #4cc4e2);
+  --brand: light-dark(#1d5fd1, #7fb0ff);
   --brand-ink: light-dark(#ffffff, #04202a);
   --brand-soft: light-dark(#e3f2f6, #10303a);
   --accent: light-dark(#b45309, #fbbf24);
@@ -419,7 +419,7 @@ label.chk {
   color: var(--mut);
 }
 .seg button[aria-pressed='true'] {
-  background: var(--surface);
+  background: light-dark(#ffffff, #2b3b55);
   color: var(--ink);
   box-shadow: var(--shadow);
   font-weight: 600;
@@ -499,34 +499,6 @@ details > summary {
 }
 
 /* ---------- today ---------- */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-}
-.stat {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-  display: grid;
-  gap: 4px;
-  box-shadow: var(--shadow);
-  align-content: start;
-}
-.stat span {
-  font-size: 13px;
-  color: var(--mut);
-  font-weight: 500;
-}
-.stat b {
-  font-size: 22px;
-  line-height: 1.2;
-}
-.stat small {
-  font-size: 13px;
-  color: var(--mut);
-}
 .progress {
   height: 8px;
   border-radius: 999px;
@@ -556,19 +528,14 @@ details > summary {
 .task {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--mc, var(--line));
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .task.next {
   border-color: color-mix(in srgb, var(--mc) 50%, var(--line));
-  border-left-color: var(--mc);
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--mc) 14%, transparent),
     var(--shadow);
-}
-.task.done {
-  border-left-color: var(--ok);
 }
 .task.done .task-title h3,
 .task.done .task-q {
@@ -3112,14 +3079,12 @@ button.wide {
 .appbar {
   border-bottom: 1px solid var(--line);
 }
-.stat span,
 .page-head .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 11.5px;
   font-weight: 600;
 }
-.stat b,
 .task-q b,
 .num,
 .cell .dn,
@@ -3368,13 +3333,6 @@ html[data-theme='dark'] {
   --shadow-2: light-dark(rgb(15 26 42 / 5%), rgb(0 0 0 / 20%));
   --shadow: 0 1px 2px var(--shadow-1), 0 6px 18px var(--shadow-2);
 }
-.stat {
-  border-radius: var(--radius);
-}
-.stat b {
-  font-size: 24px;
-  letter-spacing: -0.01em;
-}
 .theme-toggle {
   border: 1px solid var(--line);
   background: var(--surface);
@@ -3382,8 +3340,9 @@ html[data-theme='dark'] {
 
 /* ---------- calmer colours: blue only for actions, links and where you are; the rest in neutral tones ---------- */
 :root {
-  --brand: light-dark(#0b6e8a, #5fb0c6);
-  --brand-soft: light-dark(#e6f1f5, #15303a);
+  --brand: light-dark(#1d5fd1, #7fb0ff);
+  --brand-ink: light-dark(#ffffff, #071a3a);
+  --brand-soft: light-dark(#e8f0fe, #14284b);
   /* new questions, the bulk of a plan, in a quiet slate rather than the brand blue */
   --m-unseen: light-dark(#5b6b82, #9aa9bf);
   --m-mixed: light-dark(#94a0b2, #5d6a7d);
@@ -3441,23 +3400,6 @@ html[data-theme='dark'] {
   color: inherit;
 }
 
-/* phones: the day's figures compact, so the sets come into view sooner */
-@media (max-width: 560px) {
-  .stats {
-    gap: 8px;
-  }
-  .stat {
-    padding: 10px 12px;
-    gap: 2px;
-  }
-  .stat b {
-    font-size: 20px;
-  }
-  .stat small {
-    font-size: 12px;
-  }
-}
-
 /* ---------- colour by meaning: each part of the planner has its own colour, the same on every page ----------
  * plan and new questions blue, school and lessons teal, reviews violet, wrong answers rose,
  * progress tests amber, the LBA red, progress green; subjects by family. Soft tints instead of grey. */
@@ -3496,60 +3438,6 @@ html[data-theme='dark'] {
 }
 .callout.school-line {
   --tone: var(--c-school);
-}
-
-/* the day's figures: a colour each, as a line on top */
-.stat {
-  position: relative;
-  overflow: hidden;
-  --tone: var(--c-plan);
-}
-.stat::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--tone);
-}
-.stats .stat:nth-child(1) {
-  --tone: var(--c-ok);
-}
-.stats .stat:nth-child(2) {
-  --tone: var(--c-plan);
-}
-.stats .stat:nth-child(3) {
-  --tone: var(--c-pt);
-}
-.stats .stat:nth-child(4) {
-  --tone: var(--c-review);
-}
-.stat > span:first-child {
-  color: color-mix(in oklab, var(--tone) 75%, var(--ink));
-}
-.stat .progress i {
-  background: var(--tone);
-}
-
-/* the figures on Progress: the same coloured line */
-.kpi {
-  position: relative;
-  overflow: hidden;
-}
-.kpi::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--tone, var(--c-plan));
-}
-.kpis .kpi:nth-child(1) {
-  --tone: var(--c-ok);
-}
-.kpis .kpi:nth-child(2) {
-  --tone: var(--c-plan);
-}
-.kpis .kpi:nth-child(3) {
-  --tone: var(--c-pt);
 }
 
 /* where you are: each page in its colour, in the bar, the tab bar and the page head */
@@ -3898,7 +3786,8 @@ b[data-sg],
   opacity: 0.6;
 }
 .spark-pass-t {
-  font-size: 9px;
+  stroke: none;
+  font-size: 10.5px;
   fill: var(--mut);
 }
 .spark-line {
@@ -4491,7 +4380,6 @@ b[data-sg],
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--ok);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -4753,16 +4641,6 @@ button.tt-import-fold .sm {
   margin-bottom: 6px;
 }
 
-/* Today: the exam and phase tiles open their pages */
-a.stat-link {
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 0.15s;
-}
-a.stat-link:hover {
-  border-color: var(--brand);
-}
-
 /* History: which results the figures count (they follow the filters) */
 .kpi-scope {
   margin: 0 4px 6px;
@@ -4885,11 +4763,6 @@ html.xmas .logo {
 }
 html.xmas .logo .xmas-hat {
   display: inline;
-}
-html.xmas {
-  --brand: light-dark(#17683f, #6fd39b);
-  --brand-ink: light-dark(#ffffff, #052614);
-  --brand-soft: light-dark(#e6f4ec, #11301f);
 }
 /* a string of lights under the app bar */
 html.xmas .appbar::after {
@@ -5626,8 +5499,6 @@ main #lba-h,
 [data-tip] {
   cursor: help;
 }
-.stat > span[data-tip],
-.stat > b[data-tip],
 th span[data-tip] {
   text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
@@ -5962,173 +5833,60 @@ button.linkish {
   color: var(--brand);
 }
 
-/* Progress: at a glance */
+/* Progress: the last 12 weeks */
 .pc-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 24px 32px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px 40px;
 }
 .pc-h {
-  margin: 0 0 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.pc-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-bottom: 6px;
-}
-.pc-legend i {
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 4px;
-}
-.pc-key-bar {
-  width: 14px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--brand);
-}
-.pc-key-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ink);
-  border: 2px solid var(--surface);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.pc-key-line {
-  width: 0;
-  height: 12px;
-  border-left: 2px dashed var(--mut);
-}
-.pc-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.pc-row {
-  display: grid;
-  grid-template-columns: 52px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 30px;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pc-row:hover,
-.pc-row:focus-visible {
-  background: var(--brand-soft);
-}
-.pc-name {
   font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
 }
-.pc-track {
+.pc-cols,
+.pc-score {
   position: relative;
-  height: 10px;
-  border-radius: 5px;
-  background: var(--line);
+  height: 150px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+  /* two quiet lines to read heights by */
+  background:
+    linear-gradient(var(--line), var(--line)) 0 18% / 100% 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 59% / 100% 1px no-repeat;
 }
-.pc-bar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 5px;
-  background: var(--brand);
-}
-.pc-mark {
-  position: absolute;
-  top: -4px;
-  bottom: -4px;
-  border-left: 2px dashed var(--mut);
-  opacity: 0.7;
-}
-.pc-mark.safe {
-  opacity: 0.4;
-}
-.pc-dot {
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border-radius: 50%;
-  background: var(--ink);
-  box-shadow: 0 0 0 2px var(--surface);
-}
-.pc-dot.bad {
-  background: var(--bad);
-}
-.pc-dot.warn {
-  background: var(--warn);
-}
-.pc-dot.ok {
-  background: var(--ok);
-}
-.pc-val {
-  width: 92px;
-  white-space: nowrap;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.pc-axis {
-  display: flex;
-  justify-content: space-between;
-  margin: 2px 102px 0 66px;
-  font-size: 11px;
+.pc-score {
+  background: none;
 }
 .pc-cols {
-  position: relative;
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 4px;
-  align-items: end;
-  height: 120px;
-  border-bottom: 1px solid var(--line);
 }
 .pc-col {
   height: 100%;
   display: flex;
-  align-items: flex-end;
-  cursor: default;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+}
+.pc-col b {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 .pc-col i {
   display: block;
-  width: 100%;
-  min-height: 2px;
+  width: min(24px, 70%);
+  min-height: 3px;
   border-radius: 4px 4px 0 0;
-  background: var(--brand);
-  opacity: 0.75;
+  background: color-mix(in oklab, var(--brand) 55%, var(--surface));
+}
+.pc-col i.none {
+  min-height: 0;
 }
 .pc-col.now i,
 .pc-col:hover i {
-  opacity: 1;
-}
-.pc-top {
-  position: absolute;
-  top: -2px;
-  left: 0;
-  font-size: 11px;
-}
-.pc-weeks .pc-h + .pc-cols {
-  margin-top: 14px;
-}
-.pc-weeks .pc-h:not(:first-child) {
-  margin-top: 16px;
-}
-.pc-score {
-  position: relative;
-  height: 90px;
-  border-bottom: 1px solid var(--line);
+  background: var(--brand);
 }
 .pc-score svg {
   position: absolute;
@@ -6139,22 +5897,21 @@ button.linkish {
 }
 .pc-score polyline {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--brand);
   stroke-width: 2;
-  opacity: 0.55;
+  stroke-linejoin: round;
 }
 .pc-pass {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 2px dashed var(--mut);
-  opacity: 0.7;
+  border-top: 1.5px dashed var(--mut);
 }
 .pc-pass span {
   position: absolute;
-  right: 0;
-  top: -18px;
-  font-size: 11px;
+  left: 0;
+  top: 4px;
+  font-size: 12px;
 }
 .pc-pt {
   position: absolute;
@@ -6164,6 +5921,14 @@ button.linkish {
   border-radius: 50%;
   background: var(--ink);
   box-shadow: 0 0 0 2px var(--surface);
+}
+.pc-pt b {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  font-size: 13px;
+  white-space: nowrap;
 }
 .pc-pt.bad {
   background: var(--bad);
@@ -6177,10 +5942,12 @@ button.linkish {
 .pc-xlabels {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  gap: 4px;
   margin: 4px 0 8px;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
+}
+.pc-xlabels > span:last-child {
+  justify-self: end;
 }
 .pc-table {
   margin-top: 8px;
@@ -6192,17 +5959,272 @@ button.linkish {
   padding: 3px 6px;
   border-bottom: 1px solid var(--line);
 }
-@media (max-width: 520px) {
-  .pc-row {
-    grid-template-columns: 44px 1fr auto;
+
+/* Progress: a tile for each subject */
+.tile-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.tile-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tile-key-ring {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--brand);
+  border-left-color: color-mix(in oklab, var(--brand) 22%, var(--surface));
+}
+.tile-key-col {
+  width: 5px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--mut);
+}
+.tile-key {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  /* the open subject takes a full row; the tiles after it still fill the row it was in */
+  grid-auto-flow: dense;
+  gap: 12px;
+}
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
+  min-height: 0;
+  padding: 14px;
+  text-align: left;
+  font-weight: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition:
+    border-color 0.15s,
+    transform 0.15s;
+}
+.tile:hover {
+  background: var(--surface);
+  border-color: color-mix(in oklab, var(--brand) 45%, var(--line));
+  transform: translateY(-1px);
+}
+.tile.on {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.tile .ring {
+  --ring-track: color-mix(in oklab, var(--brand) 13%, var(--surface));
+}
+.tile-seen {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.tile-seen small {
+  font-size: 10px;
+}
+.tile-txt,
+.tile-score {
+  display: grid;
+  gap: 1px;
+}
+.tile-name {
+  font-size: 17px;
+}
+.tile-full {
+  font-size: 13px;
+  color: var(--mut);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-score {
+  text-align: right;
+}
+.tile-score b {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.tile-score small {
+  font-size: 12px;
+  color: var(--mut);
+}
+.tile.idle .tile-score b {
+  color: var(--mut);
+  font-weight: 500;
+}
+.tile-topics {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 3px;
+  height: 32px;
+}
+.tile-topics > i {
+  flex: 1 1 0;
+  max-width: 12px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 3px;
+  background: var(--surface-2);
+}
+.tile-topics > i > i {
+  width: 100%;
+  border-radius: 3px;
+}
+:is(.tile-topics, .tile-legend, .weak-bar) i.bad {
+  background: var(--bad);
+}
+:is(.tile-topics, .tile-legend, .weak-bar) i.warn {
+  background: var(--warn);
+}
+:is(.tile-topics, .tile-legend, .weak-bar) i.ok {
+  background: var(--ok);
+}
+.tile-detail {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--surface);
+  border: 1px solid var(--brand);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.tile-class {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tile-figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+}
+.tile-figs dt {
+  justify-self: start;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.tile-figs dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tile-figs small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mut);
+}
+@media (max-width: 620px) {
+  .tile-grid {
+    grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .pc-val {
-    width: 80px;
+  .tile {
+    padding: 12px;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 10px;
   }
-  .pc-axis {
-    margin: 2px 88px 0 56px;
+  .tile-full {
+    display: none;
   }
+  .tile-score {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+    text-align: left;
+  }
+  .tile-txt {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .tile-score {
+    display: block;
+    white-space: nowrap;
+  }
+  .tile-score b {
+    font-size: 16px;
+    margin-right: 5px;
+  }
+  /* the topics without sideways scrolling: name, seen, score and open wrong answers */
+  .tile-detail .subj-topics :is(th, td) {
+    padding-inline: 4px;
+  }
+  .tile-detail .subj-topics :is(th, td):last-child {
+    display: none;
+  }
+  .tile-detail .subj-topics .barx {
+    min-width: 0;
+    width: 60px;
+  }
+  .tile-detail .subj-topics td.r {
+    white-space: nowrap;
+  }
+  .tile-detail .subj-topics th {
+    white-space: normal;
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  .tile-detail {
+    padding: 14px 12px;
+  }
+}
+
+/* Progress: two lists side by side where there is room */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.pair:empty {
+  display: none;
+}
+/* score, a small bar with the pass mark, topic, date; on phones the date goes under the topic */
+.weak li:has(.weak-bar) {
+  grid-template-columns: 48px 72px minmax(0, 1fr) auto;
+  align-items: center;
+}
+@media (max-width: 620px) {
+  .weak li:has(.weak-bar) {
+    grid-template-columns: 48px 56px minmax(0, 1fr);
+  }
+  .weak li:has(.weak-bar) > span:last-child {
+    grid-column: 3;
+    margin-top: -8px;
+  }
+}
+.weak-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+.weak-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+}
+.weak-bar i.mark {
+  inset: -3px auto -3px auto;
+  border-left: 1.5px solid var(--mut);
+  border-radius: 0;
+}
+.panel-v small {
+  font-weight: 500;
 }
 
 /* Reminder times (Setup) */
@@ -6249,15 +6271,6 @@ button.linkish {
   .start-small.comeback .start-hint {
     display: none;
   }
-}
-
-/* Progress, At a glance: the subjects not started yet, in one line */
-.pc-rest {
-  margin: 10px 0 0;
-}
-.pc-xlabels > span:last-child {
-  display: flex;
-  justify-content: flex-end;
 }
 
 /* History on phones: time, questions and score on one line, so a day fits in half the height */
@@ -6314,4 +6327,155 @@ button.linkish {
   background: var(--ok-soft);
   color: var(--ok);
   vertical-align: middle;
+}
+
+/* a share as a ring */
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ring-in {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+.ring-track {
+  stroke: var(--ring-track, var(--surface-2));
+}
+.ring-fill {
+  stroke: var(--ring, var(--brand));
+  transition: stroke-dasharray 0.5s ease;
+}
+
+/* Today: the day at a glance, an instrument panel in the logo's night blue, the same in light and dark */
+.panel {
+  color-scheme: dark;
+  --ink: #f4f8ff;
+  --mut: #a9bddf;
+  --ring: #ffc53d;
+  --ring-track: rgb(255 255 255 / 14%);
+  color: var(--ink);
+  background: radial-gradient(120% 160% at 0% 0%, rgb(70 140 255 / 38%), transparent 55%), linear-gradient(135deg, #123f8f, #091f4b);
+  border-radius: 20px;
+  padding: 20px 22px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0;
+  align-items: center;
+  box-shadow: 0 8px 24px rgb(10 42 102 / 20%);
+}
+.panel small {
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.panel-day {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.panel-day > div,
+.panel-part {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.panel-part {
+  align-self: stretch;
+  color: inherit;
+  text-decoration: none;
+  padding-left: 22px;
+  border-left: 1px solid rgb(255 255 255 / 14%);
+}
+a.panel-part:hover .panel-v {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.panel-k {
+  justify-self: start;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.panel-v {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.panel .ring b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.panel .ring b small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.panel .ring .icon {
+  width: 34px;
+  height: 34px;
+  color: var(--ring);
+}
+@media (max-width: 760px) {
+  .panel {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    row-gap: 14px;
+  }
+  .panel-day {
+    grid-column: 1 / -1;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgb(255 255 255 / 14%);
+  }
+  .panel-part {
+    padding-left: 14px;
+    align-content: start;
+  }
+  .panel-day + .panel-part {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .panel-v {
+    font-size: 21px;
+  }
+  .panel-day .panel-v {
+    font-size: 26px;
+  }
+}
+
+/* Today on wide screens: the sets on the left, tomorrow and the week beside them */
+.today-grid,
+.today-main,
+.today-side {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+@media (min-width: 1080px) {
+  .today-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+.today-main .add-btn {
+  justify-self: start;
+}
+.steps-fold {
+  margin: 0 0 10px;
+}
+@media (min-width: 1080px) {
+  .today-side .week .week-figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
