@@ -599,6 +599,13 @@ export default function Guide() {
       <section className="card" id="help">
         <h2>10. Questions and problems</h2>
         <dl>
+          <dt>I have a question about the planner or my plan.</dt>
+          <dd>
+            Tap the speech bubble at the top (<b>Ask the planner</b>), or type your question into the search. An AI answers from this guide,
+            in your language. With <b>Use my plan and scores</b> it also sees today’s sets, your scores and exam dates, never your name,
+            email or notes; the chat is not saved. You need to be signed in, and there are 15 questions a day. It can be wrong, so check
+            what matters here.
+          </dd>
           <dt>Today shows nothing to do.</dt>
           <dd>
             Check that you added at least one LBA exam day, that your planning start date has passed, and that the subjects are not all

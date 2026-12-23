@@ -146,6 +146,7 @@ The planner is free, and anyone can use it with the link: https://atpl-planner.w
 - Reminders work for everyone with an account: Setup › Reminders on each device (section 7).\n\
 \n\
 ## 10. Questions and problems\n\
+- I have a question about the planner or my plan.: Tap the speech bubble at the top (Ask the planner), or type your question into the search. An AI answers from this guide, in your language. With Use my plan and scores it also sees today’s sets, your scores and exam dates, never your name, email or notes; the chat is not saved. You need to be signed in, and there are 15 questions a day. It can be wrong, so check what matters here.\n\
 - Today shows nothing to do.: Check that you added at least one LBA exam day, that your planning start date has passed, and that the subjects are not all marked To come on the Progress page. Rest days and exam days are free on purpose.\n\
 - The plan is too much or too little.: Change the study time per day type in Settings: today’s open sets and the days ahead follow at once.\n\
 - The click instructions don’t match ATPLQ.: Check the country and question filter in Settings → ATPLQ.\n\

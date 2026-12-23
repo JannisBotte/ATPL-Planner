@@ -37,7 +37,7 @@ const GUIDE_WORDS: Record<string, string> = {
   extension: 'chrome edge firefox install update zip atplq freetas read results prepare',
   sync: 'ipad iphone safari home screen userscripts token gist devices reminders',
   backup: 'export import file restore save',
-  help: 'faq problems not working support',
+  help: 'ai assistant chat ask faq problems not working support',
 };
 
 export const PLACES: Place[] = [
