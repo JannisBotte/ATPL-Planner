@@ -75,8 +75,8 @@ export default function Guide() {
             <b>
               <Link to="/subjects">Progress</Link>:
             </b>{' '}
-            mark the subjects you have already finished as <i>Finished</i>. Subjects with lessons in the timetable count as <i>In class</i>{' '}
-            by themselves.
+            tap a subject (or choose <b>Table</b>) and mark those you have already finished as <i>Finished</i>. Subjects with lessons in the
+            timetable count as <i>In class</i> by themselves.
           </li>
           <li>
             Optional but recommended: install the <a href="#extension">browser extension</a> and set up{' '}
@@ -361,9 +361,10 @@ export default function Guide() {
             <Link to="/subjects">Progress</Link>
           </dt>
           <dd>
-            Coverage and score per subject and topic, and whether a subject is exam-ready (85&nbsp;% and up). Tap a topic under{' '}
-            <b>Needs work</b> or <b>Coming reviews</b> to open it in the subject table, or a day of the coming reviews to see only its
-            topics.
+            A tile for each subject: the ring shows how many of its questions you have seen, the columns your score in each topic. Tap a
+            tile for its topics, FreeTAS score and mocks, or choose <b>Table</b> for all subjects in a list. A subject is exam-ready at
+            85&nbsp;% and up. Tap a topic under <b>Needs work</b> or <b>Coming reviews</b> to open it in its subject, or a day of the coming
+            reviews to see only its topics.
           </dd>
           <dt>
             <Link to="/history">History</Link>

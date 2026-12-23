@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { daysBetween, fmtDate, today } from '../../domain/dates';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
@@ -14,6 +14,8 @@ import HowYouStudy from '../components/HowYouStudy';
 import CourseCard from '../components/CourseCard';
 import WrongCard from '../components/WrongCard';
 import ProgressCharts from '../components/ProgressCharts';
+import Ring from '../components/Ring';
+import SubjectTiles from '../components/SubjectTiles';
 import TopicNotes from '../components/TopicNotes';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
@@ -67,7 +69,7 @@ export default function Subjects() {
   const cfModel = useMemo(() => buildModel(s, today()), [s]);
   const subScores = useMemo(() => subtopicScores(s.logs), [s.logs]);
   const [open, setOpen] = useState<SubjectCode | null>(null);
-  // a topic picked under "Needs work": its subject opens in the table and the page scrolls to it
+  // a topic picked under "Needs work": its subject opens and the page scrolls to it
   const [focus, setFocus] = useState<string | null>(null);
   const show = (code: SubjectCode, topic: string) => {
     setOpen(code);
@@ -88,205 +90,294 @@ export default function Subjects() {
       sm.mocks.slice(-2).every((k) => k.pct >= SAFE_MARK)
     );
   }).length;
+  const [params, setParams] = useSearchParams();
+  const table = params.get('view') === 'table';
+  const statusOf = (code: SubjectCode) => s.subjectStatus[code] ?? subjectStatusOn(s, code, today());
+  const statusSelect = (code: SubjectCode) => (
+    <select
+      className="subj-status"
+      value={statusOf(code)}
+      onChange={(e) => setStatus(code, e.target.value as SubjectStatus)}
+      aria-label={`${SUBJECT[code].short} status`}
+    >
+      <option value="notStarted">To come</option>
+      <option value="inClass">In class now</option>
+      <option value="finished">Finished</option>
+    </select>
+  );
+  // a subject opened: its score over time and every topic, the same in both views
+  const detail = (code: SubjectCode) => {
+    const x = SUBJECT[code];
+    return (
+      <>
+        <Trend code={x.code} />
+        <div className="subj-topics">
+          <table>
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>
+                  <span data-tip={TIP.seen}>Seen</span>
+                </th>
+                <th className="r">
+                  <span data-tip={TIP.score}>Score</span>
+                </th>
+                <th className="r">
+                  <span data-tip={TIP.openWrong}>Open wrong</span>
+                </th>
+                <th className="r">Last</th>
+              </tr>
+            </thead>
+            <tbody>
+              {x.topics.map((t) => {
+                const tm = m.topics[t.id];
+                return (
+                  <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
+                    <td>
+                      <b>{t.id}</b> {t.title}
+                      {t.subtopics.some((x) => subScores[x.id]) && (
+                        <span className="sub-scores sm">
+                          {t.subtopics
+                            .filter((x) => subScores[x.id])
+                            .map((x) => (
+                              <span key={x.id} title={`${x.title}: last ${subScores[x.id].questions} questions`}>
+                                {x.code} {x.title} <b className={cls(subScores[x.id].pct)}>{subScores[x.id].pct} %</b>
+                              </span>
+                            ))}
+                        </span>
+                      )}
+                      <TopicNotes topics={[t.id]} compact />
+                    </td>
+                    <td>
+                      <div className="barx">
+                        <i style={{ width: `${coverageOf(tm) * 100}%` }} />
+                      </div>
+                      <span className="sm mut">
+                        {Math.round(tm.seen)} / {tm.total}
+                      </span>
+                    </td>
+                    <td className={`r ${cls(tm.score)}`}>{pct(tm.score)}</td>
+                    <td className="r">{tm.wrongOpen || '–'}</td>
+                    <td className="r">{tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  };
+  // in the tiles the subject's own figures stand above that
+  const tileDetail = (code: SubjectCode) => {
+    const x = SUBJECT[code];
+    const sm = m.subjects[code];
+    const f = ft.subjects[code];
+    return (
+      <>
+        <div className="shd">
+          <h3>
+            <b data-sg={subjectGroup(code)}>{x.short}</b> {x.code} {x.name}
+          </h3>
+          <label className="tile-class sm">
+            <span data-tip={TIP.inClass}>In class</span> {statusSelect(code)}
+          </label>
+        </div>
+        <dl className="tile-figs">
+          <div>
+            <dt data-tip={TIP.seen}>ATPLQ seen</dt>
+            <dd>
+              {Math.round(sm.seen).toLocaleString('en-GB')} <small>of {sm.total.toLocaleString('en-GB')}</small>
+            </dd>
+          </div>
+          <div>
+            <dt data-tip={TIP.score}>Score</dt>
+            <dd className={cls(sm.score)}>{pct(sm.score)}</dd>
+          </div>
+          <div>
+            <dt data-tip={TIP.freetas}>FreeTAS</dt>
+            <dd>
+              {f.seen ? pct(f.score) : '–'} {f.seen > 0 && <small>{Math.round(f.seen)} questions</small>}
+            </dd>
+          </div>
+          <div>
+            <dt data-tip={TIP.mocks}>Mocks</dt>
+            <dd>
+              {sm.mocks.length || '–'} {sm.mocks.length > 0 && <small>best {Math.max(...sm.mocks.map((k) => k.pct))} %</small>}
+            </dd>
+          </div>
+          <div>
+            <dt data-tip={TIP.lastPractised}>Last practised</dt>
+            <dd>{sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}</dd>
+          </div>
+        </dl>
+        {detail(code)}
+      </>
+    );
+  };
+  const started = Object.values(m.topics).filter((t) => t.seen > 0).length;
   return (
     <main>
       <Hero page="/subjects">
         <h1>Progress</h1>
         <p className="lede">
-          Set each subject to <b>Finished</b>, <b>In class now</b> or <b>To come</b>; open a subject for its topics.{' '}
-          <b>{Math.round(seen)}</b> of {total} ATPLQ questions seen ({Math.round((seen / Math.max(1, total)) * 100)} %) · {ready} of 13
-          subjects exam-ready · counted from your results in <Link to="/history">History</Link> · <Link to="/counts">question counts</Link>
+          Counted from your results in <Link to="/history">History</Link>. Question totals: <Link to="/counts">question counts</Link>.
         </p>
       </Hero>
-      <section className="kpis three">
-        <div className="kpi">
-          <b>{s.logs.reduce((a, l) => a + l.questions, 0)}</b>
-          <span>questions saved</span>
+      <section className="panel" aria-label="Progress in figures">
+        <div className="panel-day">
+          <Ring value={seen / Math.max(1, total)} size={84} width={9}>
+            <b>
+              {seen > 0 && seen / total < 0.01 ? '<1' : Math.round((seen / Math.max(1, total)) * 100)}
+              <small>%</small>
+            </b>
+          </Ring>
+          <div>
+            <span className="panel-k" data-tip={TIP.seen}>
+              ATPLQ seen
+            </span>
+            <b className="panel-v">{Math.round(seen).toLocaleString('en-GB')}</b>
+            <small>of {total.toLocaleString('en-GB')} questions</small>
+          </div>
         </div>
-        <div className="kpi">
-          <b>
-            {Object.values(m.topics).filter((t) => t.seen > 0).length} / {Object.keys(m.topics).length}
+        <div className="panel-part">
+          <span className="panel-k">Topics started</span>
+          <b className="panel-v">
+            {started} <small>of {Object.keys(m.topics).length}</small>
           </b>
-          <span>topics started</span>
+          <small>{s.logs.reduce((a, l) => a + l.questions, 0).toLocaleString('en-GB')} questions saved</small>
         </div>
-        <div className="kpi" data-tip={TIP.examReady}>
-          <b>{ready} / 13</b>
-          <span>subjects exam&#8209;ready</span>
+        <div className="panel-part">
+          <span className="panel-k" data-tip={TIP.examReady}>
+            Exam&#8209;ready
+          </span>
+          <b className="panel-v">
+            {ready} <small>of 13</small>
+          </b>
+          <small>subjects</small>
         </div>
       </section>
-      <ProgressCharts
-        state={s}
-        model={m}
-        onOpen={(code) => {
-          setOpen(code);
-          requestAnimationFrame(() => document.getElementById(`subj-${code}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-        }}
-      />
-      <section className="card" style={{ overflowX: 'auto' }}>
-        <table className="subj-table">
-          <thead>
-            <tr>
-              <th>Subject</th>
-              <th>
-                <span data-tip={TIP.inClass}>In class</span>
-              </th>
-              <th>
-                <span data-tip={TIP.seen}>ATPLQ seen</span>
-              </th>
-              <th className="r">
-                <span data-tip={TIP.score}>Score</span>
-              </th>
-              <th className="r">
-                <span data-tip={TIP.freetas}>FreeTAS</span>
-              </th>
-              <th className="r">
-                <span data-tip={TIP.mocks}>Mocks</span>
-              </th>
-              <th className="r">
-                <span data-tip={TIP.lastPractised}>Last practised</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {SUBJECTS.map((x) => {
-              const sm = m.subjects[x.code];
-              const f = ft.subjects[x.code];
-              const st = s.subjectStatus[x.code] ?? subjectStatusOn(s, x.code, today());
-              return (
-                <Fragment key={x.code}>
-                  <tr className="subj-row" id={`subj-${x.code}`}>
-                    <td className="subj-name">
-                      <button className="link" onClick={() => setOpen(open === x.code ? null : x.code)} aria-expanded={open === x.code}>
-                        <b data-sg={subjectGroup(x.code)}>{x.short}</b>
-                      </button>{' '}
-                      <span className="sm mut">
-                        {x.code} {x.name}
-                      </span>
-                    </td>
-                    <td data-label="In class">
-                      <select
-                        className="subj-status"
-                        value={st}
-                        onChange={(e) => setStatus(x.code, e.target.value as SubjectStatus)}
-                        aria-label={`${x.short} status`}
-                      >
-                        <option value="notStarted">To come</option>
-                        <option value="inClass">In class now</option>
-                        <option value="finished">Finished</option>
-                      </select>
-                    </td>
-                    <td data-label="ATPLQ seen">
-                      <div className="barx" title={`${Math.round(sm.seen)} of ${sm.total}`}>
-                        <i style={{ width: `${(sm.seen / Math.max(1, sm.total)) * 100}%` }} />
-                      </div>
-                      <span className="sm mut">
-                        {Math.round(sm.seen)} / {sm.total}
-                      </span>
-                    </td>
-                    <td className={`r ${cls(sm.score)}${sm.score == null ? ' empty' : ''}`} data-label="Score">
-                      <b>{pct(sm.score)}</b>
-                    </td>
-                    <td className={`r nowrap ${cls(f.score)}${f.seen ? '' : ' empty'}`} data-label="FreeTAS">
-                      {f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}
-                    </td>
-                    <td className={`r${sm.mocks.length ? '' : ' empty'}`} data-label="Mocks">
-                      {sm.mocks.length ? `${sm.mocks.length} · best ${Math.max(...sm.mocks.map((k) => k.pct))} %` : '–'}
-                    </td>
-                    <td className={`r nowrap${sm.lastPractice ? '' : ' empty'}`} data-label="Last practised">
-                      {sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}
-                    </td>
-                  </tr>
-                  {open === x.code && (
-                    <tr className="subj-open">
-                      <td colSpan={7}>
-                        <Trend code={x.code} />
-                        <div className="subj-topics">
-                          <table>
-                            <thead>
-                              <tr>
-                                <th>Topic</th>
-                                <th>
-                                  <span data-tip={TIP.seen}>Seen</span>
-                                </th>
-                                <th className="r">
-                                  <span data-tip={TIP.score}>Score</span>
-                                </th>
-                                <th className="r">
-                                  <span data-tip={TIP.openWrong}>Open wrong</span>
-                                </th>
-                                <th className="r">Last</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {x.topics.map((t) => {
-                                const tm = m.topics[t.id];
-                                return (
-                                  <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
-                                    <td>
-                                      <b>{t.id}</b> {t.title}
-                                      {t.subtopics.some((x) => subScores[x.id]) && (
-                                        <span className="sub-scores sm">
-                                          {t.subtopics
-                                            .filter((x) => subScores[x.id])
-                                            .map((x) => (
-                                              <span key={x.id} title={`${x.title}: last ${subScores[x.id].questions} questions`}>
-                                                {x.code} {x.title} <b className={cls(subScores[x.id].pct)}>{subScores[x.id].pct} %</b>
-                                              </span>
-                                            ))}
-                                        </span>
-                                      )}
-                                      <TopicNotes topics={[t.id]} compact />
-                                    </td>
-                                    <td>
-                                      <div className="barx">
-                                        <i style={{ width: `${coverageOf(tm) * 100}%` }} />
-                                      </div>
-                                      <span className="sm mut">
-                                        {Math.round(tm.seen)} / {tm.total}
-                                      </span>
-                                    </td>
-                                    <td className={`r ${cls(tm.score)}`}>{pct(tm.score)}</td>
-                                    <td className="r">{tm.wrongOpen || '–'}</td>
-                                    <td className="r">{tm.lastPractice ? fmtDate(tm.lastPractice) : '–'}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+      <section className="subjects">
+        <div className="shd">
+          <h2>Your subjects</h2>
+          <div className="seg" role="group" aria-label="Show as">
+            <button type="button" aria-pressed={!table} onClick={() => setParams({}, { replace: true })}>
+              Tiles
+            </button>
+            <button type="button" aria-pressed={table} onClick={() => setParams({ view: 'table' }, { replace: true })}>
+              Table
+            </button>
+          </div>
+        </div>
+        {table ? (
+          <section className="card" style={{ overflowX: 'auto' }}>
+            <table className="subj-table">
+              <thead>
+                <tr>
+                  <th>Subject</th>
+                  <th>
+                    <span data-tip={TIP.inClass}>In class</span>
+                  </th>
+                  <th>
+                    <span data-tip={TIP.seen}>ATPLQ seen</span>
+                  </th>
+                  <th className="r">
+                    <span data-tip={TIP.score}>Score</span>
+                  </th>
+                  <th className="r">
+                    <span data-tip={TIP.freetas}>FreeTAS</span>
+                  </th>
+                  <th className="r">
+                    <span data-tip={TIP.mocks}>Mocks</span>
+                  </th>
+                  <th className="r">
+                    <span data-tip={TIP.lastPractised}>Last practised</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {SUBJECTS.map((x) => {
+                  const sm = m.subjects[x.code];
+                  const f = ft.subjects[x.code];
+                  return (
+                    <Fragment key={x.code}>
+                      <tr className="subj-row" id={`subj-${x.code}`}>
+                        <td className="subj-name">
+                          <button className="link" onClick={() => setOpen(open === x.code ? null : x.code)} aria-expanded={open === x.code}>
+                            <b data-sg={subjectGroup(x.code)}>{x.short}</b>
+                          </button>{' '}
+                          <span className="sm mut">
+                            {x.code} {x.name}
+                          </span>
+                        </td>
+                        <td data-label="In class">{statusSelect(x.code)}</td>
+                        <td data-label="ATPLQ seen">
+                          <div className="barx" title={`${Math.round(sm.seen)} of ${sm.total}`}>
+                            <i style={{ width: `${(sm.seen / Math.max(1, sm.total)) * 100}%` }} />
+                          </div>
+                          <span className="sm mut">
+                            {Math.round(sm.seen)} / {sm.total}
+                          </span>
+                        </td>
+                        <td className={`r ${cls(sm.score)}${sm.score == null ? ' empty' : ''}`} data-label="Score">
+                          <b>{pct(sm.score)}</b>
+                        </td>
+                        <td className={`r nowrap ${cls(f.score)}${f.seen ? '' : ' empty'}`} data-label="FreeTAS">
+                          {f.seen ? `${Math.round(f.seen)} · ${pct(f.score)}` : '–'}
+                        </td>
+                        <td className={`r${sm.mocks.length ? '' : ' empty'}`} data-label="Mocks">
+                          {sm.mocks.length ? `${sm.mocks.length} · best ${Math.max(...sm.mocks.map((k) => k.pct))} %` : '–'}
+                        </td>
+                        <td className={`r nowrap${sm.lastPractice ? '' : ' empty'}`} data-label="Last practised">
+                          {sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}
+                        </td>
+                      </tr>
+                      {open === x.code && (
+                        <tr className="subj-open">
+                          <td colSpan={7}>{detail(x.code)}</td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
+        ) : (
+          <SubjectTiles model={m} open={open} onOpen={setOpen} detail={tileDetail} />
+        )}
+        <p className="sm mut subj-foot">
+          Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the last 3 sets and the last 2 mocks at
+          85&nbsp;% or more. The pass mark is 75&nbsp;%; the rest is your margin. Question totals are estimates until the extension reads
+          ATPLQ, or you enter them under Settings.
+        </p>
       </section>
-      <p className="sm mut subj-foot">
-        Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the last 3 sets and the last 2 mocks at
-        85&nbsp;% or more. The pass mark is 75&nbsp;%; the rest is your margin. Question totals are estimates until the extension reads
-        ATPLQ, or you enter them under Settings.
-      </p>
+      <ProgressCharts state={s} />
+      <div className="pair">
+        {weak.length > 0 && (
+          <section className="card" id="find-weak">
+            <h2>Needs work</h2>
+            <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
+            <ul className="weak">
+              {weak.map((w) => (
+                <li key={w.id}>
+                  <b className={cls(w.score)}>{w.score} %</b>
+                  <span className="weak-bar" aria-hidden="true">
+                    <i className={cls(w.score)} style={{ width: `${w.score}%` }} />
+                    <i className="mark" style={{ left: `${PASS_MARK}%` }} />
+                  </span>
+                  <button className="link weak-go" onClick={() => show(w.subject, w.id)} title="Show this topic">
+                    <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
+                  </button>
+                  <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <WrongCard />
+      </div>
       <CourseCard model={cfModel} />
-      {weak.length > 0 && (
-        <section className="card" id="find-weak">
-          <h2>Needs work</h2>
-          <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
-          <ul className="weak">
-            {weak.map((w) => (
-              <li key={w.id}>
-                <b className={cls(w.score)}>{w.score} %</b>
-                <button className="link weak-go" onClick={() => show(w.subject, w.id)} title="Show this topic in the table">
-                  <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
-                </button>
-                <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <WrongCard />
       <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} onShow={show} />
       <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
       <YourNotes onShow={show} />
@@ -311,7 +402,7 @@ function ComingReviews({
   // a tapped day shows only its topics; overdue ones belong to today
   const [day, setDay] = useState<string | null>(null);
   const list = day ? coming.topics.filter((c) => (day === t ? c.due <= t : c.due === day)) : coming.topics;
-  const shown = all || day ? list : list.slice(0, 8);
+  const shown = all || day ? list : list.slice(0, 5);
   return (
     <section className="card" id="find-reviews">
       <h2>Coming reviews</h2>
@@ -351,7 +442,7 @@ function ComingReviews({
           {shown.map((c) => (
             <li key={c.topic}>
               <span>
-                <button className="link weak-go" onClick={() => onShow(c.subject, c.topic)} title="Show this topic in the table">
+                <button className="link weak-go" onClick={() => onShow(c.subject, c.topic)} title="Show this topic">
                   <b data-sg={subjectGroup(c.subject)}>{SUBJECT[c.subject].short}</b> {c.topic} {c.title}
                 </button>
                 <span className="sm mut">
@@ -407,7 +498,7 @@ function YourNotes({ onShow }: { onShow: (code: SubjectCode, topic: string) => v
           <ul>
             {g.items.map((n) => (
               <li key={n.id}>
-                <button className="link weak-go" onClick={() => onShow(g.code, n.id)} title="Show this topic in the table">
+                <button className="link weak-go" onClick={() => onShow(g.code, n.id)} title="Show this topic">
                   <b>{n.id}</b> {n.found!.topic.title}
                 </button>
                 <p>{n.text}</p>

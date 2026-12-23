@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT, topicById } from '../../domain/syllabus';
@@ -10,15 +10,15 @@ import { BANK_LABEL, subjectGroup } from '../labels';
 export default function WrongCard() {
   const s = usePlanner();
   const list = useMemo(() => wrongTopics(s, today()), [s]);
+  const [all, setAll] = useState(false);
   if (!list.length) return null;
   return (
     <section className="card wrong-card">
       <h2>Wrong answers to clear</h2>
       <p className="sm mut">
-        Topics with the most questions you got wrong and have not answered right since ({WRONG_MIN} or more). The bank’s own count where the
-        extension read it, else worked out from your scores (“about”). Open one for a wrong-answers set.
+        Topics with {WRONG_MIN} or more questions still wrong. Open one for a set that clears them. “About”: worked out from your scores.
       </p>
-      {list.map((w) => (
+      {(all ? list : list.slice(0, 5)).map((w) => (
         <details key={w.bank + w.id} className="resting-item">
           <summary>
             <b className="wrong-n nw">
@@ -43,6 +43,11 @@ export default function WrongCard() {
           </Link>
         </details>
       ))}
+      {!all && list.length > 5 && (
+        <button type="button" className="link" onClick={() => setAll(true)}>
+          Show all {list.length}
+        </button>
+      )}
     </section>
   );
 }

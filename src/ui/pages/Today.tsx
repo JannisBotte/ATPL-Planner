@@ -136,7 +136,7 @@ function Setup() {
     { done: datesSet, text: 'Your course dates and study time', to: '/settings' },
     { done: s.exams.some((e) => e.kind === 'lba'), text: 'Your LBA exam days and progress tests', to: '/exams' },
     { done: s.timetable.length > 0, text: 'Import your timetable (calendar link or PDF)', to: '/timetable' },
-    { done: Object.keys(s.subjectStatus).length > 0, text: 'Subjects you have already finished', to: '/subjects' },
+    { done: Object.keys(s.subjectStatus).length > 0, text: 'Subjects you have already finished', to: '/subjects?view=table' },
   ];
   const done = steps.filter((x) => x.done).length;
   if (done === steps.length) return null;
