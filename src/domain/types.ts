@@ -182,6 +182,8 @@ export interface Settings {
   timerBreaks?: 0 | 25 | 50;
   /** Days given mostly or wholly to one subject, chosen by you (optional). */
   focusDays?: Record<ISODate, FocusDay>;
+  /** Topics you ticked as had in class (Progress), with the day you did: open for new questions from then on. */
+  taughtTopics?: Record<string, ISODate>;
   /** Study minutes set for single days ("no time today"), instead of the day's usual time. */
   dayMinutes?: Record<ISODate, number>;
   /** Share of the coverage that should be reached before the mock weeks, 0..1. */

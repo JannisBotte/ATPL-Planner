@@ -5,7 +5,8 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
-import { subjectStatusOn } from '../../engine/phases';
+import { subjectStatusOn, taughtTopics } from '../../engine/phases';
+import { practisedTopics } from '../../engine/planner';
 import { reviewForecast } from '../../engine/review';
 import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
@@ -64,6 +65,7 @@ function Trend({ code }: { code: SubjectCode }) {
 export default function Subjects() {
   const s = usePlanner();
   const setStatus = useStore((x) => x.setSubjectStatus);
+  const setTaught = useStore((x) => x.setTaught);
   const m = useMemo(() => buildModel(s, null), [s]);
   const ft = useMemo(() => buildModel(s, null, 'freetas'), [s]);
   const cfModel = useMemo(() => buildModel(s, today()), [s]);
@@ -108,13 +110,39 @@ export default function Subjects() {
   // a subject opened: its score over time and every topic, the same in both views
   const detail = (code: SubjectCode) => {
     const x = SUBJECT[code];
+    // in class, only topics you have had get new questions: from a lesson, from practice, or ticked here
+    const inClass = statusOf(code) === 'inClass';
+    const lessons = inClass ? taughtTopics(s, today()) : null;
+    const practised = inClass ? practisedTopics(s.logs) : null;
+    const hadBox = (id: string) => {
+      const lesson = lessons?.get(id);
+      const since = practised?.get(id);
+      const why = lesson ? `In a lesson on ${fmtDate(lesson)}` : since ? `Practised since ${fmtDate(since)}` : null;
+      return (
+        <input
+          type="checkbox"
+          checked={!!why || !!s.settings.taughtTopics?.[id]}
+          disabled={!!why}
+          title={why ?? undefined}
+          onChange={(e) => setTaught(id, e.target.checked)}
+          aria-label={`${id} had in class${why ? ` (${why})` : ''}`}
+        />
+      );
+    };
     return (
       <>
         <Trend code={x.code} />
+        {inClass && (
+          <p className="sm mut had-note">
+            <b>Tick the topics you have had in class.</b> Only these get new questions until you set the subject to Finished. Topics of your
+            lessons and topics you have practised are ticked already.
+          </p>
+        )}
         <div className="subj-topics">
           <table>
             <thead>
               <tr>
+                {inClass && <th className="had">Had</th>}
                 <th>Topic</th>
                 <th>
                   <span data-tip={TIP.seen}>Seen</span>
@@ -133,6 +161,7 @@ export default function Subjects() {
                 const tm = m.topics[t.id];
                 return (
                   <tr key={t.id} id={`topic-${t.id}`} className={focus === t.id ? 'topic-focus' : undefined}>
+                    {inClass && <td className="had">{hadBox(t.id)}</td>}
                     <td>
                       <b>{t.id}</b> {t.title}
                       {t.subtopics.some((x) => subScores[x.id]) && (

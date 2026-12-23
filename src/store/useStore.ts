@@ -55,6 +55,8 @@ interface Actions {
   setDayMinutes: (d: ISODate, minutes: number | null) => void;
   /** Gives a day to one subject (mostly or wholly), or takes the focus away with null. */
   setFocusDay: (d: ISODate, focus: FocusDay | null) => void;
+  /** Marks a topic as had in class from today on, or takes that back. */
+  setTaught: (topic: string, had: boolean) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
@@ -203,6 +205,15 @@ export const useStore = create<Store>()(
             const focusDays = Object.fromEntries(focus ? [...keep, [d, focus]] : keep);
             const { [d]: _p, ...plans } = s.plans;
             return { settings: { ...s.settings, focusDays }, plans: d >= today() ? plans : s.plans, ...stamp() };
+          }),
+        setTaught: (topic, had) =>
+          set((s) => {
+            const { [topic]: _t, ...rest } = s.settings.taughtTopics ?? {};
+            return {
+              settings: { ...s.settings, taughtTopics: had ? { ...rest, [topic]: today() } : rest },
+              plans: dropFuturePlans(s.plans),
+              ...stamp(),
+            };
           }),
         toggleRestDay: (d) =>
           set((s) => {

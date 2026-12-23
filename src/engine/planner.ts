@@ -61,22 +61,27 @@ export function availableTopics(state: PlannerState, code: SubjectCode, date: IS
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
   if (st === 'notStarted') return [];
-  // in class: only the topics you set for the lessons so far and those you practise already. That no lesson is
+  // in class: only the topics you set for the lessons so far, ticked as had on Progress, or practise already. That no lesson is
   // left in the calendar does not open the rest: the subject may go on later, or its lessons are not in there yet
   const taught = taughtTopics(state, date);
   const practised = practisedTopics(state.logs);
-  return all.filter((t) => taught.has(t) || (practised.has(t) && practised.get(t)! <= date));
+  const ticked = state.settings.taughtTopics ?? {};
+  return all.filter((t) => taught.has(t) || ticked[t] <= date || (practised.has(t) && practised.get(t)! <= date));
 }
 
-/** Subjects whose lessons are over for now, but nothing says what they covered: no new questions until you tell. */
+/** Subjects whose lessons are over for now or that the next progress test asks soon, but nothing says what they covered: no new questions until you tell. */
 function noteUnknownTopics(ctx: Ctx) {
   const { state, date } = ctx;
+  const asked = new Set(windowOf(ctx)?.pool.map((p) => p.subject));
   const codes = SUBJECTS.map((s) => s.code).filter(
-    (c) => subjectStatusOn(state, c, date) === 'inClass' && blockDone(state, c, date) && !availableTopics(state, c, date).length,
+    (c) =>
+      subjectStatusOn(state, c, date) === 'inClass' &&
+      (asked.has(c) || blockDone(state, c, date)) &&
+      !availableTopics(state, c, date).length,
   );
   if (!codes.length) return;
   ctx.notes.push(
-    `No new questions yet in ${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Set the topics of a lesson in the Timetable, or mark the subject Finished on Progress once all of it was taught.`,
+    `No new questions yet in ${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Open the subject on Progress and tick the topics you have had, or set the topics of a lesson.`,
   );
 }
 
@@ -536,8 +541,9 @@ function lessonsFirst(ctx: Ctx) {
 /* ---------- FreeTAS: only to get ready for a progress test ---------- */
 
 /**
- * New FreeTAS questions from the test's own pool, out of `minutes`: topics taught (or whose block is
- * over) first, the least done first, up to three topics per set and two subjects a day.
+ * New FreeTAS questions from the test's own pool, out of `minutes`: the topics taught, the least done
+ * first, up to three topics per set and two subjects a day. On the test's own prep days its lessons are
+ * over, so what is still open of its pool comes too, after the topics known to be taught.
  */
 function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
   const { state, date } = ctx;
@@ -550,7 +556,7 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
   // a topic already on FreeTAS today (after a lesson) is not planned twice
   const planned = new Set(ctx.tasks.filter((t) => t.bank === 'freetas').flatMap((t) => t.topics));
   const todo = win.pool
-    .filter((p) => p.left >= 1 && !planned.has(p.topic) && subjectStatusOn(state, p.subject, date) !== 'notStarted')
+    .filter((p) => p.left >= 1 && !planned.has(p.topic) && (win.prep ? subjectStatusOn(state, p.subject, date) !== 'notStarted' : ready(p)))
     .sort((a, b) => Number(ready(b)) - Number(ready(a)) || b.left / b.count - a.left / a.count);
   const bySubject = new Map<SubjectCode, PoolTopic[]>();
   for (const p of todo) bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
@@ -716,8 +722,8 @@ export function suggestedFocus(state: PlannerState, date: ISODate): SubjectCode 
 export const focusDayOf = (state: PlannerState, date: ISODate) => state.settings.focusDays?.[date] ?? null;
 
 /**
- * A day given to one subject: its reviews, then unseen questions (on every topic of it, also those not taught
- * yet, since you chose it), then mixed questions in it if minutes are left. Returns false when the subject has
+ * A day given to one subject: its reviews, then unseen questions (on the topics taught, or on every topic when
+ * none is known to be, since you chose it), then mixed questions in it if minutes are left. Returns false when the subject has
  * nothing left to practise, so the day is planned as usual.
  */
 function focusPart(ctx: Ctx, f: FocusDay): boolean {
@@ -734,14 +740,18 @@ function focusPart(ctx: Ctx, f: FocusDay): boolean {
   for (let i = 0; i < 2 && ctx.budget - stop >= 15; i++) if (!unseenFor(ctx, ctx.budget - stop, 'atplq', [code], open)) break;
   if (ctx.budget - stop >= 15) {
     const q = qForMinutes(ctx, code, ctx.budget - stop);
+    const topics = open(code);
+    const whole = topics.length === SUBJECT[code].topics.length;
     if (q >= 10)
       addTask(ctx, {
         bank: 'atplq',
         subject: code,
         mode: 'mixed',
-        topics: [],
+        topics: whole ? [] : topics,
         questions: Math.min(q, 100),
-        reason: `Focus day: mixed questions over all of ${SUBJECT[code].short} to keep the whole subject in view.`,
+        reason: whole
+          ? `Focus day: mixed questions over all of ${SUBJECT[code].short} to keep the whole subject in view.`
+          : `Focus day: mixed questions over the ${SUBJECT[code].short} topics you have had so far.`,
       });
   }
   if (ctx.tasks.length === before) return false;

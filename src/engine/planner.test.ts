@@ -563,6 +563,24 @@ describe('lessons without topics', () => {
     );
   });
 
+  it('opens a topic from the day you tick it as had in class', () => {
+    const s = noTopics((x) => (x.settings.taughtTopics = { '010-05': addDays(D0, 3) }));
+    expect(availableTopics(s, '010', addDays(D0, 2))).toEqual([]);
+    expect(availableTopics(s, '010', addDays(D0, 3))).toEqual(['010-05']);
+  });
+
+  it('mixes only topics had in class on a focus day', () => {
+    const on = addDays(D0, 5);
+    const s = noTopics((x) => {
+      x.settings.taughtTopics = { '010-05': D0 };
+      x.settings.focusDays = { [on]: { subject: '010', share: 'all' } };
+      x.settings.questionTotals = { atplq: { '010-05': 20 } };
+    });
+    const ts = planDay(on, s).tasks.filter((t) => t.subject === '010' && t.bank === 'atplq');
+    expect(ts.some((t) => t.mode === 'mixed')).toBe(true);
+    for (const t of ts) expect(t.topics).toEqual(['010-05']);
+  });
+
   it('says so when it does not know what class covered', () => {
     const only = (topics?: string[]) =>
       fixture((x) => {
@@ -890,6 +908,26 @@ describe('FreeTAS only before a progress test', () => {
     const on = ptStatus(done, addDays(first, -3))!;
     expect(on.seen).toBe(20);
     expect(on.pct).toBe(70);
+  });
+
+  it('plans only topics had in class before the prep days of the test, then the rest of its pool too', () => {
+    const s = pt3((x) => {
+      x.subjectStatus['050'] = 'inClass';
+      x.settings.taughtTopics = { '050-04': D0 };
+      // only this subject, so it gets all of FreeTAS's time
+      x.exams = x.exams.map((e) => (e.id === 'p3' ? { ...e, subjects: ['050'] } : e));
+    });
+    const met = (d: string) =>
+      planDay(d, s)
+        .tasks.filter((t) => t.bank === 'freetas' && t.subject === '050' && t.mode === 'unseen')
+        .flatMap((t) => t.topics);
+    const early: string[] = [];
+    let d = start(s)!;
+    for (; !windowOn(s, d)!.prep; d = addDays(d, 1)) early.push(...met(d));
+    expect(new Set(early)).toEqual(new Set(['050-04']));
+    const prep: string[] = [];
+    for (; d < PT3; d = addDays(d, 1)) prep.push(...met(d));
+    expect(prep.some((t) => t !== '050-04')).toBe(true);
   });
 
   it('finds the first FreeTAS day of a test, also of one after the next', () => {
