@@ -1462,11 +1462,6 @@ tr:last-child > td {
   padding: 0 5px;
   font-size: 0.92em;
 }
-.guide .toc ol {
-  margin: 0;
-  padding-left: 22px;
-  columns: 2 220px;
-}
 .guide .tip {
   border-left: 4px solid var(--brand);
   background: var(--brand-soft);
@@ -7301,5 +7296,118 @@ a.panel-part:hover .panel-v {
   .wrong-card summary > .mut {
     display: block;
     padding-left: 16px;
+  }
+}
+
+/* every fold shows the same small arrow */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 11px 0 2px;
+  border: solid var(--mut);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(-45deg);
+  transition: transform 0.15s;
+}
+details[open] > summary::before {
+  transform: translateY(-3px) rotate(45deg);
+}
+:is(.exam-ready, .preview-card > details, .your-notes, .task-tools details) > summary::before {
+  content: none;
+}
+
+/* Guide: lines of a length that reads well */
+.guide .set-body :is(p, li, dd) {
+  max-width: 78ch;
+}
+
+/* History: calm rows, the extension's results in one line when all is well */
+.ext-check.fine {
+  padding-block: 8px;
+}
+.ext-check.fine h2 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0;
+}
+.ext-check.fine h2 .icon {
+  color: var(--ok);
+}
+.hist-actions :is(.btn, button) {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  color: var(--mut);
+}
+.hist-actions :is(.btn, button):hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+.hist-actions .icon {
+  width: 17px;
+  height: 17px;
+}
+.hist-list .add-subs {
+  justify-self: start;
+  text-decoration: none;
+}
+.hist-list .add-subs:hover {
+  text-decoration: underline;
+}
+@media (max-width: 620px) {
+  .ext-check.fine .shd {
+    flex-wrap: nowrap;
+  }
+  .ext-check.fine h2 {
+    font-size: 14px;
+  }
+  .ext-check.fine .shd button {
+    flex: none;
+    padding-inline: 8px;
+  }
+  .hist-main .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .hist-main .filters > select {
+    width: 100%;
+  }
+  .hist-main .filters > select:first-child {
+    grid-column: 1 / -1;
+  }
+  /* a day's lessons: one line each, the button at the end */
+  .school-line .school > span {
+    flex: 1 0 100%;
+    display: block;
+  }
+  .school-line .set-topics {
+    margin-left: 0;
+    padding-inline: 6px;
+    color: var(--brand);
+  }
+  .count-row {
+    align-items: center;
+  }
+}
+.jump-bar .jump {
+  text-align: left;
+}
+@media (max-width: 620px) {
+  .count-row > span:empty:not(.count-open) {
+    display: none;
+  }
+  .hist-main .filters .seg button {
+    padding-inline: 9px;
   }
 }

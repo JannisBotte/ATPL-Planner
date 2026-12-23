@@ -14,7 +14,7 @@ import Icon from './Icon';
 export default function ExtensionCheck() {
   const store = useStore();
   const removeLogs = useStore((s) => s.removeLogs);
-  const [bank, setBank] = useState<Bank | ''>('freetas');
+  const [bank, setBank] = useState<Bank | ''>('');
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<Record<string, boolean>>({});
   const state = snapshot(store);
@@ -34,26 +34,23 @@ export default function ExtensionCheck() {
   const chosen = shown.filter((r) => on(r.l.id, r.why)).map((r) => r.l.id);
 
   return (
-    <section className={`card ext-check${flagged ? ' has-flags' : ''}`}>
+    <section className={`card ext-check${flagged ? ' has-flags' : ' fine'}`}>
       <div className="shd">
         <h2>
-          <Icon name={flagged ? 'alert' : 'check'} /> Results from the extension
+          <Icon name={flagged ? 'alert' : 'check'} />{' '}
+          {flagged ? 'Results from the extension' : `${rows.length} results from the extension, none look wrong`}
         </h2>
         <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Check them'}
         </button>
       </div>
-      <p className="sm mut">
-        {rows.length} results came from the extension
-        {flagged ? (
-          <>
-            , <b className="bad">{flagged} look wrong</b>. Open the list: those are ticked, remove them and they are gone from History,
-            Progress and the plan, and are not offered again.
-          </>
-        ) : (
-          '; none look wrong. You can still check them and remove any you do not trust.'
-        )}
-      </p>
+      {flagged > 0 && (
+        <p className="sm mut">
+          <b className="bad">{flagged} look wrong</b> of {rows.length}. Open the list: those are ticked, remove them and they are gone from
+          History, Progress and the plan, and are not offered again.
+        </p>
+      )}
+      {open && !flagged && <p className="sm mut">Tick any you do not trust and remove them.</p>}
       {open && (
         <>
           <div className="row wrap" style={{ margin: '8px 0' }}>

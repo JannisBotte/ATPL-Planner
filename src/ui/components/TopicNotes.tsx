@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { topicById } from '../../domain/syllabus';
 import { useStore } from '../../store/useStore';
+import Icon from './Icon';
 
 /**
  * Your own notes for some topics. Quiet by design: notes show only when
@@ -85,7 +86,7 @@ export default function TopicNotes({ topics, compact }: { topics: string[]; comp
         aria-label={`Add a note for ${topics[0]}`}
         title="Add a note"
       >
-        ✎
+        <Icon name="pencil" />
       </button>
     );
 

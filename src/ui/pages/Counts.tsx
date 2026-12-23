@@ -7,7 +7,7 @@ import { enteredTotal, subjectTotalOf, subtopicTotals, topicTotalOf, type TotalS
 import { snapshot, useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
-import { BANK_LABEL } from '../labels';
+import { BANK_LABEL, subjectGroup } from '../labels';
 import { useTotalsPick } from '../components/TotalsPick';
 import { bankTotalChanges, ptOf, takeTotals, typedTopicTotals } from '../../import/bankTotals';
 import { SUBJECT } from '../../domain/syllabus';
@@ -49,11 +49,15 @@ function CountInput({ value, estimate, label, onSave }: { value?: number; estima
 }
 
 const BANK_NAME: Record<Bank, string> = { atplq: 'ATPLQ', freetas: 'FreeTAS' };
-const Source = ({ s, from }: { s: TotalSource; from?: Bank | false }) => (
-  <span className="tag" style={{ ['--mc' as string]: SOURCE[s].color }}>
-    {from && s === 'entered' ? `From ${BANK_NAME[from]}` : SOURCE[s].text}
-  </span>
-);
+/** Where a count comes from. Nothing for an estimate: the ≈ in the field says it. */
+const Source = ({ s, from }: { s: TotalSource; from?: Bank | false }) =>
+  s === 'estimate' ? (
+    <span />
+  ) : (
+    <span className="tag" style={{ ['--mc' as string]: SOURCE[s].color }}>
+      {from && s === 'entered' ? `From ${BANK_NAME[from]}` : SOURCE[s].text}
+    </span>
+  );
 const fromBank = (state: PlannerState, bank: Bank, id: string) =>
   state.settings.questionTotalsFrom?.[bank]?.[id] === 'bank' && hasOwn(state, bank, id);
 const hasOwn = (state: PlannerState, bank: Bank, id: string) => state.settings.questionTotals?.[bank]?.[id] != null;
@@ -117,7 +121,7 @@ export default function Counts() {
           </span>
         </div>
         <p className="sm mut" style={{ maxWidth: '75ch' }}>
-          Start with the subjects: the number {BANK_LABEL[bank]} shows for each
+          Enter the number {BANK_LABEL[bank]} shows for each subject
           {bank === 'atplq' ? (
             <>
               {' '}
@@ -125,10 +129,15 @@ export default function Counts() {
               {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
             </>
           ) : null}
-          . Topics and subtopics are optional: open a subject to enter them. Once every topic has a count, the subject is their sum; a
-          subject count is then not needed. Empty fields show an estimate (≈) from the syllabus weights. Clear a field to go back to the
-          estimate.
+          . An empty field uses an estimate (≈).
         </p>
+        <details className="sm">
+          <summary>Topics, sums and estimates</summary>
+          <p className="mut" style={{ maxWidth: '75ch' }}>
+            Topics and subtopics are optional: open a subject to enter them. Once every topic has a count, the subject is their sum; a
+            subject count is then not needed. Estimates come from the syllabus weights. Clear a field to go back to the estimate.
+          </p>
+        </details>
 
         <FromList key={bank} bank={bank} />
         {bank === 'freetas' && <FromFreetas />}
@@ -269,12 +278,8 @@ function FromList({ bank }: { bank: Bank }) {
       <div className="grow">
         {bank === 'atplq' ? (
           <p className="sm" style={{ margin: '0 0 6px' }}>
-            From ATPLQ’s overview of {fmtDate(ATPLQ_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} ({ATPLQ_LIST_FILTER}):
-            the questions per topic and subtopic of{' '}
-            {Object.keys(ATPLQ_LIST_SUBJECTS)
-              .map((c) => SUBJECT[c as SubjectCode].name)
-              .join(', ')}
-            , each subject as the sum of its topics. The other subjects stay as they are.
+            <b>ATPLQ’s own counts are ready to use:</b> {Object.keys(ATPLQ_LIST_SUBJECTS).length} subjects with their topics and subtopics,
+            from its overview of {fmtDate(ATPLQ_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} ({ATPLQ_LIST_FILTER}).
           </p>
         ) : (
           <p className="sm" style={{ margin: '0 0 6px' }}>
@@ -379,7 +384,8 @@ function SubjectRow({
     <li className="count-subject">
       <div className="count-row">
         <span className="count-name">
-          <b>{x.short}</b> <span className="mut">{x.code}</span> <span className="count-title">{x.name}</span>
+          <b data-sg={subjectGroup(x.code)}>{x.short}</b> <span className="mut">{x.code}</span>{' '}
+          <span className="count-title">{x.name}</span>
         </span>
         <Source s={tot.source} from={own != null && fromBank(state, bank, x.code) && bank} />
         <CountInput

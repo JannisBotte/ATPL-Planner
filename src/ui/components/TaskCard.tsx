@@ -297,7 +297,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const { canPrepare } = useCanPrepare(task);
   const timerOn = useTimer((x) => !!x.timer && x.timer.date === date && x.timer.taskId === task.id);
   const preview = task.mode === 'preview';
-  const where = task.topics.length ? task.topics.join(', ') : 'all topics';
+  const where = task.topics.length
+    ? task.topics.map((t, i) => (
+        <span key={t}>
+          {i > 0 && ', '}
+          <span className="nw">{t}</span>
+        </span>
+      ))
+    : 'all topics';
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();

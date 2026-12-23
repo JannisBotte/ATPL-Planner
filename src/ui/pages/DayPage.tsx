@@ -126,7 +126,7 @@ function DoneThatDay({ date }: { date: string }) {
               <span className="sm">{l.questions} Q</span>
               <b className={scoreClass(l.pct)}>{l.pct == null ? '–' : <>{l.pct}&nbsp;%</>}</b>
               <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                ✎
+                <Icon name="pencil" />
               </Link>
             </li>
           );
