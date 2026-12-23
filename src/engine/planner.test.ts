@@ -280,6 +280,40 @@ describe('daily plan', () => {
     expect(late.tasks.some((t) => t.mode === 'last100')).toBe(true);
   });
 
+  it('keeps a mock-week day within the time you gave it', () => {
+    const day = '2027-06-01';
+    const s = fixture();
+    const with_ = (m: number) => planDay(day, { ...s, settings: { ...s.settings, dayMinutes: { [day]: m } } });
+    for (const m of [5, 30, 60]) expect(with_(m).tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(m + 5);
+    // with enough time the last 100 come as before
+    expect(with_(300).tasks.some((t) => t.mode === 'last100')).toBe(true);
+  });
+
+  it('never plans more new questions on a topic than it has left, nor the same set twice', () => {
+    const code = '070' as const;
+    const topics = SUBJECT[code].topics.map((t) => t.id);
+    for (const seen of [0.3, 0.6, 0.8, 0.9]) {
+      const s = fixture((x) => {
+        x.subjectStatus = { [code]: 'finished' };
+        x.timetable = [];
+        x.exams = x.exams.filter((e) => e.kind === 'lba');
+        x.settings.dayMinutes = { [D0]: 600 };
+        const m = buildModel({ ...x, logs: [] }, D0, 'atplq');
+        x.logs = topics.map((t) =>
+          log({ subject: code, topics: [t], date: addDays(D0, -1), questions: Math.round(m.topics[t].total * seen), pct: 90 }),
+        );
+      });
+      const m = buildModel(s, D0, 'atplq');
+      const sets = planDay(D0, s).tasks.filter((t) => t.mode === 'unseen');
+      expect(sets.length).toBeGreaterThan(0);
+      expect(new Set(sets.map((t) => [...t.topics].sort().join())).size).toBe(sets.length);
+      for (const t of topics) {
+        const n = sets.filter((x) => x.topics.join() === t).reduce((a, x) => a + x.questions, 0);
+        expect(n).toBeLessThanOrEqual(Math.max(5, m.topics[t].total - m.topics[t].seen));
+      }
+    }
+  });
+
   it('keeps the exam eve light', () => {
     const plan = planDay('2027-06-06', fixture());
     expect(plan.tasks.every((t) => t.mode === 'wrong')).toBe(true);
