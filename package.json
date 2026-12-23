@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "format": "prettier --write .",
+    "guide": "vitest run src/assistant/guideText.test.ts -u",
     "check": "prettier --check . && tsc --noEmit && vitest run && vite build && node extension/safari.mjs && node extension/build.mjs && vite build --config remind.config.mjs",
     "build:remind": "vite build --config remind.config.mjs"
   },

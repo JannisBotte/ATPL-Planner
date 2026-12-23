@@ -13,6 +13,8 @@ Everything runs in the browser. Data stays in `localStorage`; signing in with an
 
 ## Use it
 
+The assistant ("Ask the planner") sends a signed-in user's question to the same Worker (`POST /ask`), where an open model on Cloudflare Workers AI answers from the Guide. With the user's consent a short summary of plan and scores goes along, never name, email or notes. Nothing is stored except how many questions each user asked today; `src/assistant/budget.ts` stops before Cloudflare's free daily amount is used up. The app shows it only when `src/assistant/address.ts` holds the Worker's address.
+
 Live at `https://atpl-planner.web.app` (Firebase Hosting). `.github/workflows/hosting.yml` builds every push to `main` with `SITE_BASE=/` and uploads it with `deploy-hosting.mjs`, signed in with the secret `FIREBASE_SERVICE_ACCOUNT`. The old address, `https://jannisbotte.github.io/ATPL-Planner/` (GitHub Pages, `deploy.yml`), stays up with a note on how to move.
 
 The **Guide** page in the app explains setup, the daily routine, installing the browser extension (download on the Guide page) and sync with iPad/iPhone.
@@ -28,16 +30,17 @@ npm run build      # production build in dist/
 
 ## Layout
 
-| Path                   | What                                                                                                                                       |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/domain/`          | Types, EASA syllabus (subjects, topics, subtopics), dates                                                                                  |
-| `src/engine/`          | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath`                                                |
-| `src/store/`           | zustand store persisted to localStorage                                                                                                    |
-| `src/import/`          | Extension bridge, JSON backup                                                                                                              |
-| `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data                                                              |
-| `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                                                                         |
-| `src/shared/schema.ts` | Data format between the extension and the app                                                                                              |
-| `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in; `safari.mjs` builds the same scripts for Safari on iPad and iPhone |
+| Path                   | What                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/domain/`          | Types, EASA syllabus (subjects, topics, subtopics), dates                                                                                                                                        |
+| `src/engine/`          | Pure planning logic: `model` (coverage, scores), `phases`, `review`, `planner`, `clickpath`                                                                                                      |
+| `src/store/`           | zustand store persisted to localStorage                                                                                                                                                          |
+| `src/import/`          | Extension bridge, JSON backup                                                                                                                                                                    |
+| `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data                                                                                                                    |
+| `src/assistant/`       | The assistant: its service on the Cloudflare Worker (sign-in check, daily limits, open models), what it is told, and the call from the app. After a change to the Guide page run `npm run guide` |
+| `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                                                                                                                               |
+| `src/shared/schema.ts` | Data format between the extension and the app                                                                                                                                                    |
+| `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in; `safari.mjs` builds the same scripts for Safari on iPad and iPhone                                                       |
 
 ## Contributing
 

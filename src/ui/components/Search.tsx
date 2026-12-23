@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { assistantAvailable } from '../../assistant/address';
+import { openAssistant } from '../assistant';
 import { scrollWhenThere } from '../scroll';
 import { findPlaces, PLACES, type Place } from '../search';
 import Icon from './Icon';
@@ -107,6 +109,19 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           </ul>
         ) : (
           <p className="sm mut search-none">Nothing found. Try another word, or look in the Guide.</p>
+        )}
+        {assistantAvailable() && q.trim() && (
+          <button
+            type="button"
+            className="ghost search-ask"
+            onClick={() => {
+              onClose();
+              openAssistant(q);
+            }}
+          >
+            <Icon name="chat" />
+            <span>Ask the planner: “{q.trim()}”</span>
+          </button>
         )}
       </div>
     </div>

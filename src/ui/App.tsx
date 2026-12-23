@@ -12,6 +12,8 @@ import Welcome from './components/Welcome';
 import { accountsAvailable } from '../sync/firebaseConfig';
 import Logo from './components/Logo';
 import ThemeToggle from './components/ThemeToggle';
+import { assistantAvailable } from '../assistant/address';
+import { openAssistant, useAssistant } from './assistant';
 import Search from './components/Search';
 import Tooltip from './components/Tooltip';
 import SyncPrompt from './components/SyncPrompt';
@@ -44,6 +46,7 @@ function page<T>(p: Promise<T>): Promise<T> {
 }
 
 // every page but Today loads when it is first opened, so the app starts sooner
+const Assistant = lazy(() => page(import('./components/Assistant')));
 const Calendar = lazy(() => page(import('./pages/Calendar')));
 const Counts = lazy(() => page(import('./pages/Counts')));
 const DayPage = lazy(() => page(import('./pages/DayPage')));
@@ -171,6 +174,7 @@ function Footer() {
 }
 
 export default function App() {
+  const asking = useAssistant((s) => s.open);
   useExtensionBridge();
   useCalendarRefresh();
   useLivePlan();
@@ -203,9 +207,21 @@ export default function App() {
           {accountsAvailable() ? <AccountChip /> : <SyncBadge />}
           <ThemeToggle />
           <Search />
-          <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
-            <Icon name="guide" />
-          </NavLink>
+          {assistantAvailable() ? (
+            <button
+              type="button"
+              className="ghost theme-toggle"
+              onClick={() => openAssistant()}
+              aria-label="Ask the planner"
+              title="Ask the planner"
+            >
+              <Icon name="chat" />
+            </button>
+          ) : (
+            <NavLink className="help btn ghost" to="/guide" aria-label="Guide">
+              <Icon name="guide" />
+            </NavLink>
+          )}
         </div>
       </header>
       <UpdateBar />
@@ -233,6 +249,11 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
+      {asking && (
+        <Suspense>
+          <Assistant />
+        </Suspense>
+      )}
       <Footer />
       <Tooltip />
       <nav className="tabbar" aria-label="Pages">

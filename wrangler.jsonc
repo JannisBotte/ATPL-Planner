@@ -4,10 +4,12 @@
   "name": "atpl-planner-reminders",
   "main": "src/push/worker.ts",
   "compatibility_date": "2026-09-01",
-  // no web address: only the timer starts it
-  "workers_dev": false,
+  // the web address answers only the planner's assistant (POST /ask, signed-in users); reminders run by the timer
+  "workers_dev": true,
   "preview_urls": false,
   "triggers": { "crons": ["*/5 * * * *"] },
+  // the assistant's open models, no key needed; src/assistant/budget.ts keeps it inside the free daily amount
+  "ai": { "binding": "AI" },
   "durable_objects": { "bindings": [{ "name": "REMINDERS", "class_name": "Reminders" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reminders"] }],
   "observability": { "enabled": true },
