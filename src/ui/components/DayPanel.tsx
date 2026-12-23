@@ -7,7 +7,10 @@ import Icon from './Icon';
 import Ring from './Ring';
 import { MiniTimeline } from './TimelineBar';
 
-/** The day at a glance, like an instrument panel: sets done and time left, the next exam, and where you are in the course. */
+/** The leaf shows the date, so the text only needs the weekday. */
+const day = (d: ISODate) => fmtDate(d, { weekday: 'short' });
+
+/** The day at a glance, sets done (one piece of the ring each) and time left, the next exam, and where you are in the course. */
 export default function DayPanel({
   state,
   plan,
@@ -31,11 +34,12 @@ export default function DayPanel({
 }) {
   const n = plan.tasks.length;
   const days = next ? daysBetween(date, next.date) : null;
+  const toLba = lba ? daysBetween(date, lba) : 0;
   const all = n > 0 && done === n;
   return (
     <section className="panel" aria-label="Today at a glance">
       <div className="panel-day">
-        <Ring value={n ? done / n : 0} size={84} width={9}>
+        <Ring value={n ? done / n : 0} size={92} width={9} parts={n <= 12 ? n : 1}>
           {all ? (
             <Icon name="check" />
           ) : (
@@ -45,36 +49,47 @@ export default function DayPanel({
             </b>
           )}
         </Ring>
-        <div>
+        <div className="panel-text">
           <span className="panel-k" data-tip={TIP.timeLeft}>
             {all ? 'Today' : 'Time left'}
           </span>
           <b className="panel-v">{all ? 'All done' : fmtMinutes(left)}</b>
           <small>
-            {done} of {n} sets done · {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))}
+            {all ? `${n} ${n === 1 ? 'set' : 'sets'}` : `of ${fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))}`} ·{' '}
+            {DAY_LABEL[plan.dayType]}
           </small>
         </div>
       </div>
       <Link className="panel-part" to="/exams">
-        <span className="panel-k" data-tip={TIP.nextExam}>
-          Next exam
+        {next && (
+          <span className="leaf">
+            <i>{fmtDate(next.date, { month: 'short' })}</i>
+            <b>{Number(next.date.slice(8))}</b>
+          </span>
+        )}
+        <span className="panel-text">
+          <span className="panel-k" data-tip={TIP.nextExam}>
+            Next exam
+          </span>
+          <b className="panel-v">{days == null ? 'None yet' : days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days`}</b>
+          <small>
+            {next ? `${next.name} · ${day(next.date)}${next.endDate !== next.date ? ` – ${day(next.endDate)}` : ''}` : 'Add your exams'}
+          </small>
         </span>
-        <b className="panel-v">{days == null ? '–' : days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days`}</b>
-        <small>
-          {next
-            ? `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
-            : 'Add your exams'}
-        </small>
       </Link>
       <div className="panel-part">
-        <span className="panel-k" data-tip={TIP.phase}>
-          Phase
-        </span>
-        <b className="panel-v">
-          <span data-tip={PHASE_TIP[phase]}>{PHASE_LABEL[phase]}</span>
-        </b>
-        <MiniTimeline state={state} />
-        {lba && daysBetween(date, lba) > 0 && <small>{daysBetween(date, lba)} days to the LBA</small>}
+        <div className="panel-text">
+          <span className="panel-k" data-tip={TIP.phase}>
+            Phase
+          </span>
+          <span className="panel-row">
+            <b className="panel-v">
+              <span data-tip={PHASE_TIP[phase]}>{PHASE_LABEL[phase]}</span>
+            </b>
+            {toLba > 0 && <small>{toLba} days to the LBA</small>}
+          </span>
+          <MiniTimeline state={state} />
+        </div>
       </div>
     </section>
   );
