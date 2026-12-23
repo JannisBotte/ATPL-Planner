@@ -7,12 +7,12 @@ import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
-import { standalone } from '../push';
+import { isApple, standalone } from '../push';
+import { scrollWhenThere } from '../scroll';
 import TopicNotes from './TopicNotes';
 import { preparedSet, quickLine, secondTestSize, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
-import { useBookmarklet } from '../bookmarklet';
 import { compareVersions, useExtensionInfo } from '../version';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
@@ -72,25 +72,21 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
   // test 1 already read for this set: test 2 is next
   const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
   const ext = useExtensionInfo((x) => x.version);
-  const safari = useBookmarklet();
-  const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'copied' | 'copiedApp' | 'nocopy'>('');
+  const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'link'>('');
+  const [link, setLink] = useState('');
   // the extension can fill in ATPLQ's New Test form for this set (laptop) …
   const viaExt = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
-  // … and on iPad or iPhone, the Safari bookmark set up in Settings
-  const viaBookmark = task.bank === 'atplq' && !viaExt && safari;
-  const canPrepare = viaExt || viaBookmark;
-  const copyAndOpen = () => {
-    // from the Home Screen, iOS opens links in a small in-app window without bookmarks: copy only, ATPLQ goes in Safari itself
-    const app = standalone();
-    // both within the tap: Safari allows the clipboard and the new tab only then
-    navigator.clipboard?.writeText(encodeSet(preparedSet(task, settings, Date.now(), part))).then(
-      () => {
-        setState(app ? 'copiedApp' : 'copied');
-        setDone(part);
-      },
-      () => setState('nocopy'),
-    );
-    if (!app) window.open(BANK_URL.atplq, '_blank', 'noopener');
+  // … as can the Safari script on iPad and iPhone; the Home Screen app cannot see it, so there the set travels in the link
+  const viaLink = task.bank === 'atplq' && !viaExt && !!settings.safariScript && isApple() && standalone();
+  const canPrepare = viaExt || viaLink;
+  const offerSafari = task.bank === 'atplq' && !canPrepare && isApple();
+  const openLink = () => {
+    const path = `app.atplquestions.com/test#atplp=${encodeSet(preparedSet(task, settings, Date.now(), part))}`;
+    setLink(`https://${path}`);
+    setState('link');
+    setDone(part);
+    // Safari itself, not the small window a Home Screen app opens (iOS 17 and later)
+    location.href = `x-safari-https://${path}`;
   };
   // the test just prepared, so the hint can say what comes next; the button moves on to test 2
   const [done, setDoneState] = useState<0 | 1 | 2>(0);
@@ -99,7 +95,7 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
     if (two && p === 1) setPart(2);
   };
   const prepare = () => {
-    if (viaBookmark) return copyAndOpen();
+    if (viaLink) return openLink();
     // no answer at all: the extension was updated or restarted since this page loaded
     const silent = window.setTimeout(() => {
       window.removeEventListener('message', onReply);
@@ -136,18 +132,25 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
         Open {BANK_LABEL[task.bank]}
         <span aria-hidden="true">↗</span>
       </a>
+      {offerSafari && (
+        <Link className="sm go-safari" to="/settings" onClick={() => scrollWhenThere('set-ios')}>
+          Have it filled in for you
+        </Link>
+      )}
       {state && (
-        <span className={`sm go-state ${state === 'error' || state === 'nocopy' || state === 'reload' ? 'error' : ''}`} role="status">
+        <span className={`sm go-state ${state === 'error' || state === 'reload' ? 'error' : ''}`} role="status">
           {state === 'sent' ? (
             `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
               two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
             }`
-          ) : state === 'copied' ? (
-            'Copied. In ATPLQ tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
-          ) : state === 'copiedApp' ? (
-            'Copied. Now switch to Safari (the bookmark is only there), open ATPLQ, tap ATPL Prepare in your favourites and allow Paste: it opens New Test and fills it in.'
-          ) : state === 'nocopy' ? (
-            'Could not copy the set. Use the steps below instead.'
+          ) : state === 'link' ? (
+            <>
+              ATPLQ opens in Safari with the form filled in. Nothing opened?{' '}
+              <a href={link} target="_blank" rel="noopener noreferrer">
+                Open it here
+              </a>{' '}
+              and tap the compass to move it to Safari.
+            </>
           ) : state === 'reload' ? (
             <>
               The extension did not answer: it was updated or restarted since this page opened.{' '}

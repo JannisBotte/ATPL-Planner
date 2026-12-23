@@ -35,7 +35,7 @@ const GUIDE_WORDS: Record<string, string> = {
   flags: 'markings flag red yellow green pin do not show mark questions colours',
   pages: 'overview menu',
   extension: 'chrome edge firefox install update zip atplq freetas read results prepare',
-  sync: 'ipad iphone safari home screen bookmark bookmarklet token gist devices reminders',
+  sync: 'ipad iphone safari home screen userscripts token gist devices reminders',
   backup: 'export import file restore save',
   help: 'faq problems not working support',
 };
@@ -88,11 +88,11 @@ export const PLACES: Place[] = [
     words: 'chrome edge firefox download install update zip version',
   },
   {
-    title: 'Prepare in Safari',
+    title: 'ATPLQ on the iPad and iPhone',
     where: 'Settings',
     to: '/settings',
     id: 'set-ios',
-    words: 'ipad iphone safari bookmark bookmarklet atpl prepare new test',
+    words: 'ipad iphone safari userscripts script atpl prepare new test connect results',
   },
   {
     title: 'Sync between devices',

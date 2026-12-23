@@ -1,5 +1,4 @@
 import { useStorageKept } from '../storage';
-import { bookmarkletText, setBookmarkletOn, useBookmarklet } from '../bookmarklet';
 import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
@@ -30,7 +29,9 @@ import {
   saveSchedule,
   showSample,
   type RemindersStatus,
+  standalone,
 } from '../push';
+import { useExtensionInfo } from '../version';
 
 function Num({
   label,
@@ -678,7 +679,7 @@ export default function SettingsPage() {
         </p>
       </section>
 
-      <SafariPrepare />
+      <SafariConnect />
 
       <section className="card" id="set-ext">
         <h2>Browser extension</h2>
@@ -837,58 +838,60 @@ function MotivationCard() {
   );
 }
 
-/** iPad and iPhone: the Safari bookmark that fills in ATPLQ's New Test form, set up once per device. */
-function SafariPrepare() {
-  const on = useBookmarklet();
-  const [copied, setCopied] = useState<'' | 'ok' | string>('');
-  const copy = async () => {
-    try {
-      // Safari wants the clipboard filled within the tap: hand it a promise of the text
-      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'text/plain': bookmarkletText().then((t) => new Blob([t], { type: 'text/plain' })) }),
-        ]);
-      } else await navigator.clipboard.writeText(await bookmarkletText());
-      setCopied('ok');
-    } catch (e) {
-      setCopied(e instanceof Error ? e.message : 'could not copy');
-    }
-  };
+const USERSCRIPTS_APP = 'https://apps.apple.com/app/userscripts/id1463298887';
+const SAFARI_SCRIPT = `${import.meta.env.BASE_URL}atpl-planner.user.js`;
+
+/** iPad and iPhone: the same connection as on the laptop, as a script in the free app Userscripts, set up once per device. */
+function SafariConnect() {
+  const version = useExtensionInfo((x) => x.version);
+  const safari = useExtensionInfo((x) => x.safari);
+  const on = !!version && !!safari;
+  const app = standalone();
   return (
     <section className="card" id="set-ios">
-      <h2>iPad & iPhone: Prepare in Safari</h2>
+      <h2>iPad & iPhone {on && <span className="tag conn-on">Connected</span>}</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Without the extension, a Safari bookmark does the same: on ATPLQ’s New Test page it fills in the form for the set you prepared here.
-        Set it up once on each iPad or iPhone (Safari only, not the ATPLQ app).
+        Connects ATPLQ in Safari to the planner, like the extension on a laptop: <b>Prepare in ATPLQ</b> fills in New Test for you, and
+        finished tests come back with their scores. It runs in <b>Userscripts</b>, a free app. Set it up once per device.
       </p>
-      <ol className="sm ios-steps">
-        <li>
-          <button type="button" className="pri" onClick={copy}>
-            Copy the bookmark
-          </button>{' '}
-          {copied === 'ok' ? <span className="ok">Copied.</span> : copied ? <span className="bad">Not copied: {copied}.</span> : null}
-        </li>
-        <li>
-          In Safari, open any page, tap <b>Share › Add Bookmark</b>, name it <b>ATPL Prepare</b> and save it in <b>Favourites</b>.
-        </li>
-        <li>
-          Open <b>Bookmarks › Edit</b>, tap <b>ATPL Prepare</b>, replace its address with the copied text (tap the field, clear it, paste)
-          and tap <b>Done</b>.
-        </li>
-        <li>
-          To use it: on a set here tap <b>Prepare in ATPLQ</b>. On any ATPLQ page, tap the address bar, choose <b>ATPL Prepare</b> and allow{' '}
-          <b>Paste</b>: it opens New Test and fills it in. Then check the form and tap Start Test.
-        </li>
-      </ol>
-      <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Planner on your Home Screen? Links from it open in a small window without bookmarks, so Prepare only copies the set there. Open
-        ATPLQ in Safari itself (keep it in a tab, or save it as a favourite too) and use the bookmark there. In such a small window, the
-        Safari button at the bottom right moves the page to Safari.
-      </p>
-      <label className="chk">
-        <input type="checkbox" checked={on} onChange={(e) => setBookmarkletOn(e.target.checked)} />I set it up on this device: show Prepare
-        in ATPLQ on the sets
-      </label>
+      {on ? (
+        <p className="sm">
+          Everything is set up here. After a test, tap <b>new results: add to planner</b> at the bottom of ATPLQ.
+        </p>
+      ) : (
+        <>
+          {app && (
+            <p className="sm">
+              Do this in Safari, not in the Home Screen app: open <b>{location.host}</b> there and come back to this page.
+            </p>
+          )}
+          <ol className="sm ios-steps">
+            <li>
+              Install{' '}
+              <a href={USERSCRIPTS_APP} target="_blank" rel="noopener noreferrer">
+                Userscripts from the App Store
+              </a>{' '}
+              and open it once.
+            </li>
+            <li>
+              In the iPad’s or iPhone’s <b>Settings › Apps › Safari › Extensions › Userscripts</b>: turn it on. Under its permissions,
+              choose <b>Allow</b> for {location.host}, atplquestions.com and freetas.ai.studio (Safari can also ask you for each when you
+              open it).
+            </li>
+            <li>
+              In Safari, <a href={SAFARI_SCRIPT}>open the planner’s script</a>. Tap the extensions button in the address bar, then{' '}
+              <b>Userscripts</b>, then the line that offers to install it, and <b>Install</b>.
+            </li>
+            <li>
+              Come back here and reload the page: <b>Connected</b> appears above.
+            </li>
+          </ol>
+          <p className="sm mut" style={{ maxWidth: '75ch' }}>
+            Works in Safari, not in the ATPLQ app. Use the planner on your Home Screen? With an account it gets the button too, and results
+            you add in Safari appear there. The script talks only to your planner and never sees a password.
+          </p>
+        </>
+      )}
     </section>
   );
 }

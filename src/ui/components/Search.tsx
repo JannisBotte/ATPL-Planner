@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { scrollWhenThere } from '../scroll';
 import { findPlaces, PLACES, type Place } from '../search';
 import Icon from './Icon';
 
 /** Shown before anything is typed: the pages themselves. */
 const START = PLACES.filter((p) => !p.id && p.title !== 'Setup');
-
-/** Scrolls to an element of a page that may still be loading. */
-function scrollWhenThere(id: string) {
-  let tries = 0;
-  const look = () => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.scrollIntoView({ block: 'start' });
-      if (el instanceof HTMLDetailsElement) el.open = true;
-    } else if (++tries < 30) setTimeout(look, 100);
-  };
-  setTimeout(look, 50);
-}
 
 /** A search button in the app bar (also Ctrl+K or /) that finds pages, settings and guide sections. */
 export default function Search() {

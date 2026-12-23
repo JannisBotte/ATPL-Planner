@@ -6304,3 +6304,14 @@ button.linkish {
     align-self: end;
   }
 }
+
+/* iPad and iPhone without the Safari script: where to set it up */
+.go-safari {
+  align-self: center;
+  padding: 6px 0;
+}
+.tag.conn-on {
+  background: var(--ok-soft);
+  color: var(--ok);
+  vertical-align: middle;
+}

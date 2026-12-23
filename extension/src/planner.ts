@@ -4,6 +4,10 @@
 import { FETCH_TYPE, MESSAGE_TYPE, PREPARE_TYPE, type FetchRequest, type PrepareRequest, type SyncMessage } from '../../src/shared/schema';
 import { clearPending, getPending, lastChecked } from './storage';
 
+/** Built as the Safari user script (extension/safari.mjs), not as the extension. */
+declare const __SAFARI__: boolean | undefined;
+const safari = typeof __SAFARI__ !== 'undefined' && !!__SAFARI__;
+
 async function send() {
   const pending = await getPending();
   const payloads = Object.values(pending).filter(Boolean);
@@ -15,7 +19,7 @@ async function send() {
 /** Tells the page which version of the extension runs (so it can ask for an update) and when each bank was last looked at. */
 const hello = async () =>
   window.postMessage(
-    { type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version, checked: await lastChecked() },
+    { type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version, safari, checked: await lastChecked() },
     location.origin,
   );
 

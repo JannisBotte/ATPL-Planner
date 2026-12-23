@@ -93,8 +93,12 @@ function useExtensionBridge() {
   useEffect(() => {
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
-      if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string')
-        setExt(ev.data.version.slice(0, 20), ev.data.checked);
+      if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string') {
+        setExt(ev.data.version.slice(0, 20), ev.data.checked, ev.data.safari === true);
+        // the Home Screen app cannot see the script: the account tells it that Safari has it
+        const s = useStore.getState();
+        if (ev.data.safari === true && !s.settings.safariScript) s.updateSettings({ safariScript: true });
+      }
       const m = ev.data as SyncMessage;
       if (!m || m.type !== MESSAGE_TYPE || !Array.isArray(m.payloads)) return;
       for (const p of m.payloads) if (isSyncPayload(p)) apply(p);
@@ -157,10 +161,11 @@ function OfflineChip() {
 /** The version you are using, on every page. */
 function Footer() {
   const ext = useExtensionInfo((s) => s.version);
+  const safari = useExtensionInfo((s) => s.safari);
   return (
     <footer className="foot">
       ATPL Planner {builtLabel(BUILD)}
-      {ext && ` · extension ${ext}`}
+      {ext && ` · ${safari ? 'Safari script' : 'extension'} ${ext}`}
     </footer>
   );
 }
