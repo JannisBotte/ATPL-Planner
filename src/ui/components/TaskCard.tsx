@@ -66,19 +66,25 @@ function usePart(key: string, first: 1 | 2): [1 | 2, (p: 1 | 2) => void] {
   ];
 }
 
+/** Whether the extension or the Safari script can fill in ATPLQ's New Test form for this set. */
+function useCanPrepare(task: Task) {
+  const ext = useExtensionInfo((x) => x.version);
+  const script = useStore((x) => x.settings.safariScript);
+  const atplq = task.bank === 'atplq';
+  const viaExt = atplq && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
+  // the Home Screen app cannot see the Safari script, so there the set travels in the link
+  const viaLink = atplq && !viaExt && !!script && isApple() && standalone();
+  return { viaExt, viaLink, canPrepare: viaExt || viaLink };
+}
+
 function GoBar({ task, date, started }: { task: Task; date: string; started: boolean }) {
   const settings = useStore((x) => x.settings);
   const two = twoTests(task);
   // test 1 already read for this set: test 2 is next
   const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
-  const ext = useExtensionInfo((x) => x.version);
+  const { viaLink, canPrepare } = useCanPrepare(task);
   const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'link'>('');
   const [link, setLink] = useState('');
-  // the extension can fill in ATPLQ's New Test form for this set (laptop) …
-  const viaExt = task.bank === 'atplq' && !!ext && compareVersions(ext, PREPARE_SINCE) >= 0;
-  // … as can the Safari script on iPad and iPhone; the Home Screen app cannot see it, so there the set travels in the link
-  const viaLink = task.bank === 'atplq' && !viaExt && !!settings.safariScript && isApple() && standalone();
-  const canPrepare = viaExt || viaLink;
   const offerSafari = task.bank === 'atplq' && !canPrepare && isApple();
   const openLink = () => {
     const path = `app.atplquestions.com/test#atplp=${encodeSet(preparedSet(task, settings, Date.now(), part))}`;
@@ -288,6 +294,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const [pct, setPct] = useState(kept?.pct != null ? String(kept.pct) : '');
   const [min, setMin] = useState(kept?.minutes ? String(kept.minutes) : '');
   const sub = SUBJECT[task.subject];
+  const { canPrepare } = useCanPrepare(task);
   const timerOn = useTimer((x) => !!x.timer && x.timer.date === date && x.timer.taskId === task.id);
   const preview = task.mode === 'preview';
   const where = task.topics.length ? task.topics.join(', ') : 'all topics';
@@ -317,6 +324,23 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   };
 
   const id = `task-${task.id}-${date}`;
+  const steps = (
+    <ol className="steps">
+      {task.steps.map((s, i) => (
+        <li key={i}>
+          {s}
+          {i === task.steps.findIndex(isFlagStep) && (
+            <>
+              {' '}
+              <Link to="/guide#flags" className="flag-how">
+                How to flag
+              </Link>
+            </>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
   const why = (
     <p className="why">
       <b>Why today:</b> {task.reason}
@@ -384,21 +408,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       {open && (
         <div className="task-body" id={id}>
           {!finished && <GoBar task={task} date={date} started={started} />}
-          <ol className="steps">
-            {task.steps.map((s, i) => (
-              <li key={i}>
-                {s}
-                {i === task.steps.findIndex(isFlagStep) && (
-                  <>
-                    {' '}
-                    <Link to="/guide#flags" className="flag-how">
-                      How to flag
-                    </Link>
-                  </>
-                )}
-              </li>
-            ))}
-          </ol>
+          {canPrepare && !finished ? (
+            <details className="why-fold steps-fold">
+              <summary>What it fills in, step by step</summary>
+              {steps}
+            </details>
+          ) : (
+            steps
+          )}
           {!(note && !log) &&
             (narrow ? (
               <details className="why-fold">

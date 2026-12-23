@@ -7,7 +7,7 @@
   --ink: light-dark(#0f1a2a, #e6ecf4);
   --mut: light-dark(#5a6678, #95a2b6);
   --line: light-dark(#dde3ea, #253144);
-  --brand: light-dark(#0b6e8a, #4cc4e2);
+  --brand: light-dark(#1d5fd1, #7fb0ff);
   --brand-ink: light-dark(#ffffff, #04202a);
   --brand-soft: light-dark(#e3f2f6, #10303a);
   --accent: light-dark(#b45309, #fbbf24);
@@ -499,34 +499,6 @@ details > summary {
 }
 
 /* ---------- today ---------- */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 12px;
-}
-.stat {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 12px 14px;
-  display: grid;
-  gap: 4px;
-  box-shadow: var(--shadow);
-  align-content: start;
-}
-.stat span {
-  font-size: 13px;
-  color: var(--mut);
-  font-weight: 500;
-}
-.stat b {
-  font-size: 22px;
-  line-height: 1.2;
-}
-.stat small {
-  font-size: 13px;
-  color: var(--mut);
-}
 .progress {
   height: 8px;
   border-radius: 999px;
@@ -556,19 +528,14 @@ details > summary {
 .task {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--mc, var(--line));
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 .task.next {
   border-color: color-mix(in srgb, var(--mc) 50%, var(--line));
-  border-left-color: var(--mc);
   box-shadow:
     0 0 0 3px color-mix(in srgb, var(--mc) 14%, transparent),
     var(--shadow);
-}
-.task.done {
-  border-left-color: var(--ok);
 }
 .task.done .task-title h3,
 .task.done .task-q {
@@ -3112,14 +3079,12 @@ button.wide {
 .appbar {
   border-bottom: 1px solid var(--line);
 }
-.stat span,
 .page-head .eyebrow {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 11.5px;
   font-weight: 600;
 }
-.stat b,
 .task-q b,
 .num,
 .cell .dn,
@@ -3368,13 +3333,6 @@ html[data-theme='dark'] {
   --shadow-2: light-dark(rgb(15 26 42 / 5%), rgb(0 0 0 / 20%));
   --shadow: 0 1px 2px var(--shadow-1), 0 6px 18px var(--shadow-2);
 }
-.stat {
-  border-radius: var(--radius);
-}
-.stat b {
-  font-size: 24px;
-  letter-spacing: -0.01em;
-}
 .theme-toggle {
   border: 1px solid var(--line);
   background: var(--surface);
@@ -3382,8 +3340,9 @@ html[data-theme='dark'] {
 
 /* ---------- calmer colours: blue only for actions, links and where you are; the rest in neutral tones ---------- */
 :root {
-  --brand: light-dark(#0b6e8a, #5fb0c6);
-  --brand-soft: light-dark(#e6f1f5, #15303a);
+  --brand: light-dark(#1d5fd1, #7fb0ff);
+  --brand-ink: light-dark(#ffffff, #071a3a);
+  --brand-soft: light-dark(#e8f0fe, #14284b);
   /* new questions, the bulk of a plan, in a quiet slate rather than the brand blue */
   --m-unseen: light-dark(#5b6b82, #9aa9bf);
   --m-mixed: light-dark(#94a0b2, #5d6a7d);
@@ -3441,23 +3400,6 @@ html[data-theme='dark'] {
   color: inherit;
 }
 
-/* phones: the day's figures compact, so the sets come into view sooner */
-@media (max-width: 560px) {
-  .stats {
-    gap: 8px;
-  }
-  .stat {
-    padding: 10px 12px;
-    gap: 2px;
-  }
-  .stat b {
-    font-size: 20px;
-  }
-  .stat small {
-    font-size: 12px;
-  }
-}
-
 /* ---------- colour by meaning: each part of the planner has its own colour, the same on every page ----------
  * plan and new questions blue, school and lessons teal, reviews violet, wrong answers rose,
  * progress tests amber, the LBA red, progress green; subjects by family. Soft tints instead of grey. */
@@ -3496,38 +3438,6 @@ html[data-theme='dark'] {
 }
 .callout.school-line {
   --tone: var(--c-school);
-}
-
-/* the day's figures: a colour each, as a line on top */
-.stat {
-  position: relative;
-  overflow: hidden;
-  --tone: var(--c-plan);
-}
-.stat::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: var(--tone);
-}
-.stats .stat:nth-child(1) {
-  --tone: var(--c-ok);
-}
-.stats .stat:nth-child(2) {
-  --tone: var(--c-plan);
-}
-.stats .stat:nth-child(3) {
-  --tone: var(--c-pt);
-}
-.stats .stat:nth-child(4) {
-  --tone: var(--c-review);
-}
-.stat > span:first-child {
-  color: color-mix(in oklab, var(--tone) 75%, var(--ink));
-}
-.stat .progress i {
-  background: var(--tone);
 }
 
 /* the figures on Progress: the same coloured line */
@@ -4491,7 +4401,6 @@ b[data-sg],
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-left: 5px solid var(--ok);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -4753,16 +4662,6 @@ button.tt-import-fold .sm {
   margin-bottom: 6px;
 }
 
-/* Today: the exam and phase tiles open their pages */
-a.stat-link {
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 0.15s;
-}
-a.stat-link:hover {
-  border-color: var(--brand);
-}
-
 /* History: which results the figures count (they follow the filters) */
 .kpi-scope {
   margin: 0 4px 6px;
@@ -4885,11 +4784,6 @@ html.xmas .logo {
 }
 html.xmas .logo .xmas-hat {
   display: inline;
-}
-html.xmas {
-  --brand: light-dark(#17683f, #6fd39b);
-  --brand-ink: light-dark(#ffffff, #052614);
-  --brand-soft: light-dark(#e6f4ec, #11301f);
 }
 /* a string of lights under the app bar */
 html.xmas .appbar::after {
@@ -5626,8 +5520,6 @@ main #lba-h,
 [data-tip] {
   cursor: help;
 }
-.stat > span[data-tip],
-.stat > b[data-tip],
 th span[data-tip] {
   text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
@@ -6314,4 +6206,155 @@ button.linkish {
   background: var(--ok-soft);
   color: var(--ok);
   vertical-align: middle;
+}
+
+/* a share as a ring */
+.ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ring-in {
+  position: relative;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+.ring-track {
+  stroke: var(--ring-track, var(--surface-2));
+}
+.ring-fill {
+  stroke: var(--ring, var(--brand));
+  transition: stroke-dasharray 0.5s ease;
+}
+
+/* Today: the day at a glance, an instrument panel in the logo's night blue, the same in light and dark */
+.panel {
+  color-scheme: dark;
+  --ink: #f4f8ff;
+  --mut: #a9bddf;
+  --ring: #ffc53d;
+  --ring-track: rgb(255 255 255 / 14%);
+  color: var(--ink);
+  background: radial-gradient(120% 160% at 0% 0%, rgb(70 140 255 / 38%), transparent 55%), linear-gradient(135deg, #123f8f, #091f4b);
+  border-radius: 20px;
+  padding: 20px 22px;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 0;
+  align-items: center;
+  box-shadow: 0 8px 24px rgb(10 42 102 / 20%);
+}
+.panel small {
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.panel-day {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.panel-day > div,
+.panel-part {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+}
+.panel-part {
+  align-self: stretch;
+  color: inherit;
+  text-decoration: none;
+  padding-left: 22px;
+  border-left: 1px solid rgb(255 255 255 / 14%);
+}
+a.panel-part:hover .panel-v {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.panel-k {
+  justify-self: start;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mut);
+}
+.panel-v {
+  font-size: 26px;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.panel .ring b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.panel .ring b small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.panel .ring .icon {
+  width: 34px;
+  height: 34px;
+  color: var(--ring);
+}
+@media (max-width: 760px) {
+  .panel {
+    grid-template-columns: 1fr 1fr;
+    padding: 16px;
+    row-gap: 14px;
+  }
+  .panel-day {
+    grid-column: 1 / -1;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgb(255 255 255 / 14%);
+  }
+  .panel-part {
+    padding-left: 14px;
+    align-content: start;
+  }
+  .panel-day + .panel-part {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .panel-v {
+    font-size: 21px;
+  }
+  .panel-day .panel-v {
+    font-size: 26px;
+  }
+}
+
+/* Today on wide screens: the sets on the left, tomorrow and the week beside them */
+.today-grid,
+.today-main,
+.today-side {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+}
+@media (min-width: 1080px) {
+  .today-grid {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+.today-main .add-btn {
+  justify-self: start;
+}
+.steps-fold {
+  margin: 0 0 10px;
+}
+@media (min-width: 1080px) {
+  .today-side .week .week-figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

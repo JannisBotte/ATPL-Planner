@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { DayPlan, PlanChange } from '../../domain/types';
 import { Link } from 'react-router-dom';
-import { addDays, daysBetween, fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { addDays, fmtDate, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
@@ -30,12 +30,11 @@ import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
-import { MiniTimeline } from '../components/TimelineBar';
+import DayPanel from '../components/DayPanel';
 import { cachedForecast, usePlanner } from '../hooks';
-import { DAY_LABEL, MODE_LABEL, PHASE_LABEL } from '../labels';
+import { MODE_LABEL } from '../labels';
 import { taskResult } from '../../domain/taskResult';
 import { doneIds, doneOn } from '../../engine/setDone';
-import { PHASE_TIP, TIP } from '../tips';
 import { scoreClass } from '../components/SyncPrompt';
 
 /** All sets done: a few more sets to start on now if you like, each ready to open, time and mark done. */
@@ -196,7 +195,6 @@ export default function Today() {
     .sort((a, b) => (a.date < b.date ? -1 : 1))[0];
   const doneSet = doneIds(logs, t, plan.tasks);
   const done = plan.tasks.filter((x) => doneSet.has(x.id));
-  const total = plan.tasks.reduce((a, x) => a + x.minutes, 0);
   const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
   const hr = new Date().getHours();
   const usual = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
@@ -247,88 +245,50 @@ export default function Today() {
               </span>
             </span>
           ) : plan.tasks.length ? (
-            <>
-              Today: <b>{plan.tasks.length} sets</b>, about <b>{fmtMinutes(total)}</b>.
-              {/* the how-to only while the planner is new to you */}
-              {logs.length < 10 && ' Open a set to see exactly what to click, then mark it as done.'}
-            </>
+            // the figures are in the panel below; the how-to only while the planner is new to you
+            logs.length < 10 && 'Open a set to see exactly what to click, then mark it as done.'
           ) : (
             'No sets planned for today.'
           )}
         </p>
       </Hero>
 
-      <div className="stats">
-        <div className="stat">
-          <span data-tip={TIP.progressToday}>Progress today</span>
-          <b>
-            {done.length} / {plan.tasks.length} sets
-          </b>
-          <div className="progress" aria-hidden="true">
-            <i style={{ width: `${plan.tasks.length ? (done.length / plan.tasks.length) * 100 : 0}%` }} />
-          </div>
-        </div>
-        <div className="stat">
-          <span data-tip={TIP.timeLeft}>Time left</span>
-          <b>{fmtMinutes(left)}</b>
-          <small>
-            {DAY_LABEL[plan.dayType]}, {fmtMinutes(plan.minutesAvailable + (plan.catchUp ?? 0))} planned
-          </small>
-        </div>
-        <Link className="stat stat-link" to="/exams">
-          <span data-tip={TIP.nextExam}>Next exam</span>
-          <b>
-            {next
-              ? daysBetween(t, next.date) <= 0
-                ? 'Today'
-                : daysBetween(t, next.date) === 1
-                  ? 'Tomorrow'
-                  : `${daysBetween(t, next.date)} days`
-              : '–'}
-          </b>
-          <small>
-            {next
-              ? `${next.name}, ${fmtDate(next.date)}${next.endDate !== next.date ? ` – ${fmtDate(next.endDate)}` : ''}`
-              : 'Add your exams'}
-          </small>
-        </Link>
-        <Link className="stat stat-link" to="/calendar">
-          <span data-tip={TIP.phase}>Phase</span>
-          <b data-tip={PHASE_TIP[info.phase]}>{PHASE_LABEL[info.phase]}</b>
-          <MiniTimeline state={s} />
-          <small>{w && daysBetween(t, w.start) > 0 ? `${daysBetween(t, w.start)} days to the LBA` : ' '}</small>
-        </Link>
-      </div>
+      <DayPanel state={s} plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />
 
       <NewBadges />
-      <StartSmall plan={plan} date={t} />
       <Setup />
-      <SchoolLine date={t} />
-      <PtProgress date={t} show="running" />
-      <PlanChanged plan={plan} />
-      <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
-      {allDone ? (
-        <MoreToDo plan={plan} date={t} />
-      ) : (
-        <div className="day-tools">
-          <DayTime date={t} folded />
-          <DayFocus date={t} folded />
-          <MoreToDo plan={plan} date={t} folded />
+      <div className="today-grid">
+        <div className="today-main">
+          <StartSmall plan={plan} date={t} />
+          <SchoolLine date={t} />
+          <PtProgress date={t} show="running" />
+          <PlanChanged plan={plan} />
+          <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
+          {allDone ? (
+            <MoreToDo plan={plan} date={t} />
+          ) : (
+            <div className="day-tools">
+              <DayTime date={t} folded />
+              <DayFocus date={t} folded />
+              <MoreToDo plan={plan} date={t} folded />
+            </div>
+          )}
+          <Link className="btn add-btn" to="/add">
+            <Icon name="plus" />
+            Add a result
+          </Link>
+          <PtProgress date={t} show="coming" />
+          <HolidayAsk date={t} />
+          <PreviewCard date={t} />
         </div>
-      )}
-      <PtProgress date={t} show="coming" />
-      <HolidayAsk date={t} />
-      <PreviewCard date={t} />
-      <RestingCard plan={plan} />
-      {!allDone && <TomorrowCard date={t} />}
-      <DayCard date={t} />
-      <WeekCard compact />
+        <aside className="today-side" aria-label="Tomorrow and this week">
+          <DayCard date={t} />
+          {!allDone && <TomorrowCard date={t} />}
+          <WeekCard compact />
+          <RestingCard plan={plan} />
+        </aside>
+      </div>
       <MomentumCard />
-
-      <Link className="btn big add-btn" to="/add">
-        <Icon name="plus" />
-        Add a result
-      </Link>
       <p className="sm mut live-note">
         <Icon name="refresh" />
         <span>
