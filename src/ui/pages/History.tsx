@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
 import { useStore } from '../../store/useStore';
@@ -19,8 +20,14 @@ const PERIODS: [string, number][] = [
   ['All', 0],
 ];
 
+/** "Tuesday 15 Dec", with the year only for another year than this one. */
 const dayTitle = (d: string) =>
-  new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }),
+  });
 const time = (l: ResultLog) => (l.at ? new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
 /** Weighted average score of results that have one. */
@@ -158,7 +165,7 @@ export default function History() {
                         <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
                           {BANK_LABEL[l.bank]}
                         </span>
-                        {l.source === 'extension' && <span className="sm mut">via extension</span>}
+                        {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
                       </span>
                       <b>
                         {l.subject} {SUBJECT[l.subject].name}
