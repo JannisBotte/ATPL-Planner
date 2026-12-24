@@ -5,6 +5,7 @@ import type { Bank } from '../../domain/types';
 import { suspectReasons } from '../../import/checkResults';
 import { snapshot, useStore } from '../../store/useStore';
 import { BANK_LABEL } from '../labels';
+import { offerUndo } from '../undo';
 import Icon from './Icon';
 
 /**
@@ -14,6 +15,7 @@ import Icon from './Icon';
 export default function ExtensionCheck() {
   const store = useStore();
   const removeLogs = useStore((s) => s.removeLogs);
+  const restoreLogs = useStore((s) => s.restoreLogs);
   const [bank, setBank] = useState<Bank | ''>('');
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<Record<string, boolean>>({});
@@ -46,8 +48,10 @@ export default function ExtensionCheck() {
       </div>
       {flagged > 0 && (
         <p className="sm mut">
-          <b className="bad">{flagged} look wrong</b> of {rows.length}. Open the list: those are ticked, remove them and they are gone from
-          History, Progress and the plan, and are not offered again.
+          <b className="bad">
+            {flagged} look{flagged === 1 ? 's' : ''} wrong
+          </b>{' '}
+          of {rows.length}. Open the list: what is ticked and removed is gone from History, Progress and the plan, and is not offered again.
         </p>
       )}
       {open && !flagged && <p className="sm mut">Tick any you do not trust and remove them.</p>}
@@ -101,10 +105,10 @@ export default function ExtensionCheck() {
               className="danger"
               disabled={!chosen.length}
               onClick={() => {
-                if (confirm(`Remove ${chosen.length} result${chosen.length > 1 ? 's' : ''}? They will not be offered again.`)) {
-                  removeLogs(chosen);
-                  setPick({});
-                }
+                const back = state.logs.filter((l) => chosen.includes(l.id));
+                removeLogs(chosen);
+                setPick({});
+                offerUndo(`${chosen.length} result${chosen.length > 1 ? 's' : ''} removed.`, () => restoreLogs(back));
               }}
             >
               Remove ticked ({chosen.length})

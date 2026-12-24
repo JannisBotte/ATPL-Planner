@@ -30,6 +30,7 @@ import type {
 } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { twoTests } from '../engine/clickpath';
+import { sameQuizzes, takenFrom } from './doubles';
 import { doneIds } from '../engine/setDone';
 import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
@@ -63,6 +64,8 @@ export interface ProposalRow {
     skipped?: number;
     parts?: ResultPart[];
   };
+  /** A result you entered by hand for the same quiz: the quiz takes its place, so nothing counts twice. */
+  same?: { id: string; questions: number; pct?: number };
   /** Many answers between two reads: a long session or a wrong read, so not ticked unless you tick it. */
   big?: boolean;
 }
@@ -91,7 +94,7 @@ export interface Proposal {
 
 export interface Choice {
   /** Rows to add as results, by key, with the set they count as (null: extra practice). */
-  rows: Record<string, { taskId: string | null }>;
+  rows: Record<string, { taskId: string | null; /** Takes the place of your own entry (see ProposalRow.same). */ same?: boolean }>;
   exams: boolean;
   timetable: boolean;
   /** Banks read for the first time whose figures are not taken over yet. */
@@ -195,6 +198,18 @@ function upgraded(log: ResultLog | undefined, a: Attempt): ResultLog | undefined
     ...(subs.length ? { subtopics: subs } : {}),
     minutes: a.minutes ?? log.minutes,
   };
+}
+
+/** Marks the quizzes you already entered by hand, so they take the place of your entry. */
+function markSame(rows: ProposalRow[], logs: ResultLog[]) {
+  const quizzes = rows
+    .filter((r) => r.attempt && !r.big)
+    .map((row) => ({ ...row, row, topics: row.attempt!.topics, questions: row.answered, exam: row.extraMode === 'mock' }));
+  for (const h of sameQuizzes(logs, quizzes))
+    for (const { row } of h.quizzes) {
+      row.same = { id: h.log.id, questions: h.log.questions, pct: h.log.pct };
+      delete row.taskId;
+    }
 }
 
 /** Log id for a bank quiz: the same quiz read on another device or again later gives the same id. */
@@ -334,6 +349,8 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     }
   }
 
+  markSame(rows, state.logs);
+
   const exams = valid
     .flatMap((p) => p.exams ?? [])
     .filter((e) => !state.exams.some((x) => x.id === e.id && x.date === e.date && x.name === e.name));
@@ -372,7 +389,9 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
 /** Everything as suggested: every row with its matched set, exams and lessons. */
 export function acceptAll(p: Proposal): Choice {
   return {
-    rows: Object.fromEntries(p.rows.filter((r) => !r.big).map((r) => [r.key, { taskId: r.taskId ?? null }])),
+    rows: Object.fromEntries(
+      p.rows.filter((r) => !r.big).map((r) => [r.key, { taskId: r.taskId ?? null, ...(r.same ? { same: true } : {}) }]),
+    ),
     exams: true,
     timetable: true,
     totals: p.totals.filter((t) => !t.mine).map((t) => t.id),
@@ -409,6 +428,8 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
   const groups = new Map<string, ProposalRow[]>();
   const logs: ResultLog[] = [];
   const known = new Set(state.logs.map((l) => l.id));
+  // your own entries a quiz takes the place of
+  const taken = new Set<string>();
   // quizzes left out are remembered like deleted results, so they are not offered again
   const declined = proposal.rows
     .filter((r) => r.attempt && !choice.rows[r.key] && !choice.skipBanks?.includes(r.bank))
@@ -420,13 +441,15 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     if (r.attempt) {
       if (known.has(r.attempt.id)) continue;
       known.add(r.attempt.id);
+      const own = c.same && r.same ? state.logs.find((l) => l.id === r.same!.id) : undefined;
+      if (own) taken.add(own.id);
       logs.push({
         id: r.attempt.id,
         date: r.date,
         at: r.at,
         bank: r.bank,
         subject: r.subject,
-        topics: r.attempt.topics,
+        topics: r.attempt.topics.length ? r.attempt.topics : (own?.topics ?? []),
         subtopics: r.attempt.subtopics,
         mode: task?.mode ?? r.extraMode,
         questions: r.answered,
@@ -436,6 +459,7 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
         parts: r.attempt.parts,
         minutes: r.attempt.minutes,
         taskId: task?.id,
+        ...(own ? takenFrom(own, { questions: r.answered, minutes: r.attempt.minutes }) : {}),
         name: r.attempt.name,
         source: 'extension',
       });
@@ -495,14 +519,14 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     lastSync,
     logs: [
       ...state.logs
-        .filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`)))
+        .filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`)) && !taken.has(l.id))
         .map((l) => (choice.skipBanks?.includes(l.bank) ? l : (fixes.get(l.id) ?? l))),
       ...logs,
     ],
     exams,
     timetable,
     historyFrom,
-    deletedLogs: declined.length ? [...new Set([...state.deletedLogs, ...declined])] : state.deletedLogs,
+    deletedLogs: declined.length || taken.size ? [...new Set([...state.deletedLogs, ...declined, ...taken])] : state.deletedLogs,
   };
 }
 

@@ -7841,3 +7841,109 @@ main [id^='subj-'] {
     margin: 6px 0 0;
   }
 }
+
+/* History: results that are in twice */
+.doubles {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.doubles details {
+  flex: 1 1 260px;
+}
+.doubles ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+/* New results on a phone: each one a block instead of a squeezed table row */
+@media (max-width: 640px) {
+  .review .imp {
+    overflow: visible;
+  }
+  .review .imp :is(table, tbody) {
+    display: block;
+    min-width: 0;
+  }
+  .review .imp thead {
+    display: none;
+  }
+  .review .imp tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    gap: 6px 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .review .imp td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .review .imp td.r {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .review .imp td:nth-child(3)::after {
+    content: ' Q';
+    font-weight: 500;
+    color: var(--mut);
+  }
+  .review .imp td:last-child {
+    grid-column: 2 / -1;
+  }
+  .review .imp td select {
+    width: 100%;
+  }
+}
+
+/* Undo: what was just done, near the thumb */
+.undo-wrap {
+  position: fixed;
+  z-index: 45;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.undo-toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: #0f1b33;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 15px;
+  box-shadow: 0 10px 30px rgb(10 20 45 / 35%);
+  pointer-events: auto;
+  animation: undo-in 220ms ease-out both;
+}
+.undo-toast button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.12);
+  color: #9fd8ff;
+  font-weight: 700;
+}
+.undo-toast button:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast {
+    animation: none;
+  }
+}
+/* the questions just gained stand above it */
+body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 82px);
+}

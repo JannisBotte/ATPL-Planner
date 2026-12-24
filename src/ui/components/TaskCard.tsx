@@ -8,6 +8,8 @@ import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
 import Icon from './Icon';
 import { isApple, standalone } from '../push';
+import { offerUndo } from '../undo';
+import { replacedBy } from '../../engine/results';
 import { scrollWhenThere } from '../scroll';
 import TopicNotes from './TopicNotes';
 import { preparedSet, quickLine, secondTestSize, twoTests } from '../../engine/clickpath';
@@ -315,7 +317,8 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
     const t = useTimer.getState().timer;
     const timed = t && t.date === date && t.taskId === task.id ? minutesOf(elapsedMs(t, Date.now())) : undefined;
     if (timed) useTimer.getState().stop();
-    addLog({
+    const before = replacedBy(useStore.getState().logs, { taskId: task.id, date });
+    const id = addLog({
       date,
       bank: task.bank,
       subject: task.subject,
@@ -327,6 +330,11 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       minutes: min === '' ? timed : Math.max(1, +min),
       taskId: task.id,
       source: 'manual',
+    });
+    offerUndo(finished ? 'Result changed.' : `${sub.short} set marked as done.`, () => {
+      const { removeLogs, restoreLogs } = useStore.getState();
+      removeLogs([id]);
+      restoreLogs(before);
     });
     onSaved();
   };

@@ -109,4 +109,13 @@ describe('extra sets once the day is done', () => {
     expect(more.map((x) => [x.task.mode, x.task.topics[0], x.task.questions])).toEqual([['unseen', '021-12', 20]]);
     expect(more[0].why).toMatch(/More new questions/);
   });
+
+  it('shows an extra set done as two tests once', () => {
+    const id = `extra-${day}-atplq-050-review-050-09`;
+    const two = [
+      log('050-09', 60, 8, { date: day, taskId: id, minutes: 9 }),
+      log('050-09', 80, 12, { date: day, taskId: id, minutes: 11 }),
+    ];
+    expect(doneExtras(two, day)).toMatchObject([{ id, questions: 20, minutes: 20 }]);
+  });
 });
