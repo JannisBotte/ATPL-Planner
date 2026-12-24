@@ -153,7 +153,7 @@ export default function Guide() {
               </li>
               <li>
                 <b>Today’s flight</b> on top of Momentum: every set done takes you on, and the last one lands you at the next airport. A day
-                left unfinished flies to the same airport the next day. The airports you reached are listed when you tap the band.
+                left unfinished flies to the same airport the next day. Tap it for the map of all your flights.
               </li>
               <li>
                 <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student

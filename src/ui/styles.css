@@ -8196,22 +8196,147 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
     transition: none;
   }
 }
-.mo-ports {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.flight {
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: 400;
+}
+.flight b {
+  font-weight: 700;
+}
+.flight:hover {
+  background: var(--surface-2);
+}
+.fl-port {
+  text-align: left;
+}
+/* the flight map */
+.fm {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: light-dark(#eaf0f7, #0d1523);
+}
+.fm svg.fm-draw {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fm-land {
+  fill: light-dark(#ffffff, #1e2a3d);
+  stroke: light-dark(#cdd7e4, #33445f);
+  stroke-width: 0.8;
+  vector-effect: non-scaling-stroke;
+}
+.fm-leg {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.75;
+}
+.fm-leg.now {
+  stroke: var(--accent);
+  stroke-dasharray: 2 6;
+  stroke-width: 2;
+  opacity: 1;
+}
+.fm-port {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  background: light-dark(#fff, #0d1523);
+}
+.fm-port.next {
+  border-color: var(--accent);
+}
+.fm-name {
+  position: absolute;
+  translate: -50% 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px light-dark(#fff, #0d1523),
+    0 0 3px light-dark(#fff, #0d1523),
+    0 0 4px light-dark(#fff, #0d1523);
+}
+.fm-plane {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  translate: -50% -50%;
+  fill: var(--accent);
+  stroke: light-dark(#fff, #0d1523);
+  stroke-width: 1.4;
+  paint-order: stroke;
+}
+.fm-name.up {
+  translate: -50% calc(-100% - 7px);
+}
+.fm-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 24px;
+}
+.fm-side h3 {
+  margin: 16px 0 4px;
+  font-size: 14px;
+}
+.fm-figs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+.fm-figs b {
+  font-size: 18px;
+  color: var(--ink);
+}
+.fm-log {
   margin: 0;
   padding: 0;
   list-style: none;
+  font-size: 14px;
+}
+.fm-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.fm-log li:first-child {
+  border-top: 0;
+}
+.fm-log small {
   font-size: 13px;
+  color: var(--mut);
 }
-.mo-ports li {
-  padding: 4px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.mo-ports b {
-  font-family: var(--mono);
+@media (max-width: 760px) {
+  .fm-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .fm-figs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 18px;
+  }
 }
 @media (max-width: 560px) {
   .flight {
