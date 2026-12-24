@@ -15,7 +15,7 @@ import YearCard from '../components/YearCard';
 import ExtensionCheck from '../components/ExtensionCheck';
 import { scoreClass } from '../components/SyncPrompt';
 import { BANK_TIP, MODE_TIP } from '../tips';
-import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import { BANK_LABEL, MODE_LABEL, refLabel, subjectGroup } from '../labels';
 
 const PERIODS: [string, number][] = [
   ['7 days', 7],
@@ -40,7 +40,6 @@ function avg(logs: ResultLog[]): number | undefined {
   return n ? Math.round(s.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : undefined;
 }
 
-/** Every result, newest first: when, which bank, subject and topic, which kind of set, how many questions, which score. */
 /** Room for the figures beside the results; else they are folded above them. */
 const wide = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1080px)').matches;
 
@@ -73,15 +72,140 @@ function Doubles() {
   );
 }
 
-export default function History() {
-  const logs = useStore((s) => s.logs);
+/** Days open at first; the ones before are one line each until you open them. */
+const OPEN_DAYS = 2;
+
+/** One day: its questions and score, and folded out every result. */
+function Day({ date, items, open: first }: { date: string; items: ResultLog[]; open: boolean }) {
   const plans = useStore((s) => s.plans);
   const removeLogs = useStore((s) => s.removeLogs);
   const restoreLogs = useStore((s) => s.restoreLogs);
+  const [open, setOpen] = useState(first);
+  const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
+  const s = avg(items);
+  const timed = items.some((l) => l.at);
+  const subjects = [...new Set(items.map((l) => l.subject))];
+  return (
+    <section className={`card hist${open ? '' : ' shut'}`}>
+      <h2>
+        <button type="button" className="hist-day" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span className="hist-date">{dayTitle(date)}</span>
+          {!open && (
+            <span className="hist-subs">
+              {subjects.map((c) => (
+                <b key={c} data-sg={subjectGroup(c)}>
+                  {SUBJECT[c].short}
+                </b>
+              ))}
+            </span>
+          )}
+          <span className="hist-sum">
+            {items.reduce((a, l) => a + l.questions, 0)} questions
+            {s != null && (
+              <>
+                {' · '}
+                <b className={scoreClass(s)}>{s} %</b>
+              </>
+            )}
+          </span>
+          <Icon name="chevron" />
+        </button>
+      </h2>
+      {open && (
+        <>
+          <ul className={`hist-list${timed ? '' : ' untimed'}`}>
+            {items.map((l) => {
+              const set = setOf(l);
+              const refs = l.subtopics?.length ? l.subtopics : l.topics;
+              return (
+                <li key={l.id}>
+                  {timed && <span className="hist-time">{time(l) || '–'}</span>}
+                  <span className="hist-what">
+                    <span className="tags">
+                      <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
+                        {MODE_LABEL[l.mode]}
+                      </span>
+                      <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
+                        {BANK_LABEL[l.bank]}
+                      </span>
+                      {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
+                    </span>
+                    <b>
+                      {l.subject} {SUBJECT[l.subject].name}
+                    </b>
+                    {l.name && <span className="sm">{l.name}</span>}
+                    {l.parts?.length ? (
+                      <span className="sm hist-parts">
+                        {l.parts.map((x, i) => {
+                          const pct = Math.round((x.correct / x.questions) * 100);
+                          return (
+                            <span key={x.id}>
+                              {i > 0 && ' · '}
+                              {refLabel(x.id)} <b className={scoreClass(pct)}>{pct} %</b>{' '}
+                              <span className="mut">
+                                ({x.correct}/{x.questions})
+                              </span>
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : (
+                      refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
+                    )}
+                    {l.correct != null && (
+                      <span className="sm mut">
+                        {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
+                      </span>
+                    )}
+                    {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
+                    {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
+                      <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
+                        Add scores per subtopic
+                      </Link>
+                    )}
+                  </span>
+                  <span className="hist-num hist-q">
+                    <b>{l.questions}</b> <span className="sm mut">questions</span>
+                  </span>
+                  <span className={`hist-num ${scoreClass(l.pct)}`}>
+                    <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
+                  </span>
+                  <span className="hist-actions">
+                    <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
+                      <Icon name="pencil" />
+                    </Link>
+                    <button
+                      className="ghost sm"
+                      aria-label="Delete this result"
+                      title="Delete"
+                      onClick={() => {
+                        removeLogs([l.id]);
+                        offerUndo('Result deleted.', () => restoreLogs([l]));
+                      }}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <Link className="sm hist-plan" to={`/day/${date}`}>
+            See this day’s plan
+          </Link>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default function History() {
+  const logs = useStore((s) => s.logs);
   const [subject, setSubject] = useState<SubjectCode | ''>('');
   const [topic, setTopic] = useState('');
   const [bank, setBank] = useState<Bank | ''>('');
   const [days, setDays] = useState(30);
+  const [all, setAll] = useState(false);
 
   const shown = useMemo(() => {
     const from = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : '';
@@ -105,7 +229,6 @@ export default function History() {
 
   const total = shown.reduce((a, l) => a + l.questions, 0);
   const score = avg(shown);
-  const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
 
   return (
     <main>
@@ -197,104 +320,14 @@ export default function History() {
             </div>
           )}
 
-          {byDay.map(([date, items]) => {
-            const s = avg(items);
-            return (
-              <section key={date} className="card hist">
-                <div className="shd">
-                  <h2>
-                    <Link to={`/day/${date}`}>{dayTitle(date)}</Link>
-                  </h2>
-                  <span className="sm mut">
-                    {items.reduce((a, l) => a + l.questions, 0)} questions
-                    {s != null && (
-                      <>
-                        {' · '}
-                        <b className={scoreClass(s)}>{s} %</b>
-                      </>
-                    )}
-                  </span>
-                </div>
-                <ul className="hist-list">
-                  {items.map((l) => {
-                    const set = setOf(l);
-                    const refs = l.subtopics?.length ? l.subtopics : l.topics;
-                    return (
-                      <li key={l.id}>
-                        <span className="hist-time">{time(l) || '–'}</span>
-                        <span className="hist-what">
-                          <span className="tags">
-                            <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
-                              {MODE_LABEL[l.mode]}
-                            </span>
-                            <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
-                              {BANK_LABEL[l.bank]}
-                            </span>
-                            {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
-                          </span>
-                          <b>
-                            {l.subject} {SUBJECT[l.subject].name}
-                          </b>
-                          {l.name && <span className="sm">{l.name}</span>}
-                          {l.parts?.length ? (
-                            <span className="sm hist-parts">
-                              {l.parts.map((x, i) => {
-                                const pct = Math.round((x.correct / x.questions) * 100);
-                                return (
-                                  <span key={x.id}>
-                                    {i > 0 && ' · '}
-                                    {refLabel(x.id)} <b className={scoreClass(pct)}>{pct} %</b>{' '}
-                                    <span className="mut">
-                                      ({x.correct}/{x.questions})
-                                    </span>
-                                  </span>
-                                );
-                              })}
-                            </span>
-                          ) : (
-                            refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
-                          )}
-                          {l.correct != null && (
-                            <span className="sm mut">
-                              {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
-                            </span>
-                          )}
-                          {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
-                          {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
-                            <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
-                              Add scores per subtopic
-                            </Link>
-                          )}
-                        </span>
-                        <span className="hist-num hist-q">
-                          <b>{l.questions}</b> <span className="sm mut">questions</span>
-                        </span>
-                        <span className={`hist-num ${scoreClass(l.pct)}`}>
-                          <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
-                        </span>
-                        <span className="hist-actions">
-                          <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                            <Icon name="pencil" />
-                          </Link>
-                          <button
-                            className="ghost sm"
-                            aria-label="Delete this result"
-                            title="Delete"
-                            onClick={() => {
-                              removeLogs([l.id]);
-                              offerUndo('Result deleted.', () => restoreLogs([l]));
-                            }}
-                          >
-                            <Icon name="close" />
-                          </button>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
+          {byDay.map(([date, items], i) => (
+            <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
+          ))}
+          {byDay.length > OPEN_DAYS && (
+            <button type="button" className="link sm hist-all" onClick={() => setAll(!all)}>
+              {all ? 'Fold the older days' : 'Open all days'}
+            </button>
+          )}
           <p className="sm mut hist-foot">
             Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result under{' '}
             <i>Something else</i>.
