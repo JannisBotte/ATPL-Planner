@@ -30,6 +30,7 @@ import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
+import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import DayPanel from '../components/DayPanel';
 import { cachedForecast, usePlanner } from '../hooks';
 import { MODE_LABEL } from '../labels';
@@ -259,7 +260,7 @@ export default function Today() {
             // the figures are in the panel below; the how-to only while the planner is new to you
             logs.length < 10 && 'Open a set to see exactly what to click, then mark it as done.'
           ) : (
-            'No sets planned for today.'
+            info.phase !== 'pt' && info.phase !== 'lba' && info.phase !== 'after' && 'No sets planned for today.'
           )}
         </p>
       </Hero>
@@ -277,7 +278,8 @@ export default function Today() {
           </div>
           <PtProgress date={t} show="running" />
           <PlanChanged plan={plan} />
-          <PlanView plan={plan} date={t} canSave hideNote={comeback ? isCatchUpNote : undefined} />
+          <ExamDayCard date={t} />
+          <PlanView plan={plan} date={t} canSave hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n))} />
           {allDone ? (
             <MoreToDo plan={plan} date={t} />
           ) : (

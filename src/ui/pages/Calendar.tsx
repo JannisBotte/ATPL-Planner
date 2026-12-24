@@ -146,6 +146,7 @@ export default function Calendar() {
       cells.push(
         <div key={`wk-${d}`} className="wk sm mut">
           <b>{thisWeek ? 'This week' : `Week of ${fmtDate(addDays(d, -6))}`}:</b>
+          {!wk.planned && !wk.done && <span>nothing planned</span>}
           {wk.planned > 0 && <span>{wk.planned.toLocaleString('en-GB')} questions planned</span>}
           {wk.done > 0 && (
             <span>

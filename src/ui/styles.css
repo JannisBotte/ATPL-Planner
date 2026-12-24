@@ -7978,3 +7978,59 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 [role='dialog'][tabindex='-1']:focus {
   outline: none;
 }
+
+/* the day of an exam, and the days after the last one */
+.xd {
+  --tone: var(--c-pt);
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  border-color: color-mix(in oklab, var(--tone) 40%, var(--line));
+  background: linear-gradient(160deg, color-mix(in oklab, var(--tone) 12%, var(--surface)), var(--surface) 62%);
+}
+.xd.lba {
+  --tone: var(--c-lba);
+}
+.xd.done {
+  --tone: var(--c-ok);
+}
+.xd h2 .icon {
+  color: var(--tone);
+  vertical-align: -3px;
+}
+.xd p {
+  max-width: 62ch;
+}
+.xd-subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xd-subjects li {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: color-mix(in oklab, var(--sg) 82%, var(--ink));
+  background: color-mix(in oklab, var(--sg) 11%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--sg) 30%, var(--line));
+}
+.xd-figs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+.xd-figs dt {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.xd-figs dd {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
