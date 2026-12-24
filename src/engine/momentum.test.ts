@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
-import { badges, currentRun, longestRun, missedInARow, nextGoals, rankOf, studyChain } from './momentum';
+import { badges, currentRun, fullDays, longestRun, missedInARow, nextGoals, rankOf, studyChain } from './momentum';
 
 const log = (date: string, questions: number, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: date + questions + (extra.taskId ?? '') + (extra.mode ?? ''),
@@ -77,5 +77,26 @@ describe('momentum', () => {
     // the next run is the one above the best so far
     const t = state(['01', '02', '03', '04', '08'].map((d) => log(`2027-03-${d}`, 10)));
     expect(nextGoals(t, '2027-03-08')[1]).toEqual({ kind: 'run', title: '7 days in a row', left: '6 more days', have: 1, need: 7 });
+  });
+
+  it('counts days with every planned set done, up to the day asked', () => {
+    const plan = (date: string, ids: string[]) => ({ date, tasks: ids.map((id) => ({ id }) as never), notes: [] }) as never;
+    const s = state([
+      log('2027-03-01', 20, { taskId: 'a' }),
+      log('2027-03-01', 21, { taskId: 'b' }),
+      log('2027-03-02', 20, { taskId: 'c' }),
+      log('2027-03-03', 20),
+      log('2027-03-04', 20, { taskId: 'e' }),
+    ]);
+    // the 2nd has a set left, the 3rd was a day without sets
+    s.plans = {
+      '2027-03-01': plan('2027-03-01', ['a', 'b']),
+      '2027-03-02': plan('2027-03-02', ['c', 'd']),
+      '2027-03-03': plan('2027-03-03', []),
+      '2027-03-04': plan('2027-03-04', ['e']),
+    };
+    expect(fullDays(s, '2027-03-03')).toBe(1);
+    expect(fullDays(s, '2027-03-04')).toBe(2);
+    expect(nextGoals(s, '2027-03-04').find((g) => g.kind === 'clean')).toMatchObject({ title: '10 full days', have: 2, need: 10 });
   });
 });

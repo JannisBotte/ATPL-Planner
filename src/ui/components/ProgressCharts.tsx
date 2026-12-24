@@ -34,7 +34,7 @@ export default function ProgressCharts({ state }: { state: PlannerState }) {
   const axis = (
     <div className="pc-xlabels sm mut" aria-hidden="true">
       {weeks.map((w, i) => (
-        <span key={w.start}>{i === n - 1 ? 'This week' : i % 4 === 0 ? label(w.start) : ''}</span>
+        <span key={w.start}>{i === n - 1 ? 'Now' : i % 4 === 0 ? label(w.start) : ''}</span>
       ))}
     </div>
   );
