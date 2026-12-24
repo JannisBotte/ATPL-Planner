@@ -7516,6 +7516,10 @@ details[open] > summary::before {
   .hist-main .filters > select:first-child {
     grid-column: 1 / -1;
   }
+  /* with a topic chosen from, the days get a line of their own */
+  .hist-main .filters:has(> select:nth-of-type(3)) > .seg {
+    grid-column: 1 / -1;
+  }
   /* a day's lessons: one line each, the button at the end */
   .school-line .school > span {
     flex: 1 0 100%;
