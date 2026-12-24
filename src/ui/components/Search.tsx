@@ -9,6 +9,7 @@ import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
 import { scrollWhenThere } from '../scroll';
 import { dayPlace, examPlaces, findPlaces, PLACES, practisePlaces, SYLLABUS_PLACES, type Place } from '../search';
+import { useDialog } from '../dialog';
 import Icon, { type IconName } from './Icon';
 
 /** Shown before anything is typed: the pages themselves. */
@@ -84,6 +85,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, true, onClose);
   const navigate = useNavigate();
   const s = usePlanner();
   const model = useMemo(() => buildModel(s, null), [s]);
@@ -99,11 +102,6 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     p.kind === 'topic' ? model.topics[p.topic!].score : p.kind === 'subject' ? model.subjects[p.subject!].score : null;
   useEffect(() => {
     input.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
   }, []);
   useEffect(() => {
     document.getElementById(`search-r${sel}`)?.scrollIntoView({ block: 'nearest' });
@@ -115,8 +113,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
     else window.scrollTo(0, 0);
   };
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') onClose();
-    else if (e.key === 'ArrowDown') setSel((i) => Math.min(i + 1, list.length - 1));
+    if (e.key === 'ArrowDown') setSel((i) => Math.min(i + 1, list.length - 1));
     else if (e.key === 'ArrowUp') setSel((i) => Math.max(i - 1, 0));
     else if (e.key === 'Enter' && list[sel]) go(list[sel]);
     else return;
@@ -124,7 +121,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   };
   return (
     <div className="search-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="search-box card" role="dialog" aria-modal="true" aria-label="Search the planner" onKeyDown={onKey}>
+      <div ref={box} className="search-box card" role="dialog" aria-modal="true" aria-label="Search the planner" onKeyDown={onKey}>
         <div className="search-field">
           <Icon name="search" />
           <input

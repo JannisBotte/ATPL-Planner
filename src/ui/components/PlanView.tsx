@@ -132,6 +132,7 @@ export default function PlanView({
   const folded = allDone && !showDone;
   return (
     <section aria-label="Sets">
+      <h2 className="unseen">Sets</h2>
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
       {!folded &&
         plan.notes

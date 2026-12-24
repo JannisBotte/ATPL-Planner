@@ -155,13 +155,8 @@ function EntryRow({
   const extra = extraTitle(e);
   return (
     <div className={`entry${editing ? ' open' : ''}`}>
-      <button
-        type="button"
-        className="entry-main"
-        onClick={editing ? onDone : onEdit}
-        aria-expanded={editing}
-        aria-label={`Edit ${e.title ?? (e.subject ? SUBJECT[e.subject].name : LESSON_LABEL[e.kind])}`}
-      >
+      <button type="button" className="entry-main" onClick={editing ? onDone : onEdit} aria-expanded={editing}>
+        <span className="unseen">{editing ? 'Close' : 'Edit'}: </span>
         <span className="time">{e.start ? `${e.start}${e.end ? `–${e.end}` : ''}` : 'All day'}</span>
         <span className="what">
           {e.subject ? (

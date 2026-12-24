@@ -9,6 +9,7 @@ import { useStore } from '../../store/useStore';
 import { useAccount } from '../../sync/accountSession';
 import { setSharesStudy, sharesStudy, useAssistant } from '../assistant';
 import { openSignIn } from '../welcome';
+import { useDialog } from '../dialog';
 import Icon from './Icon';
 
 const EXAMPLES = [
@@ -28,6 +29,8 @@ export default function Assistant() {
   const [err, setErr] = useState('');
   const [share, setShare] = useState(sharesStudy);
   const input = useRef<HTMLTextAreaElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, true, close);
   const end = useRef<HTMLDivElement>(null);
 
   const ask = async (text: string) => {
@@ -52,11 +55,6 @@ export default function Assistant() {
 
   useEffect(() => {
     input.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
   }, []);
   useEffect(() => {
     if (!first || !user) return;
@@ -71,14 +69,8 @@ export default function Assistant() {
 
   return (
     <div className="search-back ask-back" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div
-        className="ask-box card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ask-title"
-        onKeyDown={(e) => e.key === 'Escape' && close()}
-      >
-        <header className="ask-head">
+      <div ref={box} className="ask-box card" role="dialog" aria-modal="true" aria-labelledby="ask-title">
+        <div className="ask-head">
           <Icon name="chat" />
           <h2 id="ask-title">Ask the planner</h2>
           {turns.length > 0 && !busy && (
@@ -89,7 +81,7 @@ export default function Assistant() {
           <button type="button" className="ghost sm" onClick={close}>
             Close
           </button>
-        </header>
+        </div>
 
         <div className="ask-body" aria-live="polite">
           {!turns.length && (

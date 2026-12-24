@@ -441,7 +441,8 @@ details > summary {
   padding: 2px 8px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--mc, var(--mut)) 14%, transparent);
-  color: var(--mc, var(--mut));
+  /* a little of the text colour, so it reads on its own tint */
+  color: color-mix(in oklab, var(--mc, var(--mut)) 76%, var(--ink));
   white-space: nowrap;
 }
 .tag.bank {
@@ -809,7 +810,10 @@ details > summary {
   border: 2px solid var(--brand);
 }
 .cell.dim {
-  opacity: 0.45;
+  background: transparent;
+}
+.cell.dim .dn {
+  color: var(--mut);
 }
 .cell.rest {
   background: repeating-linear-gradient(-45deg, var(--surface), var(--surface) 6px, var(--surface-2) 6px, var(--surface-2) 12px);
@@ -3267,14 +3271,14 @@ html[data-theme='dark'] {
   background: color-mix(in oklab, var(--tone) 12%, var(--surface));
 }
 .tabbar a.active {
-  color: var(--tone);
+  color: color-mix(in oklab, var(--tone) 74%, var(--ink));
 }
 .page-icon {
   background: color-mix(in oklab, var(--tone) 13%, var(--surface));
   color: var(--tone);
 }
 .page-head .eyebrow {
-  color: color-mix(in oklab, var(--tone) 70%, var(--mut));
+  color: color-mix(in oklab, var(--tone) 62%, var(--ink));
 }
 
 /* subjects by family */
@@ -3312,7 +3316,7 @@ b[data-sg],
 /* exams: progress tests amber, the LBA red */
 .exam-date {
   background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
-  color: color-mix(in oklab, var(--c-pt) 80%, var(--ink));
+  color: color-mix(in oklab, var(--c-pt) 64%, var(--ink));
 }
 .exam-date.kind-lba,
 .exam-item.kind-lba .exam-date {
@@ -3321,7 +3325,7 @@ b[data-sg],
 }
 .countdown {
   --tone: var(--c-pt);
-  color: color-mix(in oklab, var(--tone) 80%, var(--ink));
+  color: color-mix(in oklab, var(--tone) 64%, var(--ink));
   background: color-mix(in oklab, var(--tone) 10%, var(--surface));
   border-color: color-mix(in oklab, var(--tone) 28%, var(--line));
 }
@@ -3416,7 +3420,7 @@ b[data-sg],
 }
 .week dt {
   font-size: 12px;
-  color: color-mix(in oklab, var(--tone) 70%, var(--mut));
+  color: color-mix(in oklab, var(--tone) 66%, var(--ink));
   font-weight: 600;
 }
 .week dd {
@@ -4244,10 +4248,6 @@ b[data-sg],
   }
 }
 
-/* Calendar: a past day with results stays readable */
-.cal > .cell.dim.did {
-  opacity: 0.85;
-}
 .cell .q.did {
   display: inline-flex;
   align-items: center;
@@ -4324,7 +4324,6 @@ main [id^='set-'] {
   /* the phone list skips the days behind you, except those with results */
   .cal > .cell.dim.did {
     display: grid;
-    opacity: 0.75;
   }
 }
 
@@ -5562,7 +5561,7 @@ th span[data-tip] {
 .account-menu .sync-line {
   margin: 0 0 6px;
 }
-.account-menu [role='menuitem'] {
+.account-menu > :is(a, button) {
   justify-content: flex-start;
   gap: 10px;
   border: 0;
@@ -5570,7 +5569,7 @@ th span[data-tip] {
   text-align: left;
   width: 100%;
 }
-.account-menu [role='menuitem']:hover {
+.account-menu > :is(a, button):hover {
   background: var(--surface-2);
 }
 @media (max-width: 760px) {
@@ -6117,15 +6116,23 @@ button.linkish {
 }
 /* score, a small bar with the pass mark, topic, date; on phones the date goes under the topic */
 .weak li:has(.weak-bar) {
-  grid-template-columns: 48px 72px minmax(0, 1fr) auto;
+  grid-template-columns: 48px 72px minmax(0, 1fr) auto auto;
   align-items: center;
 }
 @media (max-width: 620px) {
+  /* score and topic; below them the bar, the date and the way to practise */
   .weak li:has(.weak-bar) {
-    grid-template-columns: 48px 56px minmax(0, 1fr);
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 2px 10px;
   }
-  .weak li:has(.weak-bar) > span:last-child {
-    grid-column: 3;
+  .weak li:has(.weak-bar) > .weak-go {
+    grid-area: 1 / 2 / auto / -1;
+  }
+  .weak li:has(.weak-bar) > .weak-bar {
+    grid-area: 2 / 1;
+  }
+  .weak li:has(.weak-bar) > span.sm {
+    grid-area: 2 / 2;
     margin-top: 0;
   }
 }
@@ -6804,7 +6811,7 @@ a.panel-part:hover .panel-v {
   gap: 1px;
 }
 .fp-exam b {
-  color: color-mix(in oklab, var(--tc) 78%, var(--ink));
+  color: color-mix(in oklab, var(--tc) 66%, var(--ink));
 }
 .fp-in {
   font-size: 13px;
@@ -7041,9 +7048,12 @@ a.panel-part:hover .panel-v {
   display: block;
 }
 /* not had yet: there, but quiet */
-.subj-topics tr.not-had > td:not(.had) :is(label > b, .barx, .mut),
-.subj-topics tr.not-had > td.r {
+.subj-topics tr.not-had > td:not(.had) .barx {
   opacity: 0.55;
+}
+.subj-topics tr.not-had > td:not(.had) label > b,
+.subj-topics tr.not-had > td.r {
+  color: var(--mut);
 }
 .had-more {
   display: flex;
@@ -7767,6 +7777,9 @@ main [id^='subj-'] {
   font-weight: 600;
   color: var(--mut);
 }
+.pr-kinds button[aria-pressed='true'] small {
+  color: color-mix(in oklab, var(--mut) 55%, var(--ink));
+}
 .pr-kinds button {
   display: grid;
   gap: 1px;
@@ -7950,4 +7963,18 @@ main [id^='subj-'] {
 /* the questions just gained stand above it */
 body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 82px);
+}
+
+/* read out, not shown */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[role='dialog'][tabindex='-1']:focus {
+  outline: none;
 }
