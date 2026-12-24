@@ -85,7 +85,7 @@ Rules of thumb\n\
 - Calendar: The coming 2, 4 or 8 weeks: exams, lessons, phase and load per day. Click a day to see its plan; there, swipe sideways for the next or previous day. Under each week: its planned and done questions. Days of this week already behind you show what you did and your score; open one to see its results next to what was planned. With Plan rest days you tap days off; the planner moves their work to other days.\n\
 - Progress: A tile for each subject: the ring shows how many of its questions you have seen, the columns your score in each topic. Tap a tile for its topics, FreeTAS score and mocks, or choose Table for all subjects in a list. A subject is exam-ready at 85 % and up. Tap a topic under Needs work or Coming reviews to open it in its subject, or a day of the coming reviews to see only its topics.\n\
 - History: Every result by day: time, bank, subject and topic, kind of set, number of questions and score. Filter by subject, bank and period. From 15 December to 6 January a card looks back on your year.\n\
-- Exams: Progress tests and LBA exam days. Before a progress test the plan works through its FreeTAS questions; before the LBA come mock exams and the last 100.\n\
+- Exams: Progress tests and LBA exam days, with your score and the questions seen per subject; tap one to open it on Progress. Until FreeTAS for a test starts, that is ATPLQ on the topics you have had. Before a progress test the plan works through its FreeTAS questions; before the LBA come mock exams and the last 100.\n\
 - Timetable: Import and check your timetable; lessons, self-study, free days and holidays, with times and topics.\n\
 - Settings: Dates, study time, speed, ATPLQ filters, extension status, sync and backup.\n\
 The tabs are for every day: Today, Calendar, Progress and History. Everything you set once (timetable, exams, question counts, settings) and this guide are under Setup.\n\
@@ -147,6 +147,7 @@ The planner is free, and anyone can use it with the link: https://atpl-planner.w
 - Reminders work for everyone with an account: Setup › Reminders on each device (section 7).\n\
 \n\
 ## 10. Questions and problems\n\
+- How do I find something quickly?: Tap the magnifying glass at the top (or press /) and type a subject (MET), a topic (050-02 or wind), a day (15 Jan, Friday), an exam, a page or a setting.\n\
 - I have a question about the planner or my plan.: Tap the speech bubble at the top (Ask the planner), or type your question into the search. An AI answers from this guide, in your language. With Use my plan and scores it also sees today’s sets, your scores and exam dates, never your name, email or notes; the chat is not saved. You need to be signed in, and there are 15 questions a day. It can be wrong, so check what matters here.\n\
 - Today shows nothing to do.: Check that you added at least one LBA exam day, that your planning start date has passed, and that the subjects are not all marked To come on the Progress page. Rest days and exam days are free on purpose.\n\
 - The plan is too much or too little.: Change the study time per day type in Settings: today’s open sets and the days ahead follow at once.\n\

@@ -1,4 +1,7 @@
 /** What the search in the app bar can find: pages, parts of pages and guide sections. No React here, so it can be tested. */
+import { addDays, fmtDate, isISODate, weekday } from '../domain/dates';
+import { SUBJECTS } from '../domain/syllabus';
+import type { Exam, ISODate, SubjectCode } from '../domain/types';
 
 export interface Place {
   /** What you are looking for, as the result shows it. */
@@ -11,6 +14,11 @@ export interface Place {
   id?: string;
   /** Other words people may type for it. */
   words: string;
+  /** What it is, when it is not a page, a setting or a guide section. */
+  kind?: 'subject' | 'topic' | 'subtopic' | 'exam' | 'day';
+  subject?: SubjectCode;
+  /** The topic it belongs to (topics and subtopics). */
+  topic?: string;
 }
 
 /** The guide's sections, in order (the Guide page builds its contents from this). */
@@ -106,6 +114,122 @@ export const PLACES: Place[] = [
   ...GUIDE_SECTIONS.map(([id, title]) => ({ title, where: 'Guide', to: '/guide', id, words: GUIDE_WORDS[id] ?? '' })),
 ];
 
+/** Everyday and German words for the subjects, next to their names. */
+const SUBJECT_WORDS: Record<SubjectCode, string> = {
+  '010': 'air law luftrecht icao',
+  '021': 'agk systems engine electrics hydraulics triebwerk technik',
+  '022': 'inst instruments instrumente autopilot',
+  '031': 'mb mass balance weight beladung schwerpunkt',
+  '032': 'perf takeoff landing flugleistung',
+  '033': 'fpm fuel flight planning monitoring flugplanung',
+  '040': 'hpl human factors menschliches leistungsvermoegen',
+  '050': 'met weather wetter meteorologie',
+  '061': 'gnav general navigation charts',
+  '062': 'rnav radio navigation vor ils gnss funknavigation',
+  '070': 'ops operational procedures verfahren',
+  '081': 'pof aerodynamics lift drag aerodynamik',
+  '090': 'com communications radio vfr ifr sprechfunk',
+};
+
+/** Every subject, topic and subtopic of the syllabus: opens it on the Progress page. */
+export const SYLLABUS_PLACES: Place[] = SUBJECTS.flatMap((x) => {
+  const to = `/subjects?open=${x.code}`;
+  return [
+    {
+      title: `${x.short} ${x.name}`,
+      where: `Subject ${x.code}`,
+      to,
+      id: `subj-${x.code}`,
+      words: SUBJECT_WORDS[x.code] ?? '',
+      kind: 'subject' as const,
+      subject: x.code,
+    },
+    ...x.topics.flatMap((t) => [
+      {
+        title: `${t.id} ${t.title}`,
+        where: x.name,
+        to: `${to}&topic=${t.id}`,
+        words: x.short,
+        kind: 'topic' as const,
+        subject: x.code,
+        topic: t.id,
+      },
+      ...t.subtopics.map((u) => ({
+        title: `${u.id} ${u.title}`,
+        where: `${x.name} › ${t.title}`,
+        to: `${to}&topic=${t.id}`,
+        words: x.short,
+        kind: 'subtopic' as const,
+        subject: x.code,
+        topic: t.id,
+      })),
+    ]),
+  ];
+});
+
+/** Your exams by name, for example "PT 3". */
+export const examPlaces = (exams: Exam[]): Place[] =>
+  exams.map((e) => ({
+    title: e.name,
+    where: `Exam on ${fmtDate(e.date)}`,
+    to: '/exams',
+    id: e.kind === 'pt' ? 'pt-h' : 'lba-h',
+    words: e.kind === 'pt' ? 'progress test exam' : 'lba exam',
+    kind: 'exam' as const,
+  }));
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** The day meant by "tomorrow", "friday", "15 jan", "15.1." or "2027-01-15"; null when the text is not a day. */
+export function parseDay(text: string, today: ISODate): ISODate | null {
+  const q = text.trim().toLowerCase();
+  if (q === 'tomorrow') return addDays(today, 1);
+  if (q === 'yesterday') return addDays(today, -1);
+  const wd = q.length >= 3 ? WEEKDAYS.findIndex((w) => w.startsWith(q)) : -1;
+  // the next one after today
+  if (wd >= 0) return addDays(today, ((wd - weekday(today) + 6) % 7) + 1);
+  let d = 0;
+  let m = 0;
+  let y = '';
+  let hit = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(q);
+  if (hit) [y, m, d] = [hit[1], +hit[2], +hit[3]];
+  else if ((hit = /^(\d{1,2})[./]\s?(\d{1,2})[./]?\s?(\d{4})?$/.exec(q))) [d, m, y] = [+hit[1], +hit[2], hit[3] ?? ''];
+  else {
+    const a = /^(\d{1,2})\.?\s*([a-z]{3,9})\.?\s*(\d{4})?$/.exec(q);
+    const b = /^([a-z]{3,9})\.?\s*(\d{1,2})(?:\s+(\d{4}))?$/.exec(q);
+    const name = a?.[2] ?? b?.[1];
+    if (!name) return null;
+    m = MONTHS.indexOf(name.slice(0, 3)) + 1;
+    d = +(a?.[1] ?? b![2]);
+    y = a?.[3] ?? b?.[3] ?? '';
+  }
+  const iso = (year: string | number) => `${year}-${pad(m)}-${pad(d)}`;
+  const real = (s: string) => m >= 1 && m <= 12 && d >= 1 && isISODate(s) && addDays(s, 0) === s;
+  if (y) return real(iso(y)) ? iso(y) : null;
+  // without a year: the coming one, or a day of the last two months
+  const year = +today.slice(0, 4);
+  return [year - 1, year, year + 1].map(iso).find((s) => real(s) && s >= addDays(today, -60)) ?? null;
+}
+
+/** The plan of the day that was typed, if it was a day. */
+export function dayPlace(query: string, today: ISODate): Place | null {
+  const d = parseDay(query, today);
+  if (!d) return null;
+  return {
+    title: fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+    where: d < today ? 'What you did that day' : 'The plan of that day',
+    to: `/day/${d}`,
+    words: '',
+    kind: 'day',
+  };
+}
+
+const ALL: Place[] = [...PLACES, ...SYLLABUS_PLACES];
+/** Between equal matches: pages and subjects first, single topics after everything else. */
+const RANK: Partial<Record<NonNullable<Place['kind']>, number>> = { subject: 0.6, topic: -0.6, subtopic: -1.2 };
+
 const norm = (s: string) =>
   s
     .toLowerCase()
@@ -118,24 +242,33 @@ const norm = (s: string) =>
  * The places that fit what was typed, best first: every word typed must start a word of the place's title,
  * page or other words. A match in the title counts most.
  */
-export function findPlaces(query: string, places: Place[] = PLACES, max = 8): Place[] {
+export function findPlaces(query: string, places: Place[] = ALL, max = 8): Place[] {
   const q = norm(query).split(' ').filter(Boolean);
   if (!q.length) return [];
+  const whole = q.join(' ');
   const scored: [Place, number][] = [];
   for (const p of places) {
     const title = norm(p.title).split(' ');
     const rest = norm(`${p.where} ${p.words}`).split(' ');
     let score = 0;
     for (const w of q) {
-      if (title.some((t) => t === w)) score += 4;
+      // an everyday word for a subject ("weather") is as good as its name
+      if (title.some((t) => t === w) || (p.kind === 'subject' && rest.includes(w))) score += 4;
       else if (title.some((t) => t.startsWith(w))) score += 3;
+      // the topics of a subject typed by name come before words that only begin like it
+      else if (p.kind === 'topic' && rest.includes(w)) score += 2.5;
       else if (rest.some((t) => t.startsWith(w))) score += 1;
       else {
         score = 0;
         break;
       }
     }
-    if (score) scored.push([p, score + (p.where === 'Page' ? 0.5 : 0)]);
+    if (!score) continue;
+    // a subject's number means the subject
+    if (p.kind === 'subject' && p.subject === whole) score += 5;
+    // "050-02" means that topic, not every one with these numbers in it
+    if (q.length > 1 && title.join(' ').startsWith(whole)) score += 2;
+    scored.push([p, score + (p.where === 'Page' ? 0.5 : 0) + (p.kind ? (RANK[p.kind] ?? 0) : 0)]);
   }
   return scored
     .sort((a, b) => b[1] - a[1])

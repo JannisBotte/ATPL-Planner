@@ -63,6 +63,19 @@ describe('insights', () => {
     expect(lba.mocks).toBeNull();
   });
 
+  it('reads a progress test against the ATPLQ topics you have had until FreeTAS is on', () => {
+    const base = defaultState();
+    const s: PlannerState = {
+      ...base,
+      subjectStatus: { '050': 'inClass' },
+      logs: [log('050-02', 90, 5000)],
+    };
+    const pt: Exam = { id: 'p', kind: 'pt', name: 'PT', date: '2027-04-01', endDate: '2027-04-01', subjects: ['050'], prepDays: 3 };
+    // no FreeTAS question yet: against FreeTAS that reads as behind, although every topic had is done
+    expect(examReadiness(s, pt)[0]).toMatchObject({ coverage: 0, level: 'behind' });
+    expect(examReadiness(s, pt, undefined, '2027-02-01')[0]).toMatchObject({ coverage: 1, level: 'ready' });
+  });
+
   it('lists the weakest practised topics, lowest first', () => {
     const s: PlannerState = { ...defaultState(), logs: [log('050-09', 60), log('050-08', 72), log('010-01', 95), log('061-01', 40)] };
     expect(weakTopics(s).map((t) => [t.id, t.score])).toEqual([

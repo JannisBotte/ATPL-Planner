@@ -41,6 +41,8 @@ export default function DayPage() {
       </main>
     );
   const plan = s.plans[date] ?? (ahead && ahead <= 120 ? fc[fc.length - 1].plan : planDay(date, s));
+  // time and focus can be set on study days from today on
+  const adjust = date >= today() && !['before', 'after', 'pt'].includes(plan.phase);
   const q = plan.tasks.reduce((a, x) => a + x.questions, 0);
   return (
     <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
@@ -76,15 +78,26 @@ export default function DayPage() {
       <SchoolLine date={date} />
       {date < today() && <DoneThatDay date={date} />}
       {date < today() && plan.tasks.length > 0 && <h2 className="day-planned">Planned that day</h2>}
-      <PlanView plan={plan} date={date} canSave={date <= today()} />
-      {date >= today() && <DayTime date={date} label="Study time for this day" />}
-      {date >= today() && <DayFocus date={date} />}
-      {date <= today() && (
-        <Link className="btn big add-btn" to={`/add?date=${date}`}>
-          <Icon name="plus" />
-          Add a result for this day
-        </Link>
-      )}
+      <div className={adjust ? 'today-grid' : undefined}>
+        <div className={adjust ? 'today-main' : undefined}>
+          <PlanView plan={plan} date={date} canSave={date <= today()} />
+          {date <= today() && (
+            <Link className="btn big add-btn" to={`/add?date=${date}`}>
+              <Icon name="plus" />
+              Add a result for this day
+            </Link>
+          )}
+        </div>
+        {adjust && (
+          <aside className="today-side" aria-label="Change this day">
+            <section className="card day-adjust">
+              <h2>Change this day</h2>
+              <DayTime date={date} label="Study time" />
+              <DayFocus date={date} />
+            </section>
+          </aside>
+        )}
+      </div>
     </main>
   );
 }
