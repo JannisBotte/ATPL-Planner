@@ -1824,6 +1824,9 @@ fieldset.choice input {
 .weak li:last-child {
   border-bottom: 0;
 }
+.pace-off li > b {
+  white-space: nowrap;
+}
 
 /* ---------- how you study (Progress) ---------- */
 .habits {

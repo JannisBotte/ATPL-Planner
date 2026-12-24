@@ -1,4 +1,5 @@
 import { DAY_PART_HOURS, DAY_PART_LABEL } from '../../engine/habits';
+import PaceLine from './PaceLine';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
@@ -397,6 +398,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
         </>
       )}
+      <PaceLine task={task} />
     </p>
   );
   return (

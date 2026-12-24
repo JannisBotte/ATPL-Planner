@@ -174,7 +174,12 @@ export default function Guide() {
                   Results drive the plan: below 75 % a topic comes back the next day, from 85 % the gaps get longer (1, 3, 7, 14, 30 days).
                   Saving results is what makes the plan good.
                 </li>
-                <li>The minutes you save teach the planner your real speed (Settings → “Use my measured speed”).</li>
+                <li>
+                  <b>How long a set takes</b> comes from your own times: your pace in the subject, made finer by the topic, the subtopic and
+                  whether the questions are new or wrong answers. The more timed questions a topic has, the more its own pace counts; newer
+                  sets count more. The number of questions follows from that time. The extension reads the times by itself; for results you
+                  type, add the minutes. Progress → How you study shows what it found, and Settings → My pace switches it off.
+                </li>
               </ul>
             </div>
           </section>

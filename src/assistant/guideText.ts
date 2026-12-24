@@ -34,7 +34,7 @@ The checklist on Today shows which of these steps are still open.\n\
 Good to know\n\
 - The plan follows every change by itself: a result, an exam, a lesson, a setting or an import, also from your other devices. Sets you have done today stay as they are; the open ones and the days ahead adjust.\n\
 - Results drive the plan: below 75 % a topic comes back the next day, from 85 % the gaps get longer (1, 3, 7, 14, 30 days). Saving results is what makes the plan good.\n\
-- The minutes you save teach the planner your real speed (Settings → “Use my measured speed”).\n\
+- How long a set takes comes from your own times: your pace in the subject, made finer by the topic, the subtopic and whether the questions are new or wrong answers. The more timed questions a topic has, the more its own pace counts; newer sets count more. The number of questions follows from that time. The extension reads the times by itself; for results you type, add the minutes. Progress → How you study shows what it found, and Settings → My pace switches it off.\n\
 \n\
 ## 3. Your timetable and the course\n\
 ### Import it once\n\

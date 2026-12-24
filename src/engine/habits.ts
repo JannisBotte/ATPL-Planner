@@ -58,7 +58,7 @@ const median = (xs: number[]) => {
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
 /** Minutes per question relative to exam time, for a timed set that looks real. */
-function paceOf(l: ResultLog): number | null {
+export function paceOf(l: ResultLog): number | null {
   if (!l.minutes || l.questions < MIN_SET || l.mode === 'mock' || l.mode === 'last100') return null;
   const r = l.minutes / (l.questions * examMinutesPerQuestion(l.subject));
   return r > 0.3 && r < 4 ? r : null;

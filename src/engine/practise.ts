@@ -5,7 +5,7 @@ import { stepsFor } from './clickpath';
 import { EXTRA_PREFIX } from './extra';
 import { buildModel, type Model } from './model';
 import { hadSoFar, setSubtopics } from './phases';
-import { minutesPerQuestion } from './planner';
+import { minutesFor } from './planner';
 
 /** What to practise in a topic you picked yourself. */
 export type PractiseKind = 'unseen' | 'wrong' | 'mixed';
@@ -85,7 +85,7 @@ export function practiseSet(
     topics: [pick.topic],
     ...(subtopics ? { subtopics } : {}),
     questions,
-    minutes: Math.max(1, Math.round(questions * minutesPerQuestion(state, code, bank))),
+    minutes: Math.max(1, minutesFor(state, { bank, subject: code, mode: kind, topics: [pick.topic], subtopics, questions })),
     reason: 'You picked this topic yourself.',
   };
   const base = `${EXTRA_PREFIX}${date}-${OWN}${bank}-${kind}-${pick.subtopic ?? pick.topic}`;
