@@ -21,7 +21,11 @@ export default function AccountChip() {
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      box.current?.querySelector('button')?.focus();
+    };
     document.addEventListener('pointerdown', away);
     document.addEventListener('keydown', esc);
     return () => {
@@ -60,7 +64,6 @@ export default function AccountChip() {
         type="button"
         className={`account-chip in ${status.state}`}
         aria-expanded={open}
-        aria-haspopup="menu"
         onClick={() => setOpen(!open)}
         title={`${name} · ${sync}`}
         aria-label={`Account: ${name}. ${sync}`}
@@ -71,7 +74,7 @@ export default function AccountChip() {
         <span className="dot" aria-hidden="true" />
       </button>
       {open && (
-        <div className="account-menu card" role="menu">
+        <div className="account-menu card">
           <div className="who">
             <span className="avatar big" aria-hidden="true">
               {name.slice(0, 1).toUpperCase()}
@@ -84,12 +87,12 @@ export default function AccountChip() {
           <p className={`sm sync-line ${status.state}`}>
             <Icon name="cloud" /> {sync}
           </p>
-          <button type="button" role="menuitem" onClick={() => void syncNow()}>
+          <button type="button" onClick={() => void syncNow()}>
             <Icon name="refresh" /> Sync now
           </button>
           <Link
             to="/settings"
-            role="menuitem"
+
             className="btn"
             onClick={() => {
               close();
@@ -98,13 +101,13 @@ export default function AccountChip() {
           >
             <Icon name="user" /> Account and nickname
           </Link>
-          <button type="button" role="menuitem" onClick={() => (close(), openTour())}>
+          <button type="button" onClick={() => (close(), openTour())}>
             <Icon name="info" /> How the planner works
           </button>
-          <Link to="/guide" role="menuitem" className="btn" onClick={close}>
+          <Link to="/guide" className="btn" onClick={close}>
             <Icon name="guide" /> Guide
           </Link>
-          <button type="button" role="menuitem" onClick={() => (close(), void run(signOutHere))}>
+          <button type="button" onClick={() => (close(), void run(signOutHere))}>
             <Icon name="right" /> Sign out
           </button>
         </div>

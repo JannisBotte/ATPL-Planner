@@ -532,14 +532,13 @@ function ComingReviews({
         Topics that come back in the next 7 days if you practise nothing else. Overdue ones count for today. Change how often in{' '}
         <Link to="/settings">Settings → Reviews</Link>.
       </p>
-      <div className="coming" role="list" aria-label="Reviews per day">
+      <div className="coming" role="group" aria-label="Reviews per day">
         {coming.days.map((d, i) => (
           <button
             key={d.date}
             type="button"
-            role="listitem"
             className={`cday${i === 0 ? ' today' : ''}${d.topics ? ' has' : ''}`}
-            aria-label={`${dayName(d.date, i)}: ${d.topics} topics`}
+            aria-label={`${dayName(d.date, i)}: ${d.topics} topic${d.topics === 1 ? '' : 's'}`}
             aria-pressed={day === d.date}
             disabled={!d.topics}
             onClick={() => setDay(day === d.date ? null : d.date)}

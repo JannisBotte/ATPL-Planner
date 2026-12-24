@@ -10,6 +10,7 @@ const TOURED = 'atplPlanner.toured';
 
 export const toured = () => !!localStorage.getItem(TOURED);
 export const setToured = () => localStorage.setItem(TOURED, new Date().toISOString());
+export const welcomed = () => !!localStorage.getItem(WELCOMED);
 export const setWelcomed = () => localStorage.setItem(WELCOMED, new Date().toISOString());
 
 /** At start: open on sign-in for someone who has no account here and has not chosen to go on without one. */

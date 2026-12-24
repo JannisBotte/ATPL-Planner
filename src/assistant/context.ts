@@ -55,7 +55,7 @@ export function studySummary(s: PlannerState, date: ISODate): string {
     );
   }
   const none = SUBJECTS.filter((x) => !m.subjects[x.code].seen && m.subjects[x.code].score == null).map((x) => x.short);
-  if (none.length) lines.push(`No results yet: ${none.join(', ')}.`);
+  if (none.length) lines.push(`No results yet, so no score (not 0 %): ${none.join(', ')}.`);
   const weak = weakTopics(s, 5, m, date);
   if (weak.length)
     lines.push(

@@ -4,7 +4,8 @@ import { useStore } from '../../store/useStore';
 import { useAccount, startAccount } from '../../sync/accountSession';
 import { loadAccount } from '../../sync/accountSync';
 import { syncNow, useSyncStatus } from '../../sync/autoSync';
-import { closeWelcome, setToured, setWelcomed, toured, useWelcome, type WelcomeStep } from '../welcome';
+import { closeWelcome, setToured, setWelcomed, toured, useWelcome, welcomed, type WelcomeStep } from '../welcome';
+import { useDialog } from '../dialog';
 import Icon, { type IconName } from './Icon';
 import Logo from './Logo';
 import SignInForm from './SignInForm';
@@ -32,10 +33,24 @@ export default function Welcome() {
     if (ready) set(after());
   }, [step, status.state, status.at]);
 
+  const box = useRef<HTMLDivElement>(null);
+  // the first sign-in and the nickname want an answer; a sign-in you opened yourself and the tour can be left
+  const leave = step === 'signin' ? welcomed() : step === 'tour';
+  useDialog(
+    box,
+    !!step,
+    leave
+      ? () => {
+          if (step === 'tour') setToured();
+          closeWelcome();
+        }
+      : undefined,
+  );
+
   if (!step) return null;
   return (
     <div className="welcome-back" role="presentation">
-      <div className={`welcome card ${step}`} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div ref={box} className={`welcome card ${step}`} role="dialog" aria-modal="true" aria-labelledby="welcome-title">
         {step === 'signin' && (
           <>
             <div className="welcome-head">
