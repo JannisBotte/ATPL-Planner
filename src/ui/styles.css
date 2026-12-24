@@ -8418,3 +8418,79 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
     padding: 9px 16px;
   }
 }
+
+/* Settings on phones: a list of parts, each opened by a tap */
+@media (max-width: 759px) {
+  .set-folds > .jump-bar {
+    display: none;
+  }
+  .set-folds > .set-body {
+    gap: 10px;
+  }
+  .set-folds .card.folds {
+    padding-block: 4px 16px;
+    scroll-margin-top: calc(76px + env(safe-area-inset-top));
+  }
+  .set-folds .card.folds.shut {
+    padding-block: 4px;
+  }
+  .set-folds .card.folds > h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+  :is(#set-dates, #set-time) .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+  }
+}
+.set-fold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.set-fold > span:first-child {
+  flex: none;
+}
+.set-now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mut);
+}
+.set-fold .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+  color: var(--mut);
+  transition: rotate 0.2s;
+}
+.set-now + .icon {
+  margin-left: 0;
+}
+.set-fold[aria-expanded='true'] .icon {
+  rotate: 180deg;
+}
+.set-in {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.set-in[hidden] {
+  display: none;
+}

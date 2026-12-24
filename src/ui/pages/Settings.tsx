@@ -17,6 +17,7 @@ import AccountCard from '../components/AccountCard';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ReviewCard from '../components/ReviewCard';
+import SetCard from '../components/SetCard';
 import SideNav, { type NavGroup } from '../components/SideNav';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
@@ -32,7 +33,28 @@ import {
   type RemindersStatus,
   standalone,
 } from '../push';
+import { goToPart } from '../scroll';
 import { useExtensionInfo } from '../version';
+
+/** Quarter hours up to two hours, then half hours up to twelve. */
+const TIMES = [...Array.from({ length: 9 }, (_, i) => i * 15), ...Array.from({ length: 20 }, (_, i) => 150 + i * 30)];
+
+/** Minutes a day, picked as a time ("2 h 30 min"). A value of your own from before stays in the list. */
+function TimeSelect({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  const all = TIMES.includes(value) ? TIMES : [...TIMES, value].sort((a, b) => a - b);
+  return (
+    <label className="f">
+      {label}
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {all.map((m) => (
+          <option key={m} value={m}>
+            {m ? fmtMinutes(m) : 'No practice'}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 function Num({
   label,
@@ -205,8 +227,7 @@ function SyncCard() {
   const [, redraw] = useState(0);
   if (!loadGistConfig()) return null;
   return (
-    <section className="card sync-card" id="set-sync">
-      <h2>GitHub sync (old)</h2>
+    <SetCard id="set-sync" title="GitHub sync (old)" className="sync-card">
       <p className="sm" style={{ maxWidth: '75ch' }}>
         This device still syncs through your GitHub gist, the way the planner worked before accounts. Sign in above with your account: the
         first time, everything from this device goes into it, and GitHub sync then switches off here by itself.
@@ -223,7 +244,7 @@ function SyncCard() {
           Switch GitHub sync off now
         </button>
       </div>
-    </section>
+    </SetCard>
   );
 }
 
@@ -292,8 +313,7 @@ function RemindersCard() {
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
-    <section className="card remind-card" id="set-remind">
-      <h2>Reminders</h2>
+    <SetCard id="set-remind" title="Reminders" className="remind-card">
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         A notification when today’s sets are still open: at the times you pick, it names what is left. Nothing comes on rest days or once
         everything is done. The morning preview names the day’s sets and the next exam when it is close. The times are the same on all your
@@ -302,7 +322,7 @@ function RemindersCard() {
       </p>
       {user === null ? (
         <p className="sm">
-          <a href="#set-account" onClick={(e) => (e.preventDefault(), document.getElementById('set-account')?.scrollIntoView())}>
+          <a href="#set-account" onClick={(e) => (e.preventDefault(), goToPart('set-account'))}>
             Sign in
           </a>{' '}
           first: reminders are kept in your account.
@@ -468,7 +488,7 @@ function RemindersCard() {
         </ul>
       )}
       {note && <p className="sm">{note}</p>}
-    </section>
+    </SetCard>
   );
 }
 
@@ -490,13 +510,12 @@ export default function SettingsPage() {
         <h1>Settings</h1>
         <p className="lede">Your account, study time, how reviews are spaced, ATPLQ filters, reminders and backup.</p>
       </Hero>
-      <div className="set-grid">
+      <div className="set-grid set-folds">
         <SideNav groups={JUMPS} />
         <div className="set-body">
           <AccountCard />
 
-          <section className="card" id="set-dates">
-            <h2>You and your dates</h2>
+          <SetCard id="set-dates" title="You and your dates" now={st.name}>
             <div className="grid" style={{ marginTop: 10 }}>
               <label className="f">
                 Nickname
@@ -519,38 +538,23 @@ export default function SettingsPage() {
                 onChange={(v) => set({ last100Days: v })}
               />
             </div>
-          </section>
+          </SetCard>
 
           <Appearance />
 
-          <section className="card" id="set-time">
-            <h2>Study time</h2>
+          <SetCard
+            id="set-time"
+            title="Study time"
+            now={[st.dayProfiles.school, st.dayProfiles.off, st.dayProfiles.study].map(fmtMinutes).join(' · ')}
+          >
             <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
-              Minutes of question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
+              Time for question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
               holiday. Study day: no school (PT prep without school, after the last lesson, mock weeks).
             </p>
             <div className="grid">
-              <Num
-                label={`School day (${fmtMinutes(st.dayProfiles.school)})`}
-                value={st.dayProfiles.school}
-                max={900}
-                step={15}
-                onChange={(v) => setDay('school', v)}
-              />
-              <Num
-                label={`Day off (${fmtMinutes(st.dayProfiles.off)})`}
-                value={st.dayProfiles.off}
-                max={900}
-                step={15}
-                onChange={(v) => setDay('off', v)}
-              />
-              <Num
-                label={`Study day (${fmtMinutes(st.dayProfiles.study)})`}
-                value={st.dayProfiles.study}
-                max={900}
-                step={15}
-                onChange={(v) => setDay('study', v)}
-              />
+              <TimeSelect label="School day" value={st.dayProfiles.school} onChange={(v) => setDay('school', v)} />
+              <TimeSelect label="Day off" value={st.dayProfiles.off} onChange={(v) => setDay('off', v)} />
+              <TimeSelect label="Study day" value={st.dayProfiles.study} onChange={(v) => setDay('study', v)} />
               <Num
                 label="Share of the day for FreeTAS before a PT, %"
                 value={Math.round(st.ptPrepShare * 100)}
@@ -626,12 +630,11 @@ export default function SettingsPage() {
                 />
               )}
             </div>
-          </section>
+          </SetCard>
 
           <MotivationCard />
 
-          <section className="card" id="set-learn">
-            <h2>Learn from me</h2>
+          <SetCard id="set-learn" title="Learn from me">
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
               The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
               <Link to="/subjects">Progress</Link> page. Plans already fixed for today stay as they are.
@@ -667,12 +670,11 @@ export default function SettingsPage() {
               <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
               Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
             </label>
-          </section>
+          </SetCard>
 
           <ReviewCard settings={st} onChange={set} />
 
-          <section className="card" id="set-atplq">
-            <h2>ATPLQ</h2>
+          <SetCard id="set-atplq" title="ATPLQ" now={atplqCountriesOf(st).join(', ')}>
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
               The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them,
               so the question counts match. Not in the list? Choose <i>Other…</i> and type the name as ATPLQ shows it.
@@ -694,12 +696,11 @@ export default function SettingsPage() {
             <p className="sm" style={{ marginTop: 10 }}>
               <Link to="/counts">Question counts</Link>: enter how many questions each subject has with these filters.
             </p>
-          </section>
+          </SetCard>
 
           <SafariConnect />
 
-          <section className="card" id="set-ext">
-            <h2>Browser extension</h2>
+          <SetCard id="set-ext" title="Browser extension">
             <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
               The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the
               next time you open it on the same browser. No password leaves your browser.{' '}
@@ -734,13 +735,12 @@ export default function SettingsPage() {
                 </li>
               ))}
             </ul>
-          </section>
+          </SetCard>
 
           <SyncCard />
           <RemindersCard />
 
-          <section className="card" id="set-backup">
-            <h2>Backup</h2>
+          <SetCard id="set-backup" title="Backup">
             <StorageLine />
             <div className="row" style={{ margin: '10px 0' }}>
               <button
@@ -785,7 +785,7 @@ export default function SettingsPage() {
               {msg}
             </p>
             <textarea aria-label="Backup data" value={backup} onChange={(e) => setBackup(e.target.value)} placeholder="Backup data" />
-          </section>
+          </SetCard>
         </div>
       </div>
     </main>
@@ -802,8 +802,7 @@ function Appearance() {
     ['dark', 'Dark'],
   ];
   return (
-    <section className="card" id="set-look">
-      <h2>Appearance</h2>
+    <SetCard id="set-look" title="Appearance">
       <div className="seg" role="group" aria-label="Appearance">
         {opts.map(([v, label]) => (
           <button key={v} type="button" aria-pressed={choice === v} onClick={() => setTheme(v)}>
@@ -818,7 +817,7 @@ function Appearance() {
           Christmas look until 6 January: snow, lights and festive colours
         </label>
       )}
-    </section>
+    </SetCard>
   );
 }
 
@@ -833,8 +832,7 @@ function MotivationCard() {
     if (v !== (m?.why ?? '')) setMotivation({ why: v || undefined });
   };
   return (
-    <section className="card" id="set-motivation">
-      <h2>Motivation</h2>
+    <SetCard id="set-motivation" title="Motivation">
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         For the days it is hard to start. Your reason shows on Today when a study day stayed empty, next to a short way back in.
       </p>
@@ -852,9 +850,9 @@ function MotivationCard() {
       </label>
       <label className="chk">
         <input type="checkbox" checked={m?.game !== false} onChange={(e) => setMotivation({ game: e.target.checked })} />
-        Ranks, badges and the chain of study days on Today
+        Ranks, badges, your flights and the chain of study days on Today
       </label>
-    </section>
+    </SetCard>
   );
 }
 
@@ -868,8 +866,7 @@ function SafariConnect() {
   const on = !!version && !!safari;
   const app = standalone();
   return (
-    <section className="card" id="set-ios">
-      <h2>iPad & iPhone {on && <span className="tag conn-on">Connected</span>}</h2>
+    <SetCard id="set-ios" title={<>iPad & iPhone {on && <span className="tag conn-on">Connected</span>}</>}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Connects ATPLQ in Safari to the planner, like the extension on a laptop: <b>Prepare in ATPLQ</b> fills in New Test for you, and
         finished tests come back with their scores. It runs in <b>Userscripts</b>, a free app. Set it up once per device.
@@ -912,7 +909,7 @@ function SafariConnect() {
           </p>
         </>
       )}
-    </section>
+    </SetCard>
   );
 }
 
