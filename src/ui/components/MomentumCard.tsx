@@ -15,12 +15,11 @@ import {
   type Goal,
   type Rank,
 } from '../../engine/momentum';
-import { aircraftOf, flightOf, reached, type Airport } from '../../engine/flights';
+import { flightOf, reached, type Airport } from '../../engine/flights';
 import { doneIds } from '../../engine/setDone';
 import { usePlanner } from '../hooks';
-import Aircraft from './Aircraft';
 import Epaulette from './Epaulette';
-import FlightScene from './FlightScene';
+import FlightRow from './FlightRow';
 import Icon, { type IconName } from './Icon';
 
 const n = (x: number) => x.toLocaleString('en-GB');
@@ -54,7 +53,6 @@ function Ladder({ rank }: { rank: Rank }) {
         const state = level < rank.level ? 'had' : level === rank.level ? 'now' : level === rank.level + 1 ? 'next' : 'ahead';
         return (
           <li key={r.name} className={state} aria-current={state === 'now' ? 'step' : undefined}>
-            <Aircraft kind={aircraftOf(level)} />
             <Epaulette level={level} />
             <span className="mo-step" style={{ height: 10 + i * 6 }}>
               {state === 'next' && <i style={{ height: `${Math.max(6, rank.progress * 100)}%` }} />}
@@ -213,7 +211,7 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
   const promoted = !!rank.next && ahead >= rank.next.left;
   return (
     <section className={`momentum${open ? ' open' : ''}`} aria-label="Momentum">
-      {flight && <FlightScene flight={flight} level={rank.level} hour={new Date().getHours()} />}
+      {flight && <FlightRow flight={flight} />}
       <button type="button" className="mo-strip" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Epaulette level={rank.level} />
         <span className="mo-who">

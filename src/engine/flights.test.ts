@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { DayPlan, ResultLog, Task } from '../domain/types';
-import { AIRPORTS, aircraftOf, flightOf, reached } from './flights';
-import { RANKS } from './momentum';
+import { AIRPORTS, flightOf, reached } from './flights';
 
 const task = (id: string): Task => ({
   id,
@@ -55,10 +54,5 @@ describe('the study day as a flight', () => {
     expect(flightOf(state([]), plan(C, 0))).toBeNull();
     expect(new Set(AIRPORTS.map((a) => a.code)).size).toBe(AIRPORTS.length);
     expect(AIRPORTS.every((a) => /^[A-Z]{4}$/.test(a.code) && a.city)).toBe(true);
-  });
-
-  it('flies a bigger aircraft with the rank', () => {
-    expect(aircraftOf(1)).toBe('single');
-    expect(aircraftOf(RANKS.length)).toBe('longhaul');
   });
 });
