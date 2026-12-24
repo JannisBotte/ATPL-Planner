@@ -1,5 +1,5 @@
 /**
- * The study day as a flight: every set done takes the aircraft on, the last one lands it at the next airport.
+ * The study day as a flight: every set done takes you on, the last one lands you at the next airport.
  * Days with every set done are the landings, so the route is the same on every device. Pure.
  */
 import { addDays } from '../domain/dates';
@@ -16,20 +16,6 @@ const PORTS =
   'EDDF Frankfurt|EDDM Munich|LOWW Vienna|LSZH Zurich|LIMC Milan|LFMN Nice|LEBL Barcelona|LEPA Palma|LEMD Madrid|LPPT Lisbon|LPMA Madeira|GCLP Gran Canaria|GMMN Casablanca|LEMG Malaga|LFPG Paris|EGLL London|EIDW Dublin|EGPH Edinburgh|BIKF Reykjavik|ENBR Bergen|ENGM Oslo|ESSA Stockholm|EFHK Helsinki|EVRA Riga|EPWA Warsaw|LKPR Prague|LHBP Budapest|LDDU Dubrovnik|LGAV Athens|LGSR Santorini|LCLK Larnaca|HECA Cairo|OMDB Dubai|VABB Mumbai|VCBI Colombo|VRMM Malé|WSSS Singapore|WADD Bali|YSSY Sydney|NZQN Queenstown|NFFN Fiji|PHNL Honolulu|KSFO San Francisco|KLAS Las Vegas|KDEN Denver|KORD Chicago|CYYZ Toronto|KJFK New York|KMIA Miami|MUHA Havana|SKBO Bogota|SBGL Rio de Janeiro|FACT Cape Town|FAOR Johannesburg|HKJK Nairobi|HTZA Zanzibar|OERK Riyadh|LTFM Istanbul|LYBE Belgrade|EDDB Berlin|EDDH Hamburg|EDDL Düsseldorf';
 export const AIRPORTS: Airport[] = PORTS.split('|').map((x) => ({ code: x.slice(0, 4), city: x.slice(5) }));
 const port = (i: number) => AIRPORTS[i % AIRPORTS.length];
-
-export type AircraftKind = 'single' | 'twin' | 'turboprop' | 'regional' | 'airliner' | 'longhaul';
-export const AIRCRAFT: Record<AircraftKind, string> = {
-  single: 'Single-engine trainer',
-  twin: 'Light twin',
-  turboprop: 'Turboprop',
-  regional: 'Regional jet',
-  airliner: 'Airliner',
-  longhaul: 'Long-haul jet',
-};
-
-/** The aircraft you fly at a rank (1 for the first): bigger as you climb. */
-export const aircraftOf = (level: number): AircraftKind =>
-  level >= 11 ? 'longhaul' : level >= 9 ? 'airliner' : level >= 8 ? 'regional' : level >= 7 ? 'turboprop' : level >= 4 ? 'twin' : 'single';
 
 export interface Flight {
   /** 1 for the first. */
