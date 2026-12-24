@@ -1,6 +1,7 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
 import { PASS_MARK, SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
-import type { DayType, Exam, ISODate, Phase, PlannerState, Settings, SubjectCode, TimetableEntry } from '../domain/types';
+import type { DayType, Exam, ISODate, Phase, PlannerState, ResultLog, Settings, SubjectCode, TimetableEntry } from '../domain/types';
+import { partsByTopic } from './model';
 
 const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
@@ -267,10 +268,48 @@ export const onlyTaught = (state: PlannerState, code: SubjectCode, date: ISODate
 
 /** What of a subject in class you have had, where that is not simply whole topics. */
 export interface Had {
-  /** Topics you unticked as not had yet: nothing is planned on them. */
+  /** Topics nothing is planned on: those you unticked as not had yet, and the unsure ones. */
   closed: Set<string>;
+  /** Practised, but nothing says class covered them: only a set of the planner's own or a broad test. You are asked. */
+  unsure: Set<string>;
   /** Topics had in part, with the subtopics had. */
   partial: Map<string, string[]>;
+}
+
+/** A test over more topics than this says nothing about which of them class covered. */
+const OWN_TOPICS = 3;
+const OWN_QUESTIONS = 5;
+const PRACTISED = new WeakMap<ResultLog[], { any: Map<string, ISODate>; own: Map<string, ISODate> }>();
+
+/**
+ * The topics your results name, each with its first day. `own`: only tests you chose yourself on a few topics, which
+ * is a sign you have had them. A set of the planner's is none (it would confirm its own mistake), nor is a broad test
+ * or a preview; a result on a whole subject names no topic.
+ */
+export function practice(logs: ResultLog[]): { any: Map<string, ISODate>; own: Map<string, ISODate> } {
+  const cached = PRACTISED.get(logs);
+  if (cached) return cached;
+  // one test can be saved as several results, one per topic
+  const tests = new Map<string, { date: ISODate; planned: boolean; topics: Map<string, number> }>();
+  for (const l of logs) {
+    if (l.mode === 'preview' || !l.questions) continue;
+    const key = l.at ? [l.date, l.bank, l.subject, l.at, l.name].join('|') : l.id;
+    const test = tests.get(key) ?? { date: l.date, planned: false, topics: new Map<string, number>() };
+    if (l.taskId || l.mode === 'mock' || l.mode === 'last100') test.planned = true;
+    const parts = partsByTopic(l);
+    for (const t of new Set([...(parts?.keys() ?? []), ...l.topics]))
+      test.topics.set(t, (test.topics.get(t) ?? 0) + (parts?.get(t)?.questions ?? l.questions / Math.max(1, l.topics.length)));
+    tests.set(key, test);
+  }
+  const out = { any: new Map<string, ISODate>(), own: new Map<string, ISODate>() };
+  const first = (m: Map<string, ISODate>, t: string, d: ISODate) => !(m.get(t)! <= d) && m.set(t, d);
+  for (const { date, planned, topics } of tests.values())
+    for (const [t, q] of topics) {
+      first(out.any, t, date);
+      if (!planned && topics.size <= OWN_TOPICS && q >= OWN_QUESTIONS) first(out.own, t, date);
+    }
+  PRACTISED.set(logs, out);
+  return out;
 }
 
 /** The subtopics of a topic, or the topic itself when the syllabus names none. */
@@ -289,7 +328,7 @@ const lessonSubs = (e: TimetableEntry, topic: string) => {
  * what you ticked or unticked on Progress. A lesson after the day you unticked something opens it again.
  */
 export function hadSoFar(state: PlannerState, date: ISODate): Had {
-  const had: Had = { closed: new Set(), partial: new Map() };
+  const had: Had = { closed: new Set(), unsure: new Set(), partial: new Map() };
   const ticked = state.settings.taughtTopics ?? {};
   const not = state.settings.notTaught ?? {};
   const lessons = state.timetable.filter((e) => isLesson(e) && e.date <= date && e.topics?.length);
@@ -313,10 +352,55 @@ export function hadSoFar(state: PlannerState, date: ISODate): Had {
     if (open.length) had.partial.set(t, open);
     else if (unticked) had.closed.add(t);
   }
+  // practised, with no lesson, tick or test of your own to say it was had
+  const { any, own } = practice(state.logs);
+  const taught = new Set(lessons.flatMap((e) => e.topics!));
+  for (const [t, since] of any) {
+    if (since > date || topics.has(t) || taught.has(t) || own.get(t)! <= date) continue;
+    if (!topicById(t) || !onlyTaught(state, t.slice(0, 3) as SubjectCode, date)) continue;
+    had.closed.add(t);
+    had.unsure.add(t);
+  }
   return had;
 }
 
-/** The topics you unticked on Progress as not had yet. */
+/** Days back a lesson without topics is still asked about. */
+export const LESSON_ASK_DAYS = 14;
+export const lessonAskId = (e: Pick<TimetableEntry, 'id'>) => `lesson:${e.id}`;
+
+/** Past lessons that do not say what they covered, in subjects where that decides the plan, the latest first. */
+export function lessonsToSet(state: PlannerState, date: ISODate): TimetableEntry[] {
+  const asked = new Set(state.settings.asked ?? []);
+  return state.timetable
+    .filter(
+      (e) =>
+        e.kind === 'class' &&
+        !!e.subject &&
+        !e.topics?.length &&
+        e.date < date &&
+        e.date >= addDays(date, -LESSON_ASK_DAYS) &&
+        !asked.has(lessonAskId(e)) &&
+        onlyTaught(state, e.subject, date),
+    )
+    .sort((a, b) => (a.date + (a.start ?? '') > b.date + (b.start ?? '') ? -1 : 1));
+}
+
+/** Topics to offer first for a lesson, only to choose from: those of the lesson before it, then the next ones not had. */
+export function likelyTopics(state: PlannerState, e: TimetableEntry, n = 4): string[] {
+  if (!e.subject) return [];
+  const all = SUBJECT[e.subject].topics.map((t) => t.id);
+  const before = state.timetable
+    .filter((x) => isLesson(x) && x.subject === e.subject && x.topics?.length && x.date <= e.date)
+    .sort((a, b) => (a.date + (a.start ?? '') > b.date + (b.start ?? '') ? -1 : 1))[0];
+  const last = before?.topics ?? [];
+  const taught = taughtTopics(state, e.date);
+  const ticked = state.settings.taughtTopics ?? {};
+  const from = Math.max(-1, ...last.map((t) => all.indexOf(t)));
+  const next = [...all.slice(from + 1), ...all.slice(0, from + 1)].filter((t) => !taught.has(t) && !ticked[t]);
+  return [...new Set([...last, ...next])].slice(0, n);
+}
+
+/** The topics nothing is planned on: not had yet, or not known. */
 export const notHadYet = (state: PlannerState, date: ISODate): Set<string> => hadSoFar(state, date).closed;
 
 /** The subtopics to name on a set, so that it asks nothing of a topic had only in part. */

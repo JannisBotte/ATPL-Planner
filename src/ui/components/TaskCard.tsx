@@ -12,7 +12,7 @@ import { offerUndo } from '../undo';
 import { replacedBy } from '../../engine/results';
 import { scrollWhenThere } from '../scroll';
 import TopicNotes from './TopicNotes';
-import { preparedSet, quickLine, secondTestSize, twoTests } from '../../engine/clickpath';
+import { preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
 import { compareVersions, useExtensionInfo } from '../version';
@@ -80,17 +80,34 @@ function useCanPrepare(task: Task) {
   return { viaExt, viaLink, canPrepare: viaExt || viaLink };
 }
 
-function GoBar({ task, date, started }: { task: Task; date: string; started: boolean }) {
+function GoBar({
+  task,
+  date,
+  answered,
+}: {
+  task: Task;
+  date: string;
+  /** Questions of test 1, once its result is in. */ answered?: number;
+}) {
+  const started = answered != null;
   const settings = useStore((x) => x.settings);
   const two = twoTests(task);
   // test 1 already read for this set: test 2 is next
   const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
+  // until the result of test 1 is in, you can say how many questions it had, so test 2 gets the rest
+  const firstKey = `atplPlanner.first:${date}:${task.id}`;
+  const [typed, setTyped] = useState(() => sessionStorage.getItem(firstKey) ?? '');
+  const type = (v: string) => {
+    sessionStorage.setItem(firstKey, v);
+    setTyped(v);
+  };
+  const first = answered ?? (typed === '' ? undefined : Math.max(0, Math.round(+typed || 0)));
   const { viaLink, canPrepare } = useCanPrepare(task);
   const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'link'>('');
   const [link, setLink] = useState('');
   const offerSafari = task.bank === 'atplq' && !canPrepare && isApple();
   const openLink = () => {
-    const path = `app.atplquestions.com/test#atplp=${encodeSet(preparedSet(task, settings, Date.now(), part))}`;
+    const path = `app.atplquestions.com/test#atplp=${encodeSet(preparedSet(task, settings, Date.now(), part, first))}`;
     setLink(`https://${path}`);
     setState('link');
     setDone(part);
@@ -118,7 +135,7 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
       if (ev.data.ok) setDone(part);
     };
     window.addEventListener('message', onReply);
-    window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now(), part) }, location.origin);
+    window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now(), part, first) }, location.origin);
   };
   return (
     <div className="go-bar">
@@ -128,14 +145,27 @@ function GoBar({ task, date, started }: { task: Task; date: string; started: boo
           {two
             ? part === 1
               ? 'Prepare test 1 of 2: wrong answers'
-              : `Prepare test 2 of 2: ${secondTestSize(task)} new`
+              : `Prepare test 2 of 2: ${secondTestSize(task, first)} new`
             : 'Prepare in ATPLQ'}
         </button>
       )}
       {canPrepare && two && (
-        <button type="button" className="link sm go-part" onClick={() => setPart(part === 1 ? 2 : 1)}>
+        <button
+          type="button"
+          className="link sm go-part"
+          onClick={() => {
+            if (part === 1) type('0');
+            setPart(part === 1 ? 2 : 1);
+          }}
+        >
           {part === 1 ? 'No wrong answers? Go to test 2' : 'Back to test 1'}
         </button>
+      )}
+      {two && part === 2 && !started && (
+        <label className="sm go-first">
+          Questions in test 1
+          <input type="number" inputMode="numeric" min={0} max={999} value={typed} placeholder="?" onChange={(e) => type(e.target.value)} />
+        </label>
       )}
       <a className={`btn ${canPrepare ? 'ghost' : 'pri'} go-open`} href={BANK_URL[task.bank]} target="_blank" rel="noopener noreferrer">
         Open {BANK_LABEL[task.bank]}
@@ -343,7 +373,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const Head = onToggle ? 'button' : 'div';
   const steps = (
     <ol className="steps">
-      {task.steps.map((s, i) => (
+      {(started && log && twoTests(task) ? stepsAfter(task.steps, task.questions, log.questions) : task.steps).map((s, i) => (
         <li key={i}>
           {s}
           {i === task.steps.findIndex(isFlagStep) && (
@@ -407,6 +437,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
               {twoTests(task) ? 'Test 1 of 2 done: ' : 'Started: '}
               {log.questions} of {task.questions} questions{log.pct != null ? ` at ${log.pct} %` : ''}
               {log.skipped ? `, ${log.skipped} left unanswered` : ''}
+              {twoTests(task) && `. Test 2: ${secondTestSize(task, log.questions)} new questions`}
             </span>
           )}
           {finished && log && (
@@ -424,7 +455,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       </Head>
       {open && (
         <div className="task-body" id={id}>
-          {!finished && <GoBar task={task} date={date} started={started} />}
+          {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
           {canPrepare && !finished ? (
             <details className="why-fold steps-fold">
               <summary>What it fills in, step by step</summary>

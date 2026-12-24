@@ -13,7 +13,7 @@ import { doneIds } from '../../engine/setDone';
 import TopicPicker, { type PickedTopics } from './TopicPicker';
 
 /** Set what a lesson covered: then it gets its own ATPLQ set. */
-function LessonTopics({ entry, onDone }: { entry: TimetableEntry; onDone: () => void }) {
+export function LessonTopics({ entry, onDone }: { entry: TimetableEntry; onDone: () => void }) {
   const upsert = useStore((s) => s.upsertEntry);
   const [v, setV] = useState<PickedTopics>({ topics: entry.topics ?? [], subtopics: entry.subtopics ?? [] });
   const save = (p: PickedTopics) => {
