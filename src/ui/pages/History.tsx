@@ -1,7 +1,9 @@
 import { reviewYear } from '../../domain/season';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { today } from '../../domain/dates';
+import { fmtDate, today } from '../../domain/dates';
+import { offerUndo } from '../undo';
+import { doubles } from '../../import/doubles';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
 import { useStore } from '../../store/useStore';
@@ -42,20 +44,59 @@ function avg(logs: ResultLog[]): number | undefined {
 /** Room for the figures beside the results; else they are folded above them. */
 const wide = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1080px)').matches;
 
+/** Results you entered and the extension read too: counted once at a tap. */
+function Doubles() {
+  const logs = useStore((s) => s.logs);
+  const merge = useStore((s) => s.mergeDoubles);
+  const found = useMemo(() => doubles(logs), [logs]);
+  if (!found.length) return null;
+  const one = found.length === 1;
+  return (
+    <div className="callout doubles">
+      <Icon name="alert" />
+      <details className="grow">
+        <summary>{one ? 'One result is' : `${found.length} results are`} in twice: entered by you and read by the extension</summary>
+        <ul className="sm">
+          {found.map(({ own }) => (
+            <li key={own.id}>
+              {fmtDate(own.date)} · {SUBJECT[own.subject].short} {own.topics.join(', ')} · {own.questions} questions
+              {own.pct != null ? ` at ${own.pct} %` : ''}
+            </li>
+          ))}
+        </ul>
+        <p className="sm mut">The bank’s record stays, with your set and time. Your own entry goes.</p>
+      </details>
+      <button type="button" className="pri" onClick={merge}>
+        Count {one ? 'it' : 'them'} once
+      </button>
+    </div>
+  );
+}
+
 export default function History() {
   const logs = useStore((s) => s.logs);
   const plans = useStore((s) => s.plans);
-  const removeLog = useStore((s) => s.removeLog);
+  const removeLogs = useStore((s) => s.removeLogs);
+  const restoreLogs = useStore((s) => s.restoreLogs);
   const [subject, setSubject] = useState<SubjectCode | ''>('');
+  const [topic, setTopic] = useState('');
   const [bank, setBank] = useState<Bank | ''>('');
   const [days, setDays] = useState(30);
 
   const shown = useMemo(() => {
     const from = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : '';
     return logs
-      .filter((l) => (!subject || l.subject === subject) && (!bank || l.bank === bank) && l.date >= from)
+      .filter(
+        (l) => (!subject || l.subject === subject) && (!topic || l.topics.includes(topic)) && (!bank || l.bank === bank) && l.date >= from,
+      )
       .sort((a, b) => (b.date + (b.at ?? '')).localeCompare(a.date + (a.at ?? '')));
-  }, [logs, subject, bank, days]);
+  }, [logs, subject, topic, bank, days]);
+  // the topics of the subject that have results
+  const topics = useMemo(() => {
+    if (!subject) return [];
+    const has = new Set(logs.filter((l) => l.subject === subject).flatMap((l) => l.topics));
+    return SUBJECT[subject].topics.filter((t) => has.has(t.id));
+  }, [logs, subject]);
   const byDay = useMemo(() => {
     const m = new Map<string, ResultLog[]>();
     for (const l of shown) m.set(l.date, [...(m.get(l.date) ?? []), l]);
@@ -81,6 +122,7 @@ export default function History() {
         Add a result
       </Link>
 
+      <Doubles />
       <ExtensionCheck />
 
       <div className="hist-grid">
@@ -94,7 +136,14 @@ export default function History() {
         </details>
         <div className="hist-main">
           <div className="row filters">
-            <select value={subject} onChange={(e) => setSubject(e.target.value as SubjectCode | '')} aria-label="Subject">
+            <select
+              value={subject}
+              onChange={(e) => {
+                setSubject(e.target.value as SubjectCode | '');
+                setTopic('');
+              }}
+              aria-label="Subject"
+            >
               <option value="">All subjects</option>
               {SUBJECTS.map((s) => (
                 <option key={s.code} value={s.code}>
@@ -102,6 +151,16 @@ export default function History() {
                 </option>
               ))}
             </select>
+            {topics.length > 1 && (
+              <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic">
+                <option value="">All topics</option>
+                {topics.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.id} {t.title}
+                  </option>
+                ))}
+              </select>
+            )}
             <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
               <option value="">Both banks</option>
               <option value="atplq">ATPLQ</option>
@@ -222,7 +281,8 @@ export default function History() {
                             aria-label="Delete this result"
                             title="Delete"
                             onClick={() => {
-                              if (confirm('Delete this result?')) removeLog(l.id);
+                              removeLogs([l.id]);
+                              offerUndo('Result deleted.', () => restoreLogs([l]));
                             }}
                           >
                             <Icon name="close" />

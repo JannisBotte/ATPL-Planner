@@ -19,7 +19,9 @@ import type {
   TimetableEntry,
 } from '../domain/types';
 import { planDay, refreshPlan } from '../engine/planner';
+import { dropResults, restoreResults, saveResult } from '../engine/results';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
+import { mergeDoubles } from '../import/doubles';
 import { importState } from '../import/jsonBackup';
 import { lessonKey } from '../import/lessonMatch';
 import { mergeAttempts, type SyncPayload } from '../shared/schema';
@@ -44,11 +46,17 @@ interface Actions {
   setLba: (days: Exam[]) => void;
   upsertEntry: (e: TimetableEntry) => void;
   removeEntry: (id: string) => void;
-  addLog: (l: Omit<ResultLog, 'id'>) => void;
+  /** Brings a removed lesson back as it was, without the ticks a newly set lesson gives. */
+  restoreEntry: (e: TimetableEntry) => void;
+  /** Saves a result in place of any earlier one of the same set that day; returns its id. */
+  addLog: (l: Omit<ResultLog, 'id'>) => string;
   /** Saves results entered by hand, replacing the one edited and any earlier result of the same set. */
   saveResults: (logs: Omit<ResultLog, 'id'>[], opts?: { replaceId?: string; replaceTask?: { taskId: string; date: string } }) => void;
-  removeLog: (id: string) => void;
   removeLogs: (ids: string[]) => void;
+  /** Brings removed results back. */
+  restoreLogs: (logs: ResultLog[]) => void;
+  /** Counts results once that you entered and the extension read too. */
+  mergeDoubles: () => void;
   toggleRestDay: (d: ISODate) => void;
   /** Saves your note on a topic; an empty text deletes it. */
   setNote: (topic: string, text: string) => void;
@@ -160,14 +168,12 @@ export const useStore = create<Store>()(
             };
           }),
         removeEntry: (id) => set((s) => ({ timetable: s.timetable.filter((x) => x.id !== id), ...stamp() })),
-        addLog: (l) =>
-          set((s) => ({
-            logs: [
-              ...s.logs.filter((x) => !(l.taskId && x.taskId === l.taskId && x.date === l.date)),
-              { at: new Date().toISOString(), ...l, id: uid('l') },
-            ],
-            ...stamp(),
-          })),
+        restoreEntry: (e) => set((s) => ({ timetable: [...s.timetable.filter((x) => x.id !== e.id), e], ...stamp() })),
+        addLog: (l) => {
+          const id = uid('l');
+          set((s) => ({ ...saveResult(s, { at: new Date().toISOString(), ...l, id }), ...stamp() }));
+          return id;
+        },
         saveResults: (logs, opts = {}) =>
           set((s) => {
             const drop = (x: ResultLog) =>
@@ -179,16 +185,9 @@ export const useStore = create<Store>()(
             const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
             return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
           }),
-        removeLogs: (ids) =>
-          set((s) => {
-            const gone = new Set(ids);
-            return {
-              logs: s.logs.filter((x) => !gone.has(x.id)),
-              deletedLogs: [...s.deletedLogs, ...ids.filter((id) => !s.deletedLogs.includes(id))],
-              ...stamp(),
-            };
-          }),
-        removeLog: (id) => set((s) => ({ logs: s.logs.filter((x) => x.id !== id), deletedLogs: [...s.deletedLogs, id], ...stamp() })),
+        removeLogs: (ids) => set((s) => ({ ...dropResults(s, ids), ...stamp() })),
+        restoreLogs: (logs) => set((s) => ({ ...restoreResults(s, logs), ...stamp() })),
+        mergeDoubles: () => set((s) => ({ ...mergeDoubles(pick(s)), ...stamp() })),
         setNote: (topic, text) =>
           set((s) => ({ notes: { ...s.notes, [topic]: { text: text.trim().slice(0, 2000), at: new Date().toISOString() } }, ...stamp() })),
         setDayMinutes: (d, minutes) =>

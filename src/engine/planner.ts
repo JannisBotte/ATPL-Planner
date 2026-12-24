@@ -233,7 +233,8 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     if (g.items.length >= 3) continue;
     const per = minutesPerQuestion(state, d.m.subject);
     const n = Math.min(reviewSize(d.m, d.step, cfg.keepMark), down5(left / per));
-    if (n < 5) continue;
+    // five questions round off a set, but are not worth one (two tests in the bank) of their own
+    if (n < (g.items.length ? 5 : 10)) continue;
     g.items.push({ d, m: d.m, n });
     groups.set(key, g);
     left -= n * per;
@@ -389,13 +390,18 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
   const picks = cands.slice(0, k);
   const U = picks.reduce((a, c) => a + Math.sqrt(c.pace), 0);
   let used = 0;
+  const lessons = new Set(lessonItems(ctx).map((x) => x.topic));
   const plannedOf = (t: string) => ctx.planned.get(`${bank}|${t}`) ?? 0;
   const plan = (t: string, n: number) => ctx.planned.set(`${bank}|${t}`, plannedOf(t) + n);
   for (const [i, c] of picks.entries()) {
     const share = i === picks.length - 1 ? minutes - used : (minutes * Math.sqrt(c.pace)) / U;
     let q = qForMinutes(ctx, c.code, share);
     if (q < 10) continue;
-    let last: Task | null = null;
+    // a set of an earlier pass takes small rests too, unless it is one for today's lesson
+    let last: Task | null =
+      ctx.tasks
+        .filter((x) => x.bank === bank && x.subject === c.code && x.mode === 'unseen' && !x.topics.some((t) => lessons.has(t)))
+        .at(-1) ?? null;
     for (const t of topicOrder(model, c.topics)) {
       if (q < 5) break;
       const m = model.topics[t];
@@ -442,26 +448,48 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
   return used;
 }
 
+/** A mixed set is at most this long; a second helping in the same subject only when no other one is open. */
+const MIXED_MAX = 60;
+const MIXED_MOST = 100;
+
+/**
+ * Time left with everything open seen: mixed sets to keep it fresh. The weakest and longest rested subjects first, a
+ * set of a normal length each, instead of one endless set in one subject. What does not fit into that stays free.
+ */
 function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
   if (ctx.budget < 15) return;
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
   const phase = phaseOf(date, state).phase;
-  const c = SUBJECTS.map((s) => s.code)
+  const rested = (c: SubjectCode) => {
+    const last = model.subjects[c].lastPractice;
+    return last ? Math.min(14, daysBetween(last, date)) : 14;
+  };
+  const rank = (c: SubjectCode) => (model.subjects[c].score ?? 101) - rested(c) * 1.5;
+  const open = SUBJECTS.map((s) => s.code)
     .filter((code) => code !== ctx.exclude && availableTopics(state, code, date, phase).length)
-    .sort((a, b) => (model.subjects[a].score ?? 101) - (model.subjects[b].score ?? 101))[0];
-  if (!c) return;
-  const all = availableTopics(state, c, date, phase);
-  const q = qForMinutes(ctx, c, ctx.budget);
-  if (q < 10) return;
-  addTask(ctx, {
-    bank,
-    subject: c,
-    mode: 'mixed',
-    topics: all.length === SUBJECT[c].topics.length ? wholeSubject(state, c, date) : all,
-    questions: q,
-    reason: 'Everything you can do here is seen: mixed questions keep it fresh until the next lessons.',
-  });
+    .sort((a, b) => rank(a) - rank(b));
+  const given = new Map<SubjectCode, number>();
+  for (const most of [MIXED_MAX, MIXED_MOST])
+    for (const c of open) {
+      const before = given.get(c) ?? 0;
+      const q = Math.min(most - before, qForMinutes(ctx, c, ctx.budget));
+      if (q < 10) continue;
+      const all = availableTopics(state, c, date, phase);
+      addTask(ctx, {
+        bank,
+        subject: c,
+        mode: 'mixed',
+        topics: all.length === SUBJECT[c].topics.length ? wholeSubject(state, c, date) : all,
+        questions: q,
+        reason: 'Everything you can do here is seen: mixed questions keep it fresh until the next lessons.',
+      });
+      given.set(c, before + q);
+    }
+  if (given.size && ctx.budget >= 30)
+    ctx.notes.push(
+      'Everything open is seen and practised enough for today: the time left is yours, or for a topic of your choice under Practise.',
+    );
 }
 
 /* ---------- the course: today's lessons and tomorrow's ---------- */

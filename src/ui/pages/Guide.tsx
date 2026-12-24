@@ -616,6 +616,22 @@ export default function Guide() {
                 Tap the magnifying glass at the top (or press <b>/</b>) and type a subject (<i>MET</i>), a topic (<i>050-02</i> or{' '}
                 <i>wind</i>), a day (<i>15 Jan</i>, <i>Friday</i>), an exam, a page or a setting.
               </dd>
+              <dt>How do I practise a topic that is not in today’s plan?</dt>
+              <dd>
+                Tap <b>Practise</b> next to the topic on Progress, or type <i>practise wind</i> into the search. Pick new questions, wrong
+                answers or a mix and how many, then do the set like a planned one: the clicks, Prepare in ATPLQ, the timer and Mark as done
+                are the same. It counts in full, and the next days adjust.
+              </dd>
+              <dt>I tapped Mark as done or Delete by mistake.</dt>
+              <dd>
+                Tap <b>Undo</b> at the bottom of the screen within a few seconds. Later: a result can be corrected or deleted under History.
+              </dd>
+              <dt>I marked a set as done and the extension read it too. Does it count twice?</dt>
+              <dd>
+                No. When a test from the bank fits something you entered that day (same topic, about the same questions and score), the
+                review of new results says <b>Your own entry: replace it</b>: the bank’s record takes its place and the set stays done. Was
+                it another test? Choose something else there. Older doubles are listed at the top of History, to count once at a tap.
+              </dd>
               <dt>I have a question about the planner or my plan.</dt>
               <dd>
                 Tap the speech bubble at the top (<b>Ask the planner</b>), or type your question into the search. An AI answers from this

@@ -107,6 +107,8 @@ export interface ResultLog {
   pct?: number;
   minutes?: number;
   taskId?: string;
+  /** You had marked the set done yourself before the extension read this result of it: the set stays done. */
+  closed?: boolean;
   source: 'manual' | 'extension';
   /** When it was done (a quiz from the bank's history), saved, or when the bank was read (ISO timestamp). */
   at?: string;

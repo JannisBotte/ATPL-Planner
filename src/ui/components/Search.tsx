@@ -8,7 +8,7 @@ import { openAssistant } from '../assistant';
 import { usePlanner } from '../hooks';
 import { subjectGroup } from '../labels';
 import { scrollWhenThere } from '../scroll';
-import { dayPlace, examPlaces, findPlaces, PLACES, SYLLABUS_PLACES, type Place } from '../search';
+import { dayPlace, examPlaces, findPlaces, PLACES, practisePlaces, SYLLABUS_PLACES, type Place } from '../search';
 import Icon, { type IconName } from './Icon';
 
 /** Shown before anything is typed: the pages themselves. */
@@ -50,6 +50,7 @@ const PAGE_ICON: Record<string, IconName> = {
   '/subjects': 'progress',
   '/history': 'history',
   '/add': 'plus',
+  '/practise': 'play',
   '/timetable': 'timetable',
   '/exams': 'exams',
   '/counts': 'counts',
@@ -88,6 +89,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const model = useMemo(() => buildModel(s, null), [s]);
   const list = useMemo(() => {
     if (!q.trim()) return START;
+    const own = practisePlaces(q);
+    if (own.length) return own;
     const day = dayPlace(q, today());
     const found = findPlaces(q, [...PLACES, ...examPlaces(s.exams), ...SYLLABUS_PLACES]);
     return day ? [day, ...found.slice(0, 7)] : found;

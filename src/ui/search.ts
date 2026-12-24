@@ -56,6 +56,7 @@ export const PLACES: Place[] = [
   { title: 'Coming reviews', where: 'Progress', to: '/subjects', id: 'find-reviews', words: 'spaced repetition due next week' },
   { title: 'Your notes', where: 'Progress', to: '/subjects', id: 'find-notes', words: 'notes topic notes read before test' },
   { title: 'History', where: 'Page', to: '/history', words: 'results past sets scores correct delete log' },
+  { title: 'Practise', where: 'Page', to: '/practise', words: 'practice own set topic choose pick train extra more ueben üben' },
   { title: 'Add a result', where: 'Page', to: '/add', words: 'enter result manually score ipad iphone record new' },
   { title: 'Timetable', where: 'Setup', to: '/timetable', words: 'lessons school import calendar ical ics pdf topics edit' },
   { title: 'Exams', where: 'Setup', to: '/exams', words: 'exam dates' },
@@ -224,6 +225,24 @@ export function dayPlace(query: string, today: ISODate): Place | null {
     words: '',
     kind: 'day',
   };
+}
+
+/**
+ * "practise wind" or "üben 050-02": the topics that fit, each opening a set of your own there. Empty when the query does
+ * not begin like that, or names no topic.
+ */
+export function practisePlaces(query: string, max = 5): Place[] {
+  const m = /^\s*(?:practi[cs]e|train|üben|ueben|übe)\s+(.+)$/i.exec(query);
+  if (!m) return [];
+  return findPlaces(
+    m[1],
+    SYLLABUS_PLACES.filter((p) => p.kind !== 'subject'),
+    max,
+  ).map((p) => ({
+    ...p,
+    where: `Practise · ${p.where}`,
+    to: `/practise?topic=${p.kind === 'subtopic' ? p.title.split(' ')[0] : p.topic}`,
+  }));
 }
 
 const ALL: Place[] = [...PLACES, ...SYLLABUS_PLACES];

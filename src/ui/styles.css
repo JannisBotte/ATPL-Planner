@@ -7193,13 +7193,13 @@ a.panel-part:hover .panel-v {
   }
   .tile-detail .subj-topics tbody > tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 46px 42px 76px;
+    grid-template-columns: minmax(0, 1fr) 42px 38px 86px;
     gap: 6px 10px;
     padding: 12px 0;
     border-top: 1px solid var(--line);
   }
   .tile-detail .subj-topics tbody > tr:has(> .had) {
-    grid-template-columns: 26px minmax(0, 1fr) 46px 42px 76px;
+    grid-template-columns: 26px minmax(0, 1fr) 42px 38px 86px;
   }
   .tile-detail .subj-topics tbody > tr > td,
   .tile-detail .subj-topics tbody > tr > td:last-child {
@@ -7516,6 +7516,10 @@ details[open] > summary::before {
   .hist-main .filters > select:first-child {
     grid-column: 1 / -1;
   }
+  /* with a topic chosen from, the days get a line of their own */
+  .hist-main .filters:has(> select:nth-of-type(3)) > .seg {
+    grid-column: 1 / -1;
+  }
   /* a day's lessons: one line each, the button at the end */
   .school-line .school > span {
     flex: 1 0 100%;
@@ -7705,4 +7709,245 @@ main [id^='subj-'] {
     white-space: nowrap;
     font-size: 14px;
   }
+}
+
+/* Practise: a set of your own */
+.pr-pick {
+  display: grid;
+  gap: 16px;
+}
+.pr-where {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.pr-where label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.pr-where select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.pr-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
+  gap: 4px 32px;
+  margin: 0;
+}
+.pr-figs dt {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.pr-figs dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pr-figs small,
+.pr-kinds small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.pr-opt {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.pr-opt .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.pr-kinds button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  padding-block: 7px;
+}
+.seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pr-saved {
+  margin: 0;
+}
+.pr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pr-list .pick {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  min-height: 48px;
+}
+.pr-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  margin-left: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: 1px;
+  color: var(--go);
+}
+.pr-go .icon {
+  width: 11px;
+  height: 11px;
+}
+.pr-go:hover {
+  border-color: var(--go);
+  background: color-mix(in srgb, var(--go) 9%, transparent);
+}
+@media (pointer: coarse) {
+  .pr-go {
+    padding: 7px 12px;
+  }
+}
+@media (max-width: 600px) {
+  .pr-opt,
+  .pr-opt .seg {
+    width: 100%;
+  }
+  .pr-opt {
+    justify-items: stretch;
+  }
+  .pr-opt .seg {
+    flex-wrap: nowrap;
+  }
+  .pr-opt .seg button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+  .pr-figs {
+    gap: 4px 22px;
+  }
+  .st-name .pr-go {
+    display: flex;
+    width: fit-content;
+    margin: 6px 0 0;
+  }
+}
+
+/* History: results that are in twice */
+.doubles {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.doubles details {
+  flex: 1 1 260px;
+}
+.doubles ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+/* New results on a phone: each one a block instead of a squeezed table row */
+@media (max-width: 640px) {
+  .review .imp {
+    overflow: visible;
+  }
+  .review .imp :is(table, tbody) {
+    display: block;
+    min-width: 0;
+  }
+  .review .imp thead {
+    display: none;
+  }
+  .review .imp tr {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    gap: 6px 10px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .review .imp td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .review .imp td.r {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .review .imp td:nth-child(3)::after {
+    content: ' Q';
+    font-weight: 500;
+    color: var(--mut);
+  }
+  .review .imp td:last-child {
+    grid-column: 2 / -1;
+  }
+  .review .imp td select {
+    width: 100%;
+  }
+}
+
+/* Undo: what was just done, near the thumb */
+.undo-wrap {
+  position: fixed;
+  z-index: 45;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 14px);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+.undo-toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 6px 6px 6px 18px;
+  border-radius: 14px;
+  background: #0f1b33;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: #fff;
+  font-size: 15px;
+  box-shadow: 0 10px 30px rgb(10 20 45 / 35%);
+  pointer-events: auto;
+  animation: undo-in 220ms ease-out both;
+}
+.undo-toast button {
+  min-height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.12);
+  color: #9fd8ff;
+  font-weight: 700;
+}
+.undo-toast button:hover {
+  background: rgb(255 255 255 / 0.2);
+}
+@keyframes undo-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .undo-toast {
+    animation: none;
+  }
+}
+/* the questions just gained stand above it */
+body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
+  bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 82px);
 }

@@ -1,0 +1,38 @@
+/** Saving, taking back and bringing back results, so that a sync with another device agrees. Pure. */
+import type { PlannerState, ResultLog } from '../domain/types';
+
+type Results = Pick<PlannerState, 'logs' | 'deletedLogs'>;
+
+const mark = (s: Results, ids: string[]) => [...new Set([...s.deletedLogs, ...ids])];
+
+/** Results the new one takes the place of: those of the same set on that day. */
+export const replacedBy = (logs: ResultLog[], l: Pick<ResultLog, 'taskId' | 'date'>) =>
+  l.taskId ? logs.filter((x) => x.taskId === l.taskId && x.date === l.date) : [];
+
+/** Saves a result; the ones it replaces count as deleted, or a sync would bring them back next to it. */
+export function saveResult(s: Results, l: ResultLog): Results {
+  const gone = replacedBy(s.logs, l).map((x) => x.id);
+  return { logs: [...s.logs.filter((x) => !gone.includes(x.id)), l], deletedLogs: gone.length ? mark(s, gone) : s.deletedLogs };
+}
+
+/** Takes results out. */
+export const dropResults = (s: Results, ids: string[]): Results => ({
+  logs: s.logs.filter((x) => !ids.includes(x.id)),
+  deletedLogs: mark(s, ids),
+});
+
+/**
+ * Brings deleted results back. Their old ids stay deleted (another device may know of that already), so they return
+ * under new ones. The start of an id is kept: it tells which bank's quiz a result was.
+ */
+export function restoreResults(s: Results, back: ResultLog[]): Results {
+  const used = new Set([...s.logs.map((l) => l.id), ...s.deletedLogs]);
+  const fresh = (id: string) => {
+    const base = id.replace(/~\d+$/, '');
+    let n = 1;
+    while (used.has(`${base}~${n}`)) n++;
+    used.add(`${base}~${n}`);
+    return `${base}~${n}`;
+  };
+  return { ...s, logs: [...s.logs, ...back.map((l) => (used.has(l.id) ? { ...l, id: fresh(l.id) } : l))] };
+}

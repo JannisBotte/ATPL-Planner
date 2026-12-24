@@ -64,6 +64,14 @@ function Trend({ code }: { code: SubjectCode }) {
   );
 }
 
+/** Opens a set of your own in this topic. */
+const PractiseLink = ({ topic }: { topic: string }) => (
+  <Link className="pr-go" to={`/practise?topic=${topic}`} aria-label={`Practise ${topic}`}>
+    <Icon name="play" />
+    Practise
+  </Link>
+);
+
 const allSubs = (t: { id: string; subtopics: { id: string }[] }) => (t.subtopics.length ? t.subtopics.map((x) => x.id) : [t.id]);
 
 export default function Subjects() {
@@ -216,6 +224,7 @@ export default function Subjects() {
                         </span>
                       )}
                       <TopicNotes topics={[t.id]} compact />
+                      <PractiseLink topic={t.id} />
                       {ticks && why(t.id) && <span className="had-why sm mut">{why(t.id)}</span>}
                       {ticks && t.subtopics.length > 1 && (
                         <button
@@ -482,6 +491,7 @@ export default function Subjects() {
                     <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
                   </button>
                   <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
+                  <PractiseLink topic={w.id} />
                 </li>
               ))}
             </ul>

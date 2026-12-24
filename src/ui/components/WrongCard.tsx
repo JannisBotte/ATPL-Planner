@@ -5,6 +5,7 @@ import { SUBJECT, topicById } from '../../domain/syllabus';
 import { WRONG_MIN, wrongTopics } from '../../engine/insights';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL, subjectGroup } from '../labels';
+import Icon from './Icon';
 
 /** Topics with the most wrong answers still open, each with a wrong-answers set to clear them. */
 export default function WrongCard() {
@@ -38,8 +39,9 @@ export default function WrongCard() {
               <li key={i}>{x}</li>
             ))}
           </ol>
-          <Link to="/add" className="sm">
-            Enter the result
+          <Link to={`/practise?topic=${w.id}&kind=wrong${w.bank === 'freetas' ? '&bank=freetas' : ''}`} className="btn sm">
+            <Icon name="play" />
+            Practise now
           </Link>
         </details>
       ))}

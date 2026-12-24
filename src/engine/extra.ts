@@ -29,19 +29,20 @@ const idOf = (date: ISODate, t: Omit<Task, 'id' | 'steps'>) =>
 
 /** Extra sets already done that day, rebuilt from their results. */
 export function doneExtras(logs: ResultLog[], date: ISODate): Task[] {
-  return logs
-    .filter((l) => l.date === date && l.taskId?.startsWith(EXTRA_PREFIX))
-    .map((l) => ({
-      id: l.taskId!,
-      bank: l.bank,
-      subject: l.subject,
-      mode: l.mode,
-      topics: l.topics,
-      questions: l.questions,
-      minutes: l.minutes ?? 0,
-      reason: 'Extra set',
-      steps: [],
-    }));
+  // a set done as two tests has two results
+  const sets = new Map<string, ResultLog[]>();
+  for (const l of logs) if (l.date === date && l.taskId?.startsWith(EXTRA_PREFIX)) sets.set(l.taskId, [...(sets.get(l.taskId) ?? []), l]);
+  return [...sets.values()].map(([l, ...more]) => ({
+    id: l.taskId!,
+    bank: l.bank,
+    subject: l.subject,
+    mode: l.mode,
+    topics: l.topics,
+    questions: [l, ...more].reduce((a, x) => a + x.questions, 0),
+    minutes: [l, ...more].reduce((a, x) => a + (x.minutes ?? 0), 0),
+    reason: 'Extra set',
+    steps: [],
+  }));
 }
 
 type Candidate = { set: Omit<Task, 'id'>; why: string; score: number; skipPlanned: boolean };

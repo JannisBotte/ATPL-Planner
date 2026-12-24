@@ -20,6 +20,7 @@ import {
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
+import { offerUndo } from '../undo';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
 import { PaceRow } from '../components/CourseCard';
@@ -133,8 +134,9 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
             type="button"
             className="danger ghost push"
             onClick={() => {
-              if (!window.confirm(`Remove ${initial.name}?`)) return;
+              const was = s.exams.filter((x) => x.id === initial.id);
               remove(initial.id);
+              offerUndo(`${initial.name} removed.`, () => was.forEach(useStore.getState().upsertExam));
               onDone();
             }}
           >
@@ -557,8 +559,9 @@ function LbaForm({ onDone }: { onDone: () => void }) {
             type="button"
             className="danger ghost push"
             onClick={() => {
-              if (!window.confirm('Remove the LBA exams?')) return;
+              const was = useStore.getState().exams.filter((x) => x.kind === 'lba');
               setLba([]);
+              offerUndo('LBA exams removed.', () => was.forEach(useStore.getState().upsertExam));
               onDone();
             }}
           >
@@ -776,9 +779,9 @@ function PastExams() {
                     className="ghost sm"
                     aria-label={`Remove ${p.name}`}
                     onClick={() => {
-                      if (!window.confirm(`Remove ${p.name}?`)) return;
                       if (p.key === 'lba') setLba([]);
                       else for (const d of p.days) remove(d.id);
+                      offerUndo(`${p.name} removed.`, () => p.days.forEach(useStore.getState().upsertExam));
                     }}
                   >
                     Remove

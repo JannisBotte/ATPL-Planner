@@ -11,6 +11,7 @@ import { rowsFromEvents, type ImportRow, type ImportSource } from '../../import/
 import { useStore } from '../../store/useStore';
 import { refreshCalendar } from '../calendar';
 import Hero from '../components/Hero';
+import { offerUndo } from '../undo';
 import Icon from '../components/Icon';
 import ImportReview from '../components/ImportReview';
 import TopicPicker from '../components/TopicPicker';
@@ -109,6 +110,7 @@ function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDon
             style={{ marginLeft: 'auto' }}
             onClick={() => {
               remove(initial.id);
+              offerUndo('Entry removed.', () => useStore.getState().restoreEntry(initial));
               onDone();
             }}
           >

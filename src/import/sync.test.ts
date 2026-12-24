@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { exportState, importState } from './jsonBackup';
 import { acceptAll, acceptSync, applySync, proposeSync } from './extensionBridge';
-import type { DayPlan, PlannerState } from '../domain/types';
+import { doneOn } from '../engine/setDone';
+import type { DayPlan, PlannerState, ResultLog } from '../domain/types';
 import { mergeStates } from '../sync/merge';
 import { SYNC_SCHEMA, type SyncPayload } from '../shared/schema';
 
@@ -521,5 +522,93 @@ describe('a quiz read again, more fully', () => {
     s = { ...s, logs: [], deletedLogs: ['atplq-t1'] };
     s = take(s, pay([quiz({ skipped: 3 })], 13));
     expect(s.logs).toHaveLength(0);
+  });
+});
+
+describe('a quiz you already entered by hand', () => {
+  const D = '2027-01-05';
+  const at = (h: number) => new Date(`${D}T${String(h).padStart(2, '0')}:00:00`).toISOString();
+  const own = (extra: Partial<ResultLog> = {}): ResultLog => ({
+    id: 'm1',
+    date: D,
+    at: at(10),
+    bank: 'atplq',
+    subject: '050',
+    topics: ['050-09'],
+    mode: 'unseen',
+    questions: 30,
+    pct: 80,
+    minutes: 35,
+    taskId: 'u1',
+    source: 'manual',
+    ...extra,
+  });
+  const state = (logs: ResultLog[], mode: 'review' | 'unseen' = 'unseen'): PlannerState => ({
+    ...defaultState(),
+    logs,
+    lastSync: { atplq: at(7) },
+    historyFrom: { atplq: at(7) },
+    plans: {
+      [D]: {
+        date: D,
+        phase: 'course',
+        dayType: 'study',
+        minutesAvailable: 120,
+        notes: [],
+        createdAt: '',
+        tasks: [
+          { id: 'u1', bank: 'atplq', subject: '050', mode, topics: ['050-09'], questions: 40, minutes: 40, reason: '', steps: [] },
+          { id: 'u2', bank: 'atplq', subject: '050', mode: 'wrong', topics: ['050-09'], questions: 20, minutes: 20, reason: '', steps: [] },
+        ],
+      },
+    },
+  });
+  const quiz = (id: string, h: number, questions: number, correct: number, extra = {}) => ({
+    id,
+    at: at(h),
+    subject: '050' as const,
+    questions,
+    correct,
+    topics: ['050-09'],
+    ...extra,
+  });
+  const run = (s: PlannerState, attempts: SyncPayload['attempts']) => {
+    const p = proposeSync(s, [{ schema: SYNC_SCHEMA, source: 'atplq', capturedAt: at(12), attempts }], D)!;
+    return { p, next: acceptSync(s, p, acceptAll(p)) };
+  };
+
+  it('takes its place: counted once, for the same set, which stays done', () => {
+    const { p, next } = run(state([own()]), [quiz('a', 9, 29, 23, { skipped: 1 })]);
+    expect(p.rows[0].same).toMatchObject({ id: 'm1', questions: 30 });
+    expect(p.rows[0].taskId).toBeUndefined();
+    expect(next.logs).toHaveLength(1);
+    expect(next.logs[0]).toMatchObject({ id: 'atplq-a', questions: 29, correct: 23, taskId: 'u1', mode: 'unseen', minutes: 34 });
+    expect(next.deletedLogs).toContain('m1');
+    expect(doneOn(next.logs, D, next.plans[D].tasks[0])).toBe(true);
+  });
+
+  it('only the quiz that fits: another one that day still counts on top', () => {
+    const { p, next } = run(state([own()]), [quiz('a', 9, 30, 15), quiz('b', 10, 30, 24)]);
+    expect(p.rows.map((r) => !!r.same)).toEqual([false, true]);
+    expect(p.rows[0].taskId).toBe('u2');
+    expect(next.logs.map((l) => l.id).sort()).toEqual(['atplq-a', 'atplq-b']);
+  });
+
+  it('one entry for a review done as two tests is both of them', () => {
+    const { next } = run(state([own({ mode: 'review', questions: 40 })], 'review'), [quiz('a', 8, 10, 7), quiz('b', 9, 30, 25)]);
+    expect(next.logs.map((l) => [l.id, l.taskId, l.minutes])).toEqual([
+      ['atplq-a', 'u1', 9],
+      ['atplq-b', 'u1', 26],
+    ]);
+  });
+
+  it('leaves other days, topics and exams alone, and keeps your entry when you say it was another quiz', () => {
+    expect(run(state([own({ date: '2027-01-04' })]), [quiz('a', 9, 30, 24)]).p.rows[0].same).toBeUndefined();
+    expect(run(state([own({ topics: ['050-02'] })]), [quiz('a', 9, 30, 24)]).p.rows[0].same).toBeUndefined();
+    expect(run(state([own()]), [quiz('a', 9, 30, 24, { kind: 'exam' })]).p.rows[0].same).toBeUndefined();
+    const s = state([own()]);
+    const { p } = run(s, [quiz('a', 9, 30, 24)]);
+    const both = acceptSync(s, p, { ...acceptAll(p), rows: { [p.rows[0].key]: { taskId: null } } });
+    expect(both.logs.map((l) => l.id)).toEqual(['m1', 'atplq-a']);
   });
 });

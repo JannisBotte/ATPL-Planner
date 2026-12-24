@@ -1664,3 +1664,53 @@ describe('the subject offered for a focus day', () => {
     expect(suggestedFocus(fixture(), day)).toBe('010');
   });
 });
+
+describe('a day with everything open seen', () => {
+  const D = '2027-02-10';
+  // every topic of these finished subjects answered completely, a week ago or two
+  const allSeen = (codes: SubjectCode[]) =>
+    fixture((s) => {
+      s.exams = s.exams.filter((e) => e.kind === 'lba');
+      s.timetable = [];
+      s.subjectStatus = Object.fromEntries(SUBJECTS.map((x) => [x.code, codes.includes(x.code) ? 'finished' : 'notStarted']));
+      s.settings.dayMinutes = { [D]: 360 };
+      s.settings.learn = { load: false, pace: false, time: false } as never;
+      const m = buildModel(s, null);
+      s.logs = codes.flatMap((c, i) =>
+        SUBJECT[c].topics.map((t) =>
+          log({
+            id: t.id,
+            date: addDays(D, -1 - i),
+            subject: c,
+            topics: [t.id],
+            questions: Math.ceil(m.topics[t.id].total * 1.6),
+            pct: 95,
+          }),
+        ),
+      );
+    });
+
+  it('fills it with several sets of a normal length, not one endless one', () => {
+    const mixed = planDay(D, allSeen(['050', '010', '081'])).tasks.filter((t) => t.mode === 'mixed');
+    expect(mixed.length).toBeGreaterThan(1);
+    expect(new Set(mixed.map((t) => t.subject)).size).toBe(mixed.length);
+    for (const t of mixed) expect(t.questions).toBeLessThanOrEqual(100);
+  });
+
+  it('leaves time free instead of asking one subject all day', () => {
+    const p = planDay(D, allSeen(['010']));
+    const mixed = p.tasks.filter((t) => t.mode === 'mixed');
+    expect(mixed).toHaveLength(1);
+    expect(mixed[0].questions).toBe(100);
+    expect(p.notes.join(' ')).toMatch(/time left is yours/);
+  });
+
+  it('never plans a review of only five questions', () => {
+    for (let min = 30; min <= 120; min += 5) {
+      const s = allSeen(['050', '010', '081']);
+      s.logs = s.logs.map((l) => ({ ...l, pct: 60 }));
+      s.settings.dayMinutes = { [D]: min };
+      for (const t of planDay(D, s).tasks) if (t.mode === 'review') expect(t.questions, `${min} min`).toBeGreaterThanOrEqual(10);
+    }
+  });
+});

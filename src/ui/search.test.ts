@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayPlace, examPlaces, findPlaces, parseDay, PLACES, SYLLABUS_PLACES } from './search';
+import { dayPlace, examPlaces, findPlaces, parseDay, PLACES, practisePlaces, SYLLABUS_PLACES } from './search';
 import { SUBJECTS } from '../domain/syllabus';
 
 describe('findPlaces', () => {
@@ -85,5 +85,15 @@ describe('days in the search', () => {
   it('opens the day', () => {
     expect(dayPlace('15 jan', t)).toMatchObject({ to: '/day/2027-01-15', kind: 'day' });
     expect(dayPlace('wind', t)).toBeNull();
+  });
+});
+
+describe('practise in the search', () => {
+  it('offers a set in the topic typed after "practise"', () => {
+    expect(practisePlaces('practise 050-02')[0]).toMatchObject({ topic: '050-02', to: '/practise?topic=050-02' });
+    expect(practisePlaces('üben 050-02-01')[0].to).toBe('/practise?topic=050-02-01');
+    expect(practisePlaces('practise')).toEqual([]);
+    expect(practisePlaces('wind')).toEqual([]);
+    expect(findPlaces('practise')[0].to).toBe('/practise');
   });
 });

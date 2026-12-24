@@ -4,6 +4,7 @@ import { today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { SubjectCode } from '../../domain/types';
 import { EXTRA_PREFIX } from '../../engine/extra';
+import { practiseOf } from '../../engine/practise';
 import { usePlanner } from '../hooks';
 import { clock, elapsedMs, useTimer } from '../timer';
 import Icon from './Icon';
@@ -26,10 +27,19 @@ function subjectOf(plans: ReturnType<typeof usePlanner>['plans'], date: string, 
 export default function TimerPill() {
   const timer = useTimer((s) => s.timer);
   const plans = usePlanner().plans;
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [now, setNow] = useState(() => Date.now());
-  const home = timer ? (timer.date === today() ? '/' : `/day/${timer.date}`) : '';
-  const shown = !!timer && pathname !== home;
+  // a set you picked yourself is timed on its own page
+  const own = timer ? practiseOf(timer.taskId) : undefined;
+  const home = !timer
+    ? ''
+    : own
+      ? `/practise?topic=${own.topic}&kind=${own.kind}${own.bank === 'freetas' ? '&bank=freetas' : ''}`
+      : timer.date === today()
+        ? '/'
+        : `/day/${timer.date}`;
+  const here = own ? pathname === '/practise' && search.includes(`topic=${own.topic}`) : pathname === home;
+  const shown = !!timer && !here;
   useEffect(() => {
     if (!shown || timer?.paused) return;
     const id = setInterval(() => setNow(Date.now()), 1000);

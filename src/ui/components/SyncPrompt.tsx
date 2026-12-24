@@ -99,6 +99,9 @@ export default function SyncPrompt() {
   );
 }
 
+/** The choice to put a quiz in the place of your own entry. */
+const SAME = 'same';
+
 function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c: Choice) => void; onClose: () => void }) {
   const [take, setTake] = useState<Record<string, boolean>>({});
   const [taskOf, setTaskOf] = useState<Record<string, string | null>>({});
@@ -108,12 +111,18 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
   const totals = useTotalsPick(proposal.totals);
   const big = new Set(proposal.rows.filter((r) => r.big).map((r) => r.key));
   const taken = (k: string) => take[k] ?? !big.has(k);
+  // your own entry for the same quiz is replaced, unless you choose another line
+  const sameFor = (r: Proposal['rows'][number]) => !!r.same && !(r.key in taskOf);
   const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
   const taskName = (t: Proposal['tasks'][number]) =>
     `${dayName(t.date)}: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
 
   const choice = (): Choice => ({
-    rows: Object.fromEntries(proposal.rows.filter((r) => taken(r.key)).map((r) => [r.key, { taskId: taskFor(r.key, r.taskId) }])),
+    rows: Object.fromEntries(
+      proposal.rows
+        .filter((r) => taken(r.key))
+        .map((r) => [r.key, { taskId: taskFor(r.key, r.taskId), ...(sameFor(r) ? { same: true } : {}) }]),
+    ),
     exams,
     timetable: lessons,
     skipBanks: skip,
@@ -186,10 +195,14 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                     <td className={`r ${scoreClass(r.pct)}`}>{r.pct == null ? '–' : `${r.pct} %`}</td>
                     <td>
                       <select
-                        value={taskFor(r.key, r.taskId) ?? ''}
-                        onChange={(e) => setTaskOf({ ...taskOf, [r.key]: e.target.value || null })}
+                        value={sameFor(r) ? SAME : (taskFor(r.key, r.taskId) ?? '')}
+                        onChange={(e) => {
+                          const { [r.key]: _, ...rest } = taskOf;
+                          setTaskOf(e.target.value === SAME ? rest : { ...rest, [r.key]: e.target.value || null });
+                        }}
                         aria-label="Counts as"
                       >
+                        {r.same && <option value={SAME}>Your own entry: replace it</option>}
                         {options.map((t) => (
                           <option key={t.id} value={t.id}>
                             {taskName(t)}
@@ -197,6 +210,11 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                         ))}
                         <option value="">Extra practice ({MODE_LABEL[r.extraMode]})</option>
                       </select>
+                      {sameFor(r) && (
+                        <div className="sm mut">
+                          You entered {r.same!.questions} questions{r.same!.pct != null ? ` at ${r.same!.pct} %` : ''}: counted once.
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
