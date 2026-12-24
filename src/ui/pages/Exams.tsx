@@ -633,9 +633,9 @@ export default function Exams() {
           </ul>
         ) : (
           <p className="card mut">
-            No LBA dates yet.{' '}
+            {exams.some((e) => e.kind === 'lba') ? 'The LBA is behind you.' : 'No LBA dates yet.'}{' '}
             <button type="button" className="link" onClick={() => setEdit('lba')}>
-              Add the first and last day
+              {exams.some((e) => e.kind === 'lba') ? 'Change its dates' : 'Add the first and last day'}
             </button>
           </p>
         )}
