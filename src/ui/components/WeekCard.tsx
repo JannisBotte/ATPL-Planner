@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { fmtDate, fmtMinutes, today, weekday } from '../../domain/dates';
-import { goalProgress, weekAdvice, weekSummary, type GoalProgress } from '../../engine/insights';
+import { fmtDate, fmtMinutes, today } from '../../domain/dates';
+import { SUBJECT } from '../../domain/syllabus';
+import { goalProgress, weekSummary, type GoalProgress } from '../../engine/insights';
+import type { OpenSet } from '../../engine/openSets';
 import { usePlanner } from '../hooks';
+import Debrief from './Debrief';
 
 /** Up or down against the week before, in a few characters. */
 export function Delta({
@@ -67,13 +69,29 @@ function Goal({ g }: { g: GoalProgress }) {
   );
 }
 
+/** What happens with sets left open on the days before. */
+function LeftOpen({ open }: { open: OpenSet[] }) {
+  if (!open.length) return null;
+  const named = open.slice(-3).map((o) => `${SUBJECT[o.task.subject].short} from ${fmtDate(o.date, { weekday: 'long' })}`);
+  const more = open.length - named.length;
+  const one = open.length === 1;
+  const all = open.every((o) => o.today);
+  return (
+    <p className="sm mut week-open">
+      Not done: {named.join(', ')}
+      {more > 0 && ` and ${more} more`}.{' '}
+      {all
+        ? `${one ? 'Its' : 'Their'} topics are in today’s plan and count here once done.`
+        : `${one ? 'It comes' : 'They come'} back in a later set and then ${one ? 'counts' : 'count'} here.`}
+    </p>
+  );
+}
+
 /** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. */
 export default function WeekCard({ compact = false }: { compact?: boolean }) {
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
   const g = useMemo(() => goalProgress(s, today()), [s]);
-  // Sunday's check-in: one or two things for the week ahead
-  const advice = useMemo(() => (weekday(today()) === 0 ? weekAdvice(s, today()) : []), [s]);
   if (!w.questions && !w.prev.questions && !w.planned && !g) return null;
   return (
     <section className={`card week${compact ? ' compact' : ''}`} aria-label="This week">
@@ -122,20 +140,8 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
           </dd>
         </div>
       </dl>
-      {advice.length > 0 && (
-        <div className="week-advice">
-          <p className="sm">
-            <b>For the week ahead</b>
-          </p>
-          <ul className="sm">
-            {advice.map((a) => (
-              <li key={a.text}>
-                {a.text} <Link to={a.link}>{a.link === '/settings' ? 'Settings' : 'Exams'}</Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <LeftOpen open={w.open} />
+      {compact && <Debrief />}
       {!compact && w.prev.questions > 0 && (
         <p className="sm mut">
           Same days last week: {w.prev.questions} questions{w.prev.avg != null ? ` at ${w.prev.avg} %` : ''} on {w.prev.studyDays} days

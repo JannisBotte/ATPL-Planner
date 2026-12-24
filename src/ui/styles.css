@@ -4191,19 +4191,34 @@ b[data-sg],
 }
 
 /* Sunday's check-in in the week card */
-.week-advice {
+.week-open {
+  margin: 10px 0 0;
+}
+.debrief {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--line, rgba(127, 127, 127, 0.2));
 }
-.week-advice p {
-  margin: 0 0 4px;
+.debrief h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
 }
-.week-advice ul {
+.debrief p {
   margin: 0;
-  padding-left: 18px;
+}
+.debrief dl {
+  margin: 0;
   display: grid;
-  gap: 4px;
+  gap: 6px;
+}
+.week .debrief dt {
+  color: var(--mut);
+}
+.week .debrief dd {
+  display: block;
+}
+.debrief .ghost {
+  margin: 6px 0 0 -8px;
 }
 
 /* Today's figures */

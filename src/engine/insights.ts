@@ -5,6 +5,7 @@
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import { addDays, daysBetween, fmtMinutes, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
+import { plannedSets, type OpenSet } from './openSets';
 import { buildModel, unseenLeft, type Model } from './model';
 import {
   entriesOn,
@@ -23,7 +24,6 @@ import type { PaceSet } from './pace';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
-import { doneIds } from './setDone';
 
 export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
@@ -102,8 +102,11 @@ export interface WeekFigures {
   from: ISODate;
   /** The last day counted: Sunday, or the date asked for in the running week. */
   to: ISODate;
+  /** Sets planned, and those done on their day or made up since. */
   planned: number;
   done: number;
+  /** Sets of past days not made up yet. */
+  open: OpenSet[];
   questions: number;
   /** Score over all results with one, weighted by questions. */
   avg: number | null;
@@ -118,23 +121,14 @@ export interface WeekSummary extends WeekFigures {
 
 const counted = (state: PlannerState) => state.logs.filter((l) => l.mode !== 'preview');
 
-function weekFigures(state: PlannerState, from: ISODate, to: ISODate): WeekFigures {
+function weekFigures(state: PlannerState, from: ISODate, to: ISODate, now: ISODate): WeekFigures {
   const logs = counted(state).filter((l) => l.date >= from && l.date <= to);
-  let planned = 0;
-  let done = 0;
-  for (let d = from; d <= to; d = addDays(d, 1)) {
-    const plan = state.plans[d];
-    if (!plan) continue;
-    planned += plan.tasks.length;
-    done += doneIds(logs, d, plan.tasks).size;
-  }
   const scored = logs.filter((l) => l.pct != null && l.questions > 0);
   const n = scored.reduce((a, l) => a + l.questions, 0);
   return {
     from,
     to,
-    planned,
-    done,
+    ...plannedSets(state, from, to, now),
     questions: logs.reduce((a, l) => a + l.questions, 0),
     avg: n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : null,
     studyDays: new Set(logs.map((l) => l.date)).size,
@@ -152,8 +146,8 @@ export function weekSummary(state: PlannerState, date: ISODate): WeekSummary {
     else if (!state.settings.restDays.includes(d)) break;
   }
   return {
-    ...weekFigures(state, monday, date),
-    prev: weekFigures(state, addDays(monday, -7), addDays(date, -7)),
+    ...weekFigures(state, monday, date, date),
+    prev: weekFigures(state, addDays(monday, -7), addDays(date, -7), date),
     streak,
   };
 }

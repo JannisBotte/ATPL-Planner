@@ -253,12 +253,13 @@ export default function Guide() {
                 wrong answers), until you have practised it once; then the plan goes on as usual.
               </li>
               <li>
-                <b>On Sundays</b> the week card on Today adds one or two things for the week ahead: a subject behind for the mock weeks (and
-                how much more a day closes it), a subject whose LBA estimate is under the pass mark, or a plan that was mostly not done.
+                <b>How it’s going</b>, in the week card on Today, is new every Sunday and Wednesday: what is solid, what needs work and how
+                much you do. Signed in, you can let the assistant write it; it then gets only these figures, never your name.
               </li>
               <li>
                 <b>Missed a day or two?</b> Nothing piles up: the time left open is spread over the next days, at most a quarter more a day,
-                and Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me.
+                and Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me. A single set you did not get to
+                comes back through its topics in a later set; once you have practised them, “Sets done” counts it too.
               </li>
               <li>
                 <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,

@@ -4,7 +4,7 @@
  */
 import { answer, estimate, type Ai } from './models';
 import { parseAsk, type AskError, type AskResponse } from './protocol';
-import { systemPrompt } from './prompt';
+import { summaryPrompt, systemPrompt } from './prompt';
 
 const ORIGINS = ['https://atpl-planner.web.app', 'https://jannisbotte.github.io'];
 const STATUS: Record<AskError, number> = { signin: 401, yourLimit: 429, fullLimit: 429, badRequest: 400, busy: 503 };
@@ -45,7 +45,7 @@ export async function handleAsk(req: Request, d: Deps): Promise<Response> {
     const raw = await req.text();
     const ask = raw.length <= 60_000 ? parseAsk(safeJson(raw)) : null;
     if (!ask) return reply({ error: 'badRequest' });
-    const system = systemPrompt(ask.study);
+    const system = ask.summary ? summaryPrompt(ask.study!) : systemPrompt(ask.study);
     const est = estimate(system.length + ask.turns.reduce((a, t) => a + t.text.length, 0));
     const booked = await d.book(uid, est);
     if ('error' in booked) return reply(booked);

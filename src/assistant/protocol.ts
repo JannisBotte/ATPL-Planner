@@ -10,6 +10,8 @@ export interface AskRequest {
   turns: Turn[];
   /** A short summary of the plan and the scores (src/assistant/context.ts), when the user lets the assistant see it. */
   study?: string;
+  /** The figures are a debrief to write out in a few sentences (the card on Today), not a question. */
+  summary?: true;
 }
 
 export type AskError = 'signin' | 'yourLimit' | 'fullLimit' | 'badRequest' | 'busy';
@@ -35,7 +37,12 @@ export function parseAsk(v: unknown): AskRequest | null {
   );
   if (!ok || r.turns[0].role !== 'user' || r.turns[r.turns.length - 1].role !== 'user') return null;
   if (r.study !== undefined && (typeof r.study !== 'string' || r.study.length > MAX_STUDY)) return null;
-  return { turns: r.turns.map((t) => ({ role: t.role, text: t.text })), study: r.study };
+  if (r.summary !== undefined && (r.summary !== true || !r.study || r.turns.length > 1)) return null;
+  return {
+    turns: r.turns.map((t) => ({ role: t.role, text: t.text })),
+    study: r.study,
+    ...(r.summary ? { summary: true as const } : {}),
+  };
 }
 
 /** The turns to send: the last ones, starting with a question, long answers cut. */
