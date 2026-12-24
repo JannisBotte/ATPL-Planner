@@ -13,7 +13,7 @@ Everything runs in the browser. Data stays in `localStorage`; signing in with an
 
 ## Use it
 
-The assistant ("Ask the planner") sends a signed-in user's question to the same Worker (`POST /ask`), where an open model on Cloudflare Workers AI answers from the Guide. With the user's consent a short summary of plan and scores goes along, never name, email or notes. Nothing is stored except how many questions each user asked today; `src/assistant/budget.ts` stops before Cloudflare's free daily amount is used up. The app shows it only when `src/assistant/address.ts` holds the Worker's address.
+The assistant ("Ask the planner") sends a signed-in user's question to the same Worker (`POST /ask`), where an open model on Cloudflare Workers AI answers from the Guide. With the user's consent a short summary of plan and scores goes along, never name, email or notes. The same address writes the short debrief on Today, twice a week and only once the user turns it on; the app shows it only when every number in it is one of its own (`src/engine/debrief.ts`). Nothing is stored except how many questions each user asked today; `src/assistant/budget.ts` stops before Cloudflare's free daily amount is used up. The app shows it only when `src/assistant/address.ts` holds the Worker's address.
 
 Live at `https://atpl-planner.web.app` (Firebase Hosting). `.github/workflows/hosting.yml` builds every push to `main` with `SITE_BASE=/` and uploads it with `deploy-hosting.mjs`, signed in with the secret `FIREBASE_SERVICE_ACCOUNT`. The old address, `https://jannisbotte.github.io/ATPL-Planner/` (GitHub Pages, `deploy.yml`), stays up with a note on how to move.
 

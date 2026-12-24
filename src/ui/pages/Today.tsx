@@ -306,12 +306,14 @@ export default function Today() {
           <RestingCard plan={plan} />
         </aside>
       </div>
-      <p className="sm mut live-note">
-        <Icon name="refresh" />
-        <span>
-          The plan follows every change by itself: results, exams, timetable, settings and imports. Sets you have done stay as they are.
-        </span>
-      </p>
+      {logs.length < 10 && (
+        <p className="sm mut live-note">
+          <Icon name="refresh" />
+          <span>
+            The plan follows every change by itself: results, exams, timetable, settings and imports. Sets you have done stay as they are.
+          </span>
+        </p>
+      )}
     </main>
   );
 }

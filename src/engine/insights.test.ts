@@ -109,7 +109,10 @@ describe('week summary', () => {
         minutesAvailable: 60,
         notes: [],
         createdAt: '',
-        tasks: [{ id: 't1' }, { id: 't2' }] as never,
+        tasks: [
+          { id: 't1', subject: '010', topics: ['010-01'] },
+          { id: 't2', subject: '081', topics: ['081-01'] },
+        ] as never,
       },
     };
     const w = weekSummary(s, '2027-01-06');

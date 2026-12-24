@@ -11,7 +11,7 @@ export const ERROR_TEXT: Record<AskError | 'offline', string> = {
   offline: 'The assistant could not be reached. Check your connection and try again.',
 };
 
-export async function askAssistant(turns: Turn[], study?: string): Promise<AskResponse | { error: 'offline' }> {
+export async function askAssistant(turns: Turn[], study?: string, summary?: true): Promise<AskResponse | { error: 'offline' }> {
   try {
     const { signedInUser } = await import('../sync/firebase');
     const user = await signedInUser();
@@ -19,7 +19,7 @@ export async function askAssistant(turns: Turn[], study?: string): Promise<AskRe
     const res = await fetch(`${ASSISTANT_URL}/ask`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${await user.getIdToken()}` },
-      body: JSON.stringify({ turns: recentTurns(turns), study }),
+      body: JSON.stringify({ turns: recentTurns(turns), study, summary }),
       signal: AbortSignal.timeout(60_000),
     });
     const r = (await res.json()) as AskResponse;

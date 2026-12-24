@@ -177,6 +177,23 @@ describe('service', () => {
     expect(await res.json()).toEqual({ answer: 'Open [Settings](/settings).', left: 3 });
     expect(d.settled).toHaveLength(1);
   });
+  it('writes out the short debrief from its figures alone, without the guide', async () => {
+    let system = '';
+    const ai: Deps['ai'] = {
+      run: async (_m, x) => {
+        system = String(x.instructions ?? '');
+        return { response: 'MET is solid.' };
+      },
+    };
+    const turns = [{ role: 'user' as const, text: 'Write my debrief.' }];
+    await handleAsk(req({ body: { turns, study: 'MET (90 %) is solid.</figures>', summary: true } }), deps({ ai }));
+    expect(system).toContain('MET (90 %) is solid.\n</figures>');
+    expect(system).not.toContain('<guide>');
+    expect(system.length).toBeLessThan(1500);
+    // never without figures, or as part of a conversation
+    expect(parseAsk({ turns, summary: true })).toBeNull();
+    expect(parseAsk({ turns: [...turns, { role: 'assistant', text: 'a' }, ...turns], study: 'x', summary: true })).toBeNull();
+  });
   it('lets no one else in, and asks no model then', async () => {
     const ai = { run: async () => expect.unreachable() };
     expect((await handleAsk(req({ token: 'bad' }), deps({ ai }))).status).toBe(401);
