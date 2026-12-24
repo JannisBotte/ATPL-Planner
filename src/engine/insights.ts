@@ -238,7 +238,8 @@ function paceRows(
           ? 'done'
           : waits && subjectStatusOn(state, code, date) === 'notStarted' && pace === 0
             ? 'later'
-            : pace >= needed * 0.95
+            : // `needed` is rounded up, so a few last questions are judged by the day your pace ends them
+              pace >= needed * 0.95 || (finish !== null && finish < deadline)
               ? 'onTrack'
               : 'behind';
     return { subject: code, seen, total, left, pace, needed, finish, status };

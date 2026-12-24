@@ -160,6 +160,15 @@ describe('course forecast', () => {
     slow.logs = [log('050-01', 80, 20, { date: '2027-01-25' })];
     expect(met(slow).status).toBe('behind');
     expect(met(slow).pace).toBeLessThan(met(slow).needed);
+    // a few questions left: a pace below the rounded-up need is enough when it ends in time
+    const last = base();
+    const old = { date: '2027-01-02' };
+    const rest = ['02', '03', '04', '05', '06', '07', '08', '09', '10'].map((x) => log(`050-${x}`, 80, 5000, old));
+    last.logs = rest;
+    last.logs = [...rest, log('050-01', 80, met(last).left - 12, old), log('050-01', 80, 4, { date: '2027-01-25' })];
+    expect(met(last)).toMatchObject({ needed: 1, status: 'onTrack' });
+    expect(met(last).pace).toBeLessThan(0.95);
+    expect(met(last).finish! < '2027-05-17').toBe(true);
     // once the mock weeks have begun there is nothing left to forecast
     expect(courseForecast(base(), '2027-05-20')).toBeNull();
   });
