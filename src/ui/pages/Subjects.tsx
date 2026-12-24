@@ -5,8 +5,8 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
-import { hadSoFar, hadSubs, onlyTaught, subjectStatusOn, taughtTopics } from '../../engine/phases';
-import { availableTopics, practisedTopics } from '../../engine/planner';
+import { hadSoFar, hadSubs, onlyTaught, practice, subjectStatusOn, taughtTopics } from '../../engine/phases';
+import { availableTopics } from '../../engine/planner';
 import { reviewForecast } from '../../engine/review';
 import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
@@ -78,6 +78,7 @@ export default function Subjects() {
   const s = usePlanner();
   const setStatus = useStore((x) => x.setSubjectStatus);
   const setHad = useStore((x) => x.setHad);
+  const setHadMany = useStore((x) => x.setHadMany);
   // the topic whose subtopics are shown to tick
   const [ticking, setTicking] = useState<string | null>(null);
   const m = useMemo(() => buildModel(s, null), [s]);
@@ -142,15 +143,15 @@ export default function Subjects() {
     const had = new Set(ticks ? availableTopics(s, code, today()) : []);
     const parts = hadSoFar(s, today());
     const lessons = taughtTopics(s, today());
-    const practised = practisedTopics(s.logs);
+    const { own } = practice(s.logs);
     /** Why a topic is ticked although you did not tick it. */
     const why = (id: string) =>
       !had.has(id) || Object.keys(s.settings.taughtTopics ?? {}).some((x) => x.startsWith(id))
         ? null
         : lessons.has(id)
           ? `lesson on ${fmtDate(lessons.get(id)!)}`
-          : practised.has(id)
-            ? `practised since ${fmtDate(practised.get(id)!)}`
+          : own.has(id)
+            ? `you chose it for a test on ${fmtDate(own.get(id)!)}`
             : null;
     return (
       <>
@@ -158,7 +159,15 @@ export default function Subjects() {
         {ticks && (
           <p className="sm mut had-note">
             <b>What have you had in class?</b> Only what is ticked gets questions and reviews until the subject is Finished. Topics and
-            subtopics you set on lessons in the Timetable are ticked already. Untick what you have not had yet.
+            subtopics you set on lessons in the Timetable are ticked already. Untick what you have not had yet: today’s plan follows at
+            once.{' '}
+            <button type="button" className="link" onClick={() => setHadMany(Object.fromEntries(x.topics.map((t) => [t.id, allSubs(t)])))}>
+              Tick all
+            </button>{' '}
+            ·{' '}
+            <button type="button" className="link" onClick={() => setHadMany(Object.fromEntries(x.topics.map((t) => [t.id, []])))}>
+              Untick all
+            </button>
           </p>
         )}
         <div className="subj-topics">
@@ -226,6 +235,9 @@ export default function Subjects() {
                       <TopicNotes topics={[t.id]} compact />
                       <PractiseLink topic={t.id} />
                       {ticks && why(t.id) && <span className="had-why sm mut">{why(t.id)}</span>}
+                      {ticks && parts.unsure.has(t.id) && (
+                        <span className="had-why sm unsure">Practised, but had in class? Tick it if so.</span>
+                      )}
                       {ticks && t.subtopics.length > 1 && (
                         <button
                           type="button"

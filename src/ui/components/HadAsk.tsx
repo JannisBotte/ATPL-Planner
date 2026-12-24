@@ -1,0 +1,120 @@
+import { useMemo, useState } from 'react';
+import { fmtDate } from '../../domain/dates';
+import { SUBJECT, topicById } from '../../domain/syllabus';
+import type { ISODate, SubjectCode, TimetableEntry } from '../../domain/types';
+import { hadSoFar, lessonAskId, lessonsToSet, likelyTopics } from '../../engine/phases';
+import { useStore } from '../../store/useStore';
+import { usePlanner } from '../hooks';
+import Icon from './Icon';
+import { LessonTopics } from './PlanView';
+
+/** Topics to switch on and off. */
+function Chips({ topics, on, onChange }: { topics: string[]; on: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="had-chips">
+      {topics.map((t) => {
+        const is = on.includes(t);
+        return (
+          <button type="button" key={t} aria-pressed={is} onClick={() => onChange(is ? on.filter((x) => x !== t) : [...on, t])}>
+            <span className="had-box" aria-hidden="true">
+              {is && <Icon name="check" />}
+            </span>
+            <span>
+              <b>{t}</b> {topicById(t)?.topic.title}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Topics you practised although nothing says class covered them: ticked ones are had, the others not yet. */
+function UnsureTopics({ subject, topics }: { subject: SubjectCode; topics: string[] }) {
+  const setHadMany = useStore((x) => x.setHadMany);
+  const [on, setOn] = useState<string[]>([]);
+  const save = () =>
+    setHadMany(
+      Object.fromEntries(
+        topics.map((t) => {
+          const subs = topicById(t)?.topic.subtopics.map((x) => x.id) ?? [];
+          return [t, on.includes(t) ? (subs.length ? subs : [t]) : []];
+        }),
+      ),
+    );
+  return (
+    <div>
+      <p>
+        <b>Which of these {SUBJECT[subject].name} topics have you had in class?</b> You have practised them, but no lesson names them. Until
+        you answer, nothing is planned on them.
+      </p>
+      <Chips topics={topics} on={on} onChange={setOn} />
+      <div className="start-row">
+        <button type="button" className="pri" onClick={save}>
+          {!on.length ? 'None of them yet' : on.length === topics.length ? 'All of them' : `Only ${on.length === 1 ? 'this one' : 'these'}`}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function LessonAsk({ entry, more }: { entry: TimetableEntry; more: TimetableEntry[] }) {
+  const s = usePlanner();
+  const upsert = useStore((x) => x.upsertEntry);
+  const answer = useStore((x) => x.answerAsk);
+  const [on, setOn] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const offered = useMemo(() => likelyTopics(s, entry), [s, entry]);
+  if (all) return <LessonTopics entry={entry} onDone={() => setAll(false)} />;
+  return (
+    <div>
+      <p>
+        <b>
+          What did {SUBJECT[entry.subject!].name} cover on {fmtDate(entry.date, { weekday: 'long', day: 'numeric', month: 'short' })}?
+        </b>{' '}
+        Only topics you have had get questions.
+      </p>
+      <Chips topics={offered} on={on} onChange={setOn} />
+      <div className="start-row">
+        <button type="button" className="pri" disabled={!on.length} onClick={() => upsert({ ...entry, topics: on, subtopics: undefined })}>
+          Save
+        </button>
+        <button type="button" onClick={() => setAll(true)}>
+          Other topics or subtopics
+        </button>
+        <button type="button" className="ghost" onClick={() => answer(lessonAskId(entry))}>
+          Skip
+        </button>
+        {more.length > 0 && (
+          <button type="button" className="link sm" onClick={() => [entry, ...more].forEach((e) => answer(lessonAskId(e)))}>
+            Skip all {more.length + 1} lessons
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** One question at a time on Today, where the planner does not know what class covered. */
+export default function HadAsk({ date }: { date: ISODate }) {
+  const s = usePlanner();
+  const { unsure, lessons } = useMemo(() => {
+    const by = new Map<SubjectCode, string[]>();
+    for (const t of [...hadSoFar(s, date).unsure].sort()) {
+      const c = t.slice(0, 3) as SubjectCode;
+      by.set(c, [...(by.get(c) ?? []), t]);
+    }
+    return { unsure: [...by][0], lessons: lessonsToSet(s, date) };
+  }, [s, date]);
+  if (!unsure && !lessons.length) return null;
+  return (
+    <section className="callout had-ask" aria-label="What class covered">
+      <Icon name="school" />
+      {unsure ? (
+        <UnsureTopics key={unsure[0]} subject={unsure[0]} topics={unsure[1]} />
+      ) : (
+        <LessonAsk key={lessons[0].id} entry={lessons[0]} more={lessons.slice(1)} />
+      )}
+    </section>
+  );
+}

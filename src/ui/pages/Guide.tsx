@@ -223,10 +223,10 @@ export default function Guide() {
               </li>
               <li>
                 <b>Only what you have had.</b> In a subject you have in class, questions and reviews come only on topics of your lessons,
-                topics you have practised and those you tick as had. Set topics or single subtopics on a lesson in the Timetable, or open
-                the subject on Progress and tick them there; untick what you have not had yet. All opens once you set the subject to{' '}
-                <b>Finished</b> or the course’s lessons are over. In the prep days of a progress test, FreeTAS also brings topics nobody
-                ticked or unticked.
+                topics you chose for a test of your own and those you tick as had. A set of the planner’s or a broad test does not count:
+                then Today asks you once. Set topics or single subtopics on a lesson in the Timetable, or open the subject on Progress and
+                tick them there; untick what you have not had yet. All opens once you set the subject to <b>Finished</b> or the course’s
+                lessons are over. In the prep days of a progress test, FreeTAS also brings topics nobody ticked or unticked.
               </li>
               <li>
                 <b>FreeTAS after a lesson and before a progress test</b>: set the topics of a lesson and that evening its FreeTAS questions

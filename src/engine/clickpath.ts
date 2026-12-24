@@ -132,11 +132,25 @@ export function quickLine(task: Pick<Task, 'subject' | 'topics' | 'subtopics' | 
 export const twoTests = (task: Pick<Task, 'bank' | 'mode'>) =>
   task.bank === 'atplq' && (task.mode === 'review' || task.mode === 'afterLesson');
 
-/** New questions in the second test of a review: the rest after the wrong answers, as its step says. */
-export function secondTestSize(task: Pick<Task, 'questions'> & { steps?: string[] }): number {
+/**
+ * New questions in the second test of a review: the rest after the wrong answers. `first`: how many test 1 really had;
+ * until that is known, the estimate its step names.
+ */
+export function secondTestSize(task: Pick<Task, 'questions'> & { steps?: string[] }, first?: number): number {
+  if (first != null) return Math.max(1, task.questions - first);
   const m = task.steps?.map((s) => /^Test 2 · .*about (\d+)/.exec(s)).find(Boolean);
   return Math.max(1, Math.min(task.questions, m ? +m[1] : task.questions));
 }
+
+/** The steps of a two-test set once test 1 is done: how many it had, and so how many are left for test 2. */
+export const stepsAfter = (steps: string[], questions: number, first: number) =>
+  steps.map((s) =>
+    s.startsWith('Test 1 · ')
+      ? s.replace(/ \((about \d+|maybe none yet)\)$/, ` (done: ${first})`)
+      : s.startsWith('Test 2 · ')
+        ? s.replace(/\(about \d+\)$/, `(${Math.max(1, questions - first)})`)
+        : s,
+  );
 
 /**
  * What the extension needs to fill in ATPLQ's New Test form for this set. A review is two tests:
@@ -147,6 +161,7 @@ export function preparedSet(
   settings: Settings,
   at: number,
   part: 1 | 2 = 1,
+  first?: number,
 ): PreparedSet {
   const sub = SUBJECT[task.subject];
   const whole = task.mode === 'mock' || task.mode === 'last100';
@@ -161,7 +176,7 @@ export function preparedSet(
           ? 'Last Real Exam Questions'
           : '';
   const ids = whole ? [] : task.subtopics?.length ? task.subtopics : task.topics;
-  const questions = whole || firstWrong ? 0 : second ? secondTestSize(task) : task.questions;
+  const questions = whole || firstWrong ? 0 : second ? secondTestSize(task, first) : task.questions;
   const countries = atplqCountriesOf(settings);
   return {
     bank: 'atplq',

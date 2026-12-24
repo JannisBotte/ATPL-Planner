@@ -8034,3 +8034,68 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- what class covered: asked on Today ---------- */
+.had-ask > div {
+  flex: 1;
+  min-width: 0;
+}
+.had-ask p {
+  margin: 0;
+}
+.had-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.had-chips button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  text-align: left;
+  font-weight: 400;
+  white-space: normal;
+}
+.had-chips button[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.had-box {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+}
+.had-box .icon {
+  width: 14px;
+  height: 14px;
+}
+.had-why.unsure {
+  color: var(--warn, inherit);
+}
+.go-first {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.go-first input {
+  width: 72px;
+}
+.had-ask .start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.had-chips button {
+  justify-content: flex-start;
+}
+.callout.had-ask {
+  width: 100%;
+  max-width: none;
+}

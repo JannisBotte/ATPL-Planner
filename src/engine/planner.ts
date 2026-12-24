@@ -7,7 +7,7 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicB
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
-import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel, partsByTopic } from './model';
+import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
   dayTypeOf,
   entriesOn,
@@ -25,13 +25,14 @@ import {
   progressTests,
   subjectStatusOn,
   hadSoFar,
+  practice,
   setSubtopics,
   type Had,
   taughtTopics,
 } from './phases';
 import { dueOn, reviewSize, type DueReview } from './review';
 import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
-import { doneIds } from './setDone';
+import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 
@@ -64,15 +65,13 @@ export function availableTopics(state: PlannerState, code: SubjectCode, date: IS
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
   if (st === 'notStarted') return [];
-  // in class: only the topics you set for the lessons so far, ticked as had on Progress, or practise already. That no lesson is
+  // in class: only the topics you set for the lessons so far, ticked as had on Progress, or chose for a test of your own. That no lesson is
   // left in the calendar does not open the rest: the subject may go on later, or its lessons are not in there yet
   const taught = taughtTopics(state, date);
-  const practised = practisedTopics(state.logs);
+  const { own } = practice(state.logs);
   const ticked = state.settings.taughtTopics ?? {};
   const { closed, partial } = hadSoFar(state, date);
-  return all.filter(
-    (t) => !closed.has(t) && (taught.has(t) || partial.has(t) || ticked[t] <= date || (practised.has(t) && practised.get(t)! <= date)),
-  );
+  return all.filter((t) => !closed.has(t) && (taught.has(t) || partial.has(t) || ticked[t] <= date || own.get(t)! <= date));
 }
 
 /** The topics for a set over a whole subject: none named (all of it), or all but those not had yet. */
@@ -96,21 +95,6 @@ function noteUnknownTopics(ctx: Ctx) {
   ctx.notes.push(
     `No new questions yet in ${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Open the subject on Progress and tick the topics you have had, or set the topics of a lesson.`,
   );
-}
-
-const PRACTISED = new WeakMap<ResultLog[], Map<string, ISODate>>();
-
-/** The topics your results name, each with its first day. A preview before the lesson does not count, nor a result on a whole subject. */
-export function practisedTopics(logs: ResultLog[]): Map<string, ISODate> {
-  const cached = PRACTISED.get(logs);
-  if (cached) return cached;
-  const out = new Map<string, ISODate>();
-  for (const l of logs) {
-    if (l.mode === 'preview' || !l.questions) continue;
-    for (const t of [...(partsByTopic(l)?.keys() ?? []), ...l.topics]) if (!(out.get(t)! <= l.date)) out.set(t, l.date);
-  }
-  PRACTISED.set(logs, out);
-  return out;
 }
 
 /** Weighted study days from a date up to (not including) a date: PT days count 0, prep days partly. */
@@ -1276,6 +1260,27 @@ function shrunk(t: Task, minutes: number, state: PlannerState): Task | null {
   return { ...cut, steps: stepsFor(cut, state.settings) };
 }
 
+/**
+ * A started set without the topics that turn out not to be had: the others stay, and with none left the set ends
+ * with the `answered` questions, so it counts as done.
+ */
+function onlyOpen(t: Task, had: Had, answered: number, state: PlannerState): Task {
+  const topics = t.topics.filter((x) => !had.closed.has(x));
+  const subtopics = t.subtopics?.filter((id) => !had.closed.has(id.slice(0, 6)) && (had.partial.get(id.slice(0, 6))?.includes(id) ?? true));
+  if (topics.length === t.topics.length && subtopics?.length === t.subtopics?.length) return t;
+  if (!topics.length) {
+    const questions = Math.max(1, Math.min(t.questions, answered));
+    return {
+      ...t,
+      questions,
+      minutes: Math.round((t.minutes * questions) / t.questions),
+      reason: 'Ended early: you have not had this topic yet. What you answered counts.',
+    };
+  }
+  const next = { ...t, topics, subtopics: setSubtopics({ topics, subtopics: subtopics?.length ? subtopics : undefined }, had) };
+  return { ...next, steps: stepsFor(next, state.settings, answered) };
+}
+
 const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}`;
 const sameDay = (a: DayPlan, b: DayPlan) =>
   JSON.stringify({ ...a, createdAt: '', changes: undefined }) === JSON.stringify({ ...b, createdAt: '', changes: undefined });
@@ -1289,8 +1294,24 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
   if (!old) return fresh;
   const todays = state.logs.filter((l) => l.date === fresh.date && l.mode !== 'preview');
   const doneIds = new Set(todays.map((l) => l.taskId).filter((id): id is string => !!id && old.tasks.some((t) => t.id === id)));
-  const kept = old.tasks.filter((t) => doneIds.has(t.id));
-  const keptKeys = new Set(kept.map(taskKey));
+  // a set only started (test 1 of 2 read) still follows what you say you have had
+  const had = hadSoFar(state, fresh.date);
+  const ended = new Set<string>();
+  const kept = old.tasks
+    .filter((t) => doneIds.has(t.id))
+    .map((t) => {
+      const own = todays.filter((l) => l.taskId === t.id);
+      if (setDone(t, own)) return t;
+      const cut = onlyOpen(
+        t,
+        had,
+        own.reduce((a, l) => a + l.questions, 0),
+        state,
+      );
+      if (cut !== t && t.topics.every((x) => had.closed.has(x))) ended.add(t.id);
+      return cut;
+    });
+  const keptKeys = new Set(kept.filter((t) => !ended.has(t.id)).map(taskKey));
   const outside = todays
     .filter((l) => !l.taskId || !doneIds.has(l.taskId))
     .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
@@ -1339,7 +1360,7 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
   const now = new Set(withIds.map(taskKey));
   const ref = (t: Task): PlanChange => ({ bank: t.bank, subject: t.subject, mode: t.mode });
   const added = withIds.filter((t) => !was.has(taskKey(t))).map(ref);
-  const removed = old.tasks.filter((t) => !doneIds.has(t.id) && !now.has(taskKey(t))).map(ref);
+  const removed = old.tasks.filter((t) => ended.has(t.id) || (!doneIds.has(t.id) && !now.has(taskKey(t)))).map(ref);
   const { changes: _keep, ...rest } = next;
   return {
     ...rest,

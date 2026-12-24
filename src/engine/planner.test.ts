@@ -14,6 +14,9 @@ import {
   timeline,
   blockDone,
   hadSoFar,
+  lessonAskId,
+  lessonsToSet,
+  likelyTopics,
   openedByLesson,
   withHad,
   classMinutes,
@@ -660,6 +663,58 @@ describe('lessons without topics', () => {
     expect(availableTopics(own({ topics: [] }), '010', on)).toEqual([]);
     // a subject still to come stays closed
     expect(availableTopics({ ...own({ topics: ['022-01'], subject: '022' }), timetable: [] }, '022', on)).toEqual([]);
+  });
+
+  it('does not take its own sets or a broad test as a sign that a topic was had, and asks', () => {
+    const s = noTopics();
+    const on = addDays(D0, 5);
+    const own = (logs: Partial<ResultLog>[]) => ({
+      ...s,
+      logs: logs.map((p, i) => log({ id: `p${i}`, subject: '010', date: addDays(D0, 2), questions: 20, pct: 40, ...p })),
+    });
+    const planned = own([{ topics: ['010-05'], taskId: 't1' }]);
+    expect(availableTopics(planned, '010', on)).toEqual([]);
+    expect([...hadSoFar(planned, on).unsure]).toEqual(['010-05']);
+    expect(weakTopics(planned, 5, undefined, on)).toEqual([]);
+    for (let i = 3; i < 20; i++) expect(planDay(addDays(D0, i), planned).tasks.flatMap((t) => t.topics)).not.toContain('010-05');
+    // one test over four topics, saved as four results
+    const at = '2027-02-03T10:00:00Z';
+    const broad = own(['010-01', '010-02', '010-05', '010-06'].map((t) => ({ topics: [t], at })));
+    expect(availableTopics(broad, '010', on)).toEqual([]);
+    expect(hadSoFar(broad, on).unsure.size).toBe(4);
+    // your answer decides
+    const yes = {
+      ...planned,
+      settings: {
+        ...planned.settings,
+        ...withHad(
+          planned.settings,
+          '010-05',
+          SUBJECT['010'].topics.find((t) => t.id === '010-05')!.subtopics.map((x) => x.id),
+          on,
+        ),
+      },
+    };
+    expect(availableTopics(yes, '010', on)).toEqual(['010-05']);
+    expect(hadSoFar(yes, on).unsure.size).toBe(0);
+    const no = { ...planned, settings: { ...planned.settings, ...withHad(planned.settings, '010-05', [], on) } };
+    expect(hadSoFar(no, on).unsure.size).toBe(0);
+    expect(availableTopics(no, '010', on)).toEqual([]);
+  });
+
+  it('asks about past lessons without topics, and offers the last topic and the next ones', () => {
+    const s = noTopics((x) => (x.timetable[0] = { ...x.timetable[0], topics: ['010-05'] }));
+    const on = addDays(D0, 16);
+    const open = lessonsToSet(s, on);
+    expect(open.length).toBeGreaterThan(0);
+    for (const e of open) expect(e.date < on && !e.topics?.length).toBe(true);
+    expect(likelyTopics(s, open[0], 3)).toEqual(['010-05', '010-06', '010-07']);
+    const skipped = { ...s, settings: { ...s.settings, asked: [lessonAskId(open[0])] } };
+    expect(lessonsToSet(skipped, on)).toHaveLength(open.length - 1);
+    // a finished subject needs no answer
+    expect(lessonsToSet({ ...s, subjectStatus: { ...s.subjectStatus, '010': 'finished' } }, on).some((e) => e.subject === '010')).toBe(
+      false,
+    );
   });
 
   it('estimates topics from the lesson order', () => {
@@ -1556,6 +1611,59 @@ describe('today’s plan follows every change', () => {
     const next = refreshPlan(old, extra, planDay(day, extra));
     expect(next.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThan(old.tasks.reduce((a, t) => a + t.minutes, 0));
     expect(next.notes.join(' ')).toContain('outside the plan');
+  });
+});
+
+describe('a set already started', () => {
+  const day = '2027-02-16';
+  const topics = ['050-01', '050-02'];
+  const setup = (on: string[]) => {
+    const s = fixture((x) => {
+      x.subjectStatus['050'] = 'inClass';
+      x.exams = x.exams.filter((e) => e.kind === 'lba');
+      x.timetable = [{ id: 'm', date: '2027-02-01', kind: 'class', subject: '050', topics }];
+      x.logs = [];
+    });
+    const old = planDay(day, s);
+    const set: Task = {
+      id: 't9',
+      bank: 'atplq',
+      subject: '050',
+      mode: 'review',
+      topics: on,
+      questions: 30,
+      minutes: 40,
+      reason: 'Review',
+      steps: ['Test 2 · My progress: Previously unseen questions, the rest (about 5)'],
+    };
+    old.tasks = [set, ...old.tasks.filter((t) => t.subject !== '050')];
+    s.logs = [log({ date: day, taskId: 't9', subject: '050', topics: on, questions: 5, mode: 'review', source: 'extension' })];
+    return { s, old, set };
+  };
+  const untick = (s: PlannerState, topic: string) => ({ ...s, settings: { ...s.settings, ...withHad(s.settings, topic, [], day) } });
+
+  it('stays while its topics are had', () => {
+    const { s, old, set } = setup(topics);
+    expect(refreshPlan(old, s, planDay(day, s)).tasks[0]).toEqual(set);
+  });
+
+  it('drops a topic you untick, and gives test 2 what is left', () => {
+    const { s, old } = setup(topics);
+    const off = untick(s, '050-02');
+    const next = refreshPlan(old, off, planDay(day, off));
+    expect(next.tasks[0]).toMatchObject({ id: 't9', topics: ['050-01'], questions: 30 });
+    expect(next.tasks[0].steps.join()).toContain('Test 2 · My progress: Previously unseen questions, the rest (about 25)');
+    expect(next.tasks.flatMap((t) => t.topics)).not.toContain('050-02');
+    expect(refreshPlan(next, off, planDay(day, off))).toBe(next);
+  });
+
+  it('ends when none of its topics is had', () => {
+    const { s, old } = setup(['050-02']);
+    const off = untick(s, '050-02');
+    const next = refreshPlan(old, off, planDay(day, off));
+    expect(next.tasks[0]).toMatchObject({ id: 't9', questions: 5 });
+    expect(next.changes?.removed).toContainEqual({ bank: 'atplq', subject: '050', mode: 'review' });
+    expect(refreshPlan(next, off, planDay(day, off))).toBe(next);
   });
 });
 

@@ -21,6 +21,7 @@ import DayFocus from '../components/DayFocus';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
 import MomentumCard from '../components/MomentumCard';
+import HadAsk from '../components/HadAsk';
 import HolidayAsk from '../components/HolidayAsk';
 import StartSmall, { useStartSmall } from '../components/StartSmall';
 import { isCatchUpNote } from '../../engine/planner';
@@ -274,6 +275,7 @@ export default function Today() {
         <div className="today-main">
           <div className="today-top">
             <SchoolLine date={t} />
+            <HadAsk date={t} />
             <StartSmall plan={plan} date={t} />
           </div>
           <PtProgress date={t} show="running" />

@@ -66,6 +66,8 @@ interface Actions {
   setFocusDay: (d: ISODate, focus: FocusDay | null) => void;
   /** Says which subtopics of a topic you have had in class: all, some or none of them. */
   setHad: (topic: string, subs: string[]) => void;
+  /** The same for several topics at once: topic to the subtopics had (none: not had yet). */
+  setHadMany: (had: Record<string, string[]>) => void;
   /** Replaces the earlier import of the same source for the imported dates; remembers corrections. Returns what changed. */
   importTimetable: (rows: ImportRow[], source: ImportSource) => { added: number; removed: number; newExams: number };
   applyExtension: (p: SyncPayload) => void;
@@ -212,6 +214,18 @@ export const useStore = create<Store>()(
         setHad: (topic, subs) =>
           set((s) => ({
             settings: { ...s.settings, ...withHad(s.settings, topic, subs, today()) },
+            plans: dropFuturePlans(s.plans),
+            ...stamp(),
+          })),
+        setHadMany: (had) =>
+          set((s) => ({
+            settings: {
+              ...s.settings,
+              ...Object.entries(had).reduce<Pick<PlannerState['settings'], 'taughtTopics' | 'notTaught'>>(
+                (a, [topic, subs]) => withHad(a, topic, subs, today()),
+                s.settings,
+              ),
+            },
             plans: dropFuturePlans(s.plans),
             ...stamp(),
           })),

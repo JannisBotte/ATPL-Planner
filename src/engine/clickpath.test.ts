@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
-import { preparedSet, twoTests, quickLine } from './clickpath';
+import { preparedSet, twoTests, quickLine, stepsAfter } from './clickpath';
 
 describe('the set at a glance', () => {
   it('names subject, topics, what to pick and the questions', () => {
@@ -56,6 +56,14 @@ describe('a set for the extension to prepare', () => {
     });
     // without the step: the whole set; a set of one test has no second part
     expect(preparedSet({ ...base, mode: 'afterLesson', questions: 30 }, st, 5, 2).questions).toBe(30);
+    // test 1 had 5 questions, not the 25 estimated: test 2 gets the other 25
+    const guess = ['Test 1 · Incorrectly answered, all of them (about 25)', 'Test 2 · Previously unseen questions, the rest (about 5)'];
+    expect(preparedSet({ ...base, mode: 'review', questions: 30, steps: guess }, st, 5, 2).questions).toBe(5);
+    expect(preparedSet({ ...base, mode: 'review', questions: 30, steps: guess }, st, 5, 2, 5).questions).toBe(25);
+    expect(stepsAfter(guess, 30, 5)).toEqual([
+      'Test 1 · Incorrectly answered, all of them (done: 5)',
+      'Test 2 · Previously unseen questions, the rest (25)',
+    ]);
     expect(preparedSet({ ...base, mode: 'unseen', questions: 50 }, st, 5, 2)).toMatchObject({
       questions: 50,
       label: 'MET 050-01, 050-06 · 50 questions',
