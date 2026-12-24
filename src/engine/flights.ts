@@ -1,11 +1,10 @@
 /**
- * The study day as a flight: every set done takes you on, the last one lands you at the next airport.
- * Days with every set done are the landings, so the route is the same on every device. Pure.
+ * Your sets as flights: every set done is a leg in the roster of an airline crew. The network grows like a career:
+ * short hops from Frankfurt first, then all of Europe, then long haul, out and back from the hubs, busy routes more
+ * often. The roster is always the same, so the network is the same on every device. Pure.
  */
-import { addDays } from '../domain/dates';
-import type { DayPlan, ISODate, PlannerState } from '../domain/types';
-import { fullDays } from './momentum';
-import { doneIds } from './setDone';
+import type { DayPlan, ISODate, PlannerState, ResultLog } from '../domain/types';
+import { setDone } from './setDone';
 
 export interface Airport {
   code: string;
@@ -13,46 +12,133 @@ export interface Airport {
   lat: number;
   lon: number;
 }
+interface Place extends Airport {
+  /** Hubs with flights there: F Frankfurt, M Munich, Z Zurich. */
+  hubs: string;
+  /** 1 short hops, 2 the rest of Europe, 3 medium, 4 long haul, 5 only by way of a long-haul airport. */
+  tier: number;
+  /** How busy it is compared with the others. */
+  busy: number;
+}
 
-/** Code, city, latitude and longitude. */
+/** Code, city, position (OurAirports, public domain), then hubs, tier and how busy it is. */
 const PORTS =
-  'EDDF Frankfurt 50.0 8.5|EDDM Munich 48.4 11.8|LOWW Vienna 48.1 16.6|LSZH Zurich 47.5 8.5|LIMC Milan 45.6 8.7|LFMN Nice 43.7 7.2|LEBL Barcelona 41.3 2.1|LEPA Palma 39.6 2.7|LEMD Madrid 40.5 -3.6|LPPT Lisbon 38.8 -9.1|LPMA Madeira 32.7 -16.8|GCLP Gran Canaria 27.9 -15.4|GMMN Casablanca 33.4 -7.6|LEMG Malaga 36.7 -4.5|LFPG Paris 49.0 2.5|EGLL London 51.5 -0.5|EIDW Dublin 53.4 -6.3|EGPH Edinburgh 56.0 -3.4|BIKF Reykjavik 64.0 -22.6|ENBR Bergen 60.3 5.2|ENGM Oslo 60.2 11.1|ESSA Stockholm 59.7 17.9|EFHK Helsinki 60.3 25.0|EVRA Riga 56.9 24.0|EPWA Warsaw 52.2 21.0|LKPR Prague 50.1 14.3|LHBP Budapest 47.4 19.3|LDDU Dubrovnik 42.6 18.3|LGAV Athens 37.9 23.9|LGSR Santorini 36.4 25.5|LCLK Larnaca 34.9 33.6|HECA Cairo 30.1 31.4|OMDB Dubai 25.3 55.4|VABB Mumbai 19.1 72.9|VCBI Colombo 7.2 79.9|VRMM Malé 4.2 73.5|WSSS Singapore 1.4 104.0|WADD Bali -8.7 115.2|YSSY Sydney -33.9 151.2|NZQN Queenstown -45.0 168.7|NFFN Fiji -17.8 177.4|PHNL Honolulu 21.3 -157.9|KSFO San Francisco 37.6 -122.4|KLAS Las Vegas 36.1 -115.2|KDEN Denver 39.9 -104.7|KORD Chicago 42.0 -87.9|CYYZ Toronto 43.7 -79.6|KJFK New York 40.6 -73.8|KMIA Miami 25.8 -80.3|MUHA Havana 23.0 -82.4|SKBO Bogota 4.7 -74.1|SBGL Rio de Janeiro -22.8 -43.3|FACT Cape Town -34.0 18.6|FAOR Johannesburg -26.1 28.2|HKJK Nairobi -1.3 36.9|HTZA Zanzibar -6.2 39.2|OERK Riyadh 25.0 46.7|LTFM Istanbul 41.3 28.8|LYBE Belgrade 44.8 20.3|EDDB Berlin 52.4 13.5|EDDH Hamburg 53.6 10.0|EDDL Düsseldorf 51.3 6.8';
-export const AIRPORTS: Airport[] = PORTS.split('|').map((x) => {
+  'EDDF Frankfurt 50.03 8.56 -00|EDDM Munich 48.35 11.79 FZ14|LSZH Zurich 47.46 8.55 FM13|EDDB Berlin 52.36 13.50 FMZ13|EDDH Hamburg 53.63 9.99 FMZ13|EDDL Düsseldorf 51.29 6.77 MZ12|LOWW Vienna 48.11 16.57 FMZ13|LKPR Prague 50.10 14.26 FMZ12|EHAM Amsterdam 52.31 4.76 FMZ13|EBBR Brussels 50.90 4.48 FMZ12|LFPG Paris 49.01 2.55 FMZ13|LIMC Milan 45.63 8.73 FMZ12|EKCH Copenhagen 55.62 12.66 FMZ12|EPWA Warsaw 52.17 20.97 FMZ12|LHBP Budapest 47.43 19.26 FMZ12|EGLL London 51.47 -0.46 FMZ14|LSGG Geneva 46.24 6.11 FM12|LDZA Zagreb 45.74 16.07 FM11|LFLL Lyon 45.73 5.09 FM11|LIPZ Venice 45.51 12.35 FM12|EPKK Krakow 50.08 19.78 FMZ11|LFMN Nice 43.66 7.22 FMZ12|LEBL Barcelona 41.30 2.08 FMZ23|LEMD Madrid 40.49 -3.57 FMZ23|LPPT Lisbon 38.78 -9.14 FMZ23|LEPA Palma 39.55 2.74 FMZ22|LIRF Rome 41.80 12.25 FMZ23|EIDW Dublin 53.43 -6.26 FMZ22|EGPH Edinburgh 55.95 -3.37 FM21|EGCC Manchester 53.35 -2.28 FMZ21|ENGM Oslo 60.19 11.10 FMZ22|ENBR Bergen 60.29 5.22 F21|ESSA Stockholm 59.65 17.93 FMZ22|EFHK Helsinki 60.32 24.96 FMZ22|EVRA Riga 56.92 23.97 FM21|EYVI Vilnius 54.63 25.29 F21|EETN Tallinn 59.41 24.83 FM21|LGAV Athens 37.94 23.94 FMZ23|LGIR Heraklion 35.34 25.18 FMZ21|LROP Bucharest 44.57 26.10 FM22|LBSF Sofia 42.70 23.42 FM21|LYBE Belgrade 44.82 20.31 FMZ21|LDDU Dubrovnik 42.56 18.27 FMZ21|LDSP Split 43.54 16.30 FMZ21|LEMG Malaga 36.68 -4.50 FMZ22|LEVC Valencia 39.49 -0.48 FMZ21|LPPR Porto 41.25 -8.68 FMZ22|LIRN Naples 40.89 14.29 FMZ21|LICC Catania 37.47 15.07 FMZ21|LTFM Istanbul 41.27 28.73 FMZ22|LMML Malta 35.85 14.49 FMZ21|BIKF Reykjavik 63.99 -22.61 FMZ21|GCLP Gran Canaria 27.93 -15.39 FMZ31|LPMA Madeira 32.70 -16.77 FMZ31|GMMN Casablanca 33.37 -7.59 F31|GMMX Marrakesh 31.60 -8.04 FMZ31|DTTA Tunis 36.85 10.23 FM31|HECA Cairo 30.11 31.40 FMZ32|LCLK Larnaca 34.88 33.62 FMZ31|OJAI Amman 31.72 35.99 F31|UBBB Baku 40.47 50.05 F31|UGTB Tbilisi 41.67 44.95 M31|KJFK New York 40.64 -73.78 FMZ44|KORD Chicago 41.98 -87.90 FMZ43|KIAD Washington 38.94 -77.46 FMZ42|KBOS Boston 42.36 -71.01 FMZ42|KATL Atlanta 33.64 -84.43 F41|KMIA Miami 25.80 -80.29 FMZ42|KDFW Dallas 32.90 -97.04 F41|KDEN Denver 39.86 -104.67 FM41|KSFO San Francisco 37.62 -122.37 FMZ43|KLAX Los Angeles 33.94 -118.41 FMZ42|CYYZ Toronto 43.68 -79.63 FMZ42|CYUL Montreal 45.47 -73.74 FMZ41|CYVR Vancouver 49.19 -123.18 FM41|MMMX Mexico City 19.44 -99.07 FM42|SKBO Bogota 4.70 -74.15 F41|SBGR São Paulo -23.43 -46.47 FMZ42|SBGL Rio de Janeiro -22.81 -43.25 F41|SAEZ Buenos Aires -34.82 -58.54 FZ41|FACT Cape Town -33.97 18.60 FMZ42|FAOR Johannesburg -26.14 28.25 FMZ42|DNMM Lagos 6.58 3.32 F41|HKJK Nairobi -1.32 36.93 FZ41|FSIA Seychelles -4.67 55.52 F41|OMDB Dubai 25.25 55.37 FMZ42|OERK Riyadh 24.96 46.70 F41|VIDP Delhi 28.56 77.10 FMZ42|VABB Mumbai 19.09 72.87 FMZ42|VOBL Bangalore 13.20 77.71 FM41|VRMM Malé 4.19 73.53 FZ41|VTBS Bangkok 13.68 100.75 FMZ42|WSSS Singapore 1.35 103.99 FMZ43|ZBAA Beijing 40.08 116.60 FM41|ZSPD Shanghai 31.14 121.81 FMZ42|VHHH Hong Kong 22.31 113.91 FMZ42|RKSI Seoul 37.47 126.45 FMZ42|RJTT Tokyo 35.55 139.79 FMZ43|RJBB Osaka 34.43 135.24 M41|YSSY Sydney -33.95 151.18 -50|YPPH Perth -31.94 115.97 -50|NZAA Auckland -37.01 174.79 -50|PHNL Honolulu 21.32 -157.93 -50|WADD Bali -8.75 115.17 -50';
+const PLACES: Place[] = PORTS.split('|').map((x) => {
   const [code, ...rest] = x.split(' ');
+  const [, hubs, tier, busy] = /^([FMZ-]+)(\d)(\d)$/.exec(rest.pop()!)!;
   const lon = Number(rest.pop());
   const lat = Number(rest.pop());
-  return { code, city: rest.join(' '), lat, lon };
+  return { code, city: rest.join(' '), lat, lon, hubs, tier: +tier, busy: +busy };
 });
-const port = (i: number) => AIRPORTS[i % AIRPORTS.length];
-
-export interface Flight {
-  /** 1 for the first. */
-  no: number;
-  from: Airport;
-  to: Airport;
-  sets: number;
-  done: number;
-}
-
-/** Today's flight, or none on a day without sets. A day left unfinished flies to the same airport the next day. */
-export function flightOf(state: PlannerState, plan: DayPlan): Flight | null {
-  if (!plan.tasks.length) return null;
-  const landed = fullDays(state, addDays(plan.date, -1));
-  return {
-    no: landed + 1,
-    from: port(landed),
-    to: port(landed + 1),
-    sets: plan.tasks.length,
-    done: doneIds(state.logs, plan.date, plan.tasks).size,
-  };
-}
+export const AIRPORTS: Airport[] = PLACES;
+const place = (code: string) => PLACES.find((p) => p.code === code)!;
+const HUBS = { F: place('EDDF'), M: place('EDDM'), Z: place('LSZH') };
+type Hub = keyof typeof HUBS;
+export const HUB_CODES = Object.values(HUBS).map((h) => h.code);
+/** Where a crew sometimes goes on to before it flies home. */
+const ONWARD: Record<string, string[]> = { WSSS: ['YSSY', 'WADD', 'NZAA', 'YPPH'], KSFO: ['PHNL'] };
 
 export interface Leg {
   from: Airport;
   to: Airport;
 }
 
-/** The flights landed so far, the first one first. */
-export function legsFlown(state: PlannerState, date: ISODate): Leg[] {
-  return Array.from({ length: fullDays(state, date) }, (_, i) => ({ from: port(i), to: port(i + 1) }));
+/** The endless roster, one round trip after the other. */
+function* rounds(): Generator<Leg> {
+  let seed = 20261224;
+  const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const been = new Map<string, number>();
+  let hub: Hub = 'F';
+  let flown = 0;
+  let onward = 0;
+  for (let round = 1; ; round++) {
+    const far = flown >= 60 && round % 4 === 0;
+    const most = flown < 12 ? 1 : flown < 36 ? 2 : 3;
+    const open = PLACES.filter((p) => p.hubs.includes(hub) && (far ? p.tier === 4 : p.tier <= most));
+    // busy airports often, but new ones before the same ones again
+    const weight = (p: Place) => p.busy / (1 + 1.5 * (been.get(p.code) ?? 0));
+    let pick = rnd() * open.reduce((a, p) => a + weight(p), 0);
+    const to = open.find((p) => (pick -= weight(p)) <= 0) ?? open[open.length - 1];
+    const seen = been.get(to.code) ?? 0;
+    been.set(to.code, seen + 1);
+    const stops: Place[] = [HUBS[hub], to];
+    const on = ONWARD[to.code];
+    if (on && seen > 0) stops.push(place(on[onward++ % on.length]), to);
+    // now and then home by another hub, and the next flights start there; a flight to a hub ends the round there
+    const other = (Object.keys(HUBS) as Hub[]).find((h) => HUBS[h] === to);
+    const next: Hub[] = (['F', 'M', 'Z'] as Hub[]).filter((h) => h !== hub && to.hubs.includes(h));
+    if (other) hub = other;
+    else {
+      if (next.length && rnd() < 0.2) hub = next[Math.floor(rnd() * next.length)];
+      stops.push(HUBS[hub]);
+    }
+    for (let i = 1; i < stops.length; i++) {
+      flown++;
+      yield { from: stops[i - 1], to: stops[i] };
+    }
+  }
 }
+const source = rounds();
+const known: Leg[] = [];
+/** The first `n` legs of the roster. */
+export function roster(n: number): Leg[] {
+  while (known.length < n) known.push(source.next().value);
+  return known.slice(0, n);
+}
+
+/** Results outside a set count as one from this many questions. */
+const LEAST = 5;
+
+/** Sets done on a day: planned ones that are done, extra ones, and results of their own. */
+function setsOf(logs: ResultLog[], plan: DayPlan | undefined): number {
+  let n = 0;
+  const sets = new Map<string, ResultLog[]>();
+  for (const l of logs)
+    if (l.taskId) sets.set(l.taskId, [...(sets.get(l.taskId) ?? []), l]);
+    else if (l.questions >= LEAST) n++;
+  for (const [id, own] of sets) {
+    const task = plan?.tasks.find((t) => t.id === id);
+    if (task ? setDone(task, own) : own.reduce((a, l) => a + l.questions, 0) >= LEAST) n++;
+  }
+  return n;
+}
+
+/** Sets done up to and including a date. */
+function setsUntil(state: PlannerState, until: (d: ISODate) => boolean): number {
+  const days = new Map<ISODate, ResultLog[]>();
+  for (const l of state.logs)
+    if (l.mode !== 'preview' && l.questions > 0 && until(l.date)) {
+      const day = days.get(l.date);
+      if (day) day.push(l);
+      else days.set(l.date, [l]);
+    }
+  return [...days].reduce((a, [d, logs]) => a + setsOf(logs, state.plans[d]), 0);
+}
+
+export interface Flight {
+  /** The airports of the day: where it starts, then one per set. */
+  stops: Airport[];
+  sets: number;
+  done: number;
+}
+
+/** Today's flights, one per set, or none on a day without sets. Tomorrow starts where today ended. */
+export function flightOf(state: PlannerState, plan: DayPlan): Flight | null {
+  const before = setsUntil(state, (d) => d < plan.date);
+  const logs = state.logs.filter((l) => l.date === plan.date && l.mode !== 'preview' && l.questions > 0);
+  const done = setsOf(logs, plan);
+  const open = plan.tasks.filter(
+    (t) =>
+      !setDone(
+        t,
+        logs.filter((l) => l.taskId === t.id),
+      ),
+  ).length;
+  if (!done && !open) return null;
+  const legs = roster(before + done + open).slice(before);
+  return { stops: [legs[0].from, ...legs.map((l) => l.to)], sets: legs.length, done };
+}
+
+/** The flights flown so far, the first one first. */
+export const legsFlown = (state: PlannerState, date: ISODate): Leg[] => roster(setsUntil(state, (d) => d <= date));

@@ -69,14 +69,36 @@ export interface Box {
 /** Never closer than this, so the shape of the land stays easy to recognise. */
 const CLOSEST = 340;
 
-/** The part of the map, twice as wide as high, that shows these airports with some room around them. */
-export function boxOf(ports: Airport[]): Box {
+/** The part of the map that shows these airports with some room around them, `ratio` times as wide as high. */
+export function boxOf(ports: Airport[], ratio = 2): Box {
   const ps = ports.map((a) => project(a.lat, a.lon));
   const [x0, x1] = [Math.min(...ps.map((p) => p.x)), Math.max(...ps.map((p) => p.x))];
   const [y0, y1] = [Math.min(...ps.map((p) => p.y)), Math.max(...ps.map((p) => p.y))];
-  const w = Math.min(WORLD.w, Math.max(CLOSEST, (x1 - x0) * 1.35, (y1 - y0) * 2 * 1.45));
-  const h = w / 2;
+  const w = Math.min(WORLD.w, WORLD.h * ratio, Math.max(CLOSEST, (x1 - x0) * 1.25, (y1 - y0) * ratio * 1.3));
+  const h = w / ratio;
   const keep = (v: number, size: number, max: number) => Math.max(0, Math.min(max - size, v));
   return { x: keep((x0 + x1) / 2 - w / 2, w, WORLD.w), y: keep((y0 + y1) / 2 - h / 2, h, WORLD.h), w, h };
 }
 export const WHOLE: Box = { x: 0, y: 0, ...WORLD };
+
+/** Europe and the shores around it: what the closer view of the network shows. */
+export const near = (a: Airport) => a.lat > 27 && a.lat < 72 && a.lon > -26 && a.lon < 40;
+
+/** Hours from off the blocks to on: cruise at 450 knots and half an hour for taxi, climb and approach. */
+export const blockHours = (leg: Leg) => distance(leg) / 450 + 0.5;
+
+export interface Route extends Leg {
+  /** Flights on it, both ways. */
+  times: number;
+}
+/** Every route once with how often it was flown, the busiest last so it is drawn on top. */
+export function network(legs: Leg[]): Route[] {
+  const all = new Map<string, Route>();
+  for (const l of legs) {
+    const key = [l.from.code, l.to.code].sort().join();
+    const r = all.get(key);
+    if (r) r.times++;
+    else all.set(key, { ...l, times: 1 });
+  }
+  return [...all.values()].sort((a, b) => a.times - b.times);
+}

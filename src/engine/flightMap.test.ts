@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { along, boxOf, distance, heading, project, route, WORLD } from './flightMap';
-import { AIRPORTS, type Leg } from './flights';
+import { along, blockHours, boxOf, distance, heading, near, network, project, route, WORLD } from './flightMap';
+import { AIRPORTS, roster, type Airport, type Leg } from './flights';
 
-const at = (code: string) => AIRPORTS.find((a) => a.code === code)!;
+const FIJI: Airport = { code: 'NFFN', city: 'Fiji', lat: -17.8, lon: 177.4 };
+const at = (code: string) => [...AIRPORTS, FIJI].find((a) => a.code === code)!;
 const leg = (a: string, b: string): Leg => ({ from: at(a), to: at(b) });
 
 describe('the flight map', () => {
@@ -28,11 +29,27 @@ describe('the flight map', () => {
     expect(Math.abs(heading(leg('NFFN', 'PHNL'), 0.5))).toBeLessThan(90);
   });
 
+  it('has every route once, the busiest last, with all its flights', () => {
+    const legs = roster(200);
+    const net = network(legs);
+    expect(net.reduce((a, r) => a + r.times, 0)).toBe(200);
+    expect(new Set(net.map((r) => [r.from.code, r.to.code].sort().join())).size).toBe(net.length);
+    expect(net.every((r, i) => !i || r.times >= net[i - 1].times)).toBe(true);
+    expect(network([leg('EDDF', 'EDDM'), leg('EDDM', 'EDDF')])).toHaveLength(1);
+  });
+
+  it('knows how long a flight takes and what is close to home', () => {
+    expect(blockHours(leg('EDDF', 'KJFK'))).toBeGreaterThan(7);
+    expect(blockHours(leg('EDDF', 'KJFK'))).toBeLessThan(9);
+    expect([near(at('LPMA')), near(at('BIKF')), near(at('OMDB')), near(at('KJFK'))]).toEqual([true, true, false, false]);
+  });
+
   it('shows every airport inside the map and the part it picks', () => {
     for (const n of [1, 2, 10, 33, AIRPORTS.length]) {
       const ports = AIRPORTS.slice(0, n);
       const b = boxOf(ports);
       expect(b.w).toBeCloseTo(b.h * 2);
+      expect(boxOf(ports.filter(near), 1.25).w).toBeCloseTo(boxOf(ports.filter(near), 1.25).h * 1.25);
       expect(b.y >= 0 && b.y + b.h <= WORLD.h + 0.01 && b.x >= 0 && b.x + b.w <= WORLD.w).toBe(true);
       for (const p of ports.map((a) => project(a.lat, a.lon)))
         expect(p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h, `${n}`).toBe(true);

@@ -152,8 +152,8 @@ export default function Guide() {
                 write under Settings › Motivation.
               </li>
               <li>
-                <b>Today’s flight</b> on top of Momentum: every set done takes you on, and the last one lands you at the next airport. A day
-                left unfinished flies to the same airport the next day. Tap it for the map of all your flights.
+                <b>Today’s flights</b> on top of Momentum: every set done is a flight, out from a hub and back like an airline crew’s
+                roster. Tap the line for the map of your network: short hops first, then all of Europe, then long haul.
               </li>
               <li>
                 <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student
