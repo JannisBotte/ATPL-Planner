@@ -1,3 +1,4 @@
+import SetCard from './SetCard';
 import { useState } from 'react';
 import { REVIEW_PRESETS, reviewConfig, validIntervals } from '../../domain/defaults';
 import type { ReviewPreset, ReviewSettings, Settings } from '../../domain/types';
@@ -29,8 +30,7 @@ export default function ReviewCard({ settings, onChange }: { settings: Settings;
   };
 
   return (
-    <section className="card review-card" id="set-reviews">
-      <h2>Reviews (spaced repetition)</h2>
+    <SetCard id="set-reviews" title="Reviews (spaced repetition)" className="review-card">
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Every topic you practise comes back as a review. Each time you pass, the next review comes later; after a weak score it comes
         sooner. Pick how often, the rest is optional.
@@ -137,6 +137,6 @@ export default function ReviewCard({ settings, onChange }: { settings: Settings;
           review is due keeps the topic where it is.
         </p>
       </details>
-    </section>
+    </SetCard>
   );
 }

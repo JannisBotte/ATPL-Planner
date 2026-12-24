@@ -1,3 +1,4 @@
+import SetCard from './SetCard';
 import { useEffect } from 'react';
 import { useStore } from '../../store/useStore';
 import { useAccount, startAccount } from '../../sync/accountSession';
@@ -31,8 +32,7 @@ export default function AccountCard() {
           : '';
 
   return (
-    <section className="card account-card" id="set-account">
-      <h2>Your account</h2>
+    <SetCard id="set-account" title="Your account" className="account-card" now={user?.email ?? ''}>
       {user === undefined ? (
         <p className="sm mut">Loading…</p>
       ) : user ? (
@@ -109,6 +109,6 @@ export default function AccountCard() {
         </>
       )}
       <p className="sm mut">Accounts and data are kept with Google Firebase in Frankfurt. Delete your account here at any time.</p>
-    </section>
+    </SetCard>
   );
 }

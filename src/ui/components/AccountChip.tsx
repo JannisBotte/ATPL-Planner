@@ -1,3 +1,4 @@
+import { goToPart } from '../scroll';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../store/useStore';
@@ -96,7 +97,7 @@ export default function AccountChip() {
             className="btn"
             onClick={() => {
               close();
-              setTimeout(() => document.getElementById('set-account')?.scrollIntoView({ block: 'start' }), 300);
+              setTimeout(() => goToPart('set-account'), 300);
             }}
           >
             <Icon name="user" /> Account and nickname
