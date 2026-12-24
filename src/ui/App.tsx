@@ -19,6 +19,7 @@ import Tooltip from './components/Tooltip';
 import SyncPrompt from './components/SyncPrompt';
 import { startAccountIfUsed } from '../sync/accountSession';
 import { startAutoSync } from '../sync/autoSync';
+import GagScreen from './components/GagScreen';
 import UndoToast from './components/UndoToast';
 import UpdateBar from './components/UpdateBar';
 import MoveNote from './components/MoveNote';
@@ -231,6 +232,7 @@ export default function App() {
       <TimerNudge />
       <TimerPill />
       <UndoToast />
+      <GagScreen />
       <SyncPrompt />
       <Welcome />
       <Suspense
