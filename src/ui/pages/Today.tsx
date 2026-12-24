@@ -58,7 +58,12 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
     return extraSets(s, date, plan.tasks, done, tomorrow, 3, new Date().getHours());
   }, [s, date, plan, done]);
   const [open, setOpen] = useState<string | null>(null);
-  if (!sets.length && !done.length) return null;
+  if (!sets.length && !done.length)
+    return (
+      <Link className="more-sets" to="/practise">
+        Practise a topic of your choice
+      </Link>
+    );
   const logOf = (id: string) => taskResult(logs, date, id);
   const rows = [...done, ...sets.map((x) => ({ ...x.task, reason: x.why }))];
   const why = new Map(sets.map((x) => [x.task.id, x.why]));
@@ -84,7 +89,13 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
           />
         ))}
       </ol>
-      <Link to={`/day/${addDays(date, 1)}`}>See tomorrow’s plan</Link>
+      <div className="row">
+        <Link className="btn" to="/practise">
+          <Icon name="play" />
+          Pick a topic yourself
+        </Link>
+        <Link to={`/day/${addDays(date, 1)}`}>See tomorrow’s plan</Link>
+      </div>
     </section>
   );
 }

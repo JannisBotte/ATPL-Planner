@@ -30,7 +30,8 @@ interface Props {
   canSave: boolean;
   open: boolean;
   next: boolean;
-  onToggle: () => void;
+  /** Folds the set; without it the set stays open. */
+  onToggle?: () => void;
   onSaved: () => void;
   /** A short line under the title, shown folded too (e.g. why an extra set is suggested). */
   note?: string;
@@ -331,6 +332,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   };
 
   const id = `task-${task.id}-${date}`;
+  const Head = onToggle ? 'button' : 'div';
   const steps = (
     <ol className="steps">
       {task.steps.map((s, i) => (
@@ -361,7 +363,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   );
   return (
     <li className={`task m-${task.mode}${finished ? ' done' : ''}${started ? ' started' : ''}${next ? ' next' : ''}`}>
-      <button className="task-head" aria-expanded={open} aria-controls={id} onClick={onToggle}>
+      <Head className="task-head" {...(onToggle ? { 'aria-expanded': open, 'aria-controls': id, onClick: onToggle } : {})}>
         <span className="num" aria-hidden="true">
           {finished ? <Icon name="check" /> : index + 1}
         </span>
@@ -410,8 +412,8 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           <b>{task.questions}</b>
           <span>questions · {fmtMinutes(task.minutes)}</span>
         </span>
-        <Icon name="chevron" className="icon chev" />
-      </button>
+        {onToggle && <Icon name="chevron" className="icon chev" />}
+      </Head>
       {open && (
         <div className="task-body" id={id}>
           {!finished && <GoBar task={task} date={date} started={started} />}

@@ -7193,13 +7193,13 @@ a.panel-part:hover .panel-v {
   }
   .tile-detail .subj-topics tbody > tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 46px 42px 76px;
+    grid-template-columns: minmax(0, 1fr) 42px 38px 86px;
     gap: 6px 10px;
     padding: 12px 0;
     border-top: 1px solid var(--line);
   }
   .tile-detail .subj-topics tbody > tr:has(> .had) {
-    grid-template-columns: 26px minmax(0, 1fr) 46px 42px 76px;
+    grid-template-columns: 26px minmax(0, 1fr) 42px 38px 86px;
   }
   .tile-detail .subj-topics tbody > tr > td,
   .tile-detail .subj-topics tbody > tr > td:last-child {
@@ -7704,5 +7704,140 @@ main [id^='subj-'] {
     padding-inline: 8px;
     white-space: nowrap;
     font-size: 14px;
+  }
+}
+
+/* Practise: a set of your own */
+.pr-pick {
+  display: grid;
+  gap: 16px;
+}
+.pr-where {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.pr-where label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.pr-where select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.pr-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, auto));
+  justify-content: start;
+  gap: 4px 32px;
+  margin: 0;
+}
+.pr-figs dt {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.pr-figs dd {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pr-figs small,
+.pr-kinds small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.pr-opt {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.pr-opt .lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.pr-kinds button {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  padding-block: 7px;
+}
+.seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pr-saved {
+  margin: 0;
+}
+.pr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pr-list .pick {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  min-height: 48px;
+}
+.pr-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  margin-left: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: 1px;
+  color: var(--go);
+}
+.pr-go .icon {
+  width: 11px;
+  height: 11px;
+}
+.pr-go:hover {
+  border-color: var(--go);
+  background: color-mix(in srgb, var(--go) 9%, transparent);
+}
+@media (pointer: coarse) {
+  .pr-go {
+    padding: 7px 12px;
+  }
+}
+@media (max-width: 600px) {
+  .pr-opt,
+  .pr-opt .seg {
+    width: 100%;
+  }
+  .pr-opt {
+    justify-items: stretch;
+  }
+  .pr-opt .seg {
+    flex-wrap: nowrap;
+  }
+  .pr-opt .seg button {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+  .pr-figs {
+    gap: 4px 22px;
+  }
+  .st-name .pr-go {
+    display: flex;
+    width: fit-content;
+    margin: 6px 0 0;
   }
 }
