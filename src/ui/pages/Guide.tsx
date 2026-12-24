@@ -178,7 +178,7 @@ export default function Guide() {
                   <b>How long a set takes</b> comes from your own times: your pace in the subject, made finer by the topic, the subtopic and
                   whether the questions are new or wrong answers. The more timed questions a topic has, the more its own pace counts; newer
                   sets count more. The number of questions follows from that time. The extension reads the times by itself; for results you
-                  type, add the minutes. Progress → How you study shows what it found, and Settings → My pace switches it off.
+                  type, add the minutes. Progress → Your pace shows what it found, and Settings → My pace switches it off.
                 </li>
               </ul>
             </div>
@@ -378,10 +378,12 @@ export default function Guide() {
                 <Link to="/subjects">Progress</Link>
               </dt>
               <dd>
-                A tile for each subject: the ring shows how many of its questions you have seen, the columns your score in each topic. Tap a
-                tile for its topics, FreeTAS score and mocks, or choose <b>Table</b> for all subjects in a list. A subject is exam-ready at
-                85&nbsp;% and up. Tap a topic under <b>Needs work</b> or <b>Coming reviews</b> to open it in its subject, or a day of the
-                coming reviews to see only its topics.
+                Three parts. <b>Subjects</b>: how far each subject is on its way to the mock weeks, then a tile for each: the ring shows how
+                many of its questions you have seen, the columns your score in each topic. Tap a tile for its topics, FreeTAS score and
+                mocks, or choose <b>Table</b> for all subjects in a list. A subject is exam-ready at 85&nbsp;% and up. Tap a topic under{' '}
+                <b>Needs work</b> or <b>Coming reviews</b> to open it in its subject, or a day of the coming reviews to see only its topics;
+                both are under <b>To work on</b>. <b>Your pace</b>: your time for one question next to what the exam gives you, and your
+                last weeks.
               </dd>
               <dt>
                 <Link to="/history">History</Link>

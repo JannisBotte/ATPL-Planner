@@ -3,11 +3,7 @@ import { paceBasis, paceFor } from '../../engine/pace';
 import { SUBJECT } from '../../domain/syllabus';
 import type { Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
-
-const each = (minutes: number) => {
-  const s = Math.max(5, Math.round((minutes * 60) / 5) * 5);
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`;
-};
+import { perQuestion } from '../time';
 
 /** Why a set takes as long as it says: the time per question and what it was learned from. */
 export default function PaceLine({ task }: { task: Task }) {
@@ -26,7 +22,7 @@ export default function PaceLine({ task }: { task: Task }) {
   return (
     <>
       {' '}
-      <b>Time:</b> about {each(task.minutes / task.questions)} a question,{' '}
+      <b>Time:</b> about {perQuestion(task.minutes / task.questions)} a question,{' '}
       {basis
         ? `${what} (${basis.questions} timed questions).`
         : learned
