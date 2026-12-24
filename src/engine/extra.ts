@@ -4,7 +4,7 @@ import type { ISODate, PlannerState, ResultLog, SubjectCode, Task } from '../dom
 import { stepsFor } from './clickpath';
 import { restingSubjects, weakTopics, wrongTopics } from './insights';
 import { hadSoFar, nextExamFor, setSubtopics } from './phases';
-import { minutesFor } from './planner';
+import { forecast, minutesFor } from './planner';
 
 /** A set to do on top of a finished day, and why it is suggested. */
 export interface ExtraSet {
@@ -45,7 +45,30 @@ export function doneExtras(logs: ResultLog[], date: ISODate): Task[] {
   }));
 }
 
-type Candidate = { set: Omit<Task, 'id'>; why: string; score: number; skipPlanned: boolean };
+type Candidate = { set: Omit<Task, 'id'>; why: string; score: number; skipPlanned: boolean; redo?: boolean };
+
+/** Questions that make an extra set done without a result of its own. */
+const DONE_FROM = 5;
+
+/**
+ * Whether you did an extra set already though its result does not say so (a test read before the planner knew the set,
+ * or one entered without it): enough of today's answers on its topics, in its bank, outside the plan's own sets.
+ * `redo`: a set about a result of today needs another one, or it would close with the result it is about.
+ */
+function doneOutside(state: PlannerState, date: ISODate, today: Task[], set: Omit<Task, 'id'>, redo = false): boolean {
+  const planned = new Set(today.map((t) => t.id));
+  const on = state.logs.filter(
+    (l) =>
+      l.date === date &&
+      l.mode !== 'preview' &&
+      l.bank === set.bank &&
+      l.subject === set.subject &&
+      l.topics.some((t) => set.topics.includes(t)),
+  );
+  const own = on.filter((l) => !l.taskId || !planned.has(l.taskId));
+  if (redo && on.length < 2) return false;
+  return own.reduce((a, l) => a + l.questions, 0) >= Math.min(DONE_FROM, set.questions);
+}
 
 /** Today's weakest result (below the safe mark, with a few wrong answers): its misses are worth redoing tonight. */
 function todaysMiss(logs: ResultLog[], date: ISODate): ResultLog | undefined {
@@ -83,12 +106,18 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     return b ? `${why} ${b.name} is ${b.days === 0 ? 'today' : b.days === 1 ? 'tomorrow' : `in ${b.days} days`}.` : why;
   };
   const cands: Candidate[] = [];
-  const push = (set: Omit<Task, 'id'>, why: string, base: number, skipPlanned = true) =>
-    cands.push({ set, why: withExam(set.subject, why), score: base + (examBoost(set.subject)?.score ?? 0), skipPlanned });
+  const push = (set: Omit<Task, 'id'>, why: string, base: number, skipPlanned = true, redo = false) =>
+    cands.push({ set, why: withExam(set.subject, why), score: base + (examBoost(set.subject)?.score ?? 0), skipPlanned, redo });
 
   // today's misses, while fresh
   const miss = todaysMiss(state.logs, date);
-  if (miss) {
+  // one outside the plan may be the very set that was suggested here: then it is done, not a reason for the next
+  const ids = new Set(today.map((t) => t.id));
+  const suggested = () => {
+    const before = { ...state, logs: state.logs.filter((l) => l.date !== date || (!!l.taskId && ids.has(l.taskId))) };
+    return extraSets(before, date, today, done, tomorrow, n, hour).some((x) => x.task.topics.some((t) => miss!.topics.includes(t)));
+  };
+  if (miss && ((miss.taskId && ids.has(miss.taskId)) || !suggested())) {
     const wrong = Math.round((miss.questions * (100 - miss.pct!)) / 100);
     const q = Math.min(EXTRA_MAX, wrong);
     const set = {
@@ -105,6 +134,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       `${miss.pct}\u00a0% here today: redo the ${wrong} you missed while they are fresh.`,
       70 + (SAFE_MARK - miss.pct!),
       false,
+      true,
     );
   }
 
@@ -148,6 +178,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     const t = c.set;
     if (out.length >= n || !t.topics.length) return;
     if (t.topics.some((x) => taken.has(x) || (c.skipPlanned && planned.has(x)))) return;
+    if (doneOutside(state, date, today, t, c.redo)) return;
     if (capped && (perSubject.get(t.subject) ?? 0) >= PER_SUBJECT) return;
     t.topics.forEach((x) => taken.add(x));
     perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
@@ -179,4 +210,12 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     );
   }
   return out;
+}
+
+/** The extra sets of a day that a test read from the bank can belong to: those offered, and those begun with one test. */
+export function openExtras(state: PlannerState, date: ISODate, today: Task[]): Task[] {
+  const own = new Set(state.logs.filter((l) => l.date === date && l.source !== 'extension').map((l) => l.taskId));
+  const done = doneExtras(state.logs, date);
+  const offered = extraSets(state, date, today, done, forecast(state, date, 2)[1]?.plan.tasks ?? []);
+  return [...done.filter((t) => !own.has(t.id)), ...offered.map((x) => x.task)];
 }

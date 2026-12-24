@@ -118,4 +118,24 @@ describe('extra sets once the day is done', () => {
     ];
     expect(doneExtras(two, day)).toMatchObject([{ id, questions: 20, minutes: 20 }]);
   });
+
+  it('drops a set you did without a result of its own, but not for a result of the plan', () => {
+    const weak = log('050-09', 40);
+    const has = (logs: ResultLog[], today: Task[] = []) =>
+      extraSets(state([weak, ...logs]), day, today, [], []).flatMap((x) => x.task.topics);
+    expect(has([])).toContain('050-09');
+    expect(has([log('050-09', 80, 20, { date: day })])).not.toContain('050-09');
+    // a few answers, another bank or another topic do not close it
+    expect(has([log('050-09', 80, 3, { date: day })])).toContain('050-09');
+    expect(has([log('050-09', 80, 20, { date: day, bank: 'freetas' })])).toContain('050-09');
+    expect(has([log('050-08', 80, 20, { date: day })])).toContain('050-09');
+  });
+
+  it("closes the redo of today's misses with a second result, not with the one it is about", () => {
+    const first = log('021-12', 60, 30, { date: day, taskId: 't-021-12' });
+    const redo = (logs: ResultLog[]) =>
+      extraSets(state(logs), day, [task('021-12')], [], []).some((x) => x.task.mode === 'wrong' && x.task.topics.includes('021-12'));
+    expect(redo([first])).toBe(true);
+    expect(redo([first, log('021-12', 70, 12, { date: day })])).toBe(false);
+  });
 });

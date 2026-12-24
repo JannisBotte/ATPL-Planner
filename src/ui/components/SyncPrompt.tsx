@@ -1,3 +1,4 @@
+import { EXTRA_PREFIX } from '../../engine/extra';
 import { useEffect, useMemo, useState } from 'react';
 import { addDays, fmtDate, today } from '../../domain/dates';
 import { resultInputOf } from '../../domain/defaults';
@@ -115,7 +116,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
   const sameFor = (r: Proposal['rows'][number]) => !!r.same && !(r.key in taskOf);
   const taskFor = (k: string, fallback?: string) => (k in taskOf ? taskOf[k] : (fallback ?? null));
   const taskName = (t: Proposal['tasks'][number]) =>
-    `${dayName(t.date)}: ${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
+    `${dayName(t.date)}: ${t.id.startsWith(EXTRA_PREFIX) ? 'Extra set, ' : ''}${MODE_LABEL[t.mode]}, ${SUBJECT[t.subject].short} ${t.topics.join(', ')}`.trim();
 
   const choice = (): Choice => ({
     rows: Object.fromEntries(
