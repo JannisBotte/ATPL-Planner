@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { exportState, importState } from './jsonBackup';
 import { acceptAll, acceptSync, applySync, proposeSync } from './extensionBridge';
+import { doneExtras, extraSets } from '../engine/extra';
 import { doneOn } from '../engine/setDone';
 import type { DayPlan, PlannerState, ResultLog } from '../domain/types';
 import { mergeStates } from '../sync/merge';
@@ -576,6 +577,27 @@ describe('a quiz you already entered by hand', () => {
     const p = proposeSync(s, [{ schema: SYNC_SCHEMA, source: 'atplq', capturedAt: at(12), attempts }], D)!;
     return { p, next: acceptSync(s, p, acceptAll(p)) };
   };
+
+  it('a test in a set under "Want to keep going?" counts as that set, which is then done', () => {
+    const base = state([
+      own({ id: 'old', date: '2027-01-02', subject: '081', topics: ['081-01'], pct: 40, taskId: undefined }),
+      own(),
+      own({ id: 'm2', mode: 'wrong', taskId: 'u2', questions: 20 }),
+    ]);
+    const plan = base.plans[D].tasks;
+    const id = extraSets(base, D, plan, [], []).find((x) => x.task.topics.includes('081-01'))!.task.id;
+    const test = quiz('x', 11, 20, 13, { subject: '081', topics: ['081-01'] });
+    const { p, next } = run(base, [test]);
+    expect(p.rows[0].taskId).toBe(id);
+    const done = doneExtras(next.logs, D);
+    expect(done.map((t) => t.id)).toEqual([id]);
+    expect(extraSets(next, D, plan, done, []).flatMap((x) => x.task.topics)).not.toContain('081-01');
+    // a test read before the planner knew these sets closes it too, even with a score worth a redo
+    const loose = { ...next, logs: next.logs.map((l) => (l.taskId === id ? { ...l, taskId: undefined } : l)) };
+    expect(extraSets(loose, D, plan, [], []).flatMap((x) => x.task.topics)).not.toContain('081-01');
+    // a topic that was not suggested stays extra practice
+    expect(run(base, [quiz('y', 11, 20, 13, { subject: '010', topics: ['010-05'] })]).p.rows[0].taskId).toBeUndefined();
+  });
 
   it('takes its place: counted once, for the same set, which stays done', () => {
     const { p, next } = run(state([own()]), [quiz('a', 9, 29, 23, { skipped: 1 })]);

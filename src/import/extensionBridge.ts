@@ -31,6 +31,7 @@ import type {
 import { planDay } from '../engine/planner';
 import { twoTests } from '../engine/clickpath';
 import { sameQuizzes, takenFrom } from './doubles';
+import { openExtras } from '../engine/extra';
 import { doneIds } from '../engine/setDone';
 import { isSyncPayload, type Attempt, type StatRow, type SyncPayload } from '../shared/schema';
 
@@ -227,6 +228,9 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     }
     return planCache.get(d)!;
   };
+  // today's sets under "Want to keep going?", worked out only when a test fits none of the plan's
+  let extras: Task[] | undefined;
+  const extrasOf = (d: ISODate) => (d === date ? (extras ??= openExtras(state, d, tasksOf(d))) : []);
   const doneCache = new Map<ISODate, Set<string>>();
   const doneOf = (d: ISODate) => {
     if (!doneCache.has(d)) doneCache.set(d, doneIds(state.logs, d, tasksOf(d)));
@@ -277,7 +281,10 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         topic: ref.topic.id,
         answered,
         pct: newScore(prev, row, answered),
-        taskId: matchTask(tasksOf(readOn), p.source, row.subject, row.id, doneOf(readOn))?.id,
+        taskId: (
+          matchTask(tasksOf(readOn), p.source, row.subject, row.id, doneOf(readOn)) ??
+          matchTask(extrasOf(readOn), p.source, row.subject, row.id, new Set())
+        )?.id,
         extraMode: row.seen < row.total ? 'unseen' : 'mixed',
         at: p.capturedAt,
         date: readOn,
@@ -311,7 +318,10 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         days.add(day);
         const topics = (a.topics ?? []).filter((t) => topicById(t)?.subject.code === a.subject);
         const subtopics = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
-        const task = matchAttempt(tasksOf(day), p.source, { ...a, topics, subtopics }, doneOf(day), testsOf(day));
+        const quiz = { ...a, topics, subtopics };
+        const task =
+          matchAttempt(tasksOf(day), p.source, quiz, doneOf(day), testsOf(day)) ??
+          (topics.length ? matchAttempt(extrasOf(day), p.source, quiz, new Set(), testsOf(day)) : undefined);
         if (task && !(whole(a.skipped) && a.skipped > 0)) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
         rows.push({
           key: `${p.source}:a:${a.id}`,
@@ -367,11 +377,11 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
   const quiet = !rows.length && !baseline.length && !exams.length && !timetable.length && !totals.length;
   if (quiet && !changed) return null;
   rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
-  const tasks = [...days].sort().flatMap((d) =>
-    tasksOf(d)
-      .filter((t) => t.mode !== 'preview')
-      .map((t) => ({ ...t, date: d })),
-  );
+  const tasks = [...days]
+    .sort()
+    .flatMap((d) =>
+      [...tasksOf(d), ...(d === date ? (extras ?? []) : [])].filter((t) => t.mode !== 'preview').map((t) => ({ ...t, date: d })),
+    );
   return {
     date,
     rows,
