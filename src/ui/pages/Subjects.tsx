@@ -1,6 +1,6 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { daysBetween, fmtDate, today } from '../../domain/dates';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain/syllabus';
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
@@ -21,6 +21,7 @@ import SubjectTiles from '../components/SubjectTiles';
 import TopicNotes from '../components/TopicNotes';
 import Sparkline from '../components/Sparkline';
 import { usePlanner } from '../hooks';
+import { scrollWhenThere } from '../scroll';
 import { TIP } from '../tips';
 import { subjectGroup } from '../labels';
 
@@ -99,6 +100,19 @@ export default function Subjects() {
   }).length;
   const [params, setParams] = useSearchParams();
   const table = params.get('view') === 'table';
+  // a link from the search or an exam opens a subject, or one of its topics
+  const { key } = useLocation();
+  useEffect(() => {
+    const code = SUBJECTS.find((x) => x.code === params.get('open'))?.code;
+    if (!code) return;
+    const topic = SUBJECT[code].topics.find((t) => t.id === params.get('topic'))?.id ?? null;
+    setOpen(code);
+    setFocus(topic);
+    if (topic) scrollWhenThere(`topic-${topic}`, 'center');
+    else scrollWhenThere(`subj-${code}`);
+    // only when a link was followed, not on every change of the address
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   const statusOf = (code: SubjectCode) => s.subjectStatus[code] ?? subjectStatusOn(s, code, today());
   const statusSelect = (code: SubjectCode) => (
     <select

@@ -384,8 +384,9 @@ export default function Guide() {
                 <Link to="/exams">Exams</Link>
               </dt>
               <dd>
-                Progress tests and LBA exam days. Before a progress test the plan works through its FreeTAS questions; before the LBA come
-                mock exams and the last 100.
+                Progress tests and LBA exam days, with your score and the questions seen per subject; tap one to open it on Progress. Until
+                FreeTAS for a test starts, that is ATPLQ on the topics you have had. Before a progress test the plan works through its
+                FreeTAS questions; before the LBA come mock exams and the last 100.
               </dd>
               <dt>
                 <Link to="/timetable">Timetable</Link>
@@ -610,6 +611,11 @@ export default function Guide() {
           <section className="card" id="help">
             <h2>10. Questions and problems</h2>
             <dl>
+              <dt>How do I find something quickly?</dt>
+              <dd>
+                Tap the magnifying glass at the top (or press <b>/</b>) and type a subject (<i>MET</i>), a topic (<i>050-02</i> or{' '}
+                <i>wind</i>), a day (<i>15 Jan</i>, <i>Friday</i>), an exam, a page or a setting.
+              </dd>
               <dt>I have a question about the planner or my plan.</dt>
               <dd>
                 Tap the speech bubble at the top (<b>Ask the planner</b>), or type your question into the search. An AI answers from this

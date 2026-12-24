@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
 import { uid } from '../../domain/id';
-import { PASS_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, lbaForecast, PACE_DAYS, ptForecast, ptStart, type LbaEstimate, type Readiness } from '../../engine/insights';
 import { buildModel, type Model } from '../../engine/model';
@@ -152,32 +153,68 @@ const countdown = (days: number) => (days < 0 ? 'running' : days === 0 ? 'today'
 export const Countdown = ({ days }: { days: number }) => <b className="countdown">{countdown(days)}</b>;
 const range = (a: string, b: string) => (a === b ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 
-/** Per subject of an upcoming exam: a one-line summary, and how much of its bank you have seen and your score when opened. */
-function Readiness({ exam, models }: { exam: Exam; models: { atplq: Model; freetas: Model } }) {
+/** Per subject of an upcoming exam: your score and how much of its bank you have seen. A tap opens the subject. */
+function Standing({ exam, models, before }: { exam: Exam; models: { atplq: Model; freetas: Model }; before?: string }) {
   const s = usePlanner();
-  const rows = examReadiness(s, exam, models);
+  const rows = examReadiness(s, exam, models, before);
   if (!rows.length) return null;
   const by = LEVELS.map((l) => [l, rows.filter((r) => r.level === l).length] as const).filter(([, n]) => n > 0);
+  const started = rows.filter((r) => r.level !== 'open');
+  const open = rows.filter((r) => r.level === 'open');
   return (
-    <details className="exam-ready">
-      <summary>
-        <span className="ready-bar" aria-hidden="true">
-          {rows.map((r) => (
-            <i key={r.code} className={`lv-${r.level}`} />
+    <div className="stand">
+      {started.length > 0 && (
+        <ul className="stand-grid">
+          {started.map((r) => {
+            const seen = r.coverage > 0 && r.coverage < 0.01 ? '<1' : Math.round(r.coverage * 100);
+            const score = r.score == null ? null : Math.round(r.score);
+            return (
+              <li key={r.code}>
+                <Link
+                  to={`/subjects?open=${r.code}`}
+                  className={`stand-it lv-${r.level}`}
+                  aria-label={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}, ${seen} % seen, ${score == null ? 'no score yet' : `score ${score} %`}`}
+                  title={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}`}
+                >
+                  <b data-sg={subjectGroup(r.code)}>{SUBJECT[r.code].short}</b>
+                  <b className={`stand-score ${score == null ? '' : score < PASS_MARK ? 'bad' : score >= SAFE_MARK ? 'ok' : 'warn'}`}>
+                    {score == null ? '–' : <>{score}&nbsp;%</>}
+                  </b>
+                  <span className="stand-bar" aria-hidden="true">
+                    <i style={{ width: `${r.coverage * 100}%` }} />
+                  </span>
+                  <span className="stand-sub">
+                    {seen} % seen
+                    {r.mocks != null && ` · mocks ${Math.round(r.mocks)} %`}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open.length > 0 && (
+        <p className="exam-subjects">
+          {started.length > 0 && <span className="sm mut">Not started</span>}
+          {open.map((r) => (
+            <Link key={r.code} to={`/subjects?open=${r.code}`} className="subj" data-sg={subjectGroup(r.code)} title={SUBJECT[r.code].name}>
+              {SUBJECT[r.code].short}
+            </Link>
           ))}
-        </span>
-        <span className="sm">{by.map(([l, n]) => `${n} ${LEVEL[l]}`).join(' · ')}</span>
-      </summary>
-      <span className="sm mut">{exam.kind === 'pt' ? 'FreeTAS seen · score' : 'ATPLQ seen · score · mocks'}</span>
-      <span className="chips">
-        {rows.map((r) => (
-          <span key={r.code} className={`rchip lv-${r.level}`} title={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}`}>
-            <b>{SUBJECT[r.code].short}</b> {Math.round(r.coverage * 100)} % · {r.score == null ? '–' : `${Math.round(r.score)} %`}
-            {r.mocks != null && ` · ${Math.round(r.mocks)} %`}
-          </span>
-        ))}
-      </span>
-    </details>
+        </p>
+      )}
+      <p className="sm mut stand-sum">
+        <b>{by.map(([l, n]) => `${n} ${LEVEL[l]}`).join(' · ')}</b>
+        {' · '}
+        {!started.length
+          ? 'no results yet'
+          : exam.kind === 'lba'
+            ? 'score and ATPLQ questions seen'
+            : before
+              ? 'score and ATPLQ seen of the topics you have had'
+              : 'score and FreeTAS seen'}
+      </p>
+    </div>
   );
 }
 
@@ -188,26 +225,10 @@ const DateBlock = ({ d, kind }: { d: string; kind: ExamKind }) => (
   </div>
 );
 
-const Subjects = ({ codes }: { codes: string[] }) => (
-  <p className="exam-subjects">
-    {codes.map((c) => (
-      <span key={c} className="subj" data-sg={subjectGroup(c)} title={SUBJECT[c as keyof typeof SUBJECT]?.name}>
-        {SUBJECT[c as keyof typeof SUBJECT]?.short ?? c}
-      </span>
-    ))}
-  </p>
-);
-
 /** Will you see the test's questions by its first day? One line, the subjects folded away. */
-function PtPace({ b }: { b: PtBlock }) {
+function PtPace({ b, start, model }: { b: PtBlock; start: string | null; model: Model }) {
   const s = usePlanner();
   const t = today();
-  const model = useMemo(() => buildModel(s, t, 'freetas'), [s, t]);
-  // FreeTAS for a test runs only in the days before it: until then a pace would only ever read "behind"
-  const start = useMemo(() => {
-    const pt = progressTests(s).find((e) => e.date === b.from);
-    return pt ? ptStart(s, t, pt, model) : null;
-  }, [s, t, b, model]);
   const f = useMemo(() => ptForecast(s, t, { from: b.from, subjects: b.subjects, name: b.name }, model), [s, t, b, model]);
   if (start !== t)
     return start ? <p className="sm mut pt-pace">FreeTAS for it starts around {fmtDate(start)}. Until then ATPLQ only.</p> : null;
@@ -251,6 +272,13 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
   const multi = days.length > 1;
   const whole: Exam = { ...first, name: b.name, date: b.from, endDate: b.to, subjects: set };
   const prep = Math.max(...days.map((d) => d.prepDays));
+  // FreeTAS for a test runs only in the days before it: until then a pace would only ever read "behind"
+  const t = today();
+  const model = useMemo(() => buildModel(s, t, 'freetas'), [s, t]);
+  const start = useMemo(() => {
+    const pt = progressTests(s).find((e) => e.date === b.from);
+    return pt ? ptStart(s, t, pt, model) : null;
+  }, [s, t, b, model]);
   return (
     <li className="card exam-item kind-pt">
       <DateBlock d={b.from} kind="pt" />
@@ -265,9 +293,8 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
         </div>
         {set.length ? (
           <>
-            <Subjects codes={set} />
-            <Readiness exam={whole} models={models} />
-            <PtPace b={b} />
+            <Standing exam={whole} models={models} before={start === t ? undefined : t} />
+            <PtPace b={b} start={start} model={model} />
           </>
         ) : (
           <p className="exam-unknown">
@@ -402,8 +429,7 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
         </div>
         {all.length ? (
           <>
-            <Subjects codes={all} />
-            <Readiness exam={whole} models={models} />
+            <Standing exam={whole} models={models} />
             <LbaForecast subjects={all} model={models.atplq} />
           </>
         ) : (

@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { assistantAvailable } from '../../assistant/address';
+import { today } from '../../domain/dates';
+import { PASS_MARK, SAFE_MARK, SUBJECT } from '../../domain/syllabus';
+import { buildModel } from '../../engine/model';
 import { openAssistant } from '../assistant';
+import { usePlanner } from '../hooks';
+import { subjectGroup } from '../labels';
 import { scrollWhenThere } from '../scroll';
-import { findPlaces, PLACES, type Place } from '../search';
-import Icon from './Icon';
+import { dayPlace, examPlaces, findPlaces, PLACES, SYLLABUS_PLACES, type Place } from '../search';
+import Icon, { type IconName } from './Icon';
 
 /** Shown before anything is typed: the pages themselves. */
 const START = PLACES.filter((p) => !p.id && p.title !== 'Setup');
 
-/** A search button in the app bar (also Ctrl+K or /) that finds pages, settings and guide sections. */
+/** A search button in the app bar (also Ctrl+K or /) that finds subjects, topics, days, exams, pages, settings and guide sections. */
 export default function Search() {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -39,12 +44,56 @@ export default function Search() {
   );
 }
 
+const PAGE_ICON: Record<string, IconName> = {
+  '/': 'today',
+  '/calendar': 'calendar',
+  '/subjects': 'progress',
+  '/history': 'history',
+  '/add': 'plus',
+  '/timetable': 'timetable',
+  '/exams': 'exams',
+  '/counts': 'counts',
+  '/setup': 'setup',
+  '/settings': 'settings',
+  '/guide': 'guide',
+};
+
+/** What stands before a result: the subject's short name in its colour, or the icon of the page. */
+function Mark({ p }: { p: Place }) {
+  if (p.subject)
+    return (
+      <b className="search-mark subj" data-sg={subjectGroup(p.subject)}>
+        {SUBJECT[p.subject].short}
+      </b>
+    );
+  return (
+    <span className="search-mark">
+      <Icon name={p.kind === 'day' ? 'calendar' : (PAGE_ICON[p.to] ?? 'right')} />
+    </span>
+  );
+}
+
+function Score({ v }: { v: number | null }) {
+  if (v == null) return null;
+  const n = Math.round(v);
+  return <b className={`search-score ${n < PASS_MARK ? 'bad' : n >= SAFE_MARK ? 'ok' : 'warn'}`}>{n}&nbsp;%</b>;
+}
+
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
-  const list = q.trim() ? findPlaces(q) : START;
+  const s = usePlanner();
+  const model = useMemo(() => buildModel(s, null), [s]);
+  const list = useMemo(() => {
+    if (!q.trim()) return START;
+    const day = dayPlace(q, today());
+    const found = findPlaces(q, [...PLACES, ...examPlaces(s.exams), ...SYLLABUS_PLACES]);
+    return day ? [day, ...found.slice(0, 7)] : found;
+  }, [q, s.exams]);
+  const scoreOf = (p: Place) =>
+    p.kind === 'topic' ? model.topics[p.topic!].score : p.kind === 'subject' ? model.subjects[p.subject!].score : null;
   useEffect(() => {
     input.current?.focus();
     const prev = document.body.style.overflow;
@@ -53,6 +102,9 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
       document.body.style.overflow = prev;
     };
   }, []);
+  useEffect(() => {
+    document.getElementById(`search-r${sel}`)?.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
   const go = (p: Place) => {
     onClose();
     navigate(p.to);
@@ -76,7 +128,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
             ref={input}
             type="search"
             value={q}
-            placeholder="Pages, settings, guide…"
+            placeholder="Subject, topic, day, page…"
             aria-label="Search"
             aria-controls="search-results"
             aria-activedescendant={list[sel] ? `search-r${sel}` : undefined}
@@ -95,20 +147,24 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           <ul className="search-results" id="search-results" role="listbox" aria-label="Results">
             {list.map((p, i) => (
               <li
-                key={`${p.to}#${p.id ?? ''}`}
+                key={`${p.to}#${p.id ?? ''}#${p.title}`}
                 id={`search-r${i}`}
                 role="option"
                 aria-selected={i === sel}
                 onMouseEnter={() => setSel(i)}
                 onClick={() => go(p)}
               >
-                <b>{p.title}</b>
-                <span className="sm mut">{p.where}</span>
+                <Mark p={p} />
+                <span className="search-txt">
+                  <b>{p.subject && p.kind === 'subject' ? SUBJECT[p.subject].name : p.title}</b>
+                  <span className="sm mut">{p.where}</span>
+                </span>
+                <Score v={scoreOf(p)} />
               </li>
             ))}
           </ul>
         ) : (
-          <p className="sm mut search-none">Nothing found. Try another word, or look in the Guide.</p>
+          <p className="sm mut search-none">Nothing found. Try a subject, a topic number like 050-02, a day like 15 Jan, or a page.</p>
         )}
         {assistantAvailable() && q.trim() && (
           <button

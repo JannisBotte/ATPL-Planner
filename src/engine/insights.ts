@@ -18,7 +18,7 @@ import {
   progressTests,
   subjectStatusOn,
 } from './phases';
-import { forecast, minutesPerQuestion } from './planner';
+import { availableTopics, forecast, minutesPerQuestion } from './planner';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
@@ -28,7 +28,7 @@ export type Readiness = 'ready' | 'close' | 'behind' | 'open';
 
 export interface SubjectReadiness {
   code: SubjectCode;
-  /** Share of the exam's question bank seen, 0..1 (FreeTAS for a progress test, ATPLQ for the LBA). */
+  /** Share of the exam's question bank seen, 0..1 (see examReadiness). */
   coverage: number;
   /** Recent score over all banks, or null without results. */
   score: number | null;
@@ -46,13 +46,24 @@ export function levelOf(coverage: number, score: number | null, mocks: number | 
   return 'behind';
 }
 
-export function examReadiness(state: PlannerState, exam: Exam, models?: { atplq: Model; freetas: Model }): SubjectReadiness[] {
+/**
+ * Where you stand per subject of an exam. A progress test is read against FreeTAS, the LBA against ATPLQ. FreeTAS
+ * is only on in the days before a test: until then pass `before`, and the test is read against the ATPLQ questions
+ * of the topics you have had by that day.
+ */
+export function examReadiness(
+  state: PlannerState,
+  exam: Exam,
+  models?: { atplq: Model; freetas: Model },
+  before?: ISODate,
+): SubjectReadiness[] {
   const atplq = models?.atplq ?? buildModel(state, null, 'atplq');
   const freetas = models?.freetas ?? buildModel(state, null, 'freetas');
   const bank = exam.kind === 'pt' ? freetas : atplq;
   return examSubjects(state, exam).subjects.map((code) => {
-    const sm = bank.subjects[code];
-    const coverage = sm.total > 0 ? Math.min(1, sm.seen / sm.total) : 0;
+    const parts = exam.kind === 'pt' && before ? availableTopics(state, code, before).map((id) => atplq.topics[id]) : [bank.subjects[code]];
+    const total = parts.reduce((a, x) => a + x.total, 0);
+    const coverage = total > 0 ? Math.min(1, parts.reduce((a, x) => a + x.seen, 0) / total) : 0;
     const score = atplq.subjects[code].score ?? freetas.subjects[code].score;
     const last2 = atplq.subjects[code].mocks.slice(-2);
     const mocks = exam.kind === 'lba' && last2.length ? last2.reduce((a, m) => a + m.pct, 0) / last2.length : null;

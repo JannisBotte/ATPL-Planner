@@ -7551,3 +7551,158 @@ details[open] > summary::before {
     letter-spacing: -0.02em;
   }
 }
+
+/* search results: what it is on the left, your score on the right */
+.search-results li {
+  justify-content: flex-start;
+  align-items: center;
+}
+.search-mark {
+  flex: none;
+  width: 48px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--surface-2);
+  color: var(--mut);
+}
+.search-mark.subj[data-sg] {
+  font-size: 12.5px;
+  background: color-mix(in oklab, var(--sg) 12%, var(--surface));
+}
+.search-results li[aria-selected='true'] .search-mark.subj {
+  color: var(--sg);
+}
+.search-txt {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+.search-txt > b {
+  font-weight: 600;
+}
+.search-txt > .sm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-score {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.search-results li .search-score.bad {
+  color: var(--bad);
+}
+.search-results li .search-score.warn {
+  color: var(--warn);
+}
+.search-results li .search-score.ok {
+  color: var(--ok);
+}
+
+/* exams: where you stand per subject, open at once */
+.stand {
+  margin-top: 12px;
+}
+.stand-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 8px;
+}
+.stand-it {
+  --lv: var(--mut);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 8px;
+  height: 100%;
+  align-content: start;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.stand-it:hover {
+  border-color: var(--brand);
+}
+.stand-it.lv-ready {
+  --lv: var(--ok);
+}
+.stand-it.lv-close {
+  --lv: var(--warn);
+}
+.stand-it.lv-behind {
+  --lv: var(--bad);
+}
+.stand-score.bad {
+  color: var(--bad);
+}
+.stand-score.warn {
+  color: var(--warn);
+}
+.stand-score.ok {
+  color: var(--ok);
+}
+.stand .exam-subjects {
+  align-items: center;
+  margin-top: 10px;
+}
+.stand .exam-subjects .subj {
+  text-decoration: none;
+}
+.stand-score {
+  font-variant-numeric: tabular-nums;
+}
+.stand-bar {
+  grid-column: 1 / -1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.stand-bar i {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 3px;
+  background: var(--lv);
+}
+.stand-sub {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.stand-sum {
+  margin: 8px 0 0;
+}
+@media (max-width: 600px) {
+  .stand-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* a day: its time and focus beside the sets */
+.day-adjust {
+  display: grid;
+  gap: 16px;
+}
+.day-adjust h2 {
+  margin: 0;
+}
+main [id^='subj-'] {
+  scroll-margin-top: calc(76px + env(safe-area-inset-top));
+}
+@media (max-width: 440px) {
+  .welcome .seg button {
+    padding-inline: 8px;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+}
