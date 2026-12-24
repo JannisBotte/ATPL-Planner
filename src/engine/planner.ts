@@ -34,7 +34,8 @@ import { dueOn, reviewSize, type DueReview } from './review';
 import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
-import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
+import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, logHabits, weekdayShare, type DayPart } from './habits';
+import { paceFor, type PaceSet } from './pace';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
 const weakFactor = (score: number | null) =>
@@ -54,9 +55,15 @@ export function measuredSpeed(state: PlannerState): { factor: number; sets: numb
 
 export const speedFactor = (state: PlannerState) =>
   (state.settings.useMeasuredSpeed && measuredSpeed(state)?.factor) || state.settings.speed || 1;
-/** Minutes per question: your learned pace in the subject (and bank) when that is on, else your speed setting. */
-export const minutesPerQuestion = (state: PlannerState, code: SubjectCode, bank?: Bank) =>
-  examMinutesPerQuestion(code) * ((learnSwitches(state).pace && learnedPace(state, code, bank)) || speedFactor(state));
+/**
+ * Minutes per question: your learned pace when that is on, else your speed setting. `on` says what the questions are
+ * (topics, subtopics, kind of set), for your pace there; without it the pace is the subject's.
+ */
+export const minutesPerQuestion = (state: PlannerState, code: SubjectCode, bank?: Bank, on?: Omit<PaceSet, 'subject' | 'bank'>) =>
+  examMinutesPerQuestion(code) * ((learnSwitches(state).pace && paceFor(state, { ...on, subject: code, bank })) || speedFactor(state));
+/** Minutes a set takes you, by its topics, subtopics and kind. */
+export const minutesFor = (state: PlannerState, set: PaceSet & { questions: number }) =>
+  Math.round(set.questions * minutesPerQuestion(state, set.subject, set.bank, set));
 
 /** Topics open for unseen questions on a date. */
 export function availableTopics(state: PlannerState, code: SubjectCode, date: ISODate, phase = phaseOf(date, state).phase): string[] {
@@ -148,7 +155,7 @@ function onlyHad(model: Model, had: Had): Model {
 function addTask(ctx: Ctx, set: Omit<Task, 'id' | 'steps' | 'minutes'> & { minutes?: number }, wrongEstimate = 0, least = 5): Task | null {
   if (set.questions < least) return null;
   const t = { ...set, subtopics: setSubtopics(set, ctx.had) };
-  const minutes = t.minutes ?? Math.round(t.questions * minutesPerQuestion(ctx.state, t.subject, t.bank));
+  const minutes = t.minutes ?? minutesFor(ctx.state, t);
   // the same set twice (a second pass on the same topic) becomes one bigger set
   const same = ctx.tasks.find(
     (x) => x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && x.mode !== 'mock' && x.topics.join() === t.topics.join(),
@@ -172,7 +179,15 @@ function addTask(ctx: Ctx, set: Omit<Task, 'id' | 'steps' | 'minutes'> & { minut
   return task;
 }
 
-const qForMinutes = (ctx: Ctx, code: SubjectCode, minutes: number) => down5(minutes / minutesPerQuestion(ctx.state, code));
+const qForMinutes = (ctx: Ctx, code: SubjectCode, minutes: number, mode?: Mode, topics?: string[], bank: Bank = 'atplq') =>
+  down5(minutes / minutesPerQuestion(ctx.state, code, bank, { topics, mode }));
+/** Minutes per new question in a topic, on the subtopics the next `n` of them come from. */
+const perNew = (ctx: Ctx, m: TopicModel, n: number, bank: Bank) =>
+  minutesPerQuestion(ctx.state, m.subject, bank, {
+    topics: [m.id],
+    subtopics: setSubtopics({ topics: [m.id], subtopics: subtopicsFor(m, n) }, ctx.had),
+    mode: 'unseen',
+  });
 const label = (id: string) => topicById(id)?.topic.id ?? id;
 
 /* ---------- reviews ---------- */
@@ -215,7 +230,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     const key = d.m.subject + mode;
     const g = groups.get(key) ?? { code: d.m.subject, mode, items: [] };
     if (g.items.length >= 3) continue;
-    const per = minutesPerQuestion(state, d.m.subject);
+    const per = minutesPerQuestion(state, d.m.subject, bank, { topics: [d.m.id], mode });
     const n = Math.min(reviewSize(d.m, d.step, cfg.keepMark), down5(left / per));
     // five questions round off a set, but are not worth one (two tests in the bank) of their own
     if (n < (g.items.length ? 5 : 10)) continue;
@@ -379,24 +394,25 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
   const plan = (t: string, n: number) => ctx.planned.set(`${bank}|${t}`, plannedOf(t) + n);
   for (const [i, c] of picks.entries()) {
     const share = i === picks.length - 1 ? minutes - used : (minutes * Math.sqrt(c.pace)) / U;
-    let q = qForMinutes(ctx, c.code, share);
-    if (q < 10) continue;
+    if (qForMinutes(ctx, c.code, share, 'unseen', undefined, bank) < 10) continue;
+    let room = share;
     // a set of an earlier pass takes small rests too, unless it is one for today's lesson
     let last: Task | null =
       ctx.tasks
         .filter((x) => x.bank === bank && x.subject === c.code && x.mode === 'unseen' && !x.topics.some((t) => lessons.has(t)))
         .at(-1) ?? null;
     for (const t of topicOrder(model, c.topics)) {
-      if (q < 5) break;
       const m = model.topics[t];
       const before = plannedOf(t);
       // the last few questions of a topic still make a five, once
       const left = before ? down5(unseenLeft(m) - before) : Math.max(5, down5(unseenLeft(m)));
-      const n = Math.min(q, 50, left);
+      // as many as fit at your pace in this topic
+      const per = perNew(ctx, m, Math.min(50, left), bank);
+      const n = Math.min(down5(room / per + 1e-6), 50, left);
       if (n < 5) continue;
       // a small rest is not worth a set of its own: it joins the set before as one more topic
       if (n < SMALL_SET && last && last.topics.length < 3) {
-        const extra = Math.round(n * minutesPerQuestion(state, c.code, bank));
+        const extra = Math.round(n * per);
         last.topics = [...last.topics, t];
         if (bank === 'atplq') last.subtopics = [...(last.subtopics ?? []), ...subtopicsFor(m, n)];
         last.subtopics = setSubtopics(last, ctx.had);
@@ -404,7 +420,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
         last.minutes += extra;
         last.steps = stepsFor(last, state.settings);
         ctx.budget -= extra;
-        q -= n;
+        room -= n * per;
         used += extra;
         plan(t, n);
         last = joinSame(ctx, last);
@@ -422,7 +438,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
         reason: `${cov ? `${cov} % of this topic seen so far` : 'Not started yet'}${bank === 'atplq' && lbaWeight(t) >= LBA_HEAVY ? '; counts a lot in the LBA' : ''}${exam ? `; ${exam.name} on ${fmtDate(exam.date)}` : ''}${m.score != null && m.score < PASS_MARK ? `; recent score ${Math.round(m.score)} %, read every explanation` : ''}.`,
       });
       if (task) {
-        q -= n;
+        room -= n * per;
         used += task.minutes;
         plan(t, n);
         last = task;
@@ -457,9 +473,9 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
   for (const most of [MIXED_MAX, MIXED_MOST])
     for (const c of open) {
       const before = given.get(c) ?? 0;
-      const q = Math.min(most - before, qForMinutes(ctx, c, ctx.budget));
-      if (q < 10) continue;
       const all = availableTopics(state, c, date, phase);
+      const q = Math.min(most - before, qForMinutes(ctx, c, ctx.budget, 'mixed', all, bank));
+      if (q < 10) continue;
       addTask(ctx, {
         bank,
         subject: c,
@@ -496,11 +512,8 @@ function todaysLessons(ctx: Ctx, share: number) {
     const m = ctx.atplq.topics[topic];
     if (!m || unseenLeft(m) < 5) continue;
     // on a full day at least 10 questions on the first lessons rather than too few on each
-    const n = Math.min(
-      30,
-      down5(unseenLeft(m)),
-      qForMinutes(ctx, m.subject, Math.min(Math.max(per, 10 * minutesPerQuestion(ctx.state, m.subject)), left)),
-    );
+    const each = perNew(ctx, m, Math.min(30, down5(unseenLeft(m))), 'atplq');
+    const n = Math.min(30, down5(unseenLeft(m)), down5(Math.min(Math.max(per, 10 * each), left) / each + 1e-6));
     const t = addTask(ctx, {
       bank: 'atplq',
       subject: m.subject,
@@ -549,7 +562,8 @@ function lessonFreetas(ctx: Ctx): boolean {
             )
           : unseenLeft(m);
         const all = Math.floor(unseen);
-        const n = Math.min(all, Math.floor(left / minutesPerQuestion(state, m.subject, 'freetas')));
+        const each = minutesPerQuestion(state, m.subject, 'freetas', { topics: [topic], subtopics: subs, mode: 'unseen' });
+        const n = Math.min(all, Math.floor(left / each));
         const when = back === 0 ? `Today’s lesson${e.start ? ` at ${e.start}` : ''}` : `Your lesson on ${fmtDate(day)}`;
         if (n < 5) {
           // say why, so a missing set never looks like a fault (only for today's lesson, not again each day after)
@@ -613,16 +627,17 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
     .slice(0, minutes >= 150 ? 3 : 2);
   let left = minutes;
   for (const [i, [code, ps]] of subjects.entries()) {
-    const room = left / (subjects.length - i);
-    let q = Math.floor(room / minutesPerQuestion(state, code, 'freetas'));
+    let room = left / (subjects.length - i);
     const picked: PoolTopic[] = [];
     let n = 0;
     for (const p of ps) {
-      if (q < 5 || picked.length >= 3) break;
-      const k = Math.min(p.left, q);
+      if (picked.length >= 3) break;
+      const per = minutesPerQuestion(state, code, 'freetas', { topics: [p.topic], mode: 'unseen' });
+      const k = Math.min(p.left, Math.floor(room / per));
+      if (room / per < 5) break;
       picked.push(p);
       n += k;
-      q -= k;
+      room -= k * per;
     }
     if (n < 5) continue;
     const all = win.pool.filter((p) => p.subject === code).reduce((a, p) => a + p.left, 0);
@@ -644,7 +659,6 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
  * For the test over all others (PT6), where going over your mistakes is worth more than every question once.
  */
 function ptWrong(ctx: Ctx, win: PtWindow, minutes: number) {
-  const { state } = ctx;
   const bySubject = new Map<SubjectCode, PoolTopic[]>();
   for (const p of [...win.pool].filter((p) => p.wrong >= 3).sort((a, b) => b.wrong - a.wrong))
     bySubject.set(p.subject, [...(bySubject.get(p.subject) ?? []), p]);
@@ -654,9 +668,10 @@ function ptWrong(ctx: Ctx, win: PtWindow, minutes: number) {
   let left = minutes;
   for (const [i, [code, ps]] of subjects.entries()) {
     const picked = ps.slice(0, 3);
+    const topics = picked.map((p) => p.topic);
     const open = ps.reduce((a, p) => a + p.wrong, 0);
     const room = left / (subjects.length - i);
-    const n = Math.min(down5(picked.reduce((a, p) => a + p.wrong, 0)), down5(room / minutesPerQuestion(state, code, 'freetas')));
+    const n = Math.min(down5(picked.reduce((a, p) => a + p.wrong, 0)), qForMinutes(ctx, code, room, 'wrong', topics, 'freetas'));
     if (n < 5) continue;
     const task = addTask(
       ctx,
@@ -703,7 +718,7 @@ function ptNote(ctx: Ctx, win: PtWindow) {
 
 /** The test FreeTAS is for on this day, without what you said you have not had yet. */
 function windowOf(ctx: Ctx): PtWindow | null {
-  const win = ptWindow(ctx.state, ctx.date, ctx.freetasAll, (c) => minutesPerQuestion(ctx.state, c, 'freetas'));
+  const win = ptWindow(ctx.state, ctx.date, ctx.freetasAll, (c, on) => minutesPerQuestion(ctx.state, c, 'freetas', on));
   const { closed, partial } = ctx.had;
   if (!win || !win.pool.some((p) => closed.has(p.topic) || partial.has(p.topic))) return win;
   const pool = win.pool
@@ -742,7 +757,16 @@ function ptDebrief(ctx: Ctx) {
     .filter((m) => m && m.wrongOpen >= 1 && !closed.has(m.id))
     .sort((a, b) => b.wrongOpen - a.wrongOpen);
   const wrong = topics.reduce((a, m) => a + m.wrongOpen, 0);
-  const q = Math.min(25, qForMinutes(ctx, code, ctx.budget * 0.35));
+  const q = Math.min(
+    25,
+    qForMinutes(
+      ctx,
+      code,
+      ctx.budget * 0.35,
+      wrong >= 10 ? 'wrong' : 'mixed',
+      wrong >= 10 ? topics.slice(0, 3).map((m) => m.id) : undefined,
+    ),
+  );
   if (q < 10) return;
   addTask(ctx, {
     bank: 'atplq',
@@ -799,8 +823,8 @@ function focusPart(ctx: Ctx, f: FocusDay): boolean {
   };
   for (let i = 0; i < 2 && ctx.budget - stop >= 15; i++) if (!unseenFor(ctx, ctx.budget - stop, 'atplq', [code], open)) break;
   if (ctx.budget - stop >= 15) {
-    const q = qForMinutes(ctx, code, ctx.budget - stop);
     const topics = open(code);
+    const q = qForMinutes(ctx, code, ctx.budget - stop, 'mixed', topics);
     const whole = topics.length === SUBJECT[code].topics.length;
     if (q >= 10)
       addTask(ctx, {
@@ -884,7 +908,7 @@ function ptPrepDay(ctx: Ctx) {
       subject: c,
       mode: 'mixed',
       topics: wholeSubject(ctx.state, c, ctx.date),
-      questions: qForMinutes(ctx, c, ft - spent),
+      questions: qForMinutes(ctx, c, ft - spent, 'mixed', undefined, 'freetas'),
       reason: `Practise ${SUBJECT[c].short} for ${pt.name}.`,
     });
   }
@@ -969,7 +993,7 @@ function mockDay(ctx: Ctx) {
       subject: w2,
       mode: 'wrong',
       topics: [],
-      questions: Math.min(30, qForMinutes(ctx, w2, ctx.budget * 0.5)),
+      questions: Math.min(30, qForMinutes(ctx, w2, ctx.budget * 0.5, 'wrong')),
       reason: 'Wrong answers of your weakest subject today, while the mock is fresh.',
     });
   if (ctx.budget >= 15) unseenFor(ctx, ctx.budget);
@@ -983,7 +1007,7 @@ function lbaDay(ctx: Ctx, next: SubjectCode[], label: string) {
       subject: c,
       mode: 'wrong',
       topics: [],
-      questions: Math.min(15, qForMinutes(ctx, c, ctx.budget / (next.length - i))),
+      questions: Math.min(15, qForMinutes(ctx, c, ctx.budget / (next.length - i), 'wrong')),
       reason: `${label}: light touch only, then stop and sleep.`,
     });
 }
@@ -1074,7 +1098,7 @@ export function catchUpFor(state: PlannerState, date: ISODate, budget: number): 
       : usual;
     const done = state.logs
       .filter((l) => l.date === d && l.mode !== 'preview')
-      .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
+      .reduce((a, l) => a + (l.minutes ?? minutesFor(state, l)), 0);
     // a day with nothing done counts whole; a day with more than planned makes up for it. A day with only
     // part done counts neither way: results often reach the planner only in part
     net += done <= 0 ? planned : -Math.max(0, done - planned);
@@ -1312,9 +1336,7 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
       return cut;
     });
   const keptKeys = new Set(kept.filter((t) => !ended.has(t.id)).map(taskKey));
-  const outside = todays
-    .filter((l) => !l.taskId || !doneIds.has(l.taskId))
-    .reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0);
+  const outside = todays.filter((l) => !l.taskId || !doneIds.has(l.taskId)).reduce((a, l) => a + (l.minutes ?? minutesFor(state, l)), 0);
   let room =
     Math.round(fresh.minutesAvailable * (fresh.learnedShare ?? 1)) +
     (fresh.catchUp ?? 0) -

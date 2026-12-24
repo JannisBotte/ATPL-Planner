@@ -3,6 +3,7 @@
  * bank: the planner uses it only to get ready for a progress test, early enough to get through the
  * test's questions by its first day, and ATPLQ on every other day. Pure.
  */
+import type { PaceSet } from './pace';
 import { addDays } from '../domain/dates';
 import { FREETAS_PT_POOLS, isCumulativePt, ptKey, ptPoolOf } from '../domain/freetasPts';
 import { SUBJECT } from '../domain/syllabus';
@@ -84,13 +85,17 @@ export function ptWindow(
   state: PlannerState,
   date: ISODate,
   model: Model,
-  minutesPerQuestion: (code: SubjectCode) => number,
+  minutesPerQuestion: (code: SubjectCode, on: Omit<PaceSet, 'subject' | 'bank'>) => number,
 ): PtWindow | null {
   const pt = progressTests(state).find((e) => e.date > date);
   if (!pt || addDays(date, PT_LOOKAHEAD) < pt.date) return null;
   const pool = ptPool(state, pt, model);
   const cumulative = isCumulativePt(pt.name);
-  const need = pool.reduce((a, p) => a + (cumulative ? p.wrong : p.left) * minutesPerQuestion(p.subject), 0);
+  const need = pool.reduce(
+    (a, p) =>
+      a + (cumulative ? p.wrong : p.left) * minutesPerQuestion(p.subject, { topics: [p.topic], mode: cumulative ? 'wrong' : 'unseen' }),
+    0,
+  );
   const prep = phaseOf(date, state).phase === 'ptPrep';
   if (prep) return { pt, pool, need, prep, cumulative };
   if (need <= 0) return null;

@@ -4,7 +4,7 @@ import type { ISODate, PlannerState, ResultLog, SubjectCode, Task } from '../dom
 import { stepsFor } from './clickpath';
 import { restingSubjects, weakTopics, wrongTopics } from './insights';
 import { hadSoFar, nextExamFor, setSubtopics } from './phases';
-import { minutesPerQuestion } from './planner';
+import { minutesFor } from './planner';
 
 /** A set to do on top of a finished day, and why it is suggested. */
 export interface ExtraSet {
@@ -97,7 +97,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       mode: 'wrong' as const,
       topics: miss.topics,
       questions: q,
-      minutes: Math.round(q * minutesPerQuestion(state, miss.subject, miss.bank)),
+      minutes: minutesFor(state, { ...miss, mode: 'wrong', questions: q }),
       reason: `${miss.pct}\u00a0% today`,
     };
     push(
@@ -124,7 +124,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       mode: 'review' as const,
       topics: [w.id],
       questions: WEAK_SET,
-      minutes: Math.round(WEAK_SET * minutesPerQuestion(state, w.subject, 'atplq')),
+      minutes: minutesFor(state, { bank: 'atplq', subject: w.subject, mode: 'review', topics: [w.id], questions: WEAK_SET }),
       reason: `Weak topic: ${w.score}\u00a0% recently`,
     };
     push(
@@ -170,7 +170,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
       mode: 'unseen' as const,
       topics: last.topics,
       questions: WEAK_SET,
-      minutes: Math.round(WEAK_SET * minutesPerQuestion(state, last.subject, last.bank)),
+      minutes: minutesFor(state, { ...last, subtopics: undefined, mode: 'unseen', questions: WEAK_SET }),
       reason: 'More new questions',
     };
     add(

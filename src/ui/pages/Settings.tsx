@@ -645,7 +645,7 @@ export default function SettingsPage() {
                 checked={learn.pace}
                 onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
               />
-              My pace per subject: set sizes follow how long you really take{' '}
+              My pace: set sizes follow how long you really take in each subject, topic and subtopic{' '}
               {sp
                 ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
                 : '(save minutes with your sets to measure it)'}

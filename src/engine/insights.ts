@@ -18,7 +18,8 @@ import {
   progressTests,
   subjectStatusOn,
 } from './phases';
-import { availableTopics, forecast, minutesPerQuestion } from './planner';
+import { availableTopics, forecast, minutesFor, minutesPerQuestion } from './planner';
+import type { PaceSet } from './pace';
 import { stepsFor } from './clickpath';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
@@ -341,7 +342,7 @@ export function ptStart(state: PlannerState, date: ISODate, pt: Exam, model?: Mo
   const earliest = addDays(pt.date, -PT_LOOKAHEAD);
   if (earliest > d) d = earliest;
   const m = model ?? buildModel(state, date, 'freetas');
-  const mpq = (c: SubjectCode) => minutesPerQuestion(state, c, 'freetas');
+  const mpq = (c: SubjectCode, on: Omit<PaceSet, 'subject' | 'bank'>) => minutesPerQuestion(state, c, 'freetas', on);
   for (; d < pt.date && (!until || d <= until); d = addDays(d, 1)) if (ptWindow(state, d, m, mpq)?.pt.id === pt.id) return d;
   return null;
 }
@@ -492,7 +493,7 @@ export function restingSubjects(state: PlannerState, date: ISODate, planned: Sub
       mode: 'review' as const,
       topics: weakest,
       questions: RESTING_QUESTIONS,
-      minutes: Math.round(RESTING_QUESTIONS * minutesPerQuestion(state, code, 'atplq')),
+      minutes: minutesFor(state, { bank: 'atplq', subject: code, mode: 'review', topics: weakest, questions: RESTING_QUESTIONS }),
       reason: `Not practised for ${days} days`,
     };
     out.push({ subject: code, last: at, days, set: { ...task, steps: stepsFor(task, state.settings) } });
@@ -525,7 +526,7 @@ export interface StudyTime {
 }
 
 /** A result's minutes: as entered or timed, else estimated from its questions at your pace. */
-const logMinutes = (state: PlannerState, l: ResultLog) => l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank);
+const logMinutes = (state: PlannerState, l: ResultLog) => l.minutes ?? minutesFor(state, l);
 
 /** How long you studied per day over the last `n` days up to the date (lesson previews left out). */
 export function studyTime(state: PlannerState, date: ISODate, n = TIME_DAYS): StudyTime {
@@ -644,7 +645,7 @@ export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: 
         topics: [t.id],
         ...(had.partial.has(t.id) ? { subtopics: had.partial.get(t.id) } : {}),
         questions,
-        minutes: Math.round(questions * minutesPerQuestion(state, t.subject, bank)),
+        minutes: minutesFor(state, { bank, subject: t.subject, mode: 'wrong', topics: [t.id], questions }),
         reason: `${wrong} wrong answers still open`,
       };
       out.push({
@@ -839,7 +840,7 @@ export function daySummary(state: PlannerState, date: ISODate): DaySummary {
   return {
     questions: logs.reduce((a, l) => a + l.questions, 0),
     avg: scoreOf(logs),
-    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0)),
+    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? minutesFor(state, l)), 0)),
     minutesEstimated: logs.some((l) => l.minutes == null),
     bySubject,
     usual: {
@@ -892,7 +893,7 @@ export function yearReview(state: PlannerState, year: number): YearReview | null
     from: days[0],
     questions: logs.reduce((a, l) => a + l.questions, 0),
     avg: scoreOf(logs),
-    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? l.questions * minutesPerQuestion(state, l.subject, l.bank)), 0)),
+    minutes: Math.round(logs.reduce((a, l) => a + (l.minutes ?? minutesFor(state, l)), 0)),
     studyDays: days.length,
     longestStreak,
     topSubject: top ? { subject: top[0], questions: top[1] } : null,
