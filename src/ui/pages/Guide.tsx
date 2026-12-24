@@ -152,6 +152,11 @@ export default function Guide() {
                 write under Settings › Motivation.
               </li>
               <li>
+                <b>Today’s flight</b> on top of Momentum: every set done takes your aircraft on, and the last one lands it at the next
+                airport. A day left unfinished flies to the same airport the next day. The aircraft grows with your rank, from the trainer
+                to the long-haul jet, and the airports you reached are listed when you tap the band.
+              </li>
+              <li>
                 <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student
                 pilot, First solo … Captain, by questions answered), how far the next rank is and what today’s sets add, and your days this
                 week. Tap it for the climb through all ranks, the logbook of the last 4 weeks (rest days keep your run, a day without

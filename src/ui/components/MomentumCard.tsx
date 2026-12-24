@@ -15,9 +15,12 @@ import {
   type Goal,
   type Rank,
 } from '../../engine/momentum';
+import { aircraftOf, flightOf, reached, type Airport } from '../../engine/flights';
 import { doneIds } from '../../engine/setDone';
 import { usePlanner } from '../hooks';
+import Aircraft from './Aircraft';
 import Epaulette from './Epaulette';
+import FlightScene from './FlightScene';
 import Icon, { type IconName } from './Icon';
 
 const n = (x: number) => x.toLocaleString('en-GB');
@@ -51,6 +54,7 @@ function Ladder({ rank }: { rank: Rank }) {
         const state = level < rank.level ? 'had' : level === rank.level ? 'now' : level === rank.level + 1 ? 'next' : 'ahead';
         return (
           <li key={r.name} className={state} aria-current={state === 'now' ? 'step' : undefined}>
+            <Aircraft kind={aircraftOf(level)} />
             <Epaulette level={level} />
             <span className="mo-step" style={{ height: 10 + i * 6 }}>
               {state === 'next' && <i style={{ height: `${Math.max(6, rank.progress * 100)}%` }} />}
@@ -127,6 +131,19 @@ function Earned({ all }: { all: Badge[] }) {
   );
 }
 
+/** The airports reached, one for every day with all sets done. */
+function Airports({ list }: { list: Airport[] }) {
+  return (
+    <ul className="mo-ports">
+      {list.map((a) => (
+        <li key={a.code}>
+          <b>{a.code}</b> {a.city}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Said for a moment when a result of today comes in: what it added and what is left to the next rank. */
 function Gain({ today, rank, run }: { today: number; rank: Rank; run: number }) {
   const before = useRef(today);
@@ -181,11 +198,13 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
       best: longestRun(s, date),
       all: badges(s, date),
       goals: nextGoals(s, date),
+      flight: flightOf(s, plan),
+      ports: reached(s, date),
       ahead: plan.tasks.filter((t) => t.mode !== 'preview' && !done.has(t.id)).reduce((a, t) => a + t.questions, 0),
     };
   }, [s, date, on, plan]);
   if (!data) return null;
-  const { rank, weeks, run, best, all, goals, ahead } = data;
+  const { rank, weeks, run, best, all, goals, ahead, flight, ports } = data;
   const week = weeks[weeks.length - 1];
   const today = week.find((d) => d.date === date);
   const pct = rank.progress * 100;
@@ -194,6 +213,7 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
   const promoted = !!rank.next && ahead >= rank.next.left;
   return (
     <section className={`momentum${open ? ' open' : ''}`} aria-label="Momentum">
+      {flight && <FlightScene flight={flight} level={rank.level} hour={new Date().getHours()} />}
       <button type="button" className="mo-strip" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Epaulette level={rank.level} />
         <span className="mo-who">
@@ -273,6 +293,13 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
               <Goals goals={goals} />
               {all.length > 0 && <Earned all={all} />}
             </div>
+          </div>
+          <div>
+            <div className="mo-head">
+              <h2>Airports</h2>
+              <span className="sm mut">{ports.length ? `${ports.length} reached` : 'Do every set of a day to land at your first one'}</span>
+            </div>
+            {ports.length > 0 && <Airports list={ports} />}
           </div>
         </div>
       )}
