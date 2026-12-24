@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { along, boxOf, distance, heading, project, route, WORLD } from './flightMap';
+import { AIRPORTS, type Leg } from './flights';
+
+const at = (code: string) => AIRPORTS.find((a) => a.code === code)!;
+const leg = (a: string, b: string): Leg => ({ from: at(a), to: at(b) });
+
+describe('the flight map', () => {
+  it('measures great circles in nautical miles', () => {
+    expect(distance(leg('EDDF', 'EDDM'))).toBeCloseTo(162, -1);
+    // London to New York is about 2,990 NM
+    expect(Math.abs(distance(leg('EGLL', 'KJFK')) - 2991)).toBeLessThan(15);
+  });
+
+  it('starts and ends at the airports and curves north across the Atlantic', () => {
+    const l = leg('EGLL', 'KJFK');
+    const [a, b] = [project(l.from.lat, l.from.lon), project(l.to.lat, l.to.lon)];
+    expect(along(l, 0).x).toBeCloseTo(a.x, 3);
+    expect(along(l, 1).y).toBeCloseTo(b.y, 3);
+    expect(along(l, 0.5).y).toBeLessThan((a.y + b.y) / 2);
+    expect(Math.abs(heading(l, 0.5))).toBeGreaterThan(90);
+  });
+
+  it('breaks a route at the date line instead of crossing the whole map', () => {
+    expect(route(leg('NFFN', 'PHNL')).match(/M/g)).toHaveLength(2);
+    expect(route(leg('EDDF', 'EDDM')).match(/M/g)).toHaveLength(1);
+    // to the east although the x of Hawaii is smaller
+    expect(Math.abs(heading(leg('NFFN', 'PHNL'), 0.5))).toBeLessThan(90);
+  });
+
+  it('shows every airport inside the map and the part it picks', () => {
+    for (const n of [1, 2, 10, 33, AIRPORTS.length]) {
+      const ports = AIRPORTS.slice(0, n);
+      const b = boxOf(ports);
+      expect(b.w).toBeCloseTo(b.h * 2);
+      expect(b.y >= 0 && b.y + b.h <= WORLD.h + 0.01 && b.x >= 0 && b.x + b.w <= WORLD.w).toBe(true);
+      for (const p of ports.map((a) => project(a.lat, a.lon)))
+        expect(p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h, `${n}`).toBe(true);
+    }
+  });
+});

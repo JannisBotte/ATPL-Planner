@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { DayPlan, ResultLog, Task } from '../domain/types';
-import { AIRPORTS, flightOf, reached } from './flights';
+import { AIRPORTS, flightOf, legsFlown } from './flights';
 
 const task = (id: string): Task => ({
   id,
@@ -41,8 +41,8 @@ describe('the study day as a flight', () => {
   it('goes on with every set and lands with the last', () => {
     const s = state([done(A, 't1')]);
     expect(flightOf(s, plan(A))).toMatchObject({ no: 1, from: AIRPORTS[0], to: AIRPORTS[1], sets: 2, done: 1 });
-    expect(reached(s, A)).toEqual([]);
-    expect(reached(state([done(A, 't1'), done(A, 't2')]), A)).toEqual([AIRPORTS[1]]);
+    expect(legsFlown(s, A)).toEqual([]);
+    expect(legsFlown(state([done(A, 't1'), done(A, 't2')]), A)).toEqual([{ from: AIRPORTS[0], to: AIRPORTS[1] }]);
   });
 
   it('starts the next day where it landed, or tries the same airport again', () => {
