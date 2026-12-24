@@ -3535,7 +3535,7 @@ b[data-sg],
 }
 .cf-row {
   display: grid;
-  grid-template-columns: 3.5rem minmax(4rem, 1fr) auto auto;
+  grid-template-columns: 3.5rem minmax(4rem, 1fr) 12.5rem 14.5rem;
   align-items: center;
   gap: 4px 14px;
   padding: 8px 0;
@@ -3555,12 +3555,6 @@ b[data-sg],
   height: 100%;
   background: var(--c-plan);
 }
-.cf-row.behind .cf-bar i {
-  background: var(--c-lba);
-}
-.cf-row.onTrack .cf-bar i {
-  background: var(--c-ok);
-}
 .cf-pace {
   color: var(--mut);
   white-space: nowrap;
@@ -3570,8 +3564,7 @@ b[data-sg],
   color: var(--ink);
 }
 .cf-end {
-  justify-self: end;
-  text-align: right;
+  text-align: left;
 }
 .chip-s {
   display: inline-block;
