@@ -18,7 +18,7 @@ const versionFile = (): Plugin => ({
 /** Files from public/ the app shell needs offline (the rest are icons for installing). */
 const PUBLIC_FILES = ['manifest.webmanifest', 'logo.svg', 'favicon.png', 'apple-touch-icon.png', 'icon-192.png'];
 
-/** sw.js: keeps this build's files for offline use; not the PDF reader or the accounts' SDK (loaded and kept only when used). */
+/** sw.js: keeps this build's files for offline use; not the PDF reader, the pictures of the Earth or the accounts' SDK (loaded and kept only when used). */
 const offlineWorker = (): Plugin => ({
   name: 'offline-worker',
   apply: 'build',
@@ -33,7 +33,7 @@ const offlineWorker = (): Plugin => ({
       );
     };
     const own = Object.keys(bundle).filter(
-      (f) => !f.endsWith('.map') && !/(^|\/)pdf[.-]/.test(f) && !accounts(f) && f !== 'index.html' && f !== 'version.json',
+      (f) => !f.endsWith('.map') && !/(^|\/)pdf[.-]|\.webp$/.test(f) && !accounts(f) && f !== 'index.html' && f !== 'version.json',
     );
     const files = ['./', ...own.map((f) => `./${f}`), ...PUBLIC_FILES.map((f) => `./${f}`)];
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(`atpl-${BUILD.commit}-${BUILD.builtAt}`, files) });

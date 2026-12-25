@@ -1,0 +1,577 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
+import { fmtDate } from '../../domain/dates';
+import type { ISODate } from '../../domain/types';
+import { distance, network } from '../../engine/flightMap';
+import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
+import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
+import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
+import { makeBall, type Ball } from '../earth/ball';
+import { PLANE } from './FlightRow';
+import Icon from './Icon';
+
+const n = (x: number) => Math.round(x).toLocaleString('en-GB');
+const count = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ? one : more}`;
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GOLD = '#f4c95d';
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const [NEAREST, FARTHEST] = [6, 0.8];
+
+interface Camera extends Spot {
+  zoom: number;
+}
+interface Props {
+  legs: Leg[];
+  days: ISODate[];
+  today: Flight | null;
+  /** The destination you chose, and the flights until you land there. */
+  wish: { to: Airport; left: number } | null;
+  /** Whether you may choose one now. */
+  free: boolean;
+  onChoose: (to: Airport) => void;
+  onClose: () => void;
+}
+
+/** The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. */
+export default function Globe({ legs, days, today, wish, free, onChoose, onClose }: Props) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const earth = useRef<HTMLCanvasElement>(null);
+  const air = useRef<HTMLCanvasElement>(null);
+  const side = useRef<HTMLElement>(null);
+  const [sel, setSel] = useState<Airport | null>(null);
+  /** Flights shown while the journey plays again; null when it does not. */
+  const [replay, setReplay] = useState<number | null>(null);
+
+  const shown = replay == null ? legs : legs.slice(0, Math.floor(replay));
+  const pass = useMemo(() => passport(shown, days), [shown.length, legs, days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const routes = useMemo(() => network(shown).map((r) => ({ ...r, way: arc(r.from, r.to) })), [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const visits = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const l of shown) m.set(l.to.code, (m.get(l.to.code) ?? 0) + 1);
+    return m;
+  }, [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ports = useMemo(() => AIRPORTS.map((a) => ({ a, v: vecOf(a) })), []);
+  const done = today?.done ?? 0;
+  const ahead = useMemo(
+    () => (today?.stops ?? []).slice(1).map((to, i) => ({ from: today!.stops[i], to, flown: i < done, way: arc(today!.stops[i], to) })),
+    [today, done],
+  );
+  const here = today?.stops[done] ?? legs.at(-1)?.to ?? AIRPORTS[0];
+  const next = ahead[done];
+
+  const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
+  const move = useRef<{ from: Camera; to: Camera; start: number; ms: number } | null>(null);
+  const spin = useRef({ lat: 0, lon: 0 });
+  const size = useRef({ w: 1, h: 1, dpr: 1 });
+  const wake = useRef(() => {});
+  const paint = useRef<(now: number) => boolean>(() => false);
+
+  const goTo = (s: Spot, zoom: number, ms = 1100) => {
+    const c = cam.current;
+    spin.current = { lat: 0, lon: 0 };
+    // the short way round
+    const lon = c.lon + ((((s.lon - c.lon + 180) % 360) + 360) % 360) - 180;
+    const to = { lat: Math.max(-85, Math.min(85, s.lat)), lon, zoom };
+    if (still()) cam.current = to;
+    else move.current = { from: { ...c }, to, start: performance.now(), ms };
+    wake.current();
+  };
+
+  const radius = (zoom: number) => Math.min(size.current.w, size.current.h) * 0.43 * zoom;
+
+  // what one picture looks like; says whether another one has to follow
+  paint.current = (now) => {
+    const { w, h, dpr } = size.current;
+    let again = false;
+    const m = move.current;
+    if (m) {
+      const t = Math.min(1, Math.max(0, (now - m.start) / m.ms));
+      const k = ease(t);
+      const mix = (a: number, b: number) => a + (b - a) * k;
+      cam.current = { lat: mix(m.from.lat, m.to.lat), lon: mix(m.from.lon, m.to.lon), zoom: mix(m.from.zoom, m.to.zoom) };
+      if (t === 1) move.current = null;
+      again = true;
+    } else if (Math.hypot(spin.current.lat, spin.current.lon) > 0.01) {
+      cam.current.lon += spin.current.lon;
+      cam.current.lat = Math.max(-85, Math.min(85, cam.current.lat + spin.current.lat));
+      spin.current = { lat: spin.current.lat * 0.9, lon: spin.current.lon * 0.9 };
+      again = true;
+    }
+    const c = cam.current;
+    const view = viewOf(c);
+    const r = radius(c.zoom);
+    // the aircraft moves all the time, the Earth is drawn anew only when it has to be
+    const key = [c.lat, c.lon, r, w, h, dpr, Math.floor(Date.now() / 6e4)].join();
+    if (key !== drawn.current) {
+      drawn.current = key;
+      ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, view, vecOf(sunAt(new Date())));
+    }
+
+    const g = air.current?.getContext('2d');
+    if (!g) return again;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    if (!ball.current) {
+      g.fillStyle = '#1b4377';
+      g.beginPath();
+      g.arc(w / 2, h / 2, r, 0, 7);
+      g.fill();
+    }
+    const at = (v: Vec) => {
+      const p = look(v, view);
+      return { x: w / 2 + p.x * r, y: h / 2 - p.y * r, seen: p.seen };
+    };
+    const line = (way: Vec[], upTo = 1) => {
+      g.beginPath();
+      let on = false;
+      for (const v of way.slice(0, Math.max(2, Math.ceil(way.length * upTo)))) {
+        const p = at(v);
+        if (p.seen) g[on ? 'lineTo' : 'moveTo'](p.x, p.y);
+        on = p.seen;
+      }
+    };
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const x of routes) {
+      const off = sel && x.from !== sel && x.to !== sel;
+      line(x.way);
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.05 : 0.16})`;
+      g.lineWidth = 4 + Math.min(4, x.times);
+      g.stroke();
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.12 : Math.min(0.95, 0.5 + x.times * 0.08)})`;
+      g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
+      g.stroke();
+    }
+    if (replay == null)
+      for (const x of ahead) {
+        line(x.way);
+        g.setLineDash(x.flown ? [] : [2, 7]);
+        g.strokeStyle = GOLD;
+        g.globalAlpha = sel && x.from !== sel && x.to !== sel ? 0.25 : 1;
+        g.lineWidth = 2.2;
+        g.stroke();
+        g.setLineDash([]);
+        g.globalAlpha = 1;
+      }
+
+    // the airports: landed at, still to find (a ring), and the chosen one; then as many names as fit
+    const dots = ports.map(({ a, v }) => ({ a, ...at(v), been: visits.get(a.code) ?? 0 })).filter((d) => d.seen);
+    const rank = (d: (typeof dots)[number]) =>
+      (d.a === sel ? 9e4 : 0) +
+      (wish?.to === d.a ? 5e4 : 0) +
+      (today?.stops.includes(d.a) ? 2e4 : 0) +
+      (HUB_CODES.includes(d.a.code) ? 1e4 : 0) +
+      d.been;
+    dots.sort((p, q) => rank(q) - rank(p));
+    for (const d of [...dots].reverse()) {
+      const gold = d.a === wish?.to || (replay == null && today?.stops.includes(d.a));
+      const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : 3;
+      g.beginPath();
+      g.arc(d.x, d.y, d.a === sel ? s + 2 : s, 0, 7);
+      if (d.been || gold) {
+        g.fillStyle = gold ? GOLD : '#fff';
+        g.shadowColor = gold ? GOLD : '#9cd0ff';
+        g.shadowBlur = 8;
+        g.fill();
+        g.shadowBlur = 0;
+      } else {
+        g.fillStyle = 'rgba(8,20,40,.55)';
+        g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.75)';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+      if (d.a === sel) {
+        g.beginPath();
+        g.arc(d.x, d.y, 11, 0, 7);
+        g.strokeStyle = '#fff';
+        g.lineWidth = 1.5;
+        g.stroke();
+      }
+    }
+    const taken: { x: number; y: number; w: number }[] = [];
+    for (const d of dots) {
+      const main = rank(d) >= 1e4;
+      if (!main && c.zoom < (d.been ? 1.15 : 2)) continue;
+      g.font = `${main ? 650 : 500} 13px Inter, system-ui, sans-serif`;
+      const wide = g.measureText(d.a.city).width;
+      const x = Math.max(wide / 2 + 6, Math.min(w - wide / 2 - 6, d.x));
+      const y = d.y + 18;
+      if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 6 && Math.abs(t.y - y) < 17)) continue;
+      taken.push({ x, y, w: wide });
+      g.textAlign = 'center';
+      g.lineWidth = 3.5;
+      g.strokeStyle = 'rgba(4,12,28,.85)';
+      g.strokeText(d.a.city, x, y);
+      g.fillStyle = d.been || main ? '#fff' : 'rgba(255,255,255,.72)';
+      g.fillText(d.a.city, x, y);
+    }
+
+    // the aircraft: on today's next flight, or on the last one while the journey plays again
+    const leg = replay == null ? next : legs[Math.min(legs.length - 1, Math.floor(replay))];
+    if (leg) {
+      const k = replay != null ? replay % 1 : still() ? 0.5 : 0.06 + 0.88 * ((now / 7000) % 1);
+      const [a, b] = [vecOf(leg.from), vecOf(leg.to)];
+      if (replay != null) {
+        line(arc(leg.from, leg.to), k);
+        g.strokeStyle = GOLD;
+        g.lineWidth = 2.2;
+        g.stroke();
+      }
+      const p = at(inAir(a, b, k));
+      const q = at(inAir(a, b, k + 0.01));
+      if (p.seen) {
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(Math.atan2(q.y - p.y, q.x - p.x));
+        g.scale(1.15, 1.15);
+        g.translate(-12, -12);
+        g.lineWidth = 1.6;
+        g.strokeStyle = '#0b1c36';
+        g.fillStyle = GOLD;
+        g.stroke(plane);
+        g.fill(plane);
+        g.restore();
+      }
+      if (!still()) again = true;
+    }
+    return again;
+  };
+  const plane = useMemo(() => new Path2D(PLANE), []);
+  const ball = useRef<Ball | null>(null);
+  const drawn = useRef('');
+  /** This browser cannot draw the pictures of the Earth. */
+  const [plain, setPlain] = useState(false);
+
+  useEffect(() => {
+    const d = dialog.current!;
+    if (!d.open) d.showModal();
+    let id = 0;
+    let on = true;
+    const step = (now: number) => {
+      id = 0;
+      if (on && paint.current(now)) wake.current();
+    };
+    wake.current = () => {
+      if (on && !id) id = requestAnimationFrame(step);
+    };
+    ball.current = makeBall(earth.current!, () => {
+      drawn.current = '';
+      wake.current();
+    });
+    setPlain(!ball.current);
+    const o = new ResizeObserver(([e]) => {
+      const { width: w, height: h } = e.contentRect;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      size.current = { w, h, dpr };
+      for (const c of [earth.current!, air.current!]) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+      }
+      paint.current(performance.now());
+      wake.current();
+    });
+    o.observe(stage.current!);
+    goTo(here, 1, 2400);
+    return () => {
+      on = false;
+      cancelAnimationFrame(id);
+      o.disconnect();
+      ball.current?.free();
+      ball.current = null;
+    };
+    // once, when the globe opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => wake.current());
+
+  // the wheel turns the page unless it is caught here
+  useEffect(() => {
+    const el = stage.current!;
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      move.current = null;
+      const c = cam.current;
+      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, c.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+      wake.current();
+    };
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  // the whole journey again in at most 25 seconds, the view along with the aircraft
+  useEffect(() => {
+    if (replay !== 0) return;
+    const ms = Math.max(90, Math.min(900, 25000 / legs.length));
+    const start = performance.now();
+    let id = 0;
+    const step = (now: number) => {
+      const t = Math.max(0, now - start) / ms;
+      if (t >= legs.length) {
+        setReplay(null);
+        goTo(here, 1.1);
+        return;
+      }
+      const l = legs[Math.floor(t)];
+      const to = spotOf(between(vecOf(l.from), vecOf(l.to), t % 1));
+      const c = cam.current;
+      const dl = ((((to.lon - c.lon + 180) % 360) + 360) % 360) - 180;
+      cam.current = { lat: c.lat + (to.lat - c.lat) * 0.04, lon: c.lon + dl * 0.04, zoom: c.zoom + (1.1 - c.zoom) * 0.05 };
+      setReplay(Math.max(0.001, t));
+      id = requestAnimationFrame(step);
+    };
+    id = requestAnimationFrame(step);
+    stop.current = () => cancelAnimationFrame(id);
+    // runs on its own from the start to the end
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replay === 0]);
+  const stop = useRef(() => {});
+  useEffect(() => () => stop.current(), []);
+
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const drag = useRef({ far: 0, t: 0 });
+  const down = (e: Pointer) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.current.size === 1) drag.current = { far: 0, t: e.timeStamp };
+    move.current = null;
+    spin.current = { lat: 0, lon: 0 };
+  };
+  const slide = (e: Pointer) => {
+    const was = fingers.current.get(e.pointerId);
+    if (!was) return;
+    const all = [...fingers.current.entries()];
+    const now = { x: e.clientX, y: e.clientY };
+    const c = cam.current;
+    if (all.length === 2) {
+      const other = all.find(([id]) => id !== e.pointerId)![1];
+      const gap = (p: typeof now) => Math.hypot(p.x - other.x, p.y - other.y);
+      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, (c.zoom * gap(now)) / Math.max(20, gap(was))));
+      drag.current.far = 99;
+    } else if (all.length === 1) {
+      const k = 180 / Math.PI / radius(c.zoom);
+      const [dx, dy] = [now.x - was.x, now.y - was.y];
+      const turn = { lon: (-dx * k) / Math.max(0.3, Math.cos((c.lat * Math.PI) / 180)), lat: dy * k };
+      c.lon += turn.lon;
+      c.lat = Math.max(-85, Math.min(85, c.lat + turn.lat));
+      spin.current = still() ? { lat: 0, lon: 0 } : turn;
+      drag.current.far += Math.hypot(dx, dy);
+      drag.current.t = e.timeStamp;
+    }
+    fingers.current.set(e.pointerId, now);
+    paint.current(performance.now());
+  };
+  const lift = (e: Pointer) => {
+    if (!fingers.current.delete(e.pointerId) || fingers.current.size) return;
+    // held still before letting go: it stays where it is
+    if (e.timeStamp - drag.current.t > 60) spin.current = { lat: 0, lon: 0 };
+    if (drag.current.far < 6) {
+      const box = stage.current!.getBoundingClientRect();
+      const view = viewOf(cam.current);
+      const r = radius(cam.current.zoom);
+      let best: { a: Airport; d: number } | null = null;
+      for (const { a, v } of ports) {
+        const p = look(v, view);
+        if (!p.seen) continue;
+        const d = Math.hypot(box.x + box.width / 2 + p.x * r - e.clientX, box.y + box.height / 2 - p.y * r - e.clientY);
+        if (d < (best?.d ?? 24)) best = { a, d };
+      }
+      setSel(best?.a ?? null);
+    }
+    wake.current();
+  };
+  const zoom = (k: number) => {
+    const c = cam.current;
+    goTo(c, Math.max(FARTHEST, Math.min(NEAREST, c.zoom * k)), 350);
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    const by = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [12, 0], ArrowDown: [-12, 0] }[e.key];
+    if (by) {
+      e.preventDefault();
+      goTo({ lat: cam.current.lat + by[0], lon: cam.current.lon + by[1] }, cam.current.zoom, 250);
+    } else if (e.key === '+' || e.key === '-') zoom(e.key === '+' ? 1.4 : 1 / 1.4);
+  };
+  const pick = (a: Airport) => {
+    setSel(a);
+    goTo(a, Math.max(1.6, cam.current.zoom));
+    side.current?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
+  };
+
+  // the page of the newest stamp lies open
+  const lastNew = useMemo(() => passport(legs).stamps.at(-1)?.continent, [legs]);
+  const known = new Map(pass.stamps.map((s) => [s.id, s]));
+  const been = sel ? (visits.get(sel.code) ?? 0) : 0;
+  const mine = sel ? network(legs).filter((r) => r.from === sel || r.to === sel) : [];
+  return (
+    <dialog
+      ref={dialog}
+      className="globe"
+      aria-labelledby="globe-h"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <div
+        ref={stage}
+        className="gl-stage"
+        tabIndex={0}
+        role="application"
+        aria-label="Globe with your flights. Arrow keys turn it, plus and minus zoom."
+        onPointerDown={down}
+        onPointerMove={slide}
+        onPointerUp={lift}
+        onPointerCancel={lift}
+        onKeyDown={keys}
+      >
+        <canvas ref={earth} />
+        <canvas ref={air} />
+      </div>
+      <div className="gl-tools">
+        <button type="button" onClick={() => zoom(1.5)} aria-label="Closer">
+          <Icon name="plus" />
+        </button>
+        <button type="button" onClick={() => zoom(1 / 1.5)} aria-label="Farther away">
+          <span aria-hidden="true">−</span>
+        </button>
+        {legs.length > 2 && !still() && (
+          <button
+            type="button"
+            className="gl-play"
+            onClick={() => {
+              if (replay == null) {
+                setSel(null);
+                setReplay(0);
+              } else {
+                stop.current();
+                setReplay(null);
+              }
+            }}
+          >
+            <Icon name={replay == null ? 'play' : 'pause'} />
+            {replay == null ? 'Replay my flights' : `Flight ${Math.min(legs.length, Math.floor(replay) + 1)} of ${legs.length}`}
+          </button>
+        )}
+      </div>
+      <button type="button" className="gl-close" onClick={onClose} aria-label="Close the globe">
+        <Icon name="close" />
+      </button>
+      <aside ref={side} className="gl-side">
+        <h2 id="globe-h">Your world</h2>
+        <dl className="gl-figs">
+          <div>
+            <dd>
+              {pass.stamps.length} <small>of {COUNTRIES.length}</small>
+            </dd>
+            <dt>countries</dt>
+          </div>
+          <div>
+            <dd>
+              {pass.airports} <small>of {AIRPORTS.length}</small>
+            </dd>
+            <dt>airports</dt>
+          </div>
+          <div>
+            <dd>{pass.laps < 10 ? pass.laps.toFixed(1) : n(pass.laps)}×</dd>
+            <dt>around the Earth</dt>
+          </div>
+        </dl>
+
+        <div className="gl-card" role="status">
+          {sel ? (
+            <>
+              <p>
+                <b>{sel.city}</b> <span className="gl-dim">{sel.code}</span>
+                <br />
+                <span className="gl-dim">
+                  {countryOf(sel).name}
+                  {been ? ` · ${count(been, 'landing')} · ${count(mine.length, 'route')}` : ' · not landed there yet'}
+                </span>
+              </p>
+              {wish?.to === sel ? (
+                <p>You land there in {count(wish.left, 'set')}.</p>
+              ) : HUB_CODES.includes(sel.code) ? null : free ? (
+                <button type="button" className="gl-go" onClick={() => onChoose(sel)}>
+                  Fly there next
+                </button>
+              ) : (
+                <p className="gl-dim">
+                  {wish
+                    ? `First to ${wish.to.city}, in ${count(wish.left, 'set')}.`
+                    : 'Finish every set of a day and you choose the next destination.'}
+                </p>
+              )}
+            </>
+          ) : wish ? (
+            <p>
+              <b>On the way to {wish.to.city}</b>
+              <br />
+              <span className="gl-dim">You land there in {count(wish.left, 'set')}.</span>
+            </p>
+          ) : free ? (
+            <p>
+              <b>You choose the next destination</b>
+              <br />
+              <span className="gl-dim">Your reward for a day with every set done. Tap an airport.</span>
+            </p>
+          ) : (
+            <p>
+              {next ? (
+                <b>
+                  Next: {next.from.city} to {next.to.city}, {n(distance(next))} NM
+                </b>
+              ) : (
+                <b>You are in {here.city}</b>
+              )}
+              <br />
+              <span className="gl-dim">Every set is a flight. Finish all sets of a day and you choose a destination.</span>
+            </p>
+          )}
+        </div>
+
+        <h3>Passport</h3>
+        {CONTINENTS.map((c) => {
+          const all = COUNTRIES.filter((x) => x.continent === c);
+          const got = pass.stamps.filter((x) => x.continent === c);
+          return (
+            <details key={c} className="gl-part" open={c === lastNew ? true : undefined}>
+              <summary>
+                <b>{c}</b>
+                <span className="gl-bar" aria-hidden="true">
+                  <i style={{ width: `${(got.length / all.length) * 100}%` }} />
+                </span>
+                <span className="gl-dim">{got.length === all.length ? 'complete' : `${got.length} of ${all.length}`}</span>
+              </summary>
+              <ul className="gl-stamps">
+                {[...all]
+                  .sort((a, b) => Number(known.has(b.id)) - Number(known.has(a.id)))
+                  .map((x, i) => {
+                    const s = known.get(x.id);
+                    const to = s?.first ?? AIRPORTS.find((a) => countryOf(a) === x)!;
+                    return (
+                      <li key={x.id}>
+                        <button
+                          type="button"
+                          className={s ? 'got' : ''}
+                          style={{ rotate: s ? `${((i * 7) % 5) - 2}deg` : undefined }}
+                          title={s ? `${x.name}: first landing in ${s.first.city}` : `${x.name}: not there yet`}
+                          aria-label={s ? `${x.name}, ${count(s.landings, 'landing')}` : `${x.name}, not there yet`}
+                          onClick={() => pick(to)}
+                        >
+                          <b>{x.id}</b>
+                          <small>{s?.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : x.name}</small>
+                        </button>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </details>
+          );
+        })}
+        <p className="gl-dim gl-by">
+          {plain ? 'This browser cannot show the Earth itself, only the flights.' : 'Day and night as they are right now. Pictures: NASA.'}
+        </p>
+      </aside>
+    </dialog>
+  );
+}

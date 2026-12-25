@@ -153,7 +153,10 @@ export default function Guide() {
               </li>
               <li>
                 <b>Today’s flights</b> on top of Momentum: every set done is a flight, out from a hub and back like an airline crew’s
-                roster. Tap the line for the map of your network: short hops first, then all of Europe, then long haul.
+                roster. Tap the line for the map of your network: short hops first, then all of Europe, then long haul.{' '}
+                <b>Open the globe</b> shows the whole world to turn and zoom, with day and night as they are now, your passport with a stamp
+                for each country, and all your flights again as a replay. Finish every set of a day and you choose the next destination
+                there.
               </li>
               <li>
                 <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student

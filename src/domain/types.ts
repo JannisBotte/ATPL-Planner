@@ -251,6 +251,16 @@ export interface FocusDay {
   share: 'most' | 'all';
 }
 
+/** A destination you chose: the next round trip from flight number `at` on goes there. */
+export interface FlightRequest {
+  /** Airport code. */
+  to: string;
+  /** Flights flown when you chose it. */
+  at: number;
+  /** Full days (every planned set done) you had then: the next full day earns the next choice. */
+  full: number;
+}
+
 export interface Motivation {
   /** In your own words: why you are doing this. Shown on the days it is hard. */
   why?: string;
@@ -258,6 +268,8 @@ export interface Motivation {
   game?: boolean;
   /** Ids of badges already announced on Today. */
   seen?: string[];
+  /** Destinations you chose for a flight, the first one first. */
+  requests?: FlightRequest[];
 }
 
 export type ReviewPreset = 'gentle' | 'standard' | 'intense';
