@@ -9,7 +9,7 @@ import Icon from './Icon';
  * One line on Today: the next progress test's FreeTAS questions done so far, while they run (above the sets),
  * or when they start (below them: nothing to do about it today).
  */
-export default function PtProgress({ date, show }: { date: ISODate; show: 'running' | 'coming' }) {
+export default function PtProgress({ date, show, note }: { date: ISODate; show: 'running' | 'coming'; note?: string }) {
   const state = usePlanner();
   const st = ptStatus(state, date);
   if (!st || st.on !== (show === 'running')) return null;
@@ -23,11 +23,12 @@ export default function PtProgress({ date, show }: { date: ISODate; show: 'runni
     );
   const share = st.total ? st.seen / st.total : 0;
   return (
-    <Link to="/exams" className="pt-progress" aria-label={`${name}: ${st.seen} of ${st.total} FreeTAS questions done`}>
+    <Link to="/exams" className="pt-progress" data-tip={note} aria-label={`${name}: ${st.seen} of ${st.total} FreeTAS questions done`}>
       <span>
         <b>{name}</b>
         {st.wrong != null ? ` · ${st.wrong} wrong answers open` : ''} · {st.seen.toLocaleString('en-GB')} of{' '}
-        {st.total.toLocaleString('en-GB')} questions done{st.pct != null ? ` · ${st.pct} % right` : ''}
+        {st.total.toLocaleString('en-GB')} <span className="pt-more">FreeTAS questions</span>
+        {st.pct != null ? ` · ${st.pct}\u00a0%\u00a0right` : ''}
       </span>
       <div className="progress" aria-hidden="true">
         <i style={{ width: `${Math.round(share * 100)}%` }} />

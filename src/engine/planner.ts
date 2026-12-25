@@ -700,6 +700,9 @@ function ptCumulative(ctx: Ctx, win: PtWindow, minutes: number) {
   if (minutes - spent() >= 15) ptFreetas(ctx, win, minutes - spent());
 }
 
+/** Whether a note is the one on FreeTAS for a progress test: Today shows its figures as a line of their own. */
+export const isPtNote = (note: string) => /FreeTAS\) comes first|: FreeTAS for it/.test(note);
+
 /** The note for a day with FreeTAS for a progress test. */
 function ptNote(ctx: Ctx, win: PtWindow) {
   const left = win.pool.reduce((a, p) => a + p.left, 0);
