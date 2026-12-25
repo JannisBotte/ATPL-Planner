@@ -8268,6 +8268,43 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   background: linear-gradient(var(--surface), var(--surface)) center / 100% 8px no-repeat;
   transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
+.fl-choose {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, #e3b34f 20%, var(--surface));
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  text-align: left;
+}
+.fl-choose:hover {
+  background: color-mix(in oklab, #e3b34f 32%, var(--surface));
+}
+.fl-choose .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.fl-choose .icon:last-child {
+  width: 16px;
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+.fl-choose + .mo-strip {
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
+@media (max-width: 560px) {
+  .fl-choose {
+    padding-inline: 16px;
+  }
+}
 .flight.landed :is(.fl-flown, .fl-dot) {
   border-color: var(--ok);
 }

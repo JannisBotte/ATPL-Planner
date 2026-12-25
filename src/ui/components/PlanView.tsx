@@ -122,13 +122,8 @@ export default function PlanView({
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const openId = open === undefined ? nextId : open;
   // all done: the sets fold into one line, so what comes next is near the top
-  const doneLogs = plan.tasks.map((t) => logOf(t.id)).filter((l): l is NonNullable<typeof l> => !!l);
   const allDone = canSave && plan.tasks.length > 0 && doneSet.size === plan.tasks.length;
   const [showDone, setShowDone] = useState(false);
-  const q = doneLogs.reduce((a, l) => a + l.questions, 0);
-  const scored = doneLogs.filter((l) => l.pct != null && l.questions > 0);
-  const n = scored.reduce((a, l) => a + l.questions, 0);
-  const pct = n ? Math.round(scored.reduce((a, l) => a + l.pct! * l.questions, 0) / n) : null;
   const folded = allDone && !showDone;
   return (
     <section aria-label="Sets">
@@ -149,11 +144,7 @@ export default function PlanView({
             <Icon name="check" />
           </span>
           <span>
-            <b>{plan.tasks.length === 1 ? 'The set' : `All ${plan.tasks.length} sets`} done</b>
-            <span className="mut">
-              {' '}
-              · {q} questions{pct != null ? ` at ${pct} %` : ''}
-            </span>
+            <b>{plan.tasks.length === 1 ? 'Today’s set' : `Today’s ${plan.tasks.length} sets`}</b>
           </span>
           <span className="sm mut more">{folded ? 'Show' : 'Hide'}</span>
         </button>

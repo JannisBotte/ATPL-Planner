@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { daySummary } from '../../engine/insights';
@@ -50,16 +50,18 @@ export default function DayCard({ date }: { date: string }) {
       </dl>
       <p className="sm mut day-subjects">
         {d.bySubject.map((x, i) => (
-          <span key={x.subject} className="nw">
-            {i > 0 && ' · '}
-            <b>{SUBJECT[x.subject].short}</b> {x.questions}
-            {x.avg != null && (
-              <>
-                {' '}
-                at <b className={scoreClass(x.avg)}>{x.avg}&nbsp;%</b>
-              </>
-            )}
-          </span>
+          <Fragment key={x.subject}>
+            <span className="nw">
+              <b>{SUBJECT[x.subject].short}</b> {x.questions}
+              {x.avg != null && (
+                <>
+                  {' '}
+                  at <b className={scoreClass(x.avg)}>{x.avg}&nbsp;%</b>
+                </>
+              )}
+              {i < d.bySubject.length - 1 && ' ·'}
+            </span>{' '}
+          </Fragment>
         ))}
       </p>
     </section>

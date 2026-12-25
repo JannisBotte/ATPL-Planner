@@ -93,7 +93,7 @@ export default function DayPanel({
             {on && next.endDate !== next.date
               ? `${next.name} · day ${daysBetween(next.date, date) + 1}/${daysBetween(next.date, next.endDate) + 1}`
               : next
-                ? `${next.name} · ${day(next.date)}${next.endDate !== next.date ? ` – ${day(next.endDate)}` : ''}`
+                ? `${next.name} · ${day(next.date)}${next.endDate !== next.date ? `–${day(next.endDate)}` : ''}`
                 : phase === 'after'
                   ? 'Add your scores'
                   : 'Add your exams'}

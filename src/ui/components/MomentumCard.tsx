@@ -219,6 +219,16 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
   return (
     <section className={`momentum${open ? ' open' : ''}`} aria-label="Momentum">
       {flight && <FlightRow flight={flight} open={open} onToggle={() => setOpen(!open)} />}
+      {/* the reward of a full day, right where the last flight lands */}
+      {free && !open && flight?.done === flight?.sets && (
+        <button type="button" className="fl-choose" onClick={() => setGlobe(true)}>
+          <Icon name="globe" />
+          <span>
+            <b>Full day!</b> Choose where you fly next
+          </span>
+          <Icon name="chevron" />
+        </button>
+      )}
       <button type="button" className="mo-strip" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Epaulette level={rank.level} />
         <span className="mo-who">
