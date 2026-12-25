@@ -1,4 +1,5 @@
 import { look, vecOf, type Vec, type viewOf } from '../../engine/globe';
+import clouds from './clouds.webp';
 import day from './day.webp';
 import lights from './lights.webp';
 
@@ -18,7 +19,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const fragment = (slots: number) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec2 mid; uniform float r, dpr, ready, close; uniform vec3 right, up, front, sun;
-uniform sampler2D day, lights; uniform sampler2DArray sharp;
+uniform sampler2D day, lights, clouds; uniform float sky; uniform sampler2DArray sharp;
 uniform int slot[${COLS * ROWS}]; uniform float shown[${slots}];
 out vec4 color;
 const float PI = 3.14159265;
@@ -62,16 +63,26 @@ void main() {
     vec3 fine = textureGrad(sharp, vec3(fract(cell), float(s0)), dx * k, dy * k).rgb;
     land = mix(land, fine, shown[s0] * smoothstep(.12, .3, z));
   }
+  // clouds, only from far away: over them the light, under them a soft shadow
+  float cloud = 0.;
+  if (sky > 0.) {
+    vec2 drift = vec2(.04, 0.);
+    cloud = textureGrad(clouds, vec2(u, v) + drift, dx, dy).r * sky;
+    vec2 away = vec2(dot(sun, vec3(-n.y, n.x, 0.)), dot(sun, vec3(n.x * n.z, n.y * n.z, n.z * n.z - 1.))) * .003;
+    land *= 1. - .38 * sky * textureGrad(clouds, vec2(u, v) + drift + away, dx, dy).r;
+  }
   float city = textureGrad(lights, vec2(u, v), dx, dy).r;
   float water = smoothstep(.02, .16, land.b - land.r);
   float s = dot(n, sun);
   float light = smoothstep(-.12, .22, s);
   vec3 byDay = land * (.66 + .58 * max(s, 0.));
-  byDay += water * pow(max(dot(reflect(-sun, n), front), 0.), 24.) * vec3(.38, .36, .30);
+  byDay = mix(byDay, vec3(.96, .97, 1.) * (.62 + .42 * max(s, 0.)), cloud);
+  byDay += (1. - cloud) * water * pow(max(dot(reflect(-sun, n), front), 0.), 24.) * vec3(.38, .36, .30);
   // dusk: a warm band where the sun is low
   byDay *= mix(vec3(1.), vec3(1.16, .96, .82), smoothstep(.3, .02, s) * .8);
   // from close by the ground can be made out at night too
-  vec3 byNight = land * mix(vec3(.30, .38, .56), vec3(.42, .50, .68), close) + vec3(.008, .016, .035) + city * vec3(1., .76, .42);
+  vec3 byNight = land * mix(vec3(.30, .38, .56), vec3(.42, .50, .68), close) + vec3(.008, .016, .035) + city * vec3(1., .76, .42) * (1. - .6 * cloud);
+  byNight = mix(byNight, vec3(.20, .25, .36), cloud * .5);
   vec3 c = mix(byNight, byDay, light);
   c = mix(vec3(.05, .13, .27) * (.4 + .6 * light), c, ready);
   c = mix(c, air * (.25 + .75 * light), pow(1. - z, 3.) * .62 * (1. - .5 * close));
@@ -111,7 +122,7 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
   gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
   const at = (name: string) => gl.getUniformLocation(program, name);
   const where = Object.fromEntries(
-    ['mid', 'r', 'dpr', 'ready', 'close', 'right', 'up', 'front', 'sun', 'slot', 'shown'].map((x) => [x, at(x)]),
+    ['sky', 'mid', 'r', 'dpr', 'ready', 'close', 'right', 'up', 'front', 'sun', 'slot', 'shown'].map((x) => [x, at(x)]),
   );
   const fine = gl.getExtension('EXT_texture_filter_anisotropic');
   const crisp = (kind: number) => fine && gl.texParameterf(kind, fine.TEXTURE_MAX_ANISOTROPY_EXT, 8);
@@ -125,18 +136,21 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
     };
     img.src = url;
   };
-  [day, lights].forEach((url, i) => {
-    gl.uniform1i(at(i ? 'lights' : 'day'), i);
-    gl.activeTexture(gl.TEXTURE0 + i);
+  let cloudy = 0;
+  [day, lights, clouds].forEach((url, i) => {
+    // the third place is the sharp pieces'
+    const unit = i === 2 ? 3 : i;
+    gl.uniform1i(at(['day', 'lights', 'clouds'][i]), unit);
+    gl.activeTexture(gl.TEXTURE0 + unit);
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
     load(url, (img) => {
-      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, t);
       // on a phone, or where the chip takes no larger picture, the lights at half their size
       let from: TexImageSource = img;
-      if (i && (phone || gl.getParameter(gl.MAX_TEXTURE_SIZE) < img.width)) {
+      if (i === 1 && (phone || gl.getParameter(gl.MAX_TEXTURE_SIZE) < img.width)) {
         const c = document.createElement('canvas');
         [c.width, c.height] = [img.width / 2, img.height / 2];
         c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
@@ -150,6 +164,7 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       crisp(gl.TEXTURE_2D);
       if (!i) ready = 1;
+      if (i === 2) cloudy = 1;
       onReady();
     });
   });
@@ -232,6 +247,9 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       gl.uniform1f(where.r, r);
       gl.uniform1f(where.dpr, Math.min(2, window.devicePixelRatio || 1));
       gl.uniform1f(where.ready, ready);
+      // the sky clears as you come closer
+      const size = r / Math.min(canvas.width, canvas.height);
+      gl.uniform1f(where.sky, cloudy * 0.85 * Math.max(0, Math.min(1, (0.85 - size) / 0.35)));
       gl.uniform1f(where.close, Math.max(0, Math.min(1, r / Math.min(canvas.width, canvas.height) - 0.5)));
       gl.uniform3fv(where.right, view.right);
       gl.uniform3fv(where.up, view.up);
