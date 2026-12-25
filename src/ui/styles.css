@@ -9189,3 +9189,7 @@ label.chk.learn {
   display: grid;
   gap: 16px;
 }
+
+.pr-weak .pick small {
+  display: block;
+}

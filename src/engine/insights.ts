@@ -2,7 +2,7 @@
  * Short answers to "where do I stand?": how ready you are for an exam, subject by subject, and which
  * topics score lowest. Pure: built from the same model the planner uses.
  */
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, subtopicById } from '../domain/syllabus';
 import { addDays, daysBetween, fmtMinutes, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { plannedSets, type OpenSet } from './openSets';
@@ -78,12 +78,20 @@ export interface WeakTopic {
   title: string;
   score: number;
   lastPractice: ISODate | null;
+  /** The subtopic that pulls it down, when your results name one you have had. */
+  sub?: { id: string; title: string; pct: number };
 }
 
 /** Practised topics with the lowest recent score below the safe mark, lowest first. */
 export function weakTopics(state: PlannerState, n = 5, model?: Model, date?: ISODate): WeakTopic[] {
   const m = model ?? buildModel(state, null, 'atplq');
   const closed = date ? notHadYet(state, date) : new Set<string>();
+  const partial = date ? hadSoFar(state, date).partial : new Map<string, string[]>();
+  const subOf = (t: Model['topics'][string]) => {
+    const title = t.weakSub && subtopicById(t.weakSub.id)?.subtopic.title;
+    const had = partial.get(t.id);
+    return t.weakSub && title && (!had || had.includes(t.weakSub.id)) ? { sub: { ...t.weakSub, title } } : {};
+  };
   return Object.values(m.topics)
     .filter((t) => t.score != null && t.score < SAFE_MARK && t.practices.length > 0 && !closed.has(t.id))
     .sort((a, b) => a.score! - b.score!)
@@ -94,6 +102,7 @@ export function weakTopics(state: PlannerState, n = 5, model?: Model, date?: ISO
       title: SUBJECT[t.subject].topics.find((x) => x.id === t.id)!.title,
       score: Math.round(t.score!),
       lastPractice: t.lastPractice,
+      ...subOf(t),
     }));
 }
 

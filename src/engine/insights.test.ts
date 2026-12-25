@@ -85,6 +85,22 @@ describe('insights', () => {
       ['050-08', 72],
     ]);
   });
+
+  it('names the subtopic that pulls a topic down, unless you have not had it', () => {
+    const parts = [
+      { id: '050-09-01', questions: 10, correct: 9 },
+      { id: '050-09-02', questions: 10, correct: 3 },
+    ];
+    const s: PlannerState = { ...defaultState(), logs: [log('050-09', 60, 20, { parts }), log('050-08', 72)] };
+    expect(weakTopics(s).map((t) => t.sub?.id)).toEqual(['050-09-02', undefined]);
+    expect(weakTopics(s)[0].sub).toMatchObject({ pct: 30 });
+    const unticked: PlannerState = {
+      ...s,
+      subjectStatus: { '050': 'inClass' },
+      settings: { ...s.settings, taughtTopics: { '050-09-01': '2027-01-04' }, notTaught: { '050-09-02': '2027-01-04' } },
+    };
+    expect(weakTopics(unticked, 5, undefined, '2027-01-05').find((t) => t.id === '050-09')?.sub).toBeUndefined();
+  });
 });
 
 describe('week summary', () => {

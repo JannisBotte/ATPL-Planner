@@ -59,7 +59,7 @@ export function studySummary(s: PlannerState, date: ISODate): string {
   const weak = weakTopics(s, 5, m, date);
   if (weak.length)
     lines.push(
-      `Weakest topics: ${weak.map((t) => `${SUBJECT[t.subject].short} ${t.id} ${topicById(t.id)?.topic.title ?? ''} ${t.score} %`).join('; ')}.`,
+      `Weakest topics: ${weak.map((t) => `${SUBJECT[t.subject].short} ${t.id} ${topicById(t.id)?.topic.title ?? ''} ${t.score} %${t.sub ? ` (mostly ${t.sub.title}, ${t.sub.pct} %)` : ''}`).join('; ')}.`,
     );
   return lines.join('\n').slice(0, MAX_STUDY);
 }

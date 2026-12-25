@@ -242,13 +242,14 @@ export default function Practise() {
                     type="button"
                     className="pick"
                     onClick={() => {
-                      go({ topic: w.id, kind: null, bank: null });
+                      go({ topic: w.sub?.id ?? w.id, kind: null, bank: null });
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   >
                     <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b>
                     <span>
                       {w.id} {w.title}
+                      {w.sub && <small className="mut">mostly {w.sub.title}</small>}
                     </span>
                     <b className={cls(w.score)}>{w.score} %</b>
                   </button>
