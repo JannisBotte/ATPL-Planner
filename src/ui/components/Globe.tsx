@@ -17,6 +17,16 @@ const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matche
 const GOLD = '#f4c95d';
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 const [NEAREST, FARTHEST] = [10, 0.8];
+/** The Earth's own lines: the tilt of its axis (23.44°) gives the tropics and the polar circles. */
+const EARTH_LINES = (
+  [
+    ['Arctic Circle', 66.56],
+    ['Tropic of Cancer', 23.44],
+    ['Equator', 0],
+    ['Tropic of Capricorn', -23.44],
+    ['Antarctic Circle', -66.56],
+  ] as const
+).map(([name, lat]) => ({ name, way: Array.from({ length: 361 }, (_, i) => vecOf({ lat, lon: i - 180 })) }));
 
 /** The borders between countries (see borders.ts) as lines on the ball, each with its middle and reach. */
 function bordersOf(path: string): { way: Vec[]; mid: Vec; reach: number }[] {
@@ -183,6 +193,21 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           b.strokeStyle = `rgba(255,255,255,${0.42 * strong})`;
           b.lineWidth = Math.min(1.4, 0.6 + c.zoom * 0.12);
           b.stroke();
+          // the lines of the Earth, fine and dashed, below everything else
+          b.beginPath();
+          for (const { way } of EARTH_LINES) {
+            let on = false;
+            for (const v of way) {
+              const p = look(v, view);
+              if (p.seen) b[on ? 'lineTo' : 'moveTo'](w / 2 + p.x * r, h / 2 - p.y * r);
+              on = p.seen;
+            }
+          }
+          b.setLineDash([5, 6]);
+          b.strokeStyle = `rgba(190,220,255,${0.4 * strong})`;
+          b.lineWidth = 1;
+          b.stroke();
+          b.setLineDash([]);
         }
       }
     }
@@ -314,6 +339,25 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         g.fillText(text, p.x, p.y);
       }
       g.letterSpacing = '0px';
+    }
+
+    // the lines of the Earth, named at their left end in view
+    if (c.zoom > 1.6) {
+      g.textAlign = 'left';
+      g.font = '500 11.5px Inter, system-ui, sans-serif';
+      for (const { name, way } of EARTH_LINES) {
+        const p = way.map(at).find((q) => q.seen && q.x > 12 && q.x < w / 3 && q.y > 70 && q.y < h - 40);
+        if (!p) continue;
+        const wide = g.measureText(name).width;
+        const mid = { x: p.x + wide / 2, y: p.y - 7 };
+        if (taken.some((t) => Math.abs(t.x - mid.x) < (t.w + wide) / 2 + 8 && Math.abs(t.y - mid.y) < 18)) continue;
+        taken.push({ ...mid, w: wide });
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(4,12,28,.55)';
+        g.strokeText(name, p.x, p.y - 6);
+        g.fillStyle = 'rgba(190,220,255,.9)';
+        g.fillText(name, p.x, p.y - 6);
+      }
     }
 
     // other cities, smaller, once you come closer
