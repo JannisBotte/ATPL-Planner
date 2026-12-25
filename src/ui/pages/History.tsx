@@ -33,7 +33,7 @@ const dayTitle = (d: string) =>
   });
 const time = (l: ResultLog) => (l.at ? new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
-/** Weighted average score of results that have one. */
+/** Weighted average of results that have one. */
 function avg(logs: ResultLog[]): number | undefined {
   const s = logs.filter((l) => l.pct != null);
   const n = s.reduce((a, l) => a + l.questions, 0);
@@ -73,7 +73,7 @@ function Doubles() {
 }
 
 /** Days open at first; the ones before are one line each until you open them. */
-const OPEN_DAYS = 2;
+const OPEN_DAYS = 1;
 
 /** One day: its questions and score, and folded out every result. */
 function Day({ date, items, open: first }: { date: string; items: ResultLog[]; open: boolean }) {
@@ -137,7 +137,7 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
                         })}
                       </span>
                     ) : (
-                      refs.length > 0 && <span>{refs.map(refLabel).join(' · ')}</span>
+                      refs.length > 0 && <span className="hist-refs">{refs.map(refLabel).join(' · ')}</span>
                     )}
                     <span className="mut">
                       {l.at && `${time(l)} · `}
@@ -299,11 +299,11 @@ export default function History() {
               </div>
               <div className="kpi">
                 <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
-                <span>average score</span>
+                <span>average</span>
               </div>
               <div className="kpi">
                 <b>{byDay.length}</b>
-                <span>days with practice</span>
+                <span>study days</span>
               </div>
             </div>
 
