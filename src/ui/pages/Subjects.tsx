@@ -189,7 +189,7 @@ export default function Subjects() {
                   <span data-tip={TIP.seen}>Seen</span>
                 </th>
                 <th className="r">
-                  <span data-tip={TIP.score}>Score</span>
+                  <span data-tip={TIP.topicScore}>Score</span>
                 </th>
                 <th className="r">
                   <span data-tip={TIP.openWrong}>Open wrong</span>
@@ -508,7 +508,7 @@ export default function Subjects() {
               <SubjectTiles model={m} open={open} onOpen={setOpen} detail={tileDetail} />
             )}
             <p className="sm mut subj-foot">
-              Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the last 3 sets and the last 2 mocks at
+              Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the score and the last 2 mocks at
               85&nbsp;% or more. The pass mark is 75&nbsp;%; the rest is your margin. Question totals are estimates until the extension
               reads ATPLQ, or you enter them under Settings.
             </p>

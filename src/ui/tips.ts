@@ -40,11 +40,13 @@ export const TIP = {
   phase: 'Where you are in the course; the plan works differently in each phase. The bar shows the way to the LBA.',
   inClass: 'How far your school is with the subject. It decides when the subject gets new questions.',
   seen: 'Coverage: share of the bank’s questions you have answered at least once, from your results in History.',
-  score: 'Average of the last 3 days you practised it, in percent correct. 75 % passes the exam, 85 % is safe.',
+  score:
+    'What an exam would show today: the last 3 days of every topic, each topic by its share of the questions, and half of it your last 2 mocks once you have some. 75 % passes, 85 % is safe.',
+  topicScore: 'Percent correct on the last 3 days you practised it, every question counting the same.',
   freetas: 'Score in FreeTAS, for progress test prep.',
   mocks: 'Your last mock exams of the subject.',
   lastPractised: 'The last day you answered questions of it. Long ago means it is due for a review.',
   openWrong: 'About how many questions of this topic you answered wrong and have not got right since.',
-  examReady: 'At least the coverage target seen, and the last 3 sets and last 2 mocks at 85 % or more.',
+  examReady: 'At least the coverage target seen, and the score and last 2 mocks at 85 % or more.',
   quickLine: 'The set at a glance: subject, topics, what to pick under My progress in ATPLQ, and how many questions.',
 } as const;

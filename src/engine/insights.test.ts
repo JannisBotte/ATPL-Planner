@@ -57,7 +57,8 @@ describe('insights', () => {
     const [met, law] = examReadiness(s, pt);
     expect(met.code).toBe('050');
     expect(met.coverage).toBeGreaterThan(0);
-    expect(met.score).toBe(75);
+    // every question counts the same: 30 at 80 %, 40 at 70 %
+    expect(met.score).toBeCloseTo(74.3, 1);
     expect(law).toMatchObject({ code: '010', coverage: 0, score: null, level: 'open' });
     const lba = examReadiness(s, { ...pt, kind: 'lba' })[0];
     expect(lba.mocks).toBeNull();
