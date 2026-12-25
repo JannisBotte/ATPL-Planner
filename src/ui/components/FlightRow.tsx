@@ -7,7 +7,7 @@ export const PLANE =
 function status({ done, sets, stops }: Flight): string {
   const left = sets - done;
   if (!left) return sets === 1 ? 'Landed' : `Landed, ${sets} flights today`;
-  return `Next ${stops[done + 1].city} · ${left} ${left === 1 ? 'flight' : 'flights'} to go`;
+  return `Next ${stops[done + 1].city} · ${left} to go`;
 }
 
 const Port = ({ port }: { port: Airport }) => (

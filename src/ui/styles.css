@@ -8269,8 +8269,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   height: 22px;
   translate: -50% -50%;
   fill: var(--brand);
-  background: var(--surface);
-  box-shadow: 0 0 0 3px var(--surface);
+  box-sizing: content-box;
+  padding: 0 3px;
+  /* hides only the line and the stop behind it, not the stop's name below */
+  background: linear-gradient(var(--surface), var(--surface)) center / 100% 8px no-repeat;
   transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .flight.landed :is(.fl-flown, .fl-dot) {
