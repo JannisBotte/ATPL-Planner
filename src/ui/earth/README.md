@@ -9,6 +9,7 @@ All public domain, loaded only when the map or the globe is opened:
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.
 - `flat.webp`, `europe.webp`: the same picture on the Miller projection of `src/engine/flightMap.ts` for the map.
 - `names.ts`: countries and seas with a place for their name, from Natural Earth.
+- `cities.ts`: larger cities that have no airport on the globe, from Natural Earth.
 
 NASA's pictures were taken in the copies that come with the npm package `three-globe` (MIT), the rest from
 naturalearthdata.com.
