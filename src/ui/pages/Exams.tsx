@@ -187,7 +187,7 @@ function Standing({ exam, models, before }: { exam: Exam; models: { atplq: Model
                   </span>
                   <span className="stand-sub">
                     {seen} % seen
-                    {r.mocks != null && ` · mocks ${Math.round(r.mocks)} %`}
+                    {r.mocks != null && <span>mocks {Math.round(r.mocks)}&nbsp;%</span>}
                   </span>
                 </Link>
               </li>

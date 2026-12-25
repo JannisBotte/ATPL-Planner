@@ -308,9 +308,9 @@ export default function Today() {
         </div>
         <aside className="today-side" aria-label="Tomorrow and this week">
           <DayCard date={t} />
-          {!allDone && <TomorrowCard date={t} />}
+          {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
           <WeekCard compact />
-          <RestingCard plan={plan} />
+          {info.phase !== 'after' && <RestingCard plan={plan} />}
         </aside>
       </div>
       {logs.length < 10 && (

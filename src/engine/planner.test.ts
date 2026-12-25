@@ -746,6 +746,9 @@ describe('lessons without topics', () => {
     const broad = own(['010-01', '010-02', '010-05', '010-06'].map((t) => ({ topics: [t], at })));
     expect(availableTopics(broad, '010', on)).toEqual([]);
     expect(hadSoFar(broad, on).unsure.size).toBe(4);
+    // once every exam is written, nobody is asked what class covered, and nothing is planned
+    expect(hadSoFar({ ...broad, subjectStatus: { ...broad.subjectStatus, '010': 'inClass' } }, '2027-06-20').unsure.size).toBe(0);
+    expect(planDay('2027-06-20', broad).tasks).toEqual([]);
     // your answer decides
     const yes = {
       ...planned,

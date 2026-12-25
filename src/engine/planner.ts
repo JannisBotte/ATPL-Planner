@@ -16,6 +16,7 @@ import {
   lbaExams,
   lbaWindow,
   blockDone,
+  LESSONS_OVER,
   isLesson,
   lessonTopicsOn,
   minutesAvailable,
@@ -69,7 +70,7 @@ export const minutesFor = (state: PlannerState, set: PaceSet & { questions: numb
 /** Topics open for unseen questions on a date. */
 export function availableTopics(state: PlannerState, code: SubjectCode, date: ISODate, phase = phaseOf(date, state).phase): string[] {
   const all = SUBJECT[code].topics.map((t) => t.id);
-  if (phase === 'sprint' || phase === 'mock' || phase === 'eve' || phase === 'lba') return all;
+  if (LESSONS_OVER.includes(phase)) return all;
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
   if (st === 'notStarted') return [];
