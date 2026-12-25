@@ -852,7 +852,7 @@ function MotivationCard() {
       </label>
       <label className="chk">
         <input type="checkbox" checked={m?.game !== false} onChange={(e) => setMotivation({ game: e.target.checked })} />
-        Ranks, badges, your flights and the chain of study days on Today
+        Ranks, badges, your flights, the chain of study days, and a joke now and then when a result asks for one
       </label>
     </SetCard>
   );
