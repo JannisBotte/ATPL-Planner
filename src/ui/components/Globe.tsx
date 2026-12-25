@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
-import { distance, network } from '../../engine/flightMap';
+import { blockHours, distance, network, unproject } from '../../engine/flightMap';
 import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
 import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
+import { zoneOf } from '../../engine/zones';
 import { makeBall, type Ball } from '../earth/ball';
+import type { Name } from '../earth/names';
 import { PLANE } from './FlightRow';
 import Icon from './Icon';
 
@@ -14,7 +16,34 @@ const count = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ?
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GOLD = '#f4c95d';
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-const [NEAREST, FARTHEST] = [6, 0.8];
+const [NEAREST, FARTHEST] = [10, 0.8];
+
+/** The borders between countries (see borders.ts) as lines on the ball, each with its middle and reach. */
+function bordersOf(path: string): { way: Vec[]; mid: Vec; reach: number }[] {
+  return path
+    .split('M')
+    .filter(Boolean)
+    .map((part) => {
+      const xs = part.match(/-?[\d.]+/g)!.map(Number);
+      let [x, y] = [0, 0];
+      const way: Vec[] = [];
+      for (let i = 0; i + 1 < xs.length; i += 2) {
+        [x, y] = i ? [x + xs[i], y + xs[i + 1]] : [xs[0], xs[1]];
+        way.push(vecOf(unproject({ x, y })));
+      }
+      const mid = way[way.length >> 1];
+      return { way, mid, reach: Math.max(...way.map((v) => Math.hypot(v[0] - mid[0], v[1] - mid[1], v[2] - mid[2]))) };
+    });
+}
+/** The time at an airport now, and whether the sun is up there. */
+function timeAt(a: Airport) {
+  const now = new Date();
+  const [p, s] = [vecOf(a), vecOf(sunAt(now))];
+  return {
+    clock: new Intl.DateTimeFormat('en-GB', { timeZone: zoneOf(a), hour: '2-digit', minute: '2-digit' }).format(now),
+    day: p[0] * s[0] + p[1] * s[1] + p[2] * s[2] > -0.0145,
+  };
+}
 
 interface Camera extends Spot {
   zoom: number;
@@ -36,7 +65,10 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const dialog = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const earth = useRef<HTMLCanvasElement>(null);
+  const ground = useRef<HTMLCanvasElement>(null);
   const air = useRef<HTMLCanvasElement>(null);
+  const borders = useRef<ReturnType<typeof bordersOf>>([]);
+  const names = useRef<(Name & { v: Vec })[]>([]);
   const side = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<Airport | null>(null);
   /** Flights shown while the journey plays again; null when it does not. */
@@ -60,7 +92,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const next = ahead[done];
 
   const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
-  const move = useRef<{ from: Camera; to: Camera; start: number; ms: number } | null>(null);
+  const move = useRef<{ from: Camera; to: Camera; start: number; ms: number; dip: number } | null>(null);
   const spin = useRef({ lat: 0, lon: 0 });
   const size = useRef({ w: 1, h: 1, dpr: 1 });
   const wake = useRef(() => {});
@@ -73,7 +105,12 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const lon = c.lon + ((((s.lon - c.lon + 180) % 360) + 360) % 360) - 180;
     const to = { lat: Math.max(-85, Math.min(85, s.lat)), lon, zoom };
     if (still()) cam.current = to;
-    else move.current = { from: { ...c }, to, start: performance.now(), ms };
+    else {
+      // a long way from close by: up first, then down again
+      const far = Math.hypot(to.lat - c.lat, to.lon - c.lon);
+      const dip = Math.min(1, far / 60) * Math.max(0, Math.log(Math.min(c.zoom, zoom) / 1.2));
+      move.current = { from: { ...c }, to, start: performance.now(), ms: ms * (1 + dip / 2), dip };
+    }
     wake.current();
   };
 
@@ -88,7 +125,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       const t = Math.min(1, Math.max(0, (now - m.start) / m.ms));
       const k = ease(t);
       const mix = (a: number, b: number) => a + (b - a) * k;
-      cam.current = { lat: mix(m.from.lat, m.to.lat), lon: mix(m.from.lon, m.to.lon), zoom: mix(m.from.zoom, m.to.zoom) };
+      cam.current = {
+        lat: mix(m.from.lat, m.to.lat),
+        lon: mix(m.from.lon, m.to.lon),
+        zoom: m.from.zoom * (m.to.zoom / m.from.zoom) ** k * Math.exp(-m.dip * Math.sin(Math.PI * k)),
+      };
       if (t === 1) move.current = null;
       again = true;
     } else if (Math.hypot(spin.current.lat, spin.current.lon) > 0.01) {
@@ -105,6 +146,34 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     if (key !== drawn.current) {
       drawn.current = key;
       ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, view, vecOf(sunAt(new Date())));
+      if (ball.current?.busy()) {
+        drawn.current = '';
+        again = true;
+      }
+      const b = ground.current?.getContext('2d');
+      if (b) {
+        b.setTransform(dpr, 0, 0, dpr, 0, 0);
+        b.clearRect(0, 0, w, h);
+        const strong = Math.max(0, Math.min(1, (c.zoom - 1.1) / 1.2));
+        if (strong) {
+          const wide = Math.min(1.2, Math.hypot(w, h) / 2 / r);
+          b.beginPath();
+          for (const { way, mid, reach } of borders.current) {
+            const m = look(mid, view);
+            if (Math.hypot(m.x, m.y) > wide + reach || (!m.seen && reach < 0.3)) continue;
+            let on = false;
+            for (const v of way) {
+              const p = look(v, view);
+              if (p.seen) b[on ? 'lineTo' : 'moveTo'](w / 2 + p.x * r, h / 2 - p.y * r);
+              on = p.seen;
+            }
+          }
+          b.lineJoin = 'round';
+          b.strokeStyle = `rgba(255,255,255,${0.42 * strong})`;
+          b.lineWidth = Math.min(1.4, 0.6 + c.zoom * 0.12);
+          b.stroke();
+        }
+      }
     }
 
     const g = air.current?.getContext('2d');
@@ -132,13 +201,15 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     };
     g.lineCap = 'round';
     g.lineJoin = 'round';
+    // from close by the routes step back, so the ground shows; the ones of the airport you tapped stay clear
+    const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom));
     for (const x of routes) {
       const off = sel && x.from !== sel && x.to !== sel;
       line(x.way);
-      g.strokeStyle = `rgba(150,205,255,${off ? 0.05 : 0.16})`;
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 : 0.13 * thin})`;
       g.lineWidth = 4 + Math.min(4, x.times);
       g.stroke();
-      g.strokeStyle = `rgba(205,232,255,${off ? 0.12 : Math.min(0.95, 0.5 + x.times * 0.08)})`;
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 : Math.min(0.9, 0.36 + x.times * 0.08) * thin})`;
       g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
       g.stroke();
     }
@@ -155,7 +226,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       }
 
     // the airports: landed at, still to find (a ring), and the chosen one; then as many names as fit
-    const dots = ports.map(({ a, v }) => ({ a, ...at(v), been: visits.get(a.code) ?? 0 })).filter((d) => d.seen);
+    const dots = ports
+      .map(({ a, v }) => ({ a, ...at(v), been: visits.get(a.code) ?? 0 }))
+      .filter((d) => d.seen && d.x > -8 && d.x < w + 8 && d.y > -22 && d.y < h + 8);
     const rank = (d: (typeof dots)[number]) =>
       (d.a === sel ? 9e4 : 0) +
       (wish?.to === d.a ? 5e4 : 0) +
@@ -205,6 +278,28 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.strokeText(d.a.city, x, y);
       g.fillStyle = d.been || main ? '#fff' : 'rgba(255,255,255,.72)';
       g.fillText(d.a.city, x, y);
+    }
+
+    // countries and seas, where there is room between the airports
+    if (c.zoom > 1.25) {
+      g.textAlign = 'center';
+      for (const x of names.current) {
+        if (c.zoom < [0, 1.25, 1.6, 2.2, 3, 4.2, 7.5][x.rank]) continue;
+        const p = at(x.v);
+        if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
+        g.font = x.water ? 'italic 500 13px Inter, system-ui, sans-serif' : `600 ${x.rank <= 2 ? 13 : 12}px Inter, system-ui, sans-serif`;
+        g.letterSpacing = x.water ? '0.06em' : '0.12em';
+        const text = x.water ? x.name : x.name.toUpperCase();
+        const wide = g.measureText(text).width;
+        if (taken.some((t) => Math.abs(t.x - p.x) < (t.w + wide) / 2 + 8 && Math.abs(t.y - p.y) < 18)) continue;
+        taken.push({ x: p.x, y: p.y, w: wide });
+        g.lineWidth = 3;
+        g.strokeStyle = x.water ? 'rgba(4,18,44,.45)' : 'rgba(4,12,28,.6)';
+        g.strokeText(text, p.x, p.y);
+        g.fillStyle = x.water ? 'rgba(170,208,255,.85)' : 'rgba(255,244,214,.88)';
+        g.fillText(text, p.x, p.y);
+      }
+      g.letterSpacing = '0px';
     }
 
     // the aircraft: on today's next flight, or on the last one while the journey plays again
@@ -260,11 +355,18 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       wake.current();
     });
     setPlain(!ball.current);
+    void Promise.all([import('../borders'), import('../earth/names')]).then(([b, x]) => {
+      borders.current = bordersOf(b.default);
+      names.current = x.default.map((y) => ({ ...y, v: vecOf(y) }));
+      drawn.current = '';
+      wake.current();
+    });
     const o = new ResizeObserver(([e]) => {
       const { width: w, height: h } = e.contentRect;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size.current = { w, h, dpr };
-      for (const c of [earth.current!, air.current!]) {
+      drawn.current = '';
+      for (const c of [earth.current!, ground.current!, air.current!]) {
         c.width = Math.round(w * dpr);
         c.height = Math.round(h * dpr);
       }
@@ -393,13 +495,15 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   };
   const pick = (a: Airport) => {
     setSel(a);
-    goTo(a, Math.max(1.6, cam.current.zoom));
+    goTo(a, Math.max(3.2, Math.min(5, cam.current.zoom)), 1500);
     side.current?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
   };
 
   // the page of the newest stamp lies open
   const lastNew = useMemo(() => passport(legs).stamps.at(-1)?.continent, [legs]);
   const known = new Map(pass.stamps.map((s) => [s.id, s]));
+  const home = legs[0]?.from ?? AIRPORTS[0];
+  const there = sel && timeAt(sel);
   const been = sel ? (visits.get(sel.code) ?? 0) : 0;
   const mine = sel ? network(legs).filter((r) => r.from === sel || r.to === sel) : [];
   return (
@@ -425,6 +529,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         onKeyDown={keys}
       >
         <canvas ref={earth} />
+        <canvas ref={ground} />
         <canvas ref={air} />
       </div>
       <div className="gl-tools">
@@ -486,6 +591,10 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
                 <span className="gl-dim">
                   {countryOf(sel).name}
                   {been ? ` · ${count(been, 'landing')} · ${count(mine.length, 'route')}` : ' · not landed there yet'}
+                  <br />
+                  {there!.clock} there, {there!.day ? 'daylight' : 'night'}
+                  {sel !== home &&
+                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(blockHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
                 </span>
               </p>
               {wish?.to === sel ? (

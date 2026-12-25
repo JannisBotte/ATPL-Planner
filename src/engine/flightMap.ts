@@ -16,6 +16,12 @@ export interface Point {
 }
 export const project = (lat: number, lon: number): Point => ({ x: (lon + 180) * 10, y: (miller(NORTH) - miller(lat)) * 10 });
 
+/** Back from the map to latitude and longitude. */
+export const unproject = ({ x, y }: Point) => ({
+  lat: (Math.atan(Math.exp(0.8 * (miller(NORTH) - y / 10) * RAD)) / RAD - 45) * 2.5,
+  lon: x / 10 - 180,
+});
+
 const vec = (a: Airport) => {
   const [p, l] = [a.lat * RAD, a.lon * RAD];
   return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
