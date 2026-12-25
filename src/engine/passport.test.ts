@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { FlightRequest, PlannerState } from '../domain/types';
 import { AIRPORTS, flightDays, flightsTo, legsFlown, mayChoose, roster } from './flights';
+import { zoneOf } from './zones';
 import { COUNTRIES, countryOf, passport, undiscovered } from './passport';
 
 const wish = (to: string, at: number, full = 1): FlightRequest => ({ to, at, full });
@@ -28,6 +29,16 @@ describe('passport', () => {
   it('knows the country of every airport, and an airport in every country', () => {
     for (const a of AIRPORTS) expect(countryOf(a), a.code).toBeDefined();
     expect(new Set(AIRPORTS.map((a) => countryOf(a).id)).size).toBe(COUNTRIES.length);
+  });
+  it('knows the time zone of every airport', () => {
+    for (const a of AIRPORTS) {
+      const zone = zoneOf(a);
+      expect(zone, a.code).not.toBe('UTC');
+      // within three hours of the sun, or the zone is a wrong one
+      const at = new Date('2027-01-15T12:00:00Z');
+      const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }).format(at));
+      expect(Math.abs(((hour - 12 - a.lon / 15 + 36) % 24) - 12), a.code).toBeLessThan(3);
+    }
   });
   it('stamps a country once, on the day of the first landing', () => {
     const s = flown(12);
