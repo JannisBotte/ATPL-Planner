@@ -236,92 +236,94 @@ export default function History() {
       <Doubles />
       <ExtensionCheck />
 
-      <div className="hist-grid">
-        <details className="hist-side" open={wide}>
-          <summary>This week, study time{reviewYear(today()) ? ' and your year' : ''}</summary>
-          <div>
-            <WeekCard />
-            <StudyTimeCard />
-            <YearCard />
-          </div>
-        </details>
-        <div className="hist-main">
-          <div className="row filters">
-            <select
-              value={subject}
-              onChange={(e) => {
-                setSubject(e.target.value as SubjectCode | '');
-                setTopic('');
-              }}
-              aria-label="Subject"
-            >
-              <option value="">All subjects</option>
-              {SUBJECTS.map((s) => (
-                <option key={s.code} value={s.code}>
-                  {s.code} {s.name}
-                </option>
-              ))}
-            </select>
-            {topics.length > 1 && (
-              <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic">
-                <option value="">All topics</option>
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.id} {t.title}
+      {!logs.length ? (
+        <div className="callout">
+          <Icon name="history" />
+          <span>Nothing here yet. Save a set on Today, or let the extension read ATPLQ or FreeTAS and confirm the new results.</span>
+        </div>
+      ) : (
+        <div className="hist-grid">
+          <details className="hist-side" open={wide}>
+            <summary>This week, study time{reviewYear(today()) ? ' and your year' : ''}</summary>
+            <div>
+              <WeekCard />
+              <StudyTimeCard />
+              <YearCard />
+            </div>
+          </details>
+          <div className="hist-main">
+            <div className="row filters">
+              <select
+                value={subject}
+                onChange={(e) => {
+                  setSubject(e.target.value as SubjectCode | '');
+                  setTopic('');
+                }}
+                aria-label="Subject"
+              >
+                <option value="">All subjects</option>
+                {SUBJECTS.map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.code} {s.name}
                   </option>
                 ))}
               </select>
+              {topics.length > 1 && (
+                <select value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic">
+                  <option value="">All topics</option>
+                  {topics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.id} {t.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
+                <option value="">Both banks</option>
+                <option value="atplq">ATPLQ</option>
+                <option value="freetas">FreeTAS</option>
+              </select>
+              <div className="seg" role="group" aria-label="Period">
+                {PERIODS.map(([l, d]) => (
+                  <button key={l} aria-pressed={days === d} onClick={() => setDays(d)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="kpis three">
+              <div className="kpi">
+                <b>{total.toLocaleString('en-GB')}</b>
+                <span>questions</span>
+              </div>
+              <div className="kpi">
+                <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
+                <span>average score</span>
+              </div>
+              <div className="kpi">
+                <b>{byDay.length}</b>
+                <span>days with practice</span>
+              </div>
+            </div>
+
+            {!byDay.length && <div className="callout">No results for this selection. Try a longer period or all subjects.</div>}
+
+            {byDay.map(([date, items], i) => (
+              <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
+            ))}
+            {byDay.length > OPEN_DAYS && (
+              <button type="button" className="link sm hist-all" onClick={() => setAll(!all)}>
+                {all ? 'Fold the older days' : 'Open all days'}
+              </button>
             )}
-            <select value={bank} onChange={(e) => setBank(e.target.value as Bank | '')} aria-label="Bank">
-              <option value="">Both banks</option>
-              <option value="atplq">ATPLQ</option>
-              <option value="freetas">FreeTAS</option>
-            </select>
-            <div className="seg" role="group" aria-label="Period">
-              {PERIODS.map(([l, d]) => (
-                <button key={l} aria-pressed={days === d} onClick={() => setDays(d)}>
-                  {l}
-                </button>
-              ))}
-            </div>
+            <p className="sm mut hist-foot">
+              Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result
+              under <i>Something else</i>.
+            </p>
           </div>
-
-          <div className="kpis three">
-            <div className="kpi">
-              <b>{total.toLocaleString('en-GB')}</b>
-              <span>questions</span>
-            </div>
-            <div className="kpi">
-              <b className={scoreClass(score)}>{score == null ? '–' : `${score} %`}</b>
-              <span>average score</span>
-            </div>
-            <div className="kpi">
-              <b>{byDay.length}</b>
-              <span>days with practice</span>
-            </div>
-          </div>
-
-          {!byDay.length && (
-            <div className="callout">
-              Nothing here yet for this selection. Save a set on Today, or let the extension read ATPLQ or FreeTAS and confirm the new
-              results.
-            </div>
-          )}
-
-          {byDay.map(([date, items], i) => (
-            <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
-          ))}
-          {byDay.length > OPEN_DAYS && (
-            <button type="button" className="link sm hist-all" onClick={() => setAll(!all)}>
-              {all ? 'Fold the older days' : 'Open all days'}
-            </button>
-          )}
-          <p className="sm mut hist-foot">
-            Progress and the plan count exactly these results. Practised a lot before you started the planner? Add it once as a result under{' '}
-            <i>Something else</i>.
-          </p>
         </div>
-      </div>
+      )}
     </main>
   );
 }
