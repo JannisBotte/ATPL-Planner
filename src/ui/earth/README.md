@@ -12,3 +12,5 @@ All public domain, loaded only when the map or the globe is opened:
 
 NASA's pictures were taken in the copies that come with the npm package `three-globe` (MIT), the rest from
 naturalearthdata.com.
+
+`clouds.webp` was computed for this app from noise (bands by latitude, a few turned lows). It has no outside source and does not show real weather.
