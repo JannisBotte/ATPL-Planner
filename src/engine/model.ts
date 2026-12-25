@@ -2,6 +2,7 @@
  * Derived numbers per topic and subtopic: question totals, how many are seen, scores and
  * practice history. Pure functions over PlannerState, evaluated "before a date".
  */
+import { holds } from './memory';
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, PlannerState, ResultLog, SubjectCode } from '../domain/types';
 import { freetasPoolTotal } from '../domain/freetasPts';
@@ -37,6 +38,8 @@ export interface TopicModel {
   wrongOpen: number;
   /** Recent score: average of the last three practice days with a result, else the bank's % correct. */
   score: number | null;
+  /** Factor on the gaps between reviews, from how long the topic stays with you (memory.ts); 1 when not set. */
+  hold?: number;
 }
 
 export interface SubjectModel {
@@ -319,6 +322,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
     m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : null;
     m.wrongOpen = Math.round(m.wrongOpen);
   }
+  for (const [id, h] of holds(state, Object.values(topics)).topics) topics[id].hold = h.by;
 
   const subjects = Object.fromEntries(
     SUBJECTS.map((s) => {

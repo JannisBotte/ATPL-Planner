@@ -29,12 +29,15 @@ export interface LearnSwitches {
   weekdays: boolean;
   timeOfDay: boolean;
   catchUp: boolean;
+  /** Gaps between reviews follow how long a topic stays. */
+  memory: boolean;
 }
 export const learnSwitches = (state: PlannerState): LearnSwitches => ({
   pace: state.settings.learn?.pace ?? state.settings.useMeasuredSpeed,
   weekdays: state.settings.learn?.weekdays ?? true,
   timeOfDay: state.settings.learn?.timeOfDay ?? true,
   catchUp: state.settings.learn?.catchUp ?? true,
+  memory: state.settings.learn?.memory ?? true,
 });
 
 /** Sets with fewer questions say little about pace or score. */

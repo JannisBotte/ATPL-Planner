@@ -236,7 +236,7 @@ export interface Settings {
   /** How reviews (spaced repetition) are spaced. Missing: the standard preset. */
   review?: ReviewSettings;
   /** What the planner learns from how you study and uses for the plan; each part is on unless set to false. */
-  learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean };
+  learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean; memory?: boolean };
   /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
   motivation?: Motivation;
   /** Set once the planner's Safari script ran on an iPad or iPhone: the Home Screen app, which cannot see it, then offers Prepare too. */

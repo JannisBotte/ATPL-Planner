@@ -295,7 +295,8 @@ export default function Guide() {
               Every topic you practise comes back as a review, at growing gaps: by default after 1, 3, 7, 14 and 30 days. A score at the
               mark (75 %) moves it one step on, 10 points more skip a step. After a weak score it comes back sooner (one step back).
               Practising a topic long before its review is due does not push it away. Before a PT or the LBA the gaps shrink, so every topic
-              of the subject comes back in time. <Link to="/subjects">Progress</Link> shows the reviews of the next 7 days.
+              of the subject comes back in time. The gaps also follow you: a topic you still know well comes back later, one you forget
+              quickly sooner (Progress › Your pace shows which). <Link to="/subjects">Progress</Link> shows the reviews of the next 7 days.
             </p>
             <p>
               In <Link to="/settings">Settings → Reviews</Link> pick <b>Gentle</b>, <b>Standard</b> or <b>Intense</b>. If you like, also set

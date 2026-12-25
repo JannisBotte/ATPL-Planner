@@ -549,7 +549,7 @@ export default function Subjects() {
       {part === 'you' && (
         <>
           <ProgressCharts state={s} />
-          <HowYouStudy state={s} shown={weak.map((w) => w.id)} />
+          <HowYouStudy state={s} />
         </>
       )}
     </main>

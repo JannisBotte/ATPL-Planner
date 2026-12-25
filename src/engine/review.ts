@@ -4,12 +4,13 @@
  * that came late (twice the gap or more) earns one step extra. Under the keep mark it goes back one
  * step, or starts again if set so. Practice long before a review is due changes the score but not
  * the step, so daily practice does not push a topic away too fast. Before an exam the gaps shrink
- * so every topic of the subject comes back in time. A practice without a result counts as passed.
+ * so every topic of the subject comes back in time. The gaps follow how long each topic stays with you (memory.ts). A practice without a result counts as passed.
  */
 import { addDays, daysBetween } from '../domain/dates';
 import { reviewConfig, type ReviewConfig } from '../domain/defaults';
 import { PASS_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { ISODate, PlannerState } from '../domain/types';
+import { climb, gapFor } from './memory';
 import { buildModel, type TopicModel } from './model';
 import { nextExamFor, notHadYet, taughtTopics } from './phases';
 
@@ -22,33 +23,7 @@ export const AFTER_LESSON_DAYS = 3;
 export const recentLesson = (lesson: ISODate | null, date: ISODate): ISODate | null =>
   lesson && daysBetween(lesson, date) <= AFTER_LESSON_DAYS ? lesson : null;
 
-export function stepOf(m: Pick<TopicModel, 'practices'>, cfg: ReviewConfig = STANDARD): number {
-  const iv = cfg.intervals;
-  const L = iv.length - 1;
-  const skip = Math.min(100, cfg.keepMark + 10);
-  let step = 0;
-  let counted: ISODate | null = null;
-  for (const p of m.practices) {
-    if (counted === null) {
-      // the first practice puts the topic on the ladder (next review after the first gap, or the second after a strong start)
-      step = p.pct != null && p.pct >= skip ? Math.min(1, L) : 0;
-      counted = p.date;
-      continue;
-    }
-    if (p.pct != null && p.pct < cfg.keepMark) {
-      step = cfg.afterMiss === 'restart' ? 0 : Math.max(0, step - 1);
-      counted = p.date;
-      continue;
-    }
-    const gap = daysBetween(counted, p.date);
-    // too early to count as a review: the score is kept, the step is not
-    if (gap * 2 < iv[step]) continue;
-    const up = (p.pct != null && p.pct >= skip ? 2 : 1) + (gap >= 2 * iv[step] ? 1 : 0);
-    step = Math.min(step + up, L);
-    counted = p.date;
-  }
-  return step;
-}
+export const stepOf = (m: Pick<TopicModel, 'practices'>, cfg: ReviewConfig = STANDARD): number => climb(m, cfg).step;
 
 export interface DueReview {
   topic: string;
@@ -73,7 +48,7 @@ export function nextDue(
   if (lesson && (!m.lastPractice || lesson > m.lastPractice)) return { date: addDays(lesson, 1), step: 0, afterLesson: lesson };
   if (!m.lastPractice) return null;
   const step = stepOf(m, cfg);
-  let gap = cfg.intervals[step];
+  let gap = gapFor(cfg.intervals[step], m.hold);
   if (cfg.beforeExams && exam && exam > m.lastPractice) {
     const left = daysBetween(m.lastPractice, exam);
     gap = Math.max(1, Math.min(gap, Math.floor(left / 2), left - 2));
