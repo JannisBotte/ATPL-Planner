@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
-import type { SubjectCode } from '../../domain/types';
+import type { Mode, SubjectCode } from '../../domain/types';
 import { daySummary } from '../../engine/insights';
 import { entriesOn, isLesson, ptBlocks } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
@@ -25,6 +25,7 @@ export default function Calendar() {
   const byDate = Object.fromEntries(fc.map((f) => [f.date, f]));
   const t = today();
   const blocks = ptBlocks(s);
+  const used = new Set(fc.flatMap((f) => f.plan.tasks.map((x) => x.mode)));
   const cells = [];
   // the week's sum, written under each week of the grid
   let wk = { planned: 0, done: 0, scored: 0, points: 0 };
@@ -99,7 +100,14 @@ export default function Calendar() {
                 <b data-sg={subjectGroup(x.subject)}>{SUBJECT[x.subject].short}</b> {x.questions}
               </span>
             ))}
-            {did.bySubject.length > 2 && <span className="sub mut">+{did.bySubject.length - 2} more</span>}
+            {did.bySubject.length > 2 && (
+              <span className="sub mut">
+                <span>
+                  +{did.bySubject.length - 2}
+                  <span className="wide-only"> more</span>
+                </span>
+              </span>
+            )}
           </span>
         )}
         {f && !rest && bySubject.length > 0 && (
@@ -109,7 +117,14 @@ export default function Calendar() {
                 <b data-sg={subjectGroup(code)}>{SUBJECT[code].short}</b> {n}
               </span>
             ))}
-            {bySubject.length > 3 && <span className="sub mut">+{bySubject.length - 3} more</span>}
+            {bySubject.length > 3 && (
+              <span className="sub mut">
+                <span>
+                  +{bySubject.length - 3}
+                  <span className="wide-only"> more</span>
+                </span>
+              </span>
+            )}
           </span>
         )}
         {f && !rest && (
@@ -174,12 +189,15 @@ export default function Calendar() {
       <section>
         <div className="shd">
           <div className="key">
-            {(['unseen', 'afterLesson', 'review', 'wrong', 'mock'] as const).map((m) => (
-              <span key={m} className={`m-${m}`}>
-                <i />
-                {MODE_LABEL[m]}
-              </span>
-            ))}
+            {/* only the kinds of sets these weeks have */}
+            {(Object.keys(MODE_LABEL) as Mode[])
+              .filter((m) => used.has(m))
+              .map((m) => (
+                <span key={m} className={`m-${m}`}>
+                  <i />
+                  {MODE_LABEL[m]}
+                </span>
+              ))}
           </div>
           <div className="row">
             <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} aria-label="Weeks shown">

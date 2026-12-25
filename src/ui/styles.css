@@ -1319,8 +1319,7 @@ tr:last-child > td {
     grid-row: 1 / span 2;
   }
   .entry-topics {
-    display: flex;
-    margin: 4px 0 0;
+    margin: 2px 0 0 4px;
   }
 }
 .imp {
@@ -6833,6 +6832,11 @@ a.panel-part:hover .panel-v {
   line-height: 16px;
   color: var(--mut);
 }
+@media (max-width: 760px) {
+  .wide-only {
+    display: none;
+  }
+}
 .fp-next {
   list-style: none;
   padding: 0;
@@ -6894,8 +6898,13 @@ a.panel-part:hover .panel-v {
     gap: 8px;
   }
   .fp-next li {
-    padding: 12px 14px;
-    gap: 6px 12px;
+    padding: 9px 14px;
+    gap: 2px 12px;
+  }
+  .fp-exam {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
   }
 }
 
@@ -7757,7 +7766,14 @@ details[open] > summary::before {
 }
 @media (max-width: 600px) {
   .stand-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
+    gap: 6px;
+  }
+  .stand-it {
+    padding: 8px;
+    gap: 5px 4px;
+    font-size: 13.5px;
+    white-space: nowrap;
   }
 }
 

@@ -66,7 +66,7 @@ export default function CourseCard({ model }: { model: Model }) {
           <i /> questions seen
         </span>
         <span>
-          <i className="ahead" /> where your last {PACE_DAYS} days would take you by then
+          <i className="ahead" /> by then, at the pace of your last {PACE_DAYS} days
         </span>
       </p>
       <div className="course-cols">
