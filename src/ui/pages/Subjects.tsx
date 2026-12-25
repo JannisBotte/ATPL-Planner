@@ -540,8 +540,10 @@ export default function Subjects() {
                       <button className="link weak-go" onClick={() => show(w.subject, w.id)} title="Show this topic">
                         <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id} {w.title}
                       </button>
-                      <span className="sm mut">{w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}</span>
-                      <PractiseLink topic={w.id} />
+                      <span className="sm mut">
+                        {w.sub ? `mostly ${w.sub.title}` : w.lastPractice ? `last ${fmtDate(w.lastPractice)}` : ''}
+                      </span>
+                      <PractiseLink topic={w.sub?.id ?? w.id} />
                     </li>
                   ))}
                 </ul>
