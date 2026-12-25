@@ -1,5 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { along, blockHours, boxOf, distance, heading, near, network, project, route, type Box, type Point } from '../../engine/flightMap';
+import {
+  along,
+  blockHours,
+  boxOf,
+  distance,
+  heading,
+  near,
+  network,
+  project,
+  route,
+  WORLD,
+  type Box,
+  type Point,
+} from '../../engine/flightMap';
+import { COUNTRIES, passport } from '../../engine/passport';
+import europePhoto from '../earth/europe.webp';
+import flat from '../earth/flat.webp';
+import Icon from './Icon';
 import { HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { PLANE } from './FlightRow';
 
@@ -41,7 +58,20 @@ function useGlide(to: Box): Box {
 }
 
 /** The network you have flown: one flight per set done, busy routes brighter, today's in gold. */
-export default function FlightMap({ legs, today }: { legs: Leg[]; today: Flight | null }) {
+export default function FlightMap({
+  legs,
+  today,
+  wish,
+  free,
+  onGlobe,
+}: {
+  legs: Leg[];
+  today: Flight | null;
+  wish: { to: Airport; left: number } | null;
+  free: boolean;
+  onGlobe: () => void;
+}) {
+  const pass = useMemo(() => passport(legs), [legs]);
   const [map, setMap] = useState({ land: '', borders: '' });
   useEffect(() => {
     let on = true;
@@ -139,6 +169,20 @@ export default function FlightMap({ legs, today }: { legs: Leg[]; today: Flight 
               aria-label={`Map of your flights. ${legs.length ? `${flights(legs.length)} to ${landed} airports.` : 'No landing yet.'}${next ? ` Next from ${next.from.city} to ${next.to.city}.` : ''}`}
             >
               <path className="fm-grid" d={GRID} />
+              {map.land && (
+                <>
+                  <clipPath id="fm-shore">
+                    <path d={map.land} />
+                  </clipPath>
+                  <g className="fm-photo">
+                    <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" className="sea" />
+                    <g clipPath="url(#fm-shore)">
+                      <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
+                      <image href={europePhoto} x={1480} y={60} width={760} height={680} preserveAspectRatio="none" />
+                    </g>
+                  </g>
+                </>
+              )}
               <path className="fm-land" d={map.land} />
               <path className="fm-borders" d={map.borders} />
               <g className={map.land ? 'fm-net in' : 'fm-net'}>
@@ -219,24 +263,25 @@ export default function FlightMap({ legs, today }: { legs: Leg[]; today: Flight 
               </div>
             ))}
           </dl>
-          {legs.length > 0 && (
+          {pass.stamps.length > 0 && (
             <>
-              <h3>Latest flights</h3>
-              <ol className="fm-log">
-                {legs
-                  .slice(-5)
-                  .reverse()
-                  .map((l, i) => (
-                    <li key={legs.length - i}>
-                      <span>
-                        {l.from.city} – {l.to.city}
-                      </span>
-                      <small>{n(distance(l))} NM</small>
-                    </li>
-                  ))}
-              </ol>
+              <h3>Passport</h3>
+              <p className="sm mut fm-pass">
+                {pass.stamps.length} of {COUNTRIES.length} countries, last new: {pass.stamps.at(-1)!.name}
+              </p>
             </>
           )}
+          <button type="button" className="fm-open" onClick={onGlobe}>
+            <Icon name="globe" />
+            Open the globe
+          </button>
+          <p className="sm mut fm-pass">
+            {wish
+              ? `Next stop you chose: ${wish.to.city}, in ${wish.left} ${wish.left === 1 ? 'set' : 'sets'}.`
+              : free
+                ? 'A full day done: choose your next destination there.'
+                : 'Finish every set of a day to choose a destination.'}
+          </p>
         </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
  * short hops from Frankfurt first, then all of Europe, then long haul, out and back from the hubs, busy routes more
  * often. The roster is always the same, so the network is the same on every device. Pure.
  */
-import type { DayPlan, ISODate, PlannerState, ResultLog } from '../domain/types';
+import type { DayPlan, FlightRequest, ISODate, PlannerState, ResultLog } from '../domain/types';
 import { setDone } from './setDone';
 
 export interface Airport {
@@ -44,8 +44,12 @@ export interface Leg {
   to: Airport;
 }
 
-/** The endless roster, one round trip after the other. */
-function* rounds(): Generator<Leg> {
+/** An airport only reached by way of another one: that one. */
+const viaOf = (code: string) => Object.keys(ONWARD).find((k) => ONWARD[k].includes(code));
+
+/** The endless roster, one round trip after the other; a destination you chose comes as the next round after it was chosen. */
+function* rounds(requests: FlightRequest[]): Generator<Leg> {
+  const wishes = requests.filter((r) => PLACES.some((p) => p.code === r.to));
   let seed = 20261224;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const been = new Map<string, number>();
@@ -53,6 +57,17 @@ function* rounds(): Generator<Leg> {
   let flown = 0;
   let onward = 0;
   for (let round = 1; ; round++) {
+    while (wishes.length && wishes[0].at <= flown) {
+      const to = place(wishes.shift()!.to);
+      if (to === HUBS[hub]) continue;
+      been.set(to.code, (been.get(to.code) ?? 0) + 1);
+      const via = viaOf(to.code);
+      const trip = via ? [HUBS[hub], place(via), to, place(via), HUBS[hub]] : [HUBS[hub], to, HUBS[hub]];
+      for (let i = 1; i < trip.length; i++) {
+        flown++;
+        yield { from: trip[i - 1], to: trip[i] };
+      }
+    }
     const far = flown >= 60 && round % 4 === 0;
     const most = flown < 12 ? 1 : flown < 36 ? 2 : 3;
     const open = PLACES.filter((p) => p.hubs.includes(hub) && (far ? p.tier === 4 : p.tier <= most));
@@ -79,13 +94,20 @@ function* rounds(): Generator<Leg> {
     }
   }
 }
-const source = rounds();
-const known: Leg[] = [];
-/** The first `n` legs of the roster. */
-export function roster(n: number): Leg[] {
-  while (known.length < n) known.push(source.next().value);
-  return known.slice(0, n);
+/** The roster drawn so far, for the last few sets of requests asked for. */
+const drawn = new Map<string, { source: Generator<Leg>; known: Leg[] }>();
+/** The first `n` legs of the roster, with the destinations you chose. */
+export function roster(n: number, requests: FlightRequest[] = []): Leg[] {
+  const key = requests.map((r) => `${r.to}${r.at}`).join();
+  let r = drawn.get(key);
+  if (!r) {
+    if (drawn.size > 4) drawn.clear();
+    drawn.set(key, (r = { source: rounds(requests), known: [] }));
+  }
+  while (r.known.length < n) r.known.push(r.source.next().value);
+  return r.known.slice(0, n);
 }
+const wishesOf = (state: PlannerState) => state.settings.motivation?.requests ?? [];
 
 /** Results outside a set count as one from this many questions. */
 const LEAST = 5;
@@ -104,8 +126,8 @@ function setsOf(logs: ResultLog[], plan: DayPlan | undefined): number {
   return n;
 }
 
-/** Sets done up to and including a date. */
-function setsUntil(state: PlannerState, until: (d: ISODate) => boolean): number {
+/** Sets done on each day with results, of the days asked for, the first day first. */
+function setsPerDay(state: PlannerState, until: (d: ISODate) => boolean): [ISODate, number][] {
   const days = new Map<ISODate, ResultLog[]>();
   for (const l of state.logs)
     if (l.mode !== 'preview' && l.questions > 0 && until(l.date)) {
@@ -113,8 +135,9 @@ function setsUntil(state: PlannerState, until: (d: ISODate) => boolean): number 
       if (day) day.push(l);
       else days.set(l.date, [l]);
     }
-  return [...days].reduce((a, [d, logs]) => a + setsOf(logs, state.plans[d]), 0);
+  return [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, logs]) => [d, setsOf(logs, state.plans[d])]);
 }
+const setsUntil = (state: PlannerState, until: (d: ISODate) => boolean) => setsPerDay(state, until).reduce((a, [, x]) => a + x, 0);
 
 export interface Flight {
   /** The airports of the day: where it starts, then one per set. */
@@ -136,9 +159,33 @@ export function flightOf(state: PlannerState, plan: DayPlan): Flight | null {
       ),
   ).length;
   if (!done && !open) return null;
-  const legs = roster(before + done + open).slice(before);
+  const legs = roster(before + done + open, wishesOf(state)).slice(before);
   return { stops: [legs[0].from, ...legs.map((l) => l.to)], sets: legs.length, done };
 }
 
 /** The flights flown so far, the first one first. */
-export const legsFlown = (state: PlannerState, date: ISODate): Leg[] => roster(setsUntil(state, (d) => d <= date));
+export const legsFlown = (state: PlannerState, date: ISODate): Leg[] =>
+  roster(
+    setsUntil(state, (d) => d <= date),
+    wishesOf(state),
+  );
+/** The day of each flight flown, in the same order. */
+export const flightDays = (state: PlannerState, date: ISODate): ISODate[] =>
+  setsPerDay(state, (d) => d <= date).flatMap(([d, sets]) => Array<ISODate>(sets).fill(d));
+
+/** How many more flights until you land at the last destination you chose, or null once you have (or chose none). */
+export function flightsTo(state: PlannerState, flown: number): { to: Airport; left: number } | null {
+  const last = wishesOf(state).at(-1);
+  const to = last && PLACES.find((p) => p.code === last.to);
+  if (!last || !to) return null;
+  // the round you were on, then out to it; other choices still ahead of it come first
+  const legs = roster(Math.max(flown, last.at) + 40, wishesOf(state));
+  const i = legs.findIndex((l, k) => k >= last.at && l.to === to);
+  return i >= flown ? { to, left: i + 1 - flown } : null;
+}
+
+/** Whether you may choose the next destination: a day with every planned set done since you last chose, and that trip flown. */
+export function mayChoose(state: PlannerState, fullDays: number, flown: number): boolean {
+  const last = wishesOf(state).at(-1);
+  return fullDays > (last?.full ?? 0) && !flightsTo(state, flown);
+}
