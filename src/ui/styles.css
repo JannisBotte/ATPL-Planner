@@ -7741,6 +7741,9 @@ details[open] > summary::before {
   font-size: 12.5px;
   color: var(--mut);
 }
+.stand-sub > span {
+  display: block;
+}
 .stand-sum {
   margin: 8px 0 0;
 }
@@ -8074,9 +8077,9 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   border: 1px solid color-mix(in oklab, var(--sg) 30%, var(--line));
 }
 .xd-figs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px 16px;
   margin: 0;
 }
 .xd-figs dt {

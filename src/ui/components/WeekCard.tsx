@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { goalProgress, weekSummary, type GoalProgress } from '../../engine/insights';
+import { phaseOf } from '../../engine/phases';
 import type { OpenSet } from '../../engine/openSets';
 import { usePlanner } from '../hooks';
 import Debrief from './Debrief';
@@ -141,7 +142,7 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
         </div>
       </dl>
       <LeftOpen open={w.open} />
-      {compact && <Debrief />}
+      {compact && phaseOf(today(), s).phase !== 'after' && <Debrief />}
       {!compact && w.prev.questions > 0 && (
         <p className="sm mut">
           Same days last week: {w.prev.questions} questions{w.prev.avg != null ? ` at ${w.prev.avg} %` : ''} on {w.prev.studyDays} days

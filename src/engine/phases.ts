@@ -260,7 +260,7 @@ export function taughtTopics(state: PlannerState, date: ISODate, o: TopicOpts = 
 }
 
 /** Phases in which the lessons are over, so every topic is open. */
-const LESSONS_OVER: Phase[] = ['sprint', 'mock', 'eve', 'lba'];
+export const LESSONS_OVER: Phase[] = ['sprint', 'mock', 'eve', 'lba', 'after'];
 
 /** Whether only the topics had in class are open in a subject on a date (in class, and lessons still going on). */
 export const onlyTaught = (state: PlannerState, code: SubjectCode, date: ISODate) =>
