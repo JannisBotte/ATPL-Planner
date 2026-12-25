@@ -5,7 +5,7 @@ import { SUBJECT } from '../../domain/syllabus';
 import { nextDayPreview } from '../../engine/insights';
 import Icon from './Icon';
 import { usePlanner } from '../hooks';
-import { BANK_LABEL, DAY_LABEL, LESSON_LABEL, MODE_LABEL, subjectGroup } from '../labels';
+import { DAY_LABEL, LESSON_LABEL, MODE_LABEL, subjectGroup } from '../labels';
 
 /** The day after `date` at a glance: sets and time, school, exams. Assumes today's open sets get done. */
 export default function TomorrowCard({ date }: { date: string }) {
@@ -57,19 +57,18 @@ export default function TomorrowCard({ date }: { date: string }) {
         <ul className="tomorrow-sets">
           {p.plan.tasks.map((t) => (
             <li key={t.id}>
-              <b data-sg={subjectGroup(t.subject)}>{SUBJECT[t.subject].short}</b> {MODE_LABEL[t.mode]}
-              {t.topics.length > 0 && (
-                <span className="mut">
-                  {' '}
-                  {t.topics.slice(0, 2).join(', ')}
-                  {t.topics.length > 2 && ` +${t.topics.length - 2}`}
-                </span>
-              )}
-              {t.bank === 'freetas' && <span className="mut"> · {BANK_LABEL.freetas}</span>}
-              <span className="mut">
-                {' '}
-                · <span className="nw">{fmtMinutes(t.minutes)}</span>
+              <b data-sg={subjectGroup(t.subject)}>{SUBJECT[t.subject].short}</b>
+              <span>
+                {MODE_LABEL[t.mode]}
+                {t.topics.length > 0 && (
+                  <span className="mut">
+                    {' '}
+                    {t.topics.slice(0, 2).join(', ')}
+                    {t.topics.length > 2 && ` +${t.topics.length - 2}`}
+                  </span>
+                )}
               </span>
+              <span className="mut nw">{fmtMinutes(t.minutes)}</span>
             </li>
           ))}
         </ul>
