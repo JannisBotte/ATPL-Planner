@@ -2,6 +2,7 @@
  * Derived numbers per topic and subtopic: question totals, how many are seen, scores and
  * practice history. Pure functions over PlannerState, evaluated "before a date".
  */
+import { weakSubtopics } from './subtopicScores';
 import { holds } from './memory';
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, PlannerState, ResultLog, SubjectCode } from '../domain/types';
@@ -32,6 +33,8 @@ export interface TopicModel {
   seen: number;
   subTotal: Record<string, number>;
   subSeen: Record<string, number>;
+  /** The subtopic you score worst in, if it is under the pass mark. */
+  weakSub?: { id: string; pct: number };
   /** One entry per practice day (all banks, weighted by questions), oldest first; wrong-only sets excluded. */
   practices: Practice[];
   lastPractice: ISODate | null;
@@ -328,6 +331,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
     m.score = weightedMean(scored.map((p) => [p.pct!, p.questions]));
     m.wrongOpen = Math.round(m.wrongOpen);
   }
+  for (const [id, x] of weakSubtopics(all)) if (topics[id]) topics[id].weakSub = x;
   for (const [id, h] of holds(state, Object.values(topics)).topics) topics[id].hold = h.by;
 
   const subjects = Object.fromEntries(
