@@ -72,6 +72,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const air = useRef<HTMLCanvasElement>(null);
   const borders = useRef<ReturnType<typeof bordersOf>>([]);
   const names = useRef<(Name & { v: Vec })[]>([]);
+  const cities = useRef<{ rank: number; name: string; v: Vec }[]>([]);
   const side = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<Airport | null>(null);
   /** Flights shown while the journey plays again; null when it does not. */
@@ -315,6 +316,27 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.letterSpacing = '0px';
     }
 
+    // other cities, smaller, once you come closer
+    if (c.zoom > 2.4) {
+      g.textAlign = 'left';
+      g.font = '500 11.5px Inter, system-ui, sans-serif';
+      for (const x of cities.current) {
+        if (c.zoom < [0, 2.4, 3.2, 4.4, 6][x.rank]) break;
+        const p = at(x.v);
+        if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
+        const wide = g.measureText(x.name).width + 9;
+        const mid = p.x + wide / 2 - 3;
+        if (taken.some((t) => Math.abs(t.x - mid) < (t.w + wide) / 2 + 14 && Math.abs(t.y - p.y) < 26)) continue;
+        taken.push({ x: mid, y: p.y, w: wide });
+        g.fillStyle = 'rgba(236,242,250,.8)';
+        g.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+        g.lineWidth = 3;
+        g.strokeStyle = 'rgba(4,12,28,.7)';
+        g.strokeText(x.name, p.x + 6, p.y + 4);
+        g.fillText(x.name, p.x + 6, p.y + 4);
+      }
+    }
+
     // the aircraft: on today's next flight, or on the last one while the journey plays again
     const leg = replay == null ? next : legs[Math.min(legs.length - 1, Math.floor(replay))];
     if (leg) {
@@ -368,7 +390,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       wake.current();
     });
     setPlain(!ball.current);
-    void Promise.all([import('../borders'), import('../earth/names')]).then(([b, x]) => {
+    void Promise.all([import('../borders'), import('../earth/names'), import('../earth/cities')]).then(([b, x, y]) => {
+      cities.current = y.default.map((c) => ({ rank: c.rank, name: c.name, v: vecOf(c) }));
       borders.current = bordersOf(b.default);
       names.current = x.default.map((y) => ({ ...y, v: vecOf(y) }));
       drawn.current = '';
