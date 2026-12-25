@@ -550,131 +550,151 @@ export default function SettingsPage() {
             now={[st.dayProfiles.school, st.dayProfiles.off, st.dayProfiles.study].map(fmtMinutes).join(' · ')}
           >
             <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
-              Time for question practice on each kind of day. School day: lessons or self-study at school. Day off: weekend, free day,
-              holiday. Study day: no school (PT prep without school, after the last lesson, mock weeks).
+              Time for questions on each kind of day. A day off is a weekend or holiday, a study day has no school but is for studying (PT
+              prep, mock weeks).
             </p>
             <div className="grid">
               <TimeSelect label="School day" value={st.dayProfiles.school} onChange={(v) => setDay('school', v)} />
               <TimeSelect label="Day off" value={st.dayProfiles.off} onChange={(v) => setDay('off', v)} />
               <TimeSelect label="Study day" value={st.dayProfiles.study} onChange={(v) => setDay('study', v)} />
-              <Num
-                label="Share of the day for FreeTAS before a PT, %"
-                value={Math.round(st.ptPrepShare * 100)}
-                max={100}
-                onChange={(v) => set({ ptPrepShare: v / 100 })}
-              />
-              <Num
-                label="Coverage target, % of the ATPLQ filter"
-                value={Math.round(st.coverageTarget * 100)}
-                min={50}
-                max={100}
-                onChange={(v) => set({ coverageTarget: v / 100 })}
-              />
-              <Num
-                label={`Speed, % of the exam’s time (in MET ${perQuestion(st.speed * examMinutesPerQuestion('050'))} a question)`}
-                value={Math.round(st.speed * 100)}
-                min={40}
-                max={300}
-                step={5}
-                onChange={(v) => set({ speed: v / 100 })}
-              />
             </div>
-            <h3 style={{ marginTop: 16 }}>Breaks</h3>
-            <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
-              While a set’s timer runs, it suggests a short break after a block of focus. Breaks do not count as study time.
-            </p>
-            <label className="f" style={{ maxWidth: 320 }}>
-              Breaks in the timer
-              <select value={String(st.timerBreaks ?? 50)} onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}>
-                <option value="50">10 min after 50 min</option>
-                <option value="25">5 min after 25 min</option>
-                <option value="0">No break reminders</option>
-              </select>
-            </label>
-            <h3 style={{ marginTop: 16 }}>Weekly goal</h3>
-            <p className="sm mut" style={{ margin: '0 0 8px', maxWidth: '75ch' }}>
-              A target of your own for each week, Monday to Sunday. This week on Today and History shows how far you are and what is left
-              per day. It does not change the plan.
-            </p>
-            <div className="row" style={{ alignItems: 'end' }}>
-              <label className="f">
-                Goal
-                <select
-                  value={st.weeklyGoal?.kind ?? ''}
-                  onChange={(e) => {
-                    const kind = e.target.value as 'minutes' | 'questions' | '';
-                    set({ weeklyGoal: kind ? { kind, value: kind === 'minutes' ? 600 : 500 } : undefined });
-                  }}
-                >
-                  <option value="">No goal</option>
-                  <option value="minutes">Hours of study</option>
-                  <option value="questions">Questions</option>
-                </select>
-              </label>
-              {st.weeklyGoal?.kind === 'minutes' && (
-                <Num
-                  label="Hours a week"
-                  value={st.weeklyGoal.value / 60}
-                  min={1}
-                  max={80}
-                  step={0.5}
-                  onChange={(v) => set({ weeklyGoal: { kind: 'minutes', value: Math.round(v * 60) } })}
-                />
-              )}
-              {st.weeklyGoal?.kind === 'questions' && (
-                <Num
-                  label="Questions a week"
-                  value={st.weeklyGoal.value}
-                  min={10}
-                  max={10000}
-                  step={50}
-                  onChange={(v) => set({ weeklyGoal: { kind: 'questions', value: Math.round(v) } })}
-                />
-              )}
+            <div className="grid set-two">
+              <div>
+                <h3>Breaks</h3>
+                <label className="f">
+                  The timer suggests one
+                  <select
+                    value={String(st.timerBreaks ?? 50)}
+                    onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}
+                  >
+                    <option value="50">10 min after 50 min</option>
+                    <option value="25">5 min after 25 min</option>
+                    <option value="0">No break reminders</option>
+                  </select>
+                </label>
+              </div>
+              <div>
+                <h3>Weekly goal</h3>
+                <div className="row" style={{ alignItems: 'end' }}>
+                  <label className="f grow">
+                    Shown on Today, the plan stays the same
+                    <select
+                      value={st.weeklyGoal?.kind ?? ''}
+                      onChange={(e) => {
+                        const kind = e.target.value as 'minutes' | 'questions' | '';
+                        set({ weeklyGoal: kind ? { kind, value: kind === 'minutes' ? 600 : 500 } : undefined });
+                      }}
+                    >
+                      <option value="">No goal</option>
+                      <option value="minutes">Hours of study</option>
+                      <option value="questions">Questions</option>
+                    </select>
+                  </label>
+                  {st.weeklyGoal?.kind === 'minutes' && (
+                    <Num
+                      label="Hours a week"
+                      value={st.weeklyGoal.value / 60}
+                      min={1}
+                      max={80}
+                      step={0.5}
+                      onChange={(v) => set({ weeklyGoal: { kind: 'minutes', value: Math.round(v * 60) } })}
+                    />
+                  )}
+                  {st.weeklyGoal?.kind === 'questions' && (
+                    <Num
+                      label="Questions a week"
+                      value={st.weeklyGoal.value}
+                      min={10}
+                      max={10000}
+                      step={50}
+                      onChange={(v) => set({ weeklyGoal: { kind: 'questions', value: Math.round(v) } })}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
+            <details className="set-fine">
+              <summary>Fine tuning</summary>
+              <div className="grid">
+                <Num
+                  label="Share of the day for FreeTAS before a PT, %"
+                  value={Math.round(st.ptPrepShare * 100)}
+                  max={100}
+                  onChange={(v) => set({ ptPrepShare: v / 100 })}
+                />
+                <Num
+                  label="Coverage target, % of the ATPLQ filter"
+                  value={Math.round(st.coverageTarget * 100)}
+                  min={50}
+                  max={100}
+                  onChange={(v) => set({ coverageTarget: v / 100 })}
+                />
+                <Num
+                  label={`Speed, % of the exam’s time (in MET ${perQuestion(st.speed * examMinutesPerQuestion('050'))} a question)`}
+                  value={Math.round(st.speed * 100)}
+                  min={40}
+                  max={300}
+                  step={5}
+                  onChange={(v) => set({ speed: v / 100 })}
+                />
+              </div>
+            </details>
           </SetCard>
 
           <MotivationCard />
 
           <SetCard id="set-learn" title="Learn from me">
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
-              The planner learns from your results and plans and adjusts the next days. What it has learned is on the{' '}
-              <Link to="/subjects">Progress</Link> page. Plans already fixed for today stay as they are.
+              The next days follow your results. What the planner has learned is on <Link to="/subjects">Progress</Link>.
             </p>
-            <label className="chk" style={{ marginTop: 10 }}>
+            <label className="chk learn" style={{ marginTop: 10 }}>
               <input
                 type="checkbox"
                 checked={learn.pace}
                 onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
               />
-              My pace: set sizes follow how long you really take in each subject, topic and subtopic{' '}
-              {sp
-                ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
-                : '(save minutes with your sets to measure it)'}
+              <span>
+                <b>My pace</b>{' '}
+                <span className="mut">
+                  Set sizes follow the time you really take{' '}
+                  {sp
+                    ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
+                    : '(save minutes with your sets to measure it)'}
+                </span>
+              </span>
             </label>
-            <label className="chk">
+            <label className="chk learn">
               <input
                 type="checkbox"
                 checked={learn.weekdays}
                 onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })}
               />
-              What I really do per weekday: plan less on days I usually do less, the rest on other days
+              <span>
+                <b>My weekdays</b> <span className="mut">Less on days I usually do less, the rest on other days</span>
+              </span>
             </label>
-            <label className="chk">
+            <label className="chk learn">
               <input
                 type="checkbox"
                 checked={learn.timeOfDay}
                 onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })}
               />
-              My best time of day: new and hard topics when I score best
+              <span>
+                <b>My best time of day</b> <span className="mut">New and hard topics when I score best</span>
+              </span>
             </label>
-            <label className="chk">
+            <label className="chk learn">
               <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
-              Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
+              <span>
+                <b>Catching up</b> <span className="mut">After missed days up to a quarter more a day, until it is made up</span>
+              </span>
             </label>
-            <label className="chk">
+            <label className="chk learn">
               <input type="checkbox" checked={learn.memory} onChange={(e) => set({ learn: { ...st.learn, memory: e.target.checked } })} />
-              How long topics stay with me: reviews come sooner where I forget quickly and later where it sticks (not with gaps of your own)
+              <span>
+                <b>My memory</b>{' '}
+                <span className="mut">Reviews sooner where I forget quickly, later where it sticks (not with gaps of your own)</span>
+              </span>
             </label>
           </SetCard>
 

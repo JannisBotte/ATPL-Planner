@@ -107,11 +107,10 @@ export default function Guide() {
               </li>
               <li>
                 To start a set, tap <b>Open ATPLQ ↗</b> (or FreeTAS) at the top of it: the bank opens in a new tab (start the set’s timer
-                when you begin). The chips next to it show the set at a glance (subject, topics, what to pick, how many questions), handy
-                while you switch apps. On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to
-                the front with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics,
-                the number of questions, and your countries from Settings). Check it and click <b>Start Test</b> yourself; anything it could
-                not set is named in a banner. On the iPad or iPhone the same works in Safari: see{' '}
+                when you begin). On a laptop with the extension (0.8.0 or newer), <b>Prepare in ATPLQ</b> goes further: ATPLQ comes to the
+                front with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics, the
+                number of questions, and your countries from Settings). Check it and click <b>Start Test</b> yourself; anything it could not
+                set is named in a banner. On the iPad or iPhone the same works in Safari: see{' '}
                 <Link to="/guide#sync">Laptop, iPad and iPhone</Link>.
               </li>
               <li>
@@ -151,9 +150,9 @@ export default function Guide() {
               <li>
                 <b>Today’s flights</b> on top of Momentum: every set done is a flight, out from a hub and back like an airline crew’s
                 roster. Tap the line for the map of your network: short hops first, then all of Europe, then long haul.{' '}
-                <b>Open the globe</b> shows the whole world to turn and zoom, with day and night as they are now, your passport with a stamp
-                for each country, and all your flights again as a replay. Finish every set of a day and you choose the next destination
-                there.
+                <b>Open the globe</b> shows the whole world to turn and zoom (the closer you come, the more you see), with day and night as
+                they are now, your passport with a stamp for each country, and all your flights again as a replay. Finish every set of a day
+                and you choose the next destination there.
               </li>
               <li>
                 <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student
