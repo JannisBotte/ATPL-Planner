@@ -1804,30 +1804,6 @@ fieldset.choice input {
 }
 
 /* ---------- readiness and weak topics ---------- */
-.ready-row td {
-  padding-top: 0;
-}
-.ready-row .rchips {
-  margin-top: 6px;
-}
-.rchip {
-  font-size: 13px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  white-space: nowrap;
-}
-.rchip.lv-ready {
-  background: var(--ok-soft);
-  color: var(--ok);
-}
-.rchip.lv-close {
-  background: var(--accent-soft);
-}
-.rchip.lv-behind {
-  background: var(--bad-soft);
-  color: var(--bad);
-}
 .weak {
   list-style: none;
   margin: 0;
@@ -2475,6 +2451,16 @@ textarea:focus {
   color: var(--ink);
   font: inherit;
 }
+.pick-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 2px;
+}
+.pick-top b {
+  margin-right: 2px;
+}
 .pick:hover {
   border-color: var(--brand);
 }
@@ -2897,25 +2883,6 @@ button.wide {
 }
 .exam-ready[open] {
   gap: 6px;
-}
-.ready-bar {
-  display: inline-flex;
-  gap: 3px;
-}
-.ready-bar i {
-  width: 14px;
-  height: 8px;
-  border-radius: 3px;
-  background: var(--line);
-}
-.ready-bar i.lv-ready {
-  background: var(--ok);
-}
-.ready-bar i.lv-close {
-  background: var(--warn);
-}
-.ready-bar i.lv-behind {
-  background: var(--bad);
 }
 .lba-days {
   margin-top: 10px;
@@ -4115,6 +4082,19 @@ b[data-sg],
 .day-time-seg button {
   padding: 0 12px;
   font-variant-numeric: tabular-nums;
+}
+/* even rows of three instead of a ragged wrap */
+.day-time-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  max-width: 440px;
+}
+.day-time-seg button {
+  padding: 0 6px;
+}
+.day-time-seg button:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
 }
 
 /* Weekly goal (This week) */
@@ -9194,4 +9174,35 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   .gl-close {
     right: 16px;
   }
+}
+
+/* Settings: study time, what the planner learns */
+.set-two {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  margin-top: 18px;
+}
+.set-two h3 {
+  margin: 0 0 6px;
+}
+.set-fine {
+  margin-top: 16px;
+}
+.set-fine summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.set-fine .grid {
+  margin-top: 12px;
+  align-items: end;
+}
+label.chk.learn {
+  align-items: flex-start;
+  padding: 6px 0;
+}
+.learn input {
+  margin-top: 4px;
+}
+.learn .mut {
+  display: block;
+  font-size: 14px;
 }

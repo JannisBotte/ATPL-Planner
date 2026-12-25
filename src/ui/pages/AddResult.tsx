@@ -13,7 +13,7 @@ import { scoreClass } from '../components/SyncPrompt';
 import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
 import { logsWithSubtopics, partsWithSubtopics } from '../../domain/subtopicParts';
-import { BANK_LABEL, MODE_LABEL } from '../labels';
+import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
 import { doneIds } from '../../engine/setDone';
 
 const MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== 'preview');
@@ -239,7 +239,7 @@ export default function AddResult() {
 
   const topics = SUBJECT[d.subject].topics;
   const setLine = (t: Task) =>
-    `${MODE_LABEL[t.mode]} · ${SUBJECT[t.subject].short} ${t.topics.length ? t.topics.join(', ') : 'all topics'} · ${t.questions} questions`;
+    `${BANK_LABEL[t.bank]} · ${t.questions} questions · ${t.topics.length === 1 ? refLabel(t.topics[0]) : t.topics.length ? t.topics.join(', ') : 'all topics'}`;
 
   if (step === 'pick')
     return (
@@ -255,16 +255,17 @@ export default function AddResult() {
               <li key={date + task.id}>
                 <button
                   type="button"
-                  className="pick"
+                  className={`pick m-${task.mode}`}
                   onClick={() => {
                     setD({ ...draftFrom(undefined, task, date), time: clock() });
                     setStep('set');
                   }}
                 >
-                  <span className="tag bank">{BANK_LABEL[task.bank]}</span>
                   <span className="grow">
-                    <b>{SUBJECT[task.subject].name}</b>
-                    <br />
+                    <span className="pick-top">
+                      <b>{SUBJECT[task.subject].name}</b>
+                      <span className="tag">{MODE_LABEL[task.mode]}</span>
+                    </span>
                     <span className="sm mut">
                       {date === today() ? '' : 'Yesterday · '}
                       {setLine(task)}
@@ -288,19 +289,18 @@ export default function AddResult() {
     <main className="add">
       <Hero icon={editing ? 'pencil' : 'plus'}>
         <h1>{editing ? 'Edit result' : 'Add a result'}</h1>
-        <p className="lede">
-          A set, a quiz or a mock exam you did in ATPLQ or FreeTAS. It counts for coverage, scores and readiness, and the plan adapts.
-        </p>
+        {!picked && <p className="lede">A set, a quiz or a mock exam you did in ATPLQ or FreeTAS. The plan adapts to it.</p>}
       </Hero>
 
       <form className={picked ? undefined : 'cols'} onSubmit={save} aria-label={editing ? 'Edit result' : 'Add a result'}>
         {picked ? (
           <>
-            <section className="card picked">
-              <span className="tag bank">{BANK_LABEL[picked.bank]}</span>
+            <section className={`card picked m-${picked.mode}`}>
               <div className="grow">
-                <b>{SUBJECT[picked.subject].name}</b>
-                <br />
+                <span className="pick-top">
+                  <b>{SUBJECT[picked.subject].name}</b>
+                  <span className="tag">{MODE_LABEL[picked.mode]}</span>
+                </span>
                 <span className="sm mut">
                   {d.date === today() ? 'Today' : fmtDate(d.date)} · {setLine(picked)}
                 </span>
