@@ -36,7 +36,7 @@ export interface TopicModel {
   practices: Practice[];
   lastPractice: ISODate | null;
   wrongOpen: number;
-  /** Recent score: average of the last three practice days with a result, else the bank's % correct. */
+  /** Recent score: the last three practice days with a result, each question counting the same. */
   score: number | null;
   /** Factor on the gaps between reviews, from how long the topic stays with you (memory.ts); 1 when not set. */
   hold?: number;
@@ -46,6 +46,7 @@ export interface SubjectModel {
   code: SubjectCode;
   total: number;
   seen: number;
+  /** What an exam would show today: every scored topic by its share of the questions, half of it the last two mocks once there are some. */
   score: number | null;
   mocks: { date: ISODate; pct: number }[];
   lastPractice: ISODate | null;
@@ -234,6 +235,11 @@ function spread(ms: (TopicModel | undefined)[] | null): number[] | null {
   return sum > 0 ? w.map((x) => x / sum) : null;
 }
 
+const weightedMean = (xs: [value: number, weight: number][]) => {
+  const n = xs.reduce((a, [, w]) => a + w, 0);
+  return n > 0 ? xs.reduce((a, [v, w]) => a + v * w, 0) / n : null;
+};
+
 /** Logged sets before `upto` (exclusive), or all when upto is null. */
 export const logsBefore = (state: PlannerState, upto: ISODate | null) =>
   state.logs.filter((l) => !upto || l.date < upto).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -319,7 +325,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       Object.values(m.subSeen).reduce((a, b) => a + b, 0),
     );
     const scored = m.practices.filter((p) => p.pct != null).slice(-3);
-    m.score = scored.length ? scored.reduce((a, p) => a + p.pct!, 0) / scored.length : null;
+    m.score = weightedMean(scored.map((p) => [p.pct!, p.questions]));
     m.wrongOpen = Math.round(m.wrongOpen);
   }
   for (const [id, h] of holds(state, Object.values(topics)).topics) topics[id].hold = h.by;
@@ -327,7 +333,9 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
   const subjects = Object.fromEntries(
     SUBJECTS.map((s) => {
       const ts = s.topics.map((t) => topics[t.id]);
-      const scored = all.filter((l) => l.subject === s.code && l.pct != null && l.mode !== 'wrong').slice(-3);
+      const known = weightedMean(ts.filter((t) => t.score != null).map((t) => [t.score!, Math.max(1, t.total)]));
+      const taken = (mocks[s.code] ?? []).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const last2 = weightedMean(taken.slice(-2).map((x) => [x.pct, 1]));
       const lp =
         ts
           .map((t) => t.lastPractice)
@@ -340,8 +348,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
           code: s.code,
           total: ts.reduce((a, t) => a + t.total, 0),
           seen: ts.reduce((a, t) => a + t.seen, 0),
-          score: scored.length ? scored.reduce((a, l) => a + l.pct!, 0) / scored.length : null,
-          mocks: (mocks[s.code] ?? []).sort((a, b) => (a.date < b.date ? -1 : 1)),
+          score: known != null && last2 != null ? (known + last2) / 2 : (known ?? last2),
+          mocks: taken,
           lastPractice: lp,
         } satisfies SubjectModel,
       ];

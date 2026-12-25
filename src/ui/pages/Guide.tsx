@@ -376,11 +376,12 @@ export default function Guide() {
               </dt>
               <dd>
                 Three parts. <b>Subjects</b>: how far each subject is on its way to the mock weeks, then a tile for each: the ring shows how
-                many of its questions you have seen, the columns your score in each topic. Tap a tile for its topics, FreeTAS score and
-                mocks, or choose <b>Table</b> for all subjects in a list. A subject is exam-ready at 85&nbsp;% and up. Tap a topic under{' '}
-                <b>Needs work</b> or <b>Coming reviews</b> to open it in its subject, or a day of the coming reviews to see only its topics;
-                both are under <b>To work on</b>. <b>Your pace</b>: your time for one question next to what the exam gives you, and your
-                last weeks.
+                many of its questions you have seen, the columns your score in each topic. The score of a subject is what an exam would show
+                today: every topic by its share of the questions, and half of it your last two mocks once you have some. Tap a tile for its
+                topics, FreeTAS score and mocks, or choose <b>Table</b> for all subjects in a list. A subject is exam-ready at 85&nbsp;% and
+                up. Tap a topic under <b>Needs work</b> or <b>Coming reviews</b> to open it in its subject, or a day of the coming reviews
+                to see only its topics; both are under <b>To work on</b>. <b>Your pace</b>: your time for one question next to what the exam
+                gives you, and your last weeks.
               </dd>
               <dt>
                 <Link to="/history">History</Link>

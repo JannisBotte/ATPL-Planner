@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { SUBJECT, SUBJECTS } from '../domain/syllabus';
-import type { PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import type { Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
   lbaEntries,
@@ -338,6 +338,56 @@ describe('daily plan', () => {
     const plan = planDay(D0, s);
     const first = plan.tasks.find((t) => t.mode === 'unseen');
     expect(first?.topics[0]).toBe('031-06');
+  });
+});
+
+describe('score of a subject', () => {
+  const set = (id: string, topic: string, date: string, questions: number, pct: number, mode: Mode = 'unseen') => ({
+    id,
+    date,
+    bank: 'atplq' as const,
+    subject: '050' as SubjectCode,
+    topics: topic ? [topic] : [],
+    mode,
+    questions,
+    pct,
+    source: 'manual' as const,
+  });
+  const scoreOf = (logs: ReturnType<typeof set>[], totals: Record<string, number>) =>
+    buildModel(
+      fixture((x) => {
+        x.logs = logs;
+        x.settings.questionTotals = { atplq: totals };
+      }),
+      null,
+    );
+
+  it('counts every topic by its share of the questions, not only the last sets', () => {
+    const m = scoreOf(
+      [
+        set('a', '050-02', '2027-01-01', 40, 60),
+        set('b', '050-01', '2027-01-02', 20, 90),
+        set('c', '050-01', '2027-01-03', 20, 90),
+        set('d', '050-01', '2027-01-04', 20, 90),
+      ],
+      { '050-01': 100, '050-02': 200 },
+    );
+    expect(m.subjects['050'].score).toBeCloseTo(70, 5);
+  });
+
+  it('gives a set of four questions the weight of four questions', () => {
+    const m = scoreOf([set('a', '050-01', '2027-01-01', 36, 90), set('b', '050-01', '2027-01-02', 4, 0)], { '050-01': 100 });
+    expect(m.topics['050-01'].score).toBeCloseTo(81, 5);
+  });
+
+  it('counts the last two mocks for half, and alone while no topic has a score', () => {
+    const mocks = [
+      set('m1', '', '2027-02-01', 84, 50, 'mock'),
+      set('m2', '', '2027-02-02', 84, 70, 'mock'),
+      set('m3', '', '2027-02-03', 84, 80, 'mock'),
+    ];
+    expect(scoreOf(mocks, { '050-01': 100 }).subjects['050'].score).toBeCloseTo(75, 5);
+    expect(scoreOf([...mocks, set('a', '050-01', '2027-01-01', 20, 85)], { '050-01': 100 }).subjects['050'].score).toBeCloseTo(80, 5);
   });
 });
 
