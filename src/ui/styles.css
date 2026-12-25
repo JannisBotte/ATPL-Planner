@@ -9093,14 +9093,17 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 }
 .gl-part summary {
   display: grid;
-  grid-template-columns: 14px 108px 1fr 66px;
+  grid-template-columns: 14px 116px 1fr 62px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   list-style: none;
 }
 .gl-part summary::-webkit-details-marker {
   display: none;
+}
+.gl-part summary > * {
+  white-space: nowrap;
 }
 .gl-part summary .gl-dim {
   text-align: right;
