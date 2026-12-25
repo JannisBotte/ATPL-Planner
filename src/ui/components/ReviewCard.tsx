@@ -30,7 +30,12 @@ export default function ReviewCard({ settings, onChange }: { settings: Settings;
   };
 
   return (
-    <SetCard id="set-reviews" title="Reviews (spaced repetition)" className="review-card">
+    <SetCard
+      id="set-reviews"
+      title="Reviews"
+      now={cfg.custom ? 'own gaps' : PRESETS.find((p) => p.id === cfg.preset)?.label}
+      className="review-card"
+    >
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Every topic you practise comes back as a review. Each time you pass, the next review comes later; after a weak score it comes
         sooner. Pick how often, the rest is optional.

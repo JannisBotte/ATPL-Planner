@@ -2,11 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Hero from '../components/Hero';
 import SetCard from '../components/SetCard';
-import SideNav, { type NavGroup } from '../components/SideNav';
 import { goToPart } from '../scroll';
-import { GUIDE_SECTIONS } from '../search';
-
-const PARTS: NavGroup[] = [['', GUIDE_SECTIONS]];
 
 /** Built by the deploy workflow next to the site (see .github/workflows/deploy.yml). */
 const EXTENSION_ZIP = `${import.meta.env.BASE_URL}atpl-planner-extension.zip`;
@@ -24,8 +20,7 @@ export default function Guide() {
         <p className="lede">What to practise, which filter to click and how many questions: how the planner decides, and how to use it.</p>
       </Hero>
 
-      <div className="set-grid set-folds">
-        <SideNav groups={PARTS} />
+      <div className="set-folds">
         <div className="set-body">
           <SetCard id="start" title="1. Set up in 10 minutes">
             <p>Do this once on the device you use most (normally your laptop).</p>

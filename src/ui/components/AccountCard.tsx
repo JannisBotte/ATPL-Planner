@@ -32,7 +32,7 @@ export default function AccountCard() {
           : '';
 
   return (
-    <SetCard id="set-account" title="Your account" className="account-card" now={user?.email ?? ''}>
+    <SetCard id="set-account" title="Your account" className="account-card" now={user === null ? 'not signed in' : (user?.email ?? '')}>
       {user === undefined ? (
         <p className="sm mut">Loading…</p>
       ) : user ? (
@@ -50,8 +50,7 @@ export default function AccountCard() {
             />
           </label>
           <p className="sm mut" style={{ maxWidth: '75ch' }}>
-            Your plan, results, exams, timetable and settings are kept in your account and are the same on every device where you sign in.
-            Only you can see them.
+            The same plan and results on every device where you sign in. Only you can see them.
           </p>
           <div className="row">
             <button className="pri" disabled={busy || status.state === 'syncing'} onClick={() => void syncNow()}>
@@ -93,8 +92,7 @@ export default function AccountCard() {
       ) : (
         <>
           <p className="sm mut" style={{ maxWidth: '75ch' }}>
-            Sign in to keep your planner on all your devices: laptop, iPad and iPhone. Each person has their own account and sees only their
-            own data. Without an account the planner works too, but only in this browser.
+            The same planner on laptop, iPad and iPhone. Only you see your data. Without an account it stays in this browser.
           </p>
           {note && (
             <p className="sm" role="status">
@@ -103,8 +101,8 @@ export default function AccountCard() {
           )}
           <SignInForm />
           <p className="sm mut" style={{ maxWidth: '75ch' }}>
-            The first time you sign in, what this browser already holds goes into your account. In the planner installed on the iPad or
-            iPhone home screen, sign in with a password or Google: an email link opens in Safari instead.
+            What this browser already holds goes into your account. In the app on the iPad or iPhone home screen, use a password or Google:
+            an email link opens in Safari.
           </p>
         </>
       )}
