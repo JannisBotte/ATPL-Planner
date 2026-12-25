@@ -187,6 +187,7 @@ describe('spaced repetition', () => {
     const s = fixture((x) =>
       x.logs.push(log({ pct: 95 }), log({ pct: 95, date: addDays(D0, 3) }), log({ pct: 95, date: addDays(D0, 10) })),
     );
+    s.settings.learn = { memory: false }; // the ladder's own gaps
     const m = buildModel(s, null).topics['050-09'];
     // step 4 would wait 30 days; PT5 is 11 days after the last practice, so it comes back after 5 (half the days left)
     expect(nextDue(m, null, std)?.date).toBe(addDays(D0, 40));

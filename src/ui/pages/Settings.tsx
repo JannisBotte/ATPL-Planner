@@ -672,6 +672,10 @@ export default function SettingsPage() {
               <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
               Catch up after missed days: a little more time on the next days (at most a quarter of a day), until it is made up
             </label>
+            <label className="chk">
+              <input type="checkbox" checked={learn.memory} onChange={(e) => set({ learn: { ...st.learn, memory: e.target.checked } })} />
+              How long topics stay with me: reviews come sooner where I forget quickly and later where it sticks (not with gaps of your own)
+            </label>
           </SetCard>
 
           <ReviewCard settings={st} onChange={set} />

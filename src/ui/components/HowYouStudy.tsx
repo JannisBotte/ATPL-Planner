@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { today } from '../../domain/dates';
+import { addDays, today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../../domain/syllabus';
 import type { PlannerState, SubjectCode } from '../../domain/types';
 import {
@@ -14,18 +14,19 @@ import {
   logHabits,
   weekdayShares,
 } from '../../engine/habits';
+import { gapFor, holds, HOLD_NAMED } from '../../engine/memory';
+import { buildModel } from '../../engine/model';
 import { paceExtremes } from '../../engine/pace';
 import { minutesPerQuestion } from '../../engine/planner';
 import { perQuestion } from '../time';
 import SubjectIcon from './SubjectIcon';
 
+const WEEK = 7;
 const sets = (n: number) => `${n} set${n === 1 ? '' : 's'}`;
 
 /** What the planner has learned from your results and plans, and what of it the plan uses. */
-/** `shown`: topics already listed elsewhere on the page (Needs work), left out of the hard topics here. */
-export default function HowYouStudy({ state, shown = [] }: { state: PlannerState; shown?: string[] }) {
+export default function HowYouStudy({ state }: { state: PlannerState }) {
   const h = useMemo(() => logHabits(state), [state]);
-  const hard = h.hard.filter((t) => !shown.includes(t.id));
   const weeks = useMemo(() => weekdayShares(state, today()), [state]);
   const on = learnSwitches(state);
   const paces = SUBJECTS.map((s) => {
@@ -43,7 +44,16 @@ export default function HowYouStudy({ state, shown = [] }: { state: PlannerState
   const places = useMemo(() => paceExtremes(state), [state]);
   // the ones furthest off, the slowest first
   const extremes = places.slice(0, 7).sort((a, b) => b.by - a.by);
-  const slower = (id: string) => places.find((x) => x.id === id && x.by >= 1.1)?.by;
+  // where the reviews come clearly sooner or later than the ladder says, the quickest forgotten first
+  const stay = useMemo(() => {
+    const ts = Object.values(buildModel(state, addDays(today(), 1)).topics);
+    const all = [...holds({ ...state, settings: { ...state.settings, learn: { ...state.settings.learn, memory: true } } }, ts).topics]
+      .filter(([, x]) => x.questions >= HOLD_NAMED)
+      .map(([id, x]) => ({ id, subject: id.slice(0, 3) as SubjectCode, questions: x.questions, by: x.by, days: gapFor(WEEK, x.by) }))
+      .filter((x) => x.days !== WEEK)
+      .sort((a, b) => a.by - b.by);
+    return all.length ? (all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all) : null;
+  }, [state]);
   const off = (k: boolean) => (k ? '' : ' (not used: switched off in Settings)');
 
   return (
@@ -124,30 +134,22 @@ export default function HowYouStudy({ state, shown = [] }: { state: PlannerState
           )}
         </div>
 
-        <div>
-          <h3>Hard for you</h3>
-          {hard.length ? (
+        {stay && (
+          <div>
+            <h3>How long it stays{off(on.memory)}</h3>
             <ul className="weak">
-              {hard.slice(0, 6).map((t) => (
-                <li key={t.id}>
-                  <b className={t.pct != null && t.pct < 75 ? 'bad' : 'warn'}>{t.pct == null ? '–' : `${Math.round(t.pct)} %`}</b>
+              {stay.map((x) => (
+                <li key={x.id} title={`from ${x.questions} reviewed questions`}>
+                  <b className={x.days < WEEK ? 'warn' : 'ok'}>{x.days} d</b>
                   <span>
-                    <b>{SUBJECT[t.subject].short}</b> {t.id}
-                  </span>
-                  <span className="sm mut" title={slower(t.id) ? 'more time a question than usual in this subject' : undefined}>
-                    {slower(t.id) ? `+${perQuestion(apart({ subject: t.subject, by: slower(t.id)! }))}` : sets(t.sets)}
+                    <b>{SUBJECT[x.subject].short}</b> {x.id} <span className="sm mut">{topicById(x.id)?.topic.title}</span>
                   </span>
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="sm mut">
-              {h.hard.length
-                ? 'Your hard topics are the ones under Needs work above.'
-                : 'Nothing stands out yet: a topic shows here once it is under 75 % or clearly slower than its subject.'}
-            </p>
-          )}
-        </div>
+            <p className="sm mut">When the {WEEK}-day review comes, by how well you still knew the topic in earlier reviews.</p>
+          </div>
+        )}
 
         {h.parts.length > 0 && (
           <div>
