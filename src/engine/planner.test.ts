@@ -37,6 +37,7 @@ import {
   catchUpFor,
   focusPT,
   isCatchUpNote,
+  isPtNote,
   forecast,
   lbaWeight,
   minutesPerQuestion,
@@ -1192,6 +1193,7 @@ describe('FreeTAS only before a progress test', () => {
     }
     expect(p.tasks.some((t) => t.bank === 'atplq')).toBe(true);
     expect(p.notes.join(' ')).toMatch(/PT 3 on .*FreeTAS for it from now on/);
+    expect(p.notes.filter(isPtNote)).toHaveLength(1);
     // half the pool done: starts later; all of it done: only in the prep days
     const pool = ptPool(
       s,

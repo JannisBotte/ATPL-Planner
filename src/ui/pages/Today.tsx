@@ -5,7 +5,7 @@ import { addDays, fmtDate, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
-import { daySummary } from '../../engine/insights';
+import { daySummary, ptStatus } from '../../engine/insights';
 import { doneExtras, extraSets } from '../../engine/extra';
 import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
@@ -24,7 +24,7 @@ import MomentumCard from '../components/MomentumCard';
 import HadAsk from '../components/HadAsk';
 import HolidayAsk from '../components/HolidayAsk';
 import StartSmall, { useStartSmall } from '../components/StartSmall';
-import { isCatchUpNote } from '../../engine/planner';
+import { isCatchUpNote, isPtNote } from '../../engine/planner';
 import NewBadges from '../components/NewBadges';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
@@ -276,12 +276,19 @@ export default function Today() {
           <div className="today-top">
             <SchoolLine date={t} />
             <HadAsk date={t} />
-            <StartSmall plan={plan} date={t} />
           </div>
-          <PtProgress date={t} show="running" />
           <PlanChanged plan={plan} />
           <ExamDayCard date={t} />
-          <PlanView plan={plan} date={t} canSave hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n))} />
+          <div className="sets-top">
+            <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
+            <StartSmall plan={plan} date={t} />
+          </div>
+          <PlanView
+            plan={plan}
+            date={t}
+            canSave
+            hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
+          />
           {allDone ? (
             <MoreToDo plan={plan} date={t} />
           ) : (

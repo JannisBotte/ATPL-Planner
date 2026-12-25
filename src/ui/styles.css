@@ -7387,6 +7387,37 @@ a.panel-part:hover .panel-v {
   order: -1;
   flex: 1 0 100%;
 }
+/* right above the sets: how far the next test's questions are, and the small way in */
+.sets-top {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 4px 0 12px;
+}
+.sets-top:empty {
+  display: none;
+}
+.sets-top > * {
+  margin-block: 0;
+}
+.sets-top > .pt-progress,
+.sets-top > .comeback {
+  flex: 1;
+  min-width: 0;
+}
+.sets-top:has(.comeback) {
+  flex-wrap: wrap;
+}
+.sets-top > .comeback {
+  flex-basis: 100%;
+}
+@media (max-width: 700px) {
+  .sets-top > .pt-progress + .quiet > span,
+  .sets-top .pt-more,
+  .mo-strip .mo-plus {
+    display: none;
+  }
+}
 @media (max-width: 420px) {
   .task-tools {
     gap: 6px;
@@ -8134,6 +8165,16 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 }
 .had-ask p {
   margin: 0;
+}
+/* one topic: the question and its two answers in one line where there is room */
+.had-one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.had-one p {
+  flex: 1 1 240px;
 }
 .had-chips {
   display: grid;

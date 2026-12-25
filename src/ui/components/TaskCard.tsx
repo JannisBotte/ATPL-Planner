@@ -3,7 +3,7 @@ import PaceLine from './PaceLine';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
-import { SUBJECT } from '../../domain/syllabus';
+import { SUBJECT, topicById } from '../../domain/syllabus';
 import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
@@ -204,13 +204,16 @@ function GoBar({
           )}
         </span>
       )}
-      <span className="go-line" aria-label="This set at a glance" data-tip={TIP.quickLine}>
-        {quickLine(task).map((x, i) => (
-          <b key={i} className={i === 0 ? 'go-sub' : undefined}>
-            {x}
-          </b>
-        ))}
-      </span>
+      {/* only where the steps are folded: open, they say the same */}
+      {canPrepare && (
+        <span className="go-line" aria-label="This set at a glance" data-tip={TIP.quickLine}>
+          {quickLine(task).map((x, i) => (
+            <b key={i} className={i === 0 ? 'go-sub' : undefined}>
+              {x}
+            </b>
+          ))}
+        </span>
+      )}
     </div>
   );
 }
@@ -428,7 +431,12 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             )}
           </span>
           <h3>
-            {sub.name} <span className="mut sm">· {where}</span>
+            {sub.name}{' '}
+            <span className="mut sm">
+              · {where}
+              {/* one topic: its name too, so a folded set says what it is about */}
+              {task.topics.length === 1 && ` ${topicById(task.topics[0])?.topic.title ?? ''}`}
+            </span>
           </h3>
           <span className="task-qm">
             <b>{task.questions} questions</b> · {fmtMinutes(task.minutes)}

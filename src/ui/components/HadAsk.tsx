@@ -33,24 +33,43 @@ function Chips({ topics, on, onChange }: { topics: string[]; on: string[]; onCha
 function UnsureTopics({ subject, topics }: { subject: SubjectCode; topics: string[] }) {
   const setHadMany = useStore((x) => x.setHadMany);
   const [on, setOn] = useState<string[]>([]);
-  const save = () =>
+  const save = (had: string[]) =>
     setHadMany(
       Object.fromEntries(
         topics.map((t) => {
           const subs = topicById(t)?.topic.subtopics.map((x) => x.id) ?? [];
-          return [t, on.includes(t) ? (subs.length ? subs : [t]) : []];
+          return [t, had.includes(t) ? (subs.length ? subs : [t]) : []];
         }),
       ),
+    );
+  // a single topic is a plain yes or no
+  if (topics.length === 1)
+    return (
+      <div className="had-one">
+        <p>
+          <b>
+            Has class covered {topics[0]} {topicById(topics[0])?.topic.title}?
+          </b>{' '}
+          <span className="mut">{SUBJECT[subject].short}. No questions on it until you answer.</span>
+        </p>
+        <div className="start-row">
+          <button type="button" className="pri" onClick={() => save(topics)}>
+            Yes
+          </button>
+          <button type="button" onClick={() => save([])}>
+            Not yet
+          </button>
+        </div>
+      </div>
     );
   return (
     <div>
       <p>
-        <b>Which of these {SUBJECT[subject].name} topics have you had in class?</b> You have practised them, but no lesson names them. Until
-        you answer, nothing is planned on them.
+        <b>Which of these {SUBJECT[subject].name} topics has class covered?</b> No questions on them until you answer.
       </p>
       <Chips topics={topics} on={on} onChange={setOn} />
       <div className="start-row">
-        <button type="button" className="pri" onClick={save}>
+        <button type="button" className="pri" onClick={() => save(on)}>
           {!on.length ? 'None of them yet' : on.length === topics.length ? 'All of them' : `Only ${on.length === 1 ? 'this one' : 'these'}`}
         </button>
       </div>
