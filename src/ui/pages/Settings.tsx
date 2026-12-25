@@ -20,7 +20,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ReviewCard from '../components/ReviewCard';
 import SetCard from '../components/SetCard';
-import { usePlanner } from '../hooks';
+import { usePartFromLink, usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
 import {
@@ -492,6 +492,7 @@ function RemindersCard() {
 }
 
 export default function SettingsPage() {
+  usePartFromLink();
   const s = usePlanner();
   const update = useStore((x) => x.updateSettings);
   const restore = useStore((x) => x.restore);

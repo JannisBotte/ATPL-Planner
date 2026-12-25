@@ -510,7 +510,7 @@ export default function Subjects() {
             <p className="sm mut subj-foot">
               Exam-ready: {Math.round(s.settings.coverageTarget * 100)} % of the ATPLQ filter seen, the score and the last 2 mocks at
               85&nbsp;% or more. The pass mark is 75&nbsp;%; the rest is your margin. Question totals are estimates until the extension
-              reads ATPLQ, or you enter them under Settings.
+              reads ATPLQ, or you enter them under Setup.
             </p>
           </section>
         </>
@@ -578,7 +578,7 @@ function ComingReviews({
     <section className="card" id="find-reviews">
       <h2>Coming reviews</h2>
       <p className="sm mut">
-        The next 7 days, overdue ones today. <Link to="/settings">Change how often</Link>
+        The next 7 days, overdue ones today. <Link to="/settings#set-reviews">Change how often</Link>
       </p>
       <div className="coming" role="group" aria-label="Reviews per day">
         {coming.days.map((d, i) => (

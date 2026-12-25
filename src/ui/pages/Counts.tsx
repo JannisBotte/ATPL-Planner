@@ -122,7 +122,7 @@ export default function Counts() {
           {bank === 'atplq' ? (
             <>
               {' '}
-              with the filters from <Link to="/settings">Settings</Link> (
+              with the filters from <Link to="/settings#set-atplq">Settings</Link> (
               {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
             </>
           ) : null}

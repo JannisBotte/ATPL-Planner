@@ -107,6 +107,7 @@ function NameStep({ initial, onDone }: { initial: string; onDone: () => void }) 
   useEffect(() => ref.current?.focus(), []);
   return (
     <form
+      className="welcome-name"
       onSubmit={(e) => {
         e.preventDefault();
         if (nick.trim()) {
@@ -120,7 +121,7 @@ function NameStep({ initial, onDone }: { initial: string; onDone: () => void }) 
       <div className="welcome-head">
         <Logo size={48} />
         <h2 id="welcome-title">What should we call you?</h2>
-        <p className="mut">Your nickname greets you on Today. You can change it any time under Setup.</p>
+        <p className="mut">Your nickname greets you on Today.</p>
       </div>
       <label className="f">
         Nickname
@@ -138,38 +139,21 @@ function NameStep({ initial, onDone }: { initial: string; onDone: () => void }) 
   );
 }
 
-const TOUR: { icon: IconName; title: string; text: string[] }[] = [
+const TOUR: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'today',
     title: 'Your plan for each day',
-    text: [
-      'From your course dates, timetable and LBA exam days the planner works out what to practise each day: question sets per subject and topic, with how many questions and in which mode (new questions, after a lesson, review, exam practice).',
-      'Today shows the sets for today. If a day goes wrong, the plan adapts by itself.',
-    ],
-  },
-  {
-    icon: 'setup',
-    title: 'Set it up once',
-    text: [
-      'A short checklist on Today takes you through it: your course dates and study time, your exam days, your timetable (calendar link or PDF) and the subjects you have finished.',
-      'All of this is under Setup, if you want to change it later.',
-    ],
+    text: 'Today shows which questions to do, how many and in which mode, from your course, your timetable and your exams. If a day goes wrong, the plan adapts.',
   },
   {
     icon: 'plane',
-    title: 'Do the sets in ATPLQ',
-    text: [
-      'Each set has a Prepare in ATPLQ button. With the browser extension (Setup › Extension) it opens New Test and fills in subject, topics and filters for you; you only press Start Test.',
-      'On the iPad and iPhone the free app Userscripts does the same in Safari (Setup › Settings › iPad & iPhone).',
-    ],
+    title: 'Practise in ATPLQ',
+    text: 'Each set has a button that opens ATPLQ. With the browser extension, or its script on the iPad, the test is filled in for you and your results come back by themselves.',
   },
   {
-    icon: 'progress',
-    title: 'Results count by themselves',
-    text: [
-      'The extension reads your finished tests, with scores per topic and subtopic, and asks before adding them. Without it, tap Add a result.',
-      'Progress shows how ready you are for each exam and which topics are your weakest.',
-    ],
+    icon: 'setup',
+    title: 'Four steps to start',
+    text: 'Your dates, your exams, your timetable and the subjects you have finished. Everything can be changed later under Setup.',
   },
 ];
 
@@ -188,14 +172,9 @@ function Tour({ onDone }: { onDone: () => void }) {
       <div className="tour-icon" aria-hidden="true">
         <Icon name={t.icon} />
       </div>
-      <p className="sm mut">
-        {i + 1} of {TOUR.length}
-      </p>
       <h2 id="welcome-title">{t.title}</h2>
-      {t.text.map((p) => (
-        <p key={p}>{p}</p>
-      ))}
-      <div className="tour-dots" aria-hidden="true">
+      <p>{t.text}</p>
+      <div className="tour-dots" role="img" aria-label={`Step ${i + 1} of ${TOUR.length}`}>
         {TOUR.map((_, k) => (
           <i key={k} className={k === i ? 'on' : ''} />
         ))}
@@ -214,7 +193,6 @@ function Tour({ onDone }: { onDone: () => void }) {
           {last ? 'Set up my planner' : 'Next'}
         </button>
       </div>
-      <p className="sm mut">Every step in detail: the Guide, under Setup › Guide.</p>
     </div>
   );
 }

@@ -25,14 +25,14 @@ export default function MoveNote() {
             <>Sign in there with the same account and your data is there.</>
           ) : (
             <>
-              Your data is only in this browser: create a free account in <Link to="/settings">Settings</Link> first, then sign in there
-              with it.
+              Your data is only in this browser: create a free account in <Link to="/settings#set-account">Settings</Link> first, then sign
+              in there with it.
             </>
           )}
           {reminders && (
             <>
               {' '}
-              Turn reminders off here in <Link to="/settings">Settings</Link> and on again there, or they come twice.
+              Turn reminders off here in <Link to="/settings#set-remind">Settings</Link> and on again there, or they come twice.
             </>
           )}{' '}
           On a phone or tablet, add the new address to your Home Screen.

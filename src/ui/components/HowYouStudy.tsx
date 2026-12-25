@@ -60,7 +60,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
     <section className="card">
       <h2>How you study</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Learned from your results and used for the next days. <Link to="/settings">Change what is used</Link>
+        Learned from your results and used for the next days. <Link to="/settings#set-learn">Change what is used</Link>
       </p>
       <div className="habits">
         <div>

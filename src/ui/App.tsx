@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { useTopOfPage } from './hooks';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
@@ -75,6 +76,12 @@ function usePreload() {
     if (w.requestIdleCallback) w.requestIdleCallback(go);
     else setTimeout(go, 1500);
   }, []);
+}
+
+/** Every page you open starts at its top. */
+function TopOfPage() {
+  useTopOfPage();
+  return null;
 }
 
 /** "Setup": everything you set once, apart from daily use; active on each of its pages. */
@@ -235,6 +242,7 @@ export default function App() {
       <GagScreen />
       <SyncPrompt />
       <Welcome />
+      <TopOfPage />
       <Suspense
         fallback={
           <main className="page-loading" aria-busy="true" aria-label="Loading">

@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import { addDays, today } from '../domain/dates';
 import { forecast } from '../engine/planner';
 import { snapshot, useStore } from '../store/useStore';
 import type { PlannerState } from '../domain/types';
+import { goToPart } from './scroll';
 
 /** The planner data without the actions; changes whenever anything is saved. */
 export function usePlanner(): PlannerState {
@@ -47,3 +49,20 @@ export function useForecast(days: number, from?: string) {
 
 export const isPastOrToday = (d: string) => d <= today();
 export const tomorrow = () => addDays(today(), 1);
+
+/** Links like /guide#extension or /settings#set-reviews open the page at that part, also when tapped again. */
+export function usePartFromLink() {
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash) goToPart(hash.slice(1));
+  }, [hash, key]);
+}
+
+/** A page you open starts at its top; going back keeps the place where you were. */
+export function useTopOfPage() {
+  const { pathname } = useLocation();
+  const how = useNavigationType();
+  useLayoutEffect(() => {
+    if (how !== 'POP') window.scrollTo(0, 0);
+  }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+}

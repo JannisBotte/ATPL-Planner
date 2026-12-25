@@ -1,18 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
 import SetCard from '../components/SetCard';
+import { usePartFromLink } from '../hooks';
 import { goToPart } from '../scroll';
 
 /** Built by the deploy workflow next to the site (see .github/workflows/deploy.yml). */
 const EXTENSION_ZIP = `${import.meta.env.BASE_URL}atpl-planner-extension.zip`;
 
 export default function Guide() {
-  const { hash, key } = useLocation();
-  // links like /guide#extension open the guide at that section, also when tapped again
-  useEffect(() => {
-    if (hash) goToPart(hash.slice(1));
-  }, [hash, key]);
+  usePartFromLink();
   return (
     <main className="guide">
       <Hero page="/guide">
@@ -27,19 +24,19 @@ export default function Guide() {
             <ol className="big">
               <li>
                 <b>
-                  <Link to="/settings">Settings</Link> → You and your dates:
+                  <Link to="/settings#set-dates">Settings</Link> → You and your dates:
                 </b>{' '}
                 your name, the day you start planning and the last day of the course.
               </li>
               <li>
                 <b>
-                  <Link to="/settings">Settings</Link> → Study time:
+                  <Link to="/settings#set-time">Settings</Link> → Study time:
                 </b>{' '}
                 how long you can study on a school day, a day off and a full study day. Be honest; the plan fills exactly this time.
               </li>
               <li>
                 <b>
-                  <Link to="/settings">Settings</Link> → ATPLQ:
+                  <Link to="/settings#set-atplq">Settings</Link> → ATPLQ:
                 </b>{' '}
                 the country and question filter you use in ATPLQ (for example <i>Germany (LBA)</i> and <i>Only real exam questions</i>). The
                 click instructions use them.
@@ -290,9 +287,9 @@ export default function Guide() {
               New questions of a topic start with the subtopic you score worst in, then go on in the order of the syllabus.
             </p>
             <p>
-              In <Link to="/settings">Settings → Reviews</Link> pick <b>Gentle</b>, <b>Standard</b> or <b>Intense</b>. If you like, also set
-              the mark to move on, what happens after a weak score and how much of the day reviews may take. Your own gaps are under
-              Advanced.
+              In <Link to="/settings#set-reviews">Settings → Reviews</Link> pick <b>Gentle</b>, <b>Standard</b> or <b>Intense</b>. If you
+              like, also set the mark to move on, what happens after a weak score and how much of the day reviews may take. Your own gaps
+              are under Advanced.
             </p>
             <div className="tip">
               <b>Topics</b>
@@ -479,9 +476,9 @@ export default function Guide() {
                 Open the planner in the same browser. When something new was answered, a line at the top asks whether to add it.{' '}
                 <b>Review</b> shows each topic with the number of new answers, your score and the set of today it counts as; tick what you
                 want and press <b>Add</b>. Added sets are ticked off on Today, and everything appears on the{' '}
-                <Link to="/history">History</Link> page with time and score. In <Link to="/settings">Settings → Browser extension</Link> you
-                choose how results get in: after you confirm them, straight away, or only what you enter yourself (with{' '}
-                <Link to="/add">Add a result</Link> on Today and History).
+                <Link to="/history">History</Link> page with time and score. In{' '}
+                <Link to="/settings#set-ext">Settings → Browser extension</Link> you choose how results get in: after you confirm them,
+                straight away, or only what you enter yourself (with <Link to="/add">Add a result</Link> on Today and History).
               </li>
             </ol>
             <div className="tip">
@@ -515,9 +512,10 @@ export default function Guide() {
           <SetCard id="sync" title="7. Laptop, iPad and iPhone">
             <p>
               Your data lives in the browser you use. To see the same plan on several devices, <b>sign in</b> on each of them with the same
-              account: the window that greets you, the round button at the top, or <Link to="/settings">Setup › Your account</Link>. Use an
-              email link, a password or Google. The first time, what that browser holds goes into your account. In the planner installed on
-              the home screen of an iPad or iPhone, sign in with a password or Google, because a link from an email opens in Safari instead.
+              account: the window that greets you, the round button at the top, or{' '}
+              <Link to="/settings#set-account">Setup › Your account</Link>. Use an email link, a password or Google. The first time, what
+              that browser holds goes into your account. In the planner installed on the home screen of an iPad or iPhone, sign in with a
+              password or Google, because a link from an email opens in Safari instead.
             </p>
             <p>
               Everything comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every setting. Sync runs
@@ -534,9 +532,9 @@ export default function Guide() {
             <h3>ATPLQ on the iPad or iPhone</h3>
             <p>
               Safari can do what the extension does on a laptop, with the free app <b>Userscripts</b>. Set it up once per device under{' '}
-              <Link to="/settings">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set opens New Test filled in, and
-              you still tap <b>Start Test</b> yourself. After a test, ATPLQ shows <b>new results: add to planner</b> at the bottom: tap it,
-              check them and add them. It works in Safari, not in the ATPLQ app.
+              <Link to="/settings#set-ios">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set opens New Test filled
+              in, and you still tap <b>Start Test</b> yourself. After a test, ATPLQ shows <b>new results: add to planner</b> at the bottom:
+              tap it, check them and add them. It works in Safari, not in the ATPLQ app.
             </p>
             <p>
               The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window
@@ -568,8 +566,8 @@ export default function Guide() {
                 apps show notifications.
               </li>
               <li>
-                Open <Link to="/settings">Settings → Reminders</Link>, pick any times and press <b>Turn on reminders here</b>. Allow
-                notifications when asked. Do this on each device that should remind you.
+                Open <Link to="/settings#set-remind">Settings → Reminders</Link>, pick any times and press <b>Turn on reminders here</b>.
+                Allow notifications when asked. Do this on each device that should remind you.
               </li>
               <li>
                 A reminder service checks every 5 minutes for what is due, so a message may come a few minutes after its time, but it comes
@@ -581,8 +579,9 @@ export default function Guide() {
           <SetCard id="backup" title="8. Backup">
             <p>
               Clearing the browser’s website data deletes the planner’s data on that device. Now and then, open{' '}
-              <Link to="/settings">Settings → Backup</Link>, press <b>Show backup</b>, and save the text in a file. To bring it back, paste
-              the text into the box and press <b>Restore from text below</b>. When you are signed in, your account is a second copy.
+              <Link to="/settings#set-backup">Settings → Backup</Link>, press <b>Show backup</b>, and save the text in a file. To bring it
+              back, paste the text into the box and press <b>Restore from text below</b>. When you are signed in, your account is a second
+              copy.
             </p>
           </SetCard>
 
@@ -704,5 +703,5 @@ function ShareLink() {
 /** HashRouter owns the URL hash, so scroll to a section by hand. */
 function jump(e: React.MouseEvent, id: string) {
   e.preventDefault();
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  goToPart(id);
 }
