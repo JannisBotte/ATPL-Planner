@@ -3,7 +3,7 @@ import { inSeason, setXmas, useXmas } from '../season';
 import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
-import { fmtMinutes } from '../../domain/dates';
+import { fmtDate, fmtMinutes } from '../../domain/dates';
 import { examMinutesPerQuestion } from '../../domain/syllabus';
 import { perQuestion } from '../time';
 import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
@@ -20,7 +20,6 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ReviewCard from '../components/ReviewCard';
 import SetCard from '../components/SetCard';
-import SideNav, { type NavGroup } from '../components/SideNav';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
@@ -315,12 +314,10 @@ function RemindersCard() {
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
-    <SetCard id="set-remind" title="Reminders" className="remind-card">
+    <SetCard id="set-remind" title="Reminders" now={here ? 'on' : status ? 'off here' : ''} className="remind-card">
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        A notification when today’s sets are still open: at the times you pick, it names what is left. Nothing comes on rest days or once
-        everything is done. The morning preview names the day’s sets and the next exam when it is close. The times are the same on all your
-        devices; turn reminders on once on each device that should get them. They are kept in your account; a reminder service looks every 5
-        minutes for what is due, so a message can come a few minutes after its time.
+        At the times you pick, a notification names the sets still open. None on rest days or once everything is done. The times count for
+        all your devices; turn reminders on once on each. A message can come a few minutes late.
       </p>
       {user === null ? (
         <p className="sm">
@@ -512,9 +509,9 @@ export default function SettingsPage() {
         <h1>Settings</h1>
         <p className="lede">Changes count at once, on all your devices with an account.</p>
       </Hero>
-      <div className="set-grid set-folds">
-        <SideNav groups={JUMPS} />
+      <div className="set-folds">
         <div className="set-body">
+          <p className="set-group">You</p>
           <AccountCard />
 
           <SetCard id="set-dates" title="You and your dates" now={st.name}>
@@ -544,6 +541,7 @@ export default function SettingsPage() {
 
           <Appearance />
 
+          <p className="set-group">Planning</p>
           <SetCard
             id="set-time"
             title="Study time"
@@ -643,7 +641,11 @@ export default function SettingsPage() {
 
           <MotivationCard />
 
-          <SetCard id="set-learn" title="Learn from me">
+          <SetCard
+            id="set-learn"
+            title="Learn from me"
+            now={`${Object.values(learn).filter(Boolean).length} of ${Object.values(learn).length} on`}
+          >
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
               The next days follow your results. What the planner has learned is on <Link to="/subjects">Progress</Link>.
             </p>
@@ -700,6 +702,7 @@ export default function SettingsPage() {
 
           <ReviewCard settings={st} onChange={set} />
 
+          <p className="set-group">Question banks</p>
           <SetCard id="set-atplq" title="ATPLQ" now={atplqCountriesOf(st).join(', ')}>
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
               The filters you use in ATPLQ: tick the same countries as there, several are fine. Each planned set reminds you to pick them,
@@ -726,7 +729,11 @@ export default function SettingsPage() {
 
           <SafariConnect />
 
-          <SetCard id="set-ext" title="Browser extension">
+          <SetCard
+            id="set-ext"
+            title="Browser extension"
+            now={resultInputOf(st) === 'manual' ? 'not used' : s.lastSync.atplq ? `read ${fmtDate(s.lastSync.atplq.slice(0, 10))}` : ''}
+          >
             <p className="sm mut" style={{ margin: '6px 0 10px', maxWidth: '75ch' }}>
               The ATPL Planner extension reads your progress in ATPLQ and FreeTAS while you are logged in, and hands it to this page the
               next time you open it on the same browser. No password leaves your browser.{' '}
@@ -763,6 +770,7 @@ export default function SettingsPage() {
             </ul>
           </SetCard>
 
+          <p className="set-group">Reminders and data</p>
           <SyncCard />
           <RemindersCard />
 
@@ -828,7 +836,7 @@ function Appearance() {
     ['dark', 'Dark'],
   ];
   return (
-    <SetCard id="set-look" title="Appearance">
+    <SetCard id="set-look" title="Appearance" now={opts.find(([v]) => v === choice)?.[1]}>
       <div className="seg" role="group" aria-label="Appearance">
         {opts.map(([v, label]) => (
           <button key={v} type="button" aria-pressed={choice === v} onClick={() => setTheme(v)}>
@@ -858,7 +866,7 @@ function MotivationCard() {
     if (v !== (m?.why ?? '')) setMotivation({ why: v || undefined });
   };
   return (
-    <SetCard id="set-motivation" title="Motivation">
+    <SetCard id="set-motivation" title="Motivation" now={m?.why}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         For the days it is hard to start. Your reason shows on Today when a study day stayed empty, next to a short way back in.
       </p>
@@ -938,41 +946,6 @@ function SafariConnect() {
     </SetCard>
   );
 }
-
-const JUMPS: NavGroup[] = [
-  [
-    'You',
-    [
-      ['set-account', 'Account'],
-      ['set-dates', 'Dates'],
-      ['set-look', 'Appearance'],
-    ],
-  ],
-  [
-    'Planning',
-    [
-      ['set-time', 'Study time'],
-      ['set-motivation', 'Motivation'],
-      ['set-learn', 'Learn'],
-      ['set-reviews', 'Reviews'],
-    ],
-  ],
-  [
-    'Question banks',
-    [
-      ['set-atplq', 'ATPLQ'],
-      ['set-ios', 'iPad & iPhone'],
-      ['set-ext', 'Extension'],
-    ],
-  ],
-  [
-    'Data',
-    [
-      ['set-remind', 'Reminders'],
-      ['set-backup', 'Backup'],
-    ],
-  ],
-];
 
 /** Whether this browser keeps the data for good, or may clear it when space runs low. */
 function StorageLine() {

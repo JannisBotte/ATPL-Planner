@@ -4320,27 +4320,6 @@ b[data-sg],
   color: var(--ok, #15803d);
 }
 
-/* Settings: jump to a part of the page */
-.jump-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 14px;
-}
-.jump-bar .jump {
-  padding: 5px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  min-height: 32px;
-}
-.jump-bar .jump:hover {
-  border-color: var(--brand);
-  color: var(--brand);
-}
 main [id^='set-'] {
   scroll-margin-top: calc(72px + env(safe-area-inset-top));
 }
@@ -7385,83 +7364,11 @@ a.panel-part:hover .panel-v {
   }
 }
 
-/* Settings: the parts of the page beside it, or in one line at the top */
-.set-grid,
+/* Settings and Guide: the parts of the page */
 .set-body {
   display: grid;
-  gap: 20px;
+  gap: 10px;
   min-width: 0;
-}
-.jump-group {
-  display: contents;
-}
-.jump-title {
-  display: none;
-}
-.jump-bar .jump[aria-current] {
-  background: var(--brand-soft);
-  border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
-  color: var(--brand);
-  font-weight: 600;
-}
-@media (max-width: 999px) {
-  .set-grid > .jump-bar {
-    position: sticky;
-    top: calc(60px + env(safe-area-inset-top));
-    z-index: 4;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -16px;
-    padding: 10px 16px 8px;
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-  }
-  .set-grid > .jump-bar .jump {
-    flex: none;
-    min-height: 38px;
-  }
-  .set-body > .card {
-    scroll-margin-top: calc(128px + env(safe-area-inset-top));
-  }
-}
-@media (min-width: 1000px) {
-  .set-grid {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 28px;
-    align-items: start;
-  }
-  .set-grid > .jump-bar {
-    position: sticky;
-    top: 84px;
-    display: grid;
-    gap: 14px;
-    margin: 0;
-  }
-  .jump-group {
-    display: grid;
-    gap: 2px;
-  }
-  .jump-title {
-    display: block;
-    padding: 0 12px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--mut);
-  }
-  .set-grid > .jump-bar .jump {
-    justify-content: flex-start;
-    min-height: 36px;
-    border-color: transparent;
-    border-radius: 10px;
-    background: none;
-    font-size: 14px;
-  }
-  .set-grid > .jump-bar .jump:hover {
-    background: var(--surface-2);
-  }
-  .set-grid > .jump-bar .jump[aria-current] {
-    background: var(--brand-soft);
-  }
 }
 
 /* Add a result: what you did beside how it went, where there is room */
@@ -7596,9 +7503,6 @@ details[open] > summary::before {
   .count-row {
     align-items: center;
   }
-}
-.jump-bar .jump {
-  text-align: left;
 }
 @media (max-width: 620px) {
   .count-row > span:empty:not(.count-open) {
@@ -8578,25 +8482,22 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   }
 }
 
-/* Settings on phones: a list of parts, each opened by a tap */
+/* Settings, and the Guide on phones: a list of parts, each opened by a tap */
+.set-folds .card.folds {
+  padding-block: 4px 16px;
+  scroll-margin-top: calc(76px + env(safe-area-inset-top));
+}
+.set-folds .card.folds.shut {
+  padding-block: 4px;
+}
+.set-folds .card.folds > h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.set-folds {
+  max-width: 860px;
+}
 @media (max-width: 759px) {
-  .set-folds > .jump-bar {
-    display: none;
-  }
-  .set-folds > .set-body {
-    gap: 10px;
-  }
-  .set-folds .card.folds {
-    padding-block: 4px 16px;
-    scroll-margin-top: calc(76px + env(safe-area-inset-top));
-  }
-  .set-folds .card.folds.shut {
-    padding-block: 4px;
-  }
-  .set-folds .card.folds > h2 {
-    margin: 0;
-    font-size: 16px;
-  }
   :is(#set-dates, #set-time) .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
@@ -8649,6 +8550,9 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+.set-in > :first-child {
+  margin-top: 0;
 }
 .set-in[hidden] {
   display: none;
@@ -9233,4 +9137,15 @@ label.chk.learn {
 }
 .wrong-item[open] {
   padding-bottom: 14px;
+}
+
+/* Settings: what a few parts have in common, above them */
+.set-group {
+  margin: 14px 4px -2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.set-group:first-child {
+  margin-top: 0;
 }
