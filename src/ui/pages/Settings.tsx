@@ -510,7 +510,7 @@ export default function SettingsPage() {
     <main>
       <Hero page="/settings">
         <h1>Settings</h1>
-        <p className="lede">Your account, study time, how reviews are spaced, ATPLQ filters, reminders and backup.</p>
+        <p className="lede">Changes count at once, on all your devices with an account.</p>
       </Hero>
       <div className="set-grid set-folds">
         <SideNav groups={JUMPS} />

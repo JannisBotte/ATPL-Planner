@@ -168,10 +168,7 @@ export default function Calendar() {
     <main>
       <Hero page="/calendar">
         <h1>Calendar</h1>
-        <p className="lede">
-          Exams, lessons and the planned questions of the coming weeks. Days ahead adapt to every result you save. Tap a day to see its
-          plan.
-        </p>
+        <p className="lede">What is coming, day by day. Tap a day to see its plan.</p>
       </Hero>
       <TimelineBar state={s} />
       <section>

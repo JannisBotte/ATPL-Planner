@@ -587,10 +587,7 @@ export default function Exams() {
     <main>
       <Hero page="/exams">
         <h1>Exams</h1>
-        <p className="lede">
-          Your progress tests and the LBA drive the plan: subjects with a close exam move up. Subjects not known yet? Leave them open; the
-          plan makes a sensible guess.
-        </p>
+        <p className="lede">Subjects with a close exam move up in the plan. Subjects not known yet? Leave them open.</p>
       </Hero>
       {edit === 'lba' ? (
         <LbaForm onDone={() => setEdit(null)} />

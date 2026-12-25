@@ -1,9 +1,10 @@
 /** The Guide page as text, for the assistant. Made by `npm run guide`; do not edit by hand. */
 export const GUIDE = "‹ Setup\n\
 How to use the ATPL Planner\n\
-The planner tells you every day what to practise in ATPLQ and FreeTAS: which subject, which topic, which filter to click and how many questions. It plans around your exams, your timetable and your results.\n\
+What to practise, which filter to click and how many questions: how the planner decides, and how to use it.\n\
 \n\
 ## 1. Set up in 10 minutes\n\
+\n\
 Do this once on the device you use most (normally your laptop).\n\
 - Settings → You and your dates: your name, the day you start planning and the last day of the course.\n\
 - Settings → Study time: how long you can study on a school day, a day off and a full study day. Be honest; the plan fills exactly this time.\n\
@@ -15,6 +16,7 @@ Do this once on the device you use most (normally your laptop).\n\
 The checklist on Today shows which of these steps are still open.\n\
 \n\
 ## 2. Your daily routine\n\
+\n\
 - Open Today. You see a list of question sets in the order to do them. The first open one is marked Up next and already unfolded.\n\
 - Work through each set. Every card says:\n\
 - the bank (ATPLQ or FreeTAS) and the kind of set: new questions, after the lesson, review, wrong answers, mixed, mock exam or last 100\n\
@@ -37,6 +39,7 @@ Good to know\n\
 - How long a set takes comes from your own times: your pace in the subject, made finer by the topic, the subtopic and whether the questions are new or wrong answers. The more timed questions a topic has, the more its own pace counts; newer sets count more. The number of questions follows from that time. The extension reads the times by itself; for results you type, add the minutes. Progress → Your pace shows what it found, and Settings → My pace switches it off.\n\
 \n\
 ## 3. Your timetable and the course\n\
+\n\
 ### Import it once\n\
 - In FreeTAS, look for the option to subscribe to or export your calendar and copy the link (it often starts with webcal:// or https://). Treat it like a password: anyone with it can see your timetable.\n\
 - Open Timetable, choose Calendar link, paste it and press Load. If the browser blocks the link, install the extension and try again, or download the calendar as an .ics file and use Calendar file. A PDF of the timetable works too.\n\
@@ -66,6 +69,7 @@ Topics\n\
 Calendars often only name the subject. The planner then estimates the topic of each lesson from the order of the lessons (shown with ≈). Where you know the real topic, set it under Edit on the Timetable page: the plan gets more precise.\n\
 \n\
 ## 4. How to flag questions\n\
+\n\
 Flag a question in ATPLQ (My markings) right while you answer it, not afterwards. Wrong answers need no flag: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Flags are for what ATPLQ cannot see.\n\
 - 🔴 Red: guessed or not understood: Also when the answer was right by luck. Red flags come back in the next review of the topic, after the wrong answers (“Then · My markings: Red Flagged”).\n\
 - 🟡 Yellow: right, but unsure or slow: Typical for calculations and charts (Mass and Balance, Flight Planning, Performance, General Navigation). Yellow comes back at the end of every mock and last-100 set.\n\
@@ -82,6 +86,7 @@ Rules of thumb\n\
 - Think a question is wrong? Report it in ATPLQ and check Review Questions (i) before you mark it Do not show.\n\
 \n\
 ## 5. What each page does\n\
+\n\
 - Today: Today’s sets with click instructions, your lessons today, saving results, extra questions. Tap the exam or phase tile for Exams or the Calendar.\n\
 - Calendar: The coming 2, 4 or 8 weeks: exams, lessons, phase and load per day. Click a day to see its plan; there, swipe sideways for the next or previous day. Under each week: its planned and done questions. Days of this week already behind you show what you did and your score; open one to see its results next to what was planned. With Plan rest days you tap days off; the planner moves their work to other days.\n\
 - Progress: Three parts. Subjects: how far each subject is on its way to the mock weeks, then a tile for each: the ring shows how many of its questions you have seen, the columns your score in each topic. Tap a tile for its topics, FreeTAS score and mocks, or choose Table for all subjects in a list. A subject is exam-ready at 85 % and up. Tap a topic under Needs work or Coming reviews to open it in its subject, or a day of the coming reviews to see only its topics; both are under To work on. Your pace: your time for one question next to what the exam gives you, and your last weeks.\n\
@@ -92,6 +97,7 @@ Rules of thumb\n\
 The tabs are for every day: Today, Calendar, Progress and History. Everything you set once (timetable, exams, question counts, settings) and this guide are under Setup.\n\
 \n\
 ## 6. Browser extension\n\
+\n\
 The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next time you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension sends data nowhere except to this planner page.\n\
 It works in Chrome, Edge and Firefox on a computer. Browsers on iPad and iPhone can’t run it; there you enter results with Add a result and use sync to see what the laptop read.\n\
 Download the extension (.zip)\n\
@@ -120,6 +126,7 @@ While ATPLQ or FreeTAS is open, also in a tab in the background, the extension k
 FreeTAS keeps your finished quizzes in the browser. The extension reads them from there too, whatever page is open, so each quiz is added on the day and at the time you took it, with its own score, and a progress-test simulation counts as a mock exam. A quiz you took on another device is offered once it reaches this browser. Quizzes you leave out are not offered again.\n\
 \n\
 ## 7. Laptop, iPad and iPhone\n\
+\n\
 Your data lives in the browser you use. To see the same plan on several devices, sign in on each of them with the same account: the window that greets you, the round button at the top, or Setup › Your account. Use an email link, a password or Google. The first time, what that browser holds goes into your account. In the planner installed on the home screen of an iPad or iPhone, sign in with a password or Google, because a link from an email opens in Safari instead.\n\
 Everything comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every setting. Sync runs when you open the planner, a few seconds after each change, when you are back online and every 5 minutes. The dot on the round button at the top shows its state. If two devices change the same setting, the later change wins; results from all devices are kept.\n\
 ### Put the planner on your home screen\n\
@@ -138,9 +145,11 @@ The planner can send a notification when today’s sets are still open, at the t
 - A reminder service checks every 5 minutes for what is due, so a message may come a few minutes after its time, but it comes once. Send a test sends one to all your devices with reminders, also when nothing is open.\n\
 \n\
 ## 8. Backup\n\
+\n\
 Clearing the browser’s website data deletes the planner’s data on that device. Now and then, open Settings → Backup, press Show backup, and save the text in a file. To bring it back, paste the text into the box and press Restore from text below. When you are signed in, your account is a second copy.\n\
 \n\
 ## 9. Share with friends\n\
+\n\
 The planner is free, and anyone can use it with the link: https://atpl-planner.web.app/ Share link\n\
 - Everyone has their own data. Each friend signs in with their own account (the window that greets them: email link, password or Google), and their plan, results, exams and settings are then the same on all their devices. No other user can see them. Without signing in, the planner keeps everything in that one browser.\n\
 - Each friend starts with section 1 above: their dates, study time and exams. The extension is the same download (section 6); each one installs it in their own browser.\n\
@@ -148,6 +157,7 @@ The planner is free, and anyone can use it with the link: https://atpl-planner.w
 - Reminders work for everyone with an account: Setup › Reminders on each device (section 7).\n\
 \n\
 ## 10. Questions and problems\n\
+\n\
 - How do I find something quickly?: Tap the magnifying glass at the top (or press /) and type a subject (MET), a topic (050-02 or wind), a day (15 Jan, Friday), an exam, a page or a setting.\n\
 - How do I practise a topic that is not in today’s plan?: Tap Practise next to the topic on Progress, or type practise wind into the search. Pick new questions, wrong answers or a mix and how many, then do the set like a planned one: the clicks, Prepare in ATPLQ, the timer and Mark as done are the same. It counts in full, and the next days adjust.\n\
 - I tapped Mark as done or Delete by mistake.: Tap Undo at the bottom of the screen within a few seconds. Later: a result can be corrected or deleted under History.\n\

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Hero from '../components/Hero';
+import SetCard from '../components/SetCard';
 import SideNav, { type NavGroup } from '../components/SideNav';
+import { goToPart } from '../scroll';
 import { GUIDE_SECTIONS } from '../search';
 
 const PARTS: NavGroup[] = [['', GUIDE_SECTIONS]];
@@ -10,26 +12,22 @@ const PARTS: NavGroup[] = [['', GUIDE_SECTIONS]];
 const EXTENSION_ZIP = `${import.meta.env.BASE_URL}atpl-planner-extension.zip`;
 
 export default function Guide() {
-  const { hash } = useLocation();
-  // links like /guide#extension open the guide at that section
+  const { hash, key } = useLocation();
+  // links like /guide#extension open the guide at that section, also when tapped again
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
-  }, [hash]);
+    if (hash) goToPart(hash.slice(1));
+  }, [hash, key]);
   return (
     <main className="guide">
       <Hero page="/guide">
         <h1>How to use the ATPL Planner</h1>
-        <p className="lede">
-          The planner tells you every day what to practise in ATPLQ and FreeTAS: which subject, which topic, which filter to click and how
-          many questions. It plans around your exams, your timetable and your results.
-        </p>
+        <p className="lede">What to practise, which filter to click and how many questions: how the planner decides, and how to use it.</p>
       </Hero>
 
-      <div className="set-grid">
+      <div className="set-grid set-folds">
         <SideNav groups={PARTS} />
         <div className="set-body">
-          <section className="card" id="start">
-            <h2>1. Set up in 10 minutes</h2>
+          <SetCard id="start" title="1. Set up in 10 minutes">
             <p>Do this once on the device you use most (normally your laptop).</p>
             <ol className="big">
               <li>
@@ -63,7 +61,7 @@ export default function Guide() {
                   <Link to="/timetable">Timetable</Link>:
                 </b>{' '}
                 import your timetable: paste the calendar link from FreeTAS (best, it stays up to date), or upload a calendar file or a PDF.
-                Check the entries and press <b>Import</b>. See <a href="#course">Your timetable and the course</a>.
+                Check the entries and press <b>Import</b>. See <Link to="/guide#course">Your timetable and the course</Link>.
               </li>
               <li>
                 <b>
@@ -73,17 +71,16 @@ export default function Guide() {
                 the timetable count as <i>In class</i> by themselves.
               </li>
               <li>
-                Optional but recommended: install the <a href="#extension">browser extension</a> and set up{' '}
-                <a href="#sync">sync with your iPad</a>.
+                Optional but recommended: install the <Link to="/guide#extension">browser extension</Link> and set up{' '}
+                <Link to="/guide#sync">sync with your iPad</Link>.
               </li>
             </ol>
             <p className="mut sm">
               The checklist on <Link to="/">Today</Link> shows which of these steps are still open.
             </p>
-          </section>
+          </SetCard>
 
-          <section className="card" id="daily">
-            <h2>2. Your daily routine</h2>
+          <SetCard id="daily" title="2. Your daily routine">
             <ol className="big">
               <li>
                 Open <Link to="/">Today</Link>. You see a list of question sets in the order to do them. The first open one is marked{' '}
@@ -115,7 +112,7 @@ export default function Guide() {
                 the front with the New Test form filled in for the set (subject, real exam questions, My progress, only the set’s topics,
                 the number of questions, and your countries from Settings). Check it and click <b>Start Test</b> yourself; anything it could
                 not set is named in a banner. On the iPad or iPhone the same works in Safari: see{' '}
-                <a href="#sync">Laptop, iPad and iPhone</a>.
+                <Link to="/guide#sync">Laptop, iPad and iPhone</Link>.
               </li>
               <li>
                 After a set, enter <b>Questions done</b> and <b>Correct %</b>, optionally <b>Minutes</b>, and press <b>Mark as done</b>. The
@@ -185,10 +182,9 @@ export default function Guide() {
                 </li>
               </ul>
             </div>
-          </section>
+          </SetCard>
 
-          <section className="card" id="course">
-            <h2>3. Your timetable and the course</h2>
+          <SetCard id="course" title="3. Your timetable and the course">
             <h3>Import it once</h3>
             <ol className="big">
               <li>
@@ -197,7 +193,7 @@ export default function Guide() {
               </li>
               <li>
                 Open <Link to="/timetable">Timetable</Link>, choose <b>Calendar link</b>, paste it and press <b>Load</b>. If the browser
-                blocks the link, install the <a href="#extension">extension</a> and try again, or download the calendar as an{' '}
+                blocks the link, install the <Link to="/guide#extension">extension</Link> and try again, or download the calendar as an{' '}
                 <code>.ics</code> file and use <b>Calendar file</b>. A PDF of the timetable works too.
               </li>
               <li>
@@ -310,10 +306,9 @@ export default function Guide() {
                 (shown with ≈). Where you know the real topic, set it under Edit on the Timetable page: the plan gets more precise.
               </p>
             </div>
-          </section>
+          </SetCard>
 
-          <section className="card" id="flags">
-            <h2>4. How to flag questions</h2>
+          <SetCard id="flags" title="4. How to flag questions">
             <p>
               Flag a question in ATPLQ (My markings) <b>right while you answer it</b>, not afterwards. Wrong answers need no flag: ATPLQ
               remembers them, and the planner sends you back through <i>Incorrectly answered</i>. Flags are for what ATPLQ cannot see.
@@ -357,10 +352,9 @@ export default function Guide() {
                 </li>
               </ul>
             </div>
-          </section>
+          </SetCard>
 
-          <section className="card" id="pages">
-            <h2>5. What each page does</h2>
+          <SetCard id="pages" title="5. What each page does">
             <dl>
               <dt>
                 <Link to="/">Today</Link>
@@ -417,10 +411,9 @@ export default function Guide() {
               The tabs are for every day: Today, Calendar, Progress and History. Everything you set once (timetable, exams, question counts,
               settings) and this guide are under Setup.
             </p>
-          </section>
+          </SetCard>
 
-          <section className="card" id="extension">
-            <h2>6. Browser extension</h2>
+          <SetCard id="extension" title="6. Browser extension">
             <p>
               The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next
               time you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension
@@ -428,7 +421,7 @@ export default function Guide() {
             </p>
             <p>
               It works in <b>Chrome, Edge and Firefox on a computer</b>. Browsers on iPad and iPhone can’t run it; there you enter results
-              with <Link to="/add">Add a result</Link> and use <a href="#sync">sync</a> to see what the laptop read.
+              with <Link to="/add">Add a result</Link> and use <Link to="/guide#sync">sync</Link> to see what the laptop read.
             </p>
             <p>
               <a className="btn pri" href={EXTENSION_ZIP} download>
@@ -521,10 +514,9 @@ export default function Guide() {
               quiz is added on the day and at the time you took it, with its own score, and a progress-test simulation counts as a mock
               exam. A quiz you took on another device is offered once it reaches this browser. Quizzes you leave out are not offered again.
             </p>
-          </section>
+          </SetCard>
 
-          <section className="card" id="sync">
-            <h2>7. Laptop, iPad and iPhone</h2>
+          <SetCard id="sync" title="7. Laptop, iPad and iPhone">
             <p>
               Your data lives in the browser you use. To see the same plan on several devices, <b>sign in</b> on each of them with the same
               account: the window that greets you, the round button at the top, or <Link to="/settings">Setup › Your account</Link>. Use an
@@ -588,19 +580,17 @@ export default function Guide() {
                 once. <b>Send a test</b> sends one to all your devices with reminders, also when nothing is open.
               </li>
             </ol>
-          </section>
+          </SetCard>
 
-          <section className="card" id="backup">
-            <h2>8. Backup</h2>
+          <SetCard id="backup" title="8. Backup">
             <p>
               Clearing the browser’s website data deletes the planner’s data on that device. Now and then, open{' '}
               <Link to="/settings">Settings → Backup</Link>, press <b>Show backup</b>, and save the text in a file. To bring it back, paste
               the text into the box and press <b>Restore from text below</b>. When you are signed in, your account is a second copy.
             </p>
-          </section>
+          </SetCard>
 
-          <section className="card" id="share">
-            <h2>9. Share with friends</h2>
+          <SetCard id="share" title="9. Share with friends">
             <p>
               The planner is free, and anyone can use it with the link: <ShareLink />
             </p>
@@ -622,10 +612,9 @@ export default function Guide() {
                 <b>Reminders</b> work for everyone with an account: Setup › Reminders on each device (section 7).
               </li>
             </ul>
-          </section>
+          </SetCard>
 
-          <section className="card" id="help">
-            <h2>10. Questions and problems</h2>
+          <SetCard id="help" title="10. Questions and problems">
             <dl>
               <dt>How do I find something quickly?</dt>
               <dd>
@@ -678,7 +667,7 @@ export default function Guide() {
                 change, as long as it is online.
               </dd>
             </dl>
-          </section>
+          </SetCard>
         </div>
       </div>
     </main>

@@ -47,7 +47,7 @@ export default function Setup() {
     <main>
       <Hero icon="setup">
         <h1>Setup</h1>
-        <p className="lede">What you set once or now and then. For every day, use the tabs: Today, Calendar, Progress and History.</p>
+        <p className="lede">What you set once, or now and then.</p>
       </Hero>
       <nav className="menu" aria-label="Setup">
         {order.map((to) => {
