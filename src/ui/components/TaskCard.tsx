@@ -11,7 +11,6 @@ import Icon from './Icon';
 import { isApple, standalone } from '../push';
 import { offerUndo } from '../undo';
 import { replacedBy } from '../../engine/results';
-import { scrollWhenThere } from '../scroll';
 import TopicNotes from './TopicNotes';
 import { preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
@@ -173,7 +172,7 @@ function GoBar({
         <span aria-hidden="true">↗</span>
       </a>
       {offerSafari && (
-        <Link className="sm go-safari" to="/settings" onClick={() => scrollWhenThere('set-ios')}>
+        <Link className="sm go-safari" to="/settings#set-ios">
           Have it filled in for you
         </Link>
       )}

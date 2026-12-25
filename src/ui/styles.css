@@ -9161,3 +9161,9 @@ label.chk.learn {
 .set-group:first-child {
   margin-top: 0;
 }
+
+/* welcome: the nickname step */
+.welcome-name {
+  display: grid;
+  gap: 16px;
+}

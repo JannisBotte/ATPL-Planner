@@ -787,7 +787,7 @@ export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): W
   if (out.length < 2 && planned >= 100 && done / planned < WEEK_DONE_LOW)
     out.push({
       text: `${done} of ${planned} planned questions done this week. If the plan is too full, set the time you really have per day under Settings; the planner also learns it per weekday.`,
-      link: '/settings',
+      link: '/settings#set-time',
     });
   return out.slice(0, 2);
 }

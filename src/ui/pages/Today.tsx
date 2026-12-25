@@ -146,7 +146,7 @@ function Setup() {
     !!(changed?.['settings.courseEnd'] || changed?.['settings.planStart'] || changed?.['settings.dayProfiles']) ||
     (s.settings.name !== '' && (!changed || s.exams.some((e) => e.kind === 'lba')));
   const steps = [
-    { done: datesSet, text: 'Your course dates and study time', to: '/settings' },
+    { done: datesSet, text: 'Your course dates and study time', to: '/settings#set-dates' },
     { done: s.exams.some((e) => e.kind === 'lba'), text: 'Your LBA exam days and progress tests', to: '/exams' },
     { done: s.timetable.length > 0, text: 'Import your timetable (calendar link or PDF)', to: '/timetable' },
     { done: Object.keys(s.subjectStatus).length > 0, text: 'Subjects you have already finished', to: '/subjects?view=table' },
@@ -169,7 +169,7 @@ function Setup() {
             <button type="button" className="linkish" onClick={openSignIn}>
               Sign in
             </button>{' '}
-            with the same account and everything comes over: dates, timetable, results and settings.
+            and everything comes over.
           </span>
         </p>
       )}
@@ -217,6 +217,8 @@ export default function Today() {
   // the day's result, once every set is done
   const day = useMemo(() => (allDone ? daySummary(s, t) : null), [allDone, s, t]);
   const { comeback } = useStartSmall(plan, t);
+  // nothing to plan with yet: only the first steps, the rest comes with them
+  const blank = !logs.length && !plan.tasks.length && !s.timetable.length && !Object.keys(s.subjectStatus).length;
   return (
     <main>
       <Hero>
@@ -261,59 +263,64 @@ export default function Today() {
             // the figures are in the panel below; the how-to only while the planner is new to you
             logs.length < 10 && 'Open a set to see exactly what to click, then mark it as done.'
           ) : (
-            info.phase !== 'pt' && info.phase !== 'lba' && info.phase !== 'after' && 'No sets planned for today.'
+            info.phase !== 'pt' &&
+            info.phase !== 'lba' &&
+            info.phase !== 'after' &&
+            (blank ? 'A few steps, then your plan starts.' : 'No sets planned for today.')
           )}
         </p>
       </Hero>
 
-      <DayPanel state={s} plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />
+      {!blank && <DayPanel state={s} plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />}
 
       <NewBadges />
-      <MomentumCard plan={plan} date={t} />
+      {!blank && <MomentumCard plan={plan} date={t} />}
       <Setup />
-      <div className="today-grid">
-        <div className="today-main">
-          <div className="today-top">
-            <SchoolLine date={t} />
-            <HadAsk date={t} />
-          </div>
-          <PlanChanged plan={plan} />
-          <ExamDayCard date={t} />
-          <div className="sets-top">
-            <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
-            <StartSmall plan={plan} date={t} />
-          </div>
-          <PlanView
-            plan={plan}
-            date={t}
-            canSave
-            hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
-          />
-          {allDone ? (
-            <MoreToDo plan={plan} date={t} />
-          ) : (
-            <div className="day-tools">
-              <DayTime date={t} folded />
-              <DayFocus date={t} folded />
-              <MoreToDo plan={plan} date={t} folded />
+      {!blank && (
+        <div className="today-grid">
+          <div className="today-main">
+            <div className="today-top">
+              <SchoolLine date={t} />
+              <HadAsk date={t} />
             </div>
-          )}
-          <Link className="btn add-btn" to="/add">
-            <Icon name="plus" />
-            Add a result
-          </Link>
-          <PtProgress date={t} show="coming" />
-          <HolidayAsk date={t} />
-          <PreviewCard date={t} />
+            <PlanChanged plan={plan} />
+            <ExamDayCard date={t} />
+            <div className="sets-top">
+              <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
+              <StartSmall plan={plan} date={t} />
+            </div>
+            <PlanView
+              plan={plan}
+              date={t}
+              canSave
+              hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
+            />
+            {allDone ? (
+              <MoreToDo plan={plan} date={t} />
+            ) : (
+              <div className="day-tools">
+                <DayTime date={t} folded />
+                <DayFocus date={t} folded />
+                <MoreToDo plan={plan} date={t} folded />
+              </div>
+            )}
+            <Link className="btn add-btn" to="/add">
+              <Icon name="plus" />
+              Add a result
+            </Link>
+            <PtProgress date={t} show="coming" />
+            <HolidayAsk date={t} />
+            <PreviewCard date={t} />
+          </div>
+          <aside className="today-side" aria-label="Tomorrow and this week">
+            <DayCard date={t} />
+            {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
+            <WeekCard compact />
+            {info.phase !== 'after' && <RestingCard plan={plan} />}
+          </aside>
         </div>
-        <aside className="today-side" aria-label="Tomorrow and this week">
-          <DayCard date={t} />
-          {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
-          <WeekCard compact />
-          {info.phase !== 'after' && <RestingCard plan={plan} />}
-        </aside>
-      </div>
-      {logs.length < 10 && (
+      )}
+      {!blank && logs.length < 10 && (
         <p className="sm mut live-note">
           <Icon name="refresh" />
           <span>
