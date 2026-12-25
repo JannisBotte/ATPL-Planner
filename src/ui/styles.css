@@ -1617,6 +1617,18 @@ tr:last-child > td {
 .hist-what > b {
   font-size: 15px;
 }
+/* where there is room the topics stand beside the subject */
+@media (min-width: 700px) {
+  .hist-what:has(> .hist-refs) {
+    display: block;
+  }
+  .hist-what > b + .hist-refs {
+    margin-left: 10px;
+  }
+  .hist-what > .hist-refs ~ * {
+    display: block;
+  }
+}
 .hist-num {
   min-width: 48px;
   text-align: right;
