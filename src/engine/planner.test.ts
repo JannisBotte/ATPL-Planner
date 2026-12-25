@@ -288,6 +288,40 @@ describe('daily plan', () => {
     expect(late.tasks.some((t) => t.mode === 'last100')).toBe(true);
   });
 
+  it('starts new questions with the subtopic you score worst in, then goes on in order', () => {
+    const subs = SUBJECT['050'].topics.find((t) => t.id === '050-09')!.subtopics.map((x) => x.id);
+    const weak = subs[3];
+    const plan = (correct: number) => {
+      const s = fixture((x) => {
+        x.logs = [
+          log({
+            date: addDays(D0, -9),
+            subtopics: [weak],
+            parts: [{ id: weak, questions: 10, correct }],
+            questions: 10,
+            pct: correct * 10,
+          }),
+        ];
+        // everything else is seen
+        for (const sub of SUBJECTS)
+          for (const t of sub.topics)
+            if (t.id !== '050-09') x.logs.push(log({ date: addDays(D0, -9), subject: sub.code, topics: [t.id], questions: 5000, pct: 90 }));
+        x.settings.questionTotals = { atplq: Object.fromEntries(subs.map((id) => [id, 40])) };
+      });
+      for (let i = 0; i < 40; i++) {
+        const t = planDay(addDays(D0, i), s).tasks.find((x) => x.mode === 'unseen' && x.topics[0] === '050-09');
+        if (t) return t;
+      }
+      return null;
+    };
+    const poor = plan(4)!;
+    expect(poor.subtopics!.slice(0, 2)).toEqual([weak, subs[0]]);
+    expect(poor.reason).toMatch(/is at 40 %, so more of it now/);
+    const good = plan(9)!;
+    expect(good.subtopics![0]).toBe(subs[0]);
+    expect(good.reason).not.toMatch(/more of it now/);
+  });
+
   it('starts a topic never practised first in the mock weeks, however small it is', () => {
     const s = fixture((x) => {
       for (const sub of SUBJECTS) {

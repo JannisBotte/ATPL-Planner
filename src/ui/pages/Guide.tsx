@@ -292,6 +292,7 @@ export default function Guide() {
               Practising a topic long before its review is due does not push it away. Before a PT or the LBA the gaps shrink, so every topic
               of the subject comes back in time. The gaps also follow you: a topic you still know well comes back later, one you forget
               quickly sooner (Progress › Your pace shows which). <Link to="/subjects">Progress</Link> shows the reviews of the next 7 days.
+              New questions of a topic start with the subtopic you score worst in, then go on in the order of the syllabus.
             </p>
             <p>
               In <Link to="/settings">Settings → Reviews</Link> pick <b>Gentle</b>, <b>Standard</b> or <b>Intense</b>. If you like, also set

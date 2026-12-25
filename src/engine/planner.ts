@@ -3,7 +3,7 @@
  * minutes the day has. Pure: planDay(date, state) depends only on its arguments.
  */
 import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, topicById } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
@@ -352,19 +352,30 @@ function topicOrder(model: Model, topics: string[], late = false): string[] {
   return topics.filter((t) => unseenLeft(model.topics[t]) >= 3).sort((a, b) => urge(b) - urge(a) || weightOf(b) - weightOf(a));
 }
 
-/** Subtopics in syllabus order with unseen questions left, up to n questions. */
+/**
+ * Subtopics in syllabus order with unseen questions left, up to n questions. The one you score worst in comes first and
+ * takes up to half of them.
+ */
 function subtopicsFor(m: TopicModel, n: number): string[] {
   const out: string[] = [];
   let left = n;
-  for (const [id, total] of Object.entries(m.subTotal)) {
+  const weak = m.weakSub?.id;
+  const order = Object.entries(m.subTotal).sort(([a], [b]) => +(b === weak) - +(a === weak));
+  for (const [id, total] of order) {
     if (left <= 0) break;
     const room = Math.floor(total - (m.subSeen[id] ?? 0));
     if (room < 1) continue;
     out.push(id);
-    left -= room;
+    left -= id === weak ? Math.min(room, n / 2) : room;
   }
   return out;
 }
+
+/** Why a set starts with a subtopic out of turn. */
+const weakNote = (m: TopicModel, subs?: string[]) =>
+  m.weakSub && subs?.includes(m.weakSub.id)
+    ? `; ${subtopicById(m.weakSub.id)?.subtopic.title ?? m.weakSub.id} is at ${m.weakSub.pct} %, so more of it now`
+    : '';
 
 /** New-question sets smaller than this join the set before, when there is one. */
 export const SMALL_SET = 15;
@@ -439,14 +450,15 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
       }
       const cov = Math.round(coverageOf(m) * 100);
       const exam = nextExamFor(state, c.code, date);
+      const subs = bank === 'atplq' ? subtopicsFor(m, n) : undefined;
       const task = addTask(ctx, {
         bank,
         subject: c.code,
         mode: 'unseen',
         topics: [t],
-        subtopics: bank === 'atplq' ? subtopicsFor(m, n) : undefined,
+        subtopics: subs,
         questions: n,
-        reason: `${cov ? `${cov} % of this topic seen so far` : 'Not started yet'}${bank === 'atplq' && lbaWeight(t) >= LBA_HEAVY ? '; counts a lot in the LBA' : ''}${exam ? `; ${exam.name} on ${fmtDate(exam.date)}` : ''}${m.score != null && m.score < PASS_MARK ? `; recent score ${Math.round(m.score)} %, read every explanation` : ''}.`,
+        reason: `${cov ? `${cov} % of this topic seen so far` : 'Not started yet'}${bank === 'atplq' && lbaWeight(t) >= LBA_HEAVY ? '; counts a lot in the LBA' : ''}${weakNote(m, subs)}${exam ? `; ${exam.name} on ${fmtDate(exam.date)}` : ''}${m.score != null && m.score < PASS_MARK ? `; recent score ${Math.round(m.score)} %, read every explanation` : ''}.`,
       });
       if (task) {
         room -= n * per;
