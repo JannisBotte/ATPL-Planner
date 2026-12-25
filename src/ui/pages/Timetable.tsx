@@ -502,10 +502,7 @@ export default function Timetable() {
     <main>
       <Hero page="/timetable">
         <h1>Timetable</h1>
-        <p className="lede">
-          Your lessons shape the plan: questions on what was taught that evening, a preview the day before, a review after, and less to do
-          on long school days.
-        </p>
+        <p className="lede">Questions come the evening after a lesson, and less on long school days.</p>
       </Hero>
 
       {done && (

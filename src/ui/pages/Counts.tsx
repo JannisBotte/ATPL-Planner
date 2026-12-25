@@ -101,10 +101,7 @@ export default function Counts() {
     <main>
       <Hero page="/counts">
         <h1>Question counts</h1>
-        <p className="lede">
-          How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner uses only the counts here: typed by you,
-          or taken over from FreeTAS after you confirm. They sync to your other devices.
-        </p>
+        <p className="lede">How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner counts with these.</p>
       </Hero>
 
       <section className="card">

@@ -83,7 +83,6 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
   const [open, setOpen] = useState(first);
   const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
   const s = avg(items);
-  const timed = items.some((l) => l.at);
   const subjects = [...new Set(items.map((l) => l.subject))];
   return (
     <section className={`card hist${open ? '' : ' shut'}`}>
@@ -113,29 +112,17 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
       </h2>
       {open && (
         <>
-          <ul className={`hist-list${timed ? '' : ' untimed'}`}>
+          <ul className="hist-list">
             {items.map((l) => {
               const set = setOf(l);
               const refs = l.subtopics?.length ? l.subtopics : l.topics;
               return (
-                <li key={l.id}>
-                  {timed && <span className="hist-time">{time(l) || '–'}</span>}
+                <li key={l.id} className={`m-${l.mode}`}>
                   <span className="hist-what">
-                    <span className="tags">
-                      <span className={`tag m-${l.mode}`} data-tip={MODE_TIP[l.mode]}>
-                        {MODE_LABEL[l.mode]}
-                      </span>
-                      <span className="tag bank" data-tip={BANK_TIP[l.bank]}>
-                        {BANK_LABEL[l.bank]}
-                      </span>
-                      {l.source === 'extension' && <span className="sm mut hist-via">via extension</span>}
-                    </span>
-                    <b>
-                      {l.subject} {SUBJECT[l.subject].name}
-                    </b>
-                    {l.name && <span className="sm">{l.name}</span>}
+                    <b>{SUBJECT[l.subject].name}</b>
+                    {l.name && <span>{l.name}</span>}
                     {l.parts?.length ? (
-                      <span className="sm hist-parts">
+                      <span className="hist-parts">
                         {l.parts.map((x, i) => {
                           const pct = Math.round((x.correct / x.questions) * 100);
                           return (
@@ -150,26 +137,30 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
                         })}
                       </span>
                     ) : (
-                      refs.length > 0 && <span className="sm">{refs.map(refLabel).join(' · ')}</span>
+                      refs.length > 0 && <span>{refs.map(refLabel).join(' · ')}</span>
                     )}
-                    {l.correct != null && (
-                      <span className="sm mut">
-                        {l.correct} right · {l.questions - l.correct} wrong{l.skipped ? ` · ${l.skipped} unanswered` : ''}
+                    <span className="mut">
+                      {l.at && `${time(l)} · `}
+                      <span className="nw" data-tip={MODE_TIP[l.mode]}>
+                        {MODE_LABEL[l.mode]}
                       </span>
-                    )}
-                    {set && <span className="sm mut">Planned set: {set.questions} questions</span>}
+                      {' · '}
+                      <span data-tip={BANK_TIP[l.bank]}>{BANK_LABEL[l.bank]}</span>
+                      {' · '}
+                      <span className="nw">
+                        {l.questions} question{l.questions === 1 ? '' : 's'}
+                      </span>
+                      {l.correct != null && <span className="nw">, {l.correct} right</span>}
+                      {!!l.skipped && <span className="nw">, {l.skipped} unanswered</span>}
+                      {set && set.questions !== l.questions && <span className="nw">, {set.questions} planned</span>}
+                    </span>
                     {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
-                      <Link className="sm add-subs" to={`/add?edit=${l.id}`}>
+                      <Link className="add-subs" to={`/add?edit=${l.id}`}>
                         Add scores per subtopic
                       </Link>
                     )}
                   </span>
-                  <span className="hist-num hist-q">
-                    <b>{l.questions}</b> <span className="sm mut">questions</span>
-                  </span>
-                  <span className={`hist-num ${scoreClass(l.pct)}`}>
-                    <b>{l.pct == null ? '–' : `${l.pct} %`}</b>
-                  </span>
+                  <b className={`hist-num ${scoreClass(l.pct)}`}>{l.pct == null ? '–' : `${l.pct} %`}</b>
                   <span className="hist-actions">
                     <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
                       <Icon name="pencil" />
@@ -234,10 +225,7 @@ export default function History() {
     <main>
       <Hero page="/history">
         <h1>History</h1>
-        <p className="lede">
-          Everything you practised, newest first: from the extension once you confirm it, and what you add by hand. Tap the pencil to
-          correct a result.
-        </p>
+        <p className="lede">Everything you practised, newest first. Tap the pencil to correct a result.</p>
       </Hero>
 
       <Link className="btn big pri add-btn" to="/add">
