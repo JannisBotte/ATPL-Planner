@@ -393,7 +393,7 @@ function SubjectRow({
           onSave={(v) => save(x.code, v)}
         />
         <button type="button" className="ghost count-open" aria-expanded={!!open[key]} onClick={() => toggle(key)}>
-          Topics <Icon name="chevron" />
+          <span className="count-word">Topics</span> <Icon name="chevron" />
         </button>
       </div>
       {own != null && (topicSum > own || (allKnown && topicSum < own)) && (
@@ -426,7 +426,7 @@ function SubjectRow({
                   />
                   {t.subtopics.length ? (
                     <button type="button" className="ghost count-open" aria-expanded={!!open[tk]} onClick={() => toggle(tk)}>
-                      Subtopics <Icon name="chevron" />
+                      <span className="count-word">Subtopics</span> <Icon name="chevron" />
                     </button>
                   ) : (
                     <span className="count-open" />
