@@ -60,6 +60,9 @@ interface Props {
   onClose: () => void;
 }
 
+/** From far away the routes of this many last flights are bright, the older ones step back. */
+const LATEST = 14;
+
 /** The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. */
 export default function Globe({ legs, days, today, wish, free, onChoose, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -76,7 +79,14 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
 
   const shown = replay == null ? legs : legs.slice(0, Math.floor(replay));
   const pass = useMemo(() => passport(shown, days), [shown.length, legs, days]); // eslint-disable-line react-hooks/exhaustive-deps
-  const routes = useMemo(() => network(shown).map((r) => ({ ...r, way: arc(r.from, r.to) })), [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const routes = useMemo(() => {
+    const pair = (a: Airport, b: Airport) => [a.code, b.code].sort().join();
+    const late = new Set(shown.slice(-LATEST).map((l) => pair(l.from, l.to)));
+    // the latest on top
+    return network(shown)
+      .map((r) => ({ ...r, way: arc(r.from, r.to), late: late.has(pair(r.from, r.to)) }))
+      .sort((a, b) => +a.late - +b.late);
+  }, [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
   const visits = useMemo(() => {
     const m = new Map<string, number>();
     for (const l of shown) m.set(l.to.code, (m.get(l.to.code) ?? 0) + 1);
@@ -203,13 +213,16 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     g.lineJoin = 'round';
     // from close by the routes step back, so the ground shows; the ones of the airport you tapped stay clear
     const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom));
+    // many routes from far away: the older ones only as a fine net, so the Earth stays in view
+    const net = Math.max(0.35, Math.min(1, 20 / Math.max(1, routes.length)));
     for (const x of routes) {
       const off = sel && x.from !== sel && x.to !== sel;
+      const soft = thin * (x.late ? 1 : net);
       line(x.way);
-      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 : 0.13 * thin})`;
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 : 0.13 * soft})`;
       g.lineWidth = 4 + Math.min(4, x.times);
       g.stroke();
-      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 : Math.min(0.9, 0.36 + x.times * 0.08) * thin})`;
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
       g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
       g.stroke();
     }
@@ -238,13 +251,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     dots.sort((p, q) => rank(q) - rank(p));
     for (const d of [...dots].reverse()) {
       const gold = d.a === wish?.to || (replay == null && today?.stops.includes(d.a));
-      const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : 3;
+      const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : c.zoom < 1.3 ? 2.2 : 3;
       g.beginPath();
       g.arc(d.x, d.y, d.a === sel ? s + 2 : s, 0, 7);
       if (d.been || gold) {
         g.fillStyle = gold ? GOLD : '#fff';
         g.shadowColor = gold ? GOLD : '#9cd0ff';
-        g.shadowBlur = 8;
+        g.shadowBlur = c.zoom < 1.3 && !gold ? 4 : 8;
         g.fill();
         g.shadowBlur = 0;
       } else {
