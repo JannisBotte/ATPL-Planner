@@ -36,29 +36,29 @@ function Trend({ code }: { code: SubjectCode }) {
   const d = t.last7 != null && t.prev7 != null ? t.last7 - t.prev7 : null;
   return (
     <div className="trend">
-      <Sparkline trend={t} label={`${SUBJECT[code].short} score over the last ${TREND_DAYS} days`} />
+      {t.points.length + t.exams.length > 1 && (
+        <Sparkline trend={t} label={`${SUBJECT[code].short} score over the last ${TREND_DAYS} days`} />
+      )}
       <div className="trend-txt">
-        <span className="sm mut">Last 7 days</span>
-        <b className={cls(t.last7)}>
-          {pct(t.last7)}
-          {d ? (
-            <span className={`delta ${d > 0 ? 'up' : 'down'}`}>
-              {' '}
-              {d > 0 ? '▲' : '▼'} {Math.abs(d)}
-            </span>
-          ) : null}
-        </b>
-        <span className="sm mut">
-          Line: your sets
-          {t.exams.length ? (
-            <>
-              {' '}
-              · <span className="spark-key">◆</span> exams
-            </>
-          ) : (
-            ''
-          )}
-        </span>
+        {t.last7 != null && (
+          <>
+            <span className="sm mut">Last 7 days</span>
+            <b className={cls(t.last7)}>
+              {pct(t.last7)}
+              {d ? (
+                <span className={`delta ${d > 0 ? 'up' : 'down'}`}>
+                  {' '}
+                  {d > 0 ? '▲' : '▼'} {Math.abs(d)}
+                </span>
+              ) : null}
+            </b>
+          </>
+        )}
+        {t.exams.length > 0 && (
+          <span className="sm mut">
+            <span className="spark-key">◆</span> exams
+          </span>
+        )}
       </div>
     </div>
   );
@@ -167,9 +167,8 @@ export default function Subjects() {
         <Trend code={x.code} />
         {ticks && (
           <p className="sm mut had-note">
-            <b>What have you had in class?</b> Only what is ticked gets questions and reviews until the subject is Finished. Topics and
-            subtopics you set on lessons in the Timetable are ticked already. Untick what you have not had yet: today’s plan follows at
-            once.{' '}
+            <b>What have you had in class?</b> Only what is ticked gets questions, until the subject is Finished. Lessons with topics in the
+            Timetable tick themselves.{' '}
             <button type="button" className="link" onClick={() => setHadMany(Object.fromEntries(x.topics.map((t) => [t.id, allSubs(t)])))}>
               Tick all
             </button>{' '}
@@ -226,10 +225,14 @@ export default function Subjects() {
                           <b>{t.id}</b> {t.title}
                         </label>
                       ) : (
-                        <>
+                        <span>
                           <b>{t.id}</b> {t.title}
-                        </>
+                        </span>
                       )}
+                      <span className="st-acts">
+                        <TopicNotes topics={[t.id]} compact />
+                        <PractiseLink topic={t.id} />
+                      </span>
                       {t.subtopics.some((x) => subScores[x.id]) && (
                         <span className="sub-scores sm">
                           {t.subtopics
@@ -241,8 +244,6 @@ export default function Subjects() {
                             ))}
                         </span>
                       )}
-                      <TopicNotes topics={[t.id]} compact />
-                      <PractiseLink topic={t.id} />
                       {ticks && why(t.id) && <span className="had-why sm mut">{why(t.id)}</span>}
                       {ticks && parts.unsure.has(t.id) && (
                         <span className="had-why sm unsure">Practised, but had in class? Tick it if so.</span>
@@ -332,22 +333,28 @@ export default function Subjects() {
             <dt data-tip={TIP.score}>Score</dt>
             <dd className={cls(sm.score)}>{pct(sm.score)}</dd>
           </div>
-          <div>
-            <dt data-tip={TIP.freetas}>FreeTAS</dt>
-            <dd>
-              {f.seen ? pct(f.score) : '–'} {f.seen > 0 && <small>{Math.round(f.seen)} questions</small>}
-            </dd>
-          </div>
-          <div>
-            <dt data-tip={TIP.mocks}>Mocks</dt>
-            <dd>
-              {sm.mocks.length || '–'} {sm.mocks.length > 0 && <small>best {Math.max(...sm.mocks.map((k) => k.pct))} %</small>}
-            </dd>
-          </div>
-          <div>
-            <dt data-tip={TIP.lastPractised}>Last practised</dt>
-            <dd>{sm.lastPractice ? fmtDate(sm.lastPractice) : '–'}</dd>
-          </div>
+          {f.seen > 0 && (
+            <div>
+              <dt data-tip={TIP.freetas}>FreeTAS</dt>
+              <dd>
+                {pct(f.score)} <small>{Math.round(f.seen)} questions</small>
+              </dd>
+            </div>
+          )}
+          {sm.mocks.length > 0 && (
+            <div>
+              <dt data-tip={TIP.mocks}>Mocks</dt>
+              <dd>
+                {sm.mocks.length} <small>best {Math.max(...sm.mocks.map((k) => k.pct))} %</small>
+              </dd>
+            </div>
+          )}
+          {sm.lastPractice && (
+            <div>
+              <dt data-tip={TIP.lastPractised}>Last practised</dt>
+              <dd>{fmtDate(sm.lastPractice)}</dd>
+            </div>
+          )}
         </dl>
         {detail(code)}
       </>

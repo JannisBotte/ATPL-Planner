@@ -7831,10 +7831,32 @@ main [id^='subj-'] {
   .pr-figs {
     gap: 4px 22px;
   }
+  /* a topic: its name, the ways to act on it beside it, the rest below */
+  .tile-detail .subj-topics tbody > tr > td.st-name {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 8px;
+  }
+  .st-name > * {
+    grid-column: 1 / -1;
+  }
+  .st-name > :first-child {
+    grid-column: 1;
+  }
+  .st-name > .had-more {
+    justify-self: start;
+  }
+  .st-name > .st-acts {
+    grid-column: 2;
+    white-space: nowrap;
+  }
+  .st-name > .st-acts:has(.tnotes, .tnote-edit) {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
   .st-name .pr-go {
-    display: flex;
-    width: fit-content;
-    margin: 6px 0 0;
+    margin-left: 2px;
   }
 }
 
