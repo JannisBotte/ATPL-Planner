@@ -8633,3 +8633,158 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 .set-in[hidden] {
   display: none;
 }
+
+/* Subject icons: quiet, next to the name */
+.subj-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--mut);
+  opacity: 0.75;
+}
+.tile-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Progress in three parts */
+.seg.parts {
+  display: flex;
+  margin: 0;
+}
+.seg.parts button {
+  flex: 1;
+}
+
+/* Where each subject stands and where your pace takes it */
+.course-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 2px 0 12px;
+}
+.course-key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  background: var(--brand);
+}
+.course-key i.ahead,
+.course-track i.ahead {
+  background: color-mix(in oklab, var(--brand) 32%, var(--surface));
+}
+.course-cols {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 10px;
+}
+.course-col {
+  grid-template-columns: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 12px;
+  color: var(--ink);
+}
+.course-col:hover,
+.course-col[aria-pressed='true'] {
+  background: var(--surface-2);
+}
+.course-col b {
+  font-weight: 600;
+}
+.course-col.later {
+  opacity: 0.6;
+}
+.course-track {
+  position: relative;
+  width: min(40px, 82%);
+  justify-self: center;
+  height: 130px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--brand) 8%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.course-track i {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--brand);
+}
+.course-say {
+  margin: 12px 0 0;
+}
+@media (max-width: 760px) {
+  .course-cols {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 4px;
+  }
+  .course-col {
+    font-size: 11px;
+  }
+  .course-track {
+    height: 84px;
+  }
+}
+
+.course-track {
+  box-sizing: border-box;
+}
+.pace-sum {
+  margin: 0 0 8px;
+}
+.habits .bars + p {
+  margin-top: 8px;
+}
+
+/* Your time for one question, with the exam's as a mark */
+.pace-bars li {
+  grid-template-columns: 68px minmax(40px, 1fr) minmax(82px, auto);
+}
+.pace-subj {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pace-track {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+.pace-track .fill {
+  background: var(--c-ok);
+}
+.pace-track .fill.over {
+  background: var(--c-pt);
+}
+.pace-track .fill.low {
+  background: var(--mut);
+}
+.pace-track > i {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--ink);
+}
+.pace-key {
+  display: inline-block;
+  width: 2px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  background: var(--ink);
+}
+.pace-off li > b:first-child {
+  white-space: nowrap;
+}

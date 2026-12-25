@@ -4,6 +4,8 @@ import { setTheme, useTheme, type ThemeChoice } from '../theme';
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
+import { examMinutesPerQuestion } from '../../domain/syllabus';
+import { perQuestion } from '../time';
 import { atplqCountriesOf, resultInputOf } from '../../domain/defaults';
 import type { DayProfiles, Settings } from '../../domain/types';
 import { learnSwitches, logHabits } from '../../engine/habits';
@@ -569,7 +571,7 @@ export default function SettingsPage() {
                 onChange={(v) => set({ coverageTarget: v / 100 })}
               />
               <Num
-                label="Speed, % of exam time per question"
+                label={`Speed, % of the exam’s time (in MET ${perQuestion(st.speed * examMinutesPerQuestion('050'))} a question)`}
                 value={Math.round(st.speed * 100)}
                 min={40}
                 max={300}
