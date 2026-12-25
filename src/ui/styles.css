@@ -3952,7 +3952,8 @@ b[data-sg],
 .resting-item summary {
   cursor: pointer;
 }
-.resting-item .steps {
+.resting-item .steps,
+.wrong-item .steps {
   margin: 10px 0 8px;
 }
 .resting-item summary .mut {
@@ -4145,7 +4146,7 @@ b[data-sg],
   color: color-mix(in oklab, var(--c-wrong) 85%, var(--ink));
   font-variant-numeric: tabular-nums;
 }
-.wrong-card .resting-item p {
+.wrong-card .wrong-item p {
   margin: 10px 0 0;
 }
 
@@ -7512,10 +7513,6 @@ a.panel-part:hover .panel-v {
     grid-column: 1;
     align-self: center;
   }
-  .wrong-card summary > .mut {
-    display: block;
-    padding-left: 16px;
-  }
 }
 
 /* every fold shows the same small arrow */
@@ -9219,4 +9216,21 @@ label.chk.learn {
 .learn .mut {
   display: block;
   font-size: 14px;
+}
+
+/* wrong answers per topic: one list, the count on the right */
+.wrong-item {
+  border-top: 1px solid var(--line);
+}
+.wrong-item > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 0;
+  cursor: pointer;
+  list-style: none;
+}
+.wrong-item[open] {
+  padding-bottom: 14px;
 }

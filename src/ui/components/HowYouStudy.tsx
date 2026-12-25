@@ -60,8 +60,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
     <section className="card">
       <h2>How you study</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Learned from your results and plans, and used to plan the next days. It gets better with every set the extension reads with its time
-        and every set you save with minutes. <Link to="/settings">Change what is used</Link>
+        Learned from your results and used for the next days. <Link to="/settings">Change what is used</Link>
       </p>
       <div className="habits">
         <div>
@@ -123,9 +122,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
                   </li>
                 ))}
               </ul>
-              <p className="sm mut">
-                More or less time for a question than you usually take in that subject. Sets there are sized to match.
-              </p>
+              <p className="sm mut">Time per question against your usual in that subject. Set sizes follow it.</p>
             </>
           ) : (
             <p className="sm mut">
