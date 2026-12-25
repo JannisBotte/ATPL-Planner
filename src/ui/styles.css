@@ -3908,7 +3908,15 @@ b[data-sg],
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 5px;
+}
+/* subject, what, how long: in columns */
+.tomorrow-sets li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 14.5px;
 }
 .tomorrow-school svg {
   width: 15px;
@@ -8336,7 +8344,7 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   color: var(--mut);
 }
 .fl-way:has(.fl-dot > span) {
-  margin-bottom: 11px;
+  margin-bottom: 17px;
 }
 @media (max-width: 760px) {
   .fl-dot > span {
