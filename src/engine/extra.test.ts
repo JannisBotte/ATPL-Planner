@@ -76,6 +76,8 @@ describe('extra sets once the day is done', () => {
     const sets = extraSets(s, day, [], [], []);
     expect(sets[0].task.subject).toBe('081');
     expect(sets[0].why).toMatch(/PT 2 is in 5 days/);
+    // said once, not under every set
+    expect(sets.filter((x) => /PT 2 is in/.test(x.why))).toHaveLength(1);
     expect(sets.filter((x) => x.task.subject === '050').length).toBeLessThanOrEqual(2);
   });
 

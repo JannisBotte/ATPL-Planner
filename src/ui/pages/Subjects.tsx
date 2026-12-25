@@ -521,7 +521,7 @@ export default function Subjects() {
             {weak.length > 0 && (
               <section className="card" id="find-weak">
                 <h2>Needs work</h2>
-                <p className="sm mut">Your lowest recent scores. The plan brings these back as reviews and wrong-answer sets.</p>
+                <p className="sm mut">Your lowest recent scores. The plan brings them back.</p>
                 <ul className="weak">
                   {weak.map((w) => (
                     <li key={w.id}>
@@ -578,8 +578,7 @@ function ComingReviews({
     <section className="card" id="find-reviews">
       <h2>Coming reviews</h2>
       <p className="sm mut">
-        Topics that come back in the next 7 days if you practise nothing else. Overdue ones count for today. Change how often in{' '}
-        <Link to="/settings">Settings → Reviews</Link>.
+        The next 7 days, overdue ones today. <Link to="/settings">Change how often</Link>
       </p>
       <div className="coming" role="group" aria-label="Reviews per day">
         {coming.days.map((d, i) => (

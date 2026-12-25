@@ -72,7 +72,7 @@ function MoreSets({ plan, date }: { plan: DayPlan; date: string }) {
   return (
     <section className="card more-todo">
       <h2>Want to keep going?</h2>
-      <p className="sm mut">Everything you answer counts, and the next days adjust. Open a set for the clicks, then mark it done.</p>
+      <p className="sm mut">Everything counts, and the next days adjust.</p>
       <ol className="tasks">
         {rows.map((task, i) => (
           <TaskCard

@@ -16,20 +16,21 @@ export default function WrongCard() {
   return (
     <section className="card wrong-card">
       <h2>Wrong answers to clear</h2>
-      <p className="sm mut">
-        Topics with {WRONG_MIN} or more questions still wrong. Open one for a set that clears them. “About”: worked out from your scores.
-      </p>
+      <p className="sm mut">Questions still wrong per topic, from {WRONG_MIN}. Open one for a set that clears them.</p>
       {(all ? list : list.slice(0, 5)).map((w) => (
-        <details key={w.bank + w.id} className="resting-item">
+        <details key={w.bank + w.id} className="wrong-item">
           <summary>
+            <span>
+              <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id}{' '}
+              <span className="mut">
+                {topicById(w.id)?.topic.title ?? ''}
+                {w.bank === 'freetas' && ` · ${BANK_LABEL.freetas}`}
+              </span>
+            </span>
             <b className="wrong-n nw">
               {w.source === 'estimate' ? 'about ' : ''}
               {w.wrong}
-            </b>{' '}
-            <b data-sg={subjectGroup(w.subject)}>{SUBJECT[w.subject].short}</b> {w.id}{' '}
-            <span className="mut sm">
-              {topicById(w.id)?.topic.title ?? ''} · {BANK_LABEL[w.bank]}
-            </span>
+            </b>
           </summary>
           <p className="sm mut">
             {w.set.questions} questions, about {fmtMinutes(w.set.minutes)}:

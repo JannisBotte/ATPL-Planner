@@ -101,13 +101,13 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     const d = e ? daysBetween(date, e.date) : Infinity;
     return d <= EXAM_DAYS ? { score: 30 * (1 - Math.max(0, d) / EXAM_DAYS), name: e!.name, days: Math.max(0, d) } : null;
   };
-  const withExam = (code: SubjectCode, why: string) => {
+  const examLine = (code: SubjectCode) => {
     const b = examBoost(code);
-    return b ? `${why} ${b.name} is ${b.days === 0 ? 'today' : b.days === 1 ? 'tomorrow' : `in ${b.days} days`}.` : why;
+    return b ? ` ${b.name} is ${b.days === 0 ? 'today' : b.days === 1 ? 'tomorrow' : `in ${b.days} days`}.` : '';
   };
   const cands: Candidate[] = [];
   const push = (set: Omit<Task, 'id'>, why: string, base: number, skipPlanned = true, redo = false) =>
-    cands.push({ set, why: withExam(set.subject, why), score: base + (examBoost(set.subject)?.score ?? 0), skipPlanned, redo });
+    cands.push({ set, why, score: base + (examBoost(set.subject)?.score ?? 0), skipPlanned, redo });
 
   // today's misses, while fresh
   const miss = todaysMiss(state.logs, date);
@@ -174,7 +174,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
   const planned = new Set(today.flatMap((t) => t.topics));
   const perSubject = new Map<SubjectCode, number>();
   for (const t of done) perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
-  const add = (c: Omit<Candidate, 'score'>, capped = true) => {
+  const add = (c: Omit<Candidate, 'score'> & { score?: number }, capped = true) => {
     const t = c.set;
     if (out.length >= n || !t.topics.length) return;
     if (t.topics.some((x) => taken.has(x) || (c.skipPlanned && planned.has(x)))) return;
@@ -185,7 +185,9 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     const subtopics = setSubtopics(t, had);
     const named = subtopics === t.subtopics ? t : { ...t, subtopics };
     const set = cut(named === t ? t : { ...named, steps: stepsFor(named, state.settings) }, max, state);
-    out.push({ task: { ...set, id: idOf(date, set) }, why: c.why });
+    // the exam is named once, not under every set
+    const exam = c.score == null ? '' : examLine(t.subject);
+    out.push({ task: { ...set, id: idOf(date, set) }, why: exam && !out.some((x) => x.why.endsWith(exam)) ? c.why + exam : c.why });
   };
   const ranked = cands.sort((a, b) => b.score - a.score);
   for (const c of ranked) add(c);
