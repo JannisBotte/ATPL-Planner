@@ -295,14 +295,21 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
   const focus = pt?.subjects.includes(code)
     ? 1 + (PT_FOCUS_BOOST - 1) * (1 - daysBetween(date, pt.date) / ((state.settings.ptFocusDays ?? 21) + 1))
     : 1;
+  // no topic goes into the LBA without a single question answered
+  const gap = isLate(state, date) && bank === 'atplq' && topics.some((t) => untouched(model.topics[t])) ? UNTOUCHED_BOOST : 1;
   // a subject you scored under the pass mark in an exam comes up more often for a while
   const weakExam = examBoost(state, code, date)?.factor ?? 1;
   return {
-    rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near * focus * weakExam,
+    rank: (left / Math.max(1, total)) * Math.sqrt(weakFactor(sm.score)) * stale * near * focus * weakExam * gap,
     // and gets a bigger share of the minutes: its pace counts as if more were left
     pace: (left / days) * weakExam ** 2,
   };
 }
+
+/** From the mock weeks on, a topic never practised comes first, and its subject comes up this much more. */
+const UNTOUCHED_BOOST = 3;
+const isLate = (state: PlannerState, date: ISODate) => date >= (mockStart(state) ?? '9999');
+const untouched = (m: TopicModel) => m.seen === 0 && unseenLeft(m) >= 3;
 
 /** Extra weight for the subjects of a progress test in the weeks before it. */
 export const PT_FOCUS_BOOST = 1.8;
@@ -332,12 +339,14 @@ export function lbaWeight(t: string): number {
 /**
  * Topics in the order unseen questions should go: least covered first, unstarted before started. In ATPLQ,
  * the bank for the LBA, a topic that counts more in the exam comes earlier, so the biggest gaps close first.
+ * `late`, in the mock weeks, what you never practised comes before everything else.
  */
-function topicOrder(model: Model, topics: string[]): string[] {
+function topicOrder(model: Model, topics: string[], late = false): string[] {
   const urge = (t: string) => {
     const m = model.topics[t];
     const u = (1 - coverageOf(m)) ** 2 * (m.seen > 0 ? 1 : 1.6) * Math.sqrt(weakFactor(m.score));
-    return model.bank === 'atplq' ? u * Math.sqrt(lbaWeight(t)) : u;
+    if (model.bank !== 'atplq') return u;
+    return u * Math.sqrt(lbaWeight(t)) + (late && untouched(m) ? 100 : 0);
   };
   return topics.filter((t) => unseenLeft(model.topics[t]) >= 3).sort((a, b) => urge(b) - urge(a) || weightOf(b) - weightOf(a));
 }
@@ -402,7 +411,7 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
       ctx.tasks
         .filter((x) => x.bank === bank && x.subject === c.code && x.mode === 'unseen' && !x.topics.some((t) => lessons.has(t)))
         .at(-1) ?? null;
-    for (const t of topicOrder(model, c.topics)) {
+    for (const t of topicOrder(model, c.topics, isLate(state, date))) {
       const m = model.topics[t];
       const before = plannedOf(t);
       // the last few questions of a topic still make a five, once

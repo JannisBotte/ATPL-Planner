@@ -288,6 +288,18 @@ describe('daily plan', () => {
     expect(late.tasks.some((t) => t.mode === 'last100')).toBe(true);
   });
 
+  it('starts a topic never practised first in the mock weeks, however small it is', () => {
+    const s = fixture((x) => {
+      for (const sub of SUBJECTS) {
+        x.subjectStatus[sub.code] = 'finished';
+        for (const t of sub.topics)
+          if (t.id !== '050-10') x.logs.push(log({ date: '2027-05-15', subject: sub.code, topics: [t.id], questions: 20, pct: 80 }));
+      }
+    });
+    const first = planDay('2027-05-20', s).tasks.find((t) => t.mode === 'unseen')!;
+    expect(first.topics[0]).toBe('050-10');
+  });
+
   it('keeps a mock-week day within the time you gave it', () => {
     const day = '2027-06-01';
     const s = fixture();
