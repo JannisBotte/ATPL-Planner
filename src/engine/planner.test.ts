@@ -1019,6 +1019,9 @@ describe('FreeTAS only before a progress test', () => {
     const on = ptStatus(done, addDays(first, -3))!;
     expect(on.seen).toBe(20);
     expect(on.pct).toBe(70);
+    // a set of the day itself counts at once
+    expect(ptStatus(done, addDays(first, -5))!.seen).toBe(20);
+    expect(ptStatus(done, addDays(first, -6))!.seen).toBe(0);
   });
 
   it('plans only topics had in class before the prep days of the test, then the rest of its pool too', () => {

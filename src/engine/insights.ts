@@ -354,14 +354,16 @@ export function ptStatus(state: PlannerState, date: ISODate, model?: Model): PtS
   const m = model ?? buildModel(state, date, 'freetas');
   const start = ptStart(state, date, pt, m, addDays(date, PT_STATUS_AHEAD));
   if (!start) return null;
-  const pool = ptPool(state, pt, m);
+  // when it starts was settled this morning; how far you are counts today's sets at once
+  const now = model ?? buildModel(state, addDays(date, 1), 'freetas');
+  const pool = ptPool(state, pt, now);
   const total = pool.reduce((a, p) => a + p.count, 0);
   if (!total) return null;
   const seen = pool.reduce((a, p) => a + p.count - p.left, 0);
   let n = 0;
   let sum = 0;
   for (const p of pool) {
-    const tm = m.topics[p.topic];
+    const tm = now.topics[p.topic];
     const k = p.count - p.left;
     if (tm?.score == null || k <= 0) continue;
     n += k;

@@ -379,15 +379,17 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
     <ol className="steps">
       {(started && log && twoTests(task) ? stepsAfter(task.steps, task.questions, log.questions) : task.steps).map((s, i) => (
         <li key={i}>
-          {s}
-          {i === task.steps.findIndex(isFlagStep) && (
-            <>
-              {' '}
-              <Link to="/guide#flags" className="flag-how">
-                How to flag
-              </Link>
-            </>
-          )}
+          <span>
+            {s}
+            {i === task.steps.findIndex(isFlagStep) && (
+              <>
+                {' '}
+                <Link to="/guide#flags" className="flag-how">
+                  How to flag
+                </Link>
+              </>
+            )}
+          </span>
         </li>
       ))}
     </ol>
