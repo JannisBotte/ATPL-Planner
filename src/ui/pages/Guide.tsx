@@ -114,15 +114,15 @@ export default function Guide() {
                 Did something extra? Open <b>Did more than planned?</b> at the bottom of Today so the planner knows.
               </li>
               <li>
-                Less time than usual? Under the sets, <b>Different time today?</b> makes today a rest day or gives it 30 min, 1 h or more.
-                The sets shrink to fit, and the next days take up the rest. <b>As usual</b> undoes it. The same choice is on every coming
-                day’s page.
+                Less time than usual? Under the sets, <b>Other time today</b> makes today a rest day or gives it 30 min, 1 h or more. The
+                sets shrink to fit, and the next days take up the rest. <b>As usual</b> undoes it. The same choice is on every coming day’s
+                page.
               </li>
               <li>
-                Want a day for one subject? <b>Focus on one subject today?</b> (also on every coming day’s page) is optional: pick the
-                subject and <b>Mostly</b> (about 70 % of the day, the rest keeps the other subjects going) or <b>All day</b> (only that
-                subject; other reviews move to the next days). It also works for a subject not taught yet. <b>Off</b> undoes it. The
-                calendar marks focus days.
+                Want a day for one subject? <b>Focus day</b> (also on every coming day’s page) is optional: pick the subject and{' '}
+                <b>Mostly</b> (about 70 % of the day, the rest keeps the other subjects going) or <b>All day</b> (only that subject; other
+                reviews move to the next days). It also works for a subject not taught yet. <b>Off</b> undoes it. The calendar marks focus
+                days.
               </li>
               <li>
                 <b>Start timer</b> in a set counts your study time; its minutes go into the result. After 50 minutes of focus it suggests a

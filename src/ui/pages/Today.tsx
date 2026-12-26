@@ -44,7 +44,7 @@ function MoreToDo({ plan, date, folded }: { plan: DayPlan; date: string; folded?
   if (folded && !unfolded)
     return (
       <button type="button" className="link more-sets" onClick={() => setUnfolded(true)}>
-        More sets, beyond today’s plan
+        More sets
       </button>
     );
   return <MoreSets plan={plan} date={date} />;
@@ -220,6 +220,12 @@ export default function Today() {
   const calm = ['pt', 'lba', 'eve'].includes(info.phase);
   // nothing to plan with yet: only the first steps, the rest comes with them
   const blank = !logs.length && !plan.tasks.length && !s.timetable.length && !Object.keys(s.subjectStatus).length;
+  const addResult = (
+    <Link className="btn add-btn" to="/add">
+      <Icon name="plus" />
+      Add a result
+    </Link>
+  );
   return (
     <main>
       <Hero>
@@ -295,6 +301,7 @@ export default function Today() {
               canSave
               hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
             />
+            {!allDone && addResult}
             {allDone ? (
               <>
                 {/* a full day's reward stands right under it */}
@@ -309,10 +316,7 @@ export default function Today() {
                 <MoreToDo plan={plan} date={t} folded />
               </div>
             )}
-            <Link className="btn add-btn" to="/add">
-              <Icon name="plus" />
-              Add a result
-            </Link>
+            {allDone && addResult}
             <PtProgress date={t} show="coming" />
             <HolidayAsk date={t} />
             <PreviewCard date={t} />
