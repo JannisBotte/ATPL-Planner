@@ -9,7 +9,7 @@ import { FREETAS_PT_POOLS, isCumulativePt, ptKey, ptPoolOf } from '../domain/fre
 import { SUBJECT } from '../domain/syllabus';
 import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { topicTotalOf, unseenLeft, type Model } from './model';
-import { examSubjects, minutesAvailable, phaseOf, progressTests } from './phases';
+import { examSubjects, isLesson, minutesAvailable, phaseOf, progressTests } from './phases';
 
 export interface PoolTopic {
   topic: string;
@@ -57,6 +57,10 @@ export function ptPool(state: PlannerState, pt: Exam, model: Model): PoolTopic[]
 
 /** Extra room on top of the time the questions need, for wrong answers and slower days. */
 export const PT_BUFFER = 1.15;
+/** The same for wrong answers: about one in four goes wrong again and comes back. */
+export const WRONG_BUFFER = 1.4;
+/** The most of the day's study time that goes to them. */
+export const LESSON_FT_SHARE = 0.5;
 /** Share of a prep day's FreeTAS for the test's reviews and wrong answers. */
 export const PREP_REVIEW = 0.4;
 /** How far ahead a progress test is looked at. */
@@ -100,11 +104,15 @@ export function ptWindow(
   if (prep) return { pt, pool, need, prep, cumulative };
   if (need <= 0) return null;
   const share = state.settings.ptPrepShare;
+  const buffer = cumulative ? WRONG_BUFFER : PT_BUFFER;
+  // on a day with lessons their own FreeTAS questions come first
+  const lessons = new Set(state.timetable.filter((e) => isLesson(e) && e.topics?.length).map((e) => e.date));
   let room = 0;
   for (let d = addDays(date, 1); d < pt.date; d = addDays(d, 1)) {
     // in the prep days part of FreeTAS goes to reviews and wrong answers (PREP_REVIEW), not new questions
-    room += minutesAvailable(d, state) * share * (phaseOf(d, state).phase === 'ptPrep' ? 1 - PREP_REVIEW : 1);
-    if (room >= need * PT_BUFFER) return null;
+    const part = phaseOf(d, state).phase === 'ptPrep' ? (cumulative ? 1 : 1 - PREP_REVIEW) : lessons.has(d) ? 1 - LESSON_FT_SHARE : 1;
+    room += minutesAvailable(d, state) * share * part;
+    if (room >= need * buffer) return null;
   }
   return { pt, pool, need, prep, cumulative };
 }
