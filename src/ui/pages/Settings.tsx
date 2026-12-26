@@ -616,7 +616,7 @@ export default function SettingsPage() {
               <summary>Fine tuning</summary>
               <div className="grid">
                 <Num
-                  label="Share of the day for FreeTAS before a PT, %"
+                  label="Share of the day for FreeTAS before a PT, % (more when questions are left)"
                   value={Math.round(st.ptPrepShare * 100)}
                   max={100}
                   onChange={(v) => set({ ptPrepShare: v / 100 })}

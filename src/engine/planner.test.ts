@@ -52,7 +52,7 @@ import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { FLAGS, stepsFor } from './clickpath';
-import { finalCheckSize, TIMED_QUESTIONS } from './planner';
+import { finalCheckSize, PREP_MOST, TIMED_QUESTIONS } from './planner';
 import { lbaWindow } from './phases';
 import { lessonPreview } from './preview';
 import { OVERVIEWS } from '../domain/overviews';
@@ -1374,6 +1374,42 @@ describe('FreeTAS only before a progress test', () => {
     const ft = p.tasks.filter((t) => t.bank === 'freetas');
     expect(ft.length).toBeGreaterThan(0);
     for (const t of ft) for (const id of t.topics) expect(inPool(id)).toBe(true);
+  });
+
+  it('gives FreeTAS more of a prep day while the test’s questions would not be done in time, else your setting', () => {
+    const share = (s: PlannerState) => {
+      const p = planDay(addDays(PT3, -2), s);
+      const min = (ts: typeof p.tasks) => ts.reduce((a, t) => a + t.minutes, 0);
+      return { of: min(p.tasks.filter((t) => t.bank === 'freetas')) / p.minutesAvailable, notes: p.notes.join(' ') };
+    };
+    const short = share(pt3());
+    expect(short.of).toBeGreaterThan(0.7);
+    expect(short.of).toBeLessThanOrEqual(PREP_MOST + 0.05);
+    expect(short.notes).toMatch(/More FreeTAS than usual today/);
+    // everything answered already
+    const done = share(
+      pt3((x) => {
+        for (const sub of SUBJECTS)
+          for (const t of sub.topics)
+            if (inPool(t.id))
+              x.logs.push(log({ bank: 'freetas', subject: sub.code, topics: [t.id], questions: 3000, pct: 95, date: '2027-02-01' }));
+      }),
+    );
+    expect(done.of).toBeLessThanOrEqual(0.65);
+    expect(done.notes).not.toMatch(/More FreeTAS than usual/);
+  });
+
+  it('plans a topic’s new questions also on a day with a review of it', () => {
+    // only this topic is open, and it is due for a review
+    const s = pt3((x) => {
+      for (const sub of SUBJECTS)
+        for (const t of sub.topics)
+          if (inPool(t.id) && t.id !== '050-02')
+            x.logs.push(log({ bank: 'freetas', subject: sub.code, topics: [t.id], questions: 3000, pct: 95, date: addDays(PT3, -4) }));
+      x.logs.push(log({ bank: 'freetas', subject: '050', topics: ['050-02'], questions: 10, pct: 50, date: '2027-02-01' }));
+    });
+    const ft = planDay(addDays(PT3, -3), s).tasks.filter((t) => t.bank === 'freetas' && t.topics.includes('050-02'));
+    expect(ft.map((t) => t.mode)).toEqual(expect.arrayContaining(['review', 'unseen']));
   });
 
   describe('PT6, which asks all progress tests', () => {
