@@ -8921,23 +8921,27 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   }
 }
 
-@media (max-width: 760px) {
+/* in the page, one above the other: phones, and tablets held upright */
+@media (max-width: 760px), (max-width: 860px) and (orientation: portrait) {
   .globe:not([open]),
   .globe-soon {
+    --high: clamp(340px, 60vw, 480px);
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 340px auto;
+    grid-template-rows: var(--high) auto;
     height: auto;
   }
   .globe-soon {
     min-height: 560px;
   }
   .globe:not([open]) .gl-tools {
-    top: 284px;
+    top: calc(var(--high) - 56px);
     bottom: auto;
   }
   .globe:not([open]) .gl-close {
     right: 12px;
   }
+}
+@media (max-width: 760px) {
   /* to the edges of the card */
   .card.net > .globe,
   .card.net > .globe-soon {
