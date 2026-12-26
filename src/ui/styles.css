@@ -6759,8 +6759,18 @@ a.panel-part:hover .panel-v {
     transform-box: fill-box;
     animation: grow-y 700ms var(--glide) 120ms backwards;
   }
-  details[open] > :not(summary) {
-    animation: rise 260ms var(--glide) backwards;
+  details[open]:not(.folding) > :not(summary) {
+    animation: none;
+  }
+  details[data-fold='open'] > :not(summary) {
+    animation: fade 240ms ease-out backwards;
+  }
+  details[data-fold='shut'] > :not(summary) {
+    opacity: 0;
+    transition: opacity 130ms ease;
+  }
+  details[data-fold='shut'] > summary::before {
+    transform: translateY(-2px) rotate(-45deg);
   }
   .search-box,
   .ask-box,
@@ -9868,4 +9878,95 @@ main {
   padding: 0;
   background: none;
   color: var(--mut);
+}
+
+/* ---------- pages that follow each other, and the mark behind the page you are on ---------- */
+.paging {
+  touch-action: pan-y pinch-zoom;
+}
+body:has(.paging) {
+  overflow-x: clip;
+}
+.nav,
+.tabbar {
+  position: relative;
+}
+.nav a.active {
+  background: transparent;
+}
+.nav a,
+.tabbar a {
+  position: relative;
+}
+.nav::before,
+.tabbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: var(--mark-w, 0);
+  transform: translateX(var(--mark-x, 0));
+  opacity: var(--mark-o, 0);
+  background: var(--brand-soft);
+}
+.nav::before {
+  inset-block: 0;
+  border-radius: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav::before,
+  .tabbar::before {
+    transition:
+      transform 320ms var(--glide),
+      width 320ms var(--glide),
+      opacity 200ms ease;
+  }
+}
+.cal-go {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.cal-go select {
+  margin-left: auto;
+  width: auto;
+}
+.cal-foot {
+  margin: 12px 0 0;
+}
+@media (max-width: 480px) {
+  .cal-go {
+    gap: 4px;
+  }
+  .cal-go .cal-back {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .cal-go select {
+    flex: none;
+    padding-left: 8px;
+  }
+  .cal-go .cal-when {
+    min-width: 7.2em;
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+  }
+}
+.cal-when {
+  min-width: 9.2em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .tabbar {
+    position: fixed;
+  }
+  .tabbar::before {
+    top: 5px;
+    height: 32px;
+    width: 52px;
+    margin-left: calc((var(--mark-w, 0px) - 52px) / 2);
+    border-radius: 16px;
+  }
 }

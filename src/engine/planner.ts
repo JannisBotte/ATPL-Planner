@@ -418,6 +418,36 @@ function joinSame(ctx: Ctx, t: Task): Task {
   return twin;
 }
 
+/**
+ * Two small new-question sets in one subject and bank become one: setting up a test takes as long for ten questions as
+ * for forty. A lesson's set takes the other in, never the other way round.
+ */
+function joinSmall(ctx: Ctx) {
+  const small = (t: Task) => t.mode === 'unseen' && !t.timed && t.questions < SMALL_SET;
+  for (const t of [...ctx.tasks].filter(small)) {
+    const into = ctx.tasks.find(
+      (x) =>
+        x !== t &&
+        ctx.tasks.indexOf(x) < ctx.tasks.indexOf(t) &&
+        small(x) &&
+        x.bank === t.bank &&
+        x.subject === t.subject &&
+        new Set([...x.topics, ...t.topics]).size <= 3 &&
+        (isLessonSet(x) || !isLessonSet(t)),
+    );
+    if (!into) continue;
+    into.topics = [...new Set([...into.topics, ...t.topics])];
+    if (into.subtopics || t.subtopics) into.subtopics = [...new Set([...(into.subtopics ?? []), ...(t.subtopics ?? [])])];
+    into.subtopics = setSubtopics(into, ctx.had);
+    into.questions += t.questions;
+    into.minutes += t.minutes;
+    if (into.more || t.more) into.more = (into.more ?? 0) + (t.more ?? 0);
+    into.reason += ` ${t.topics.map(label).join(', ')} is in the same set, so you set up one test instead of two.`;
+    into.steps = stepsFor(into, ctx.state.settings);
+    ctx.tasks.splice(ctx.tasks.indexOf(t), 1);
+  }
+}
+
 function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: SubjectCode[], open?: (code: SubjectCode) => string[]) {
   const { state, date } = ctx;
   const model = bank === 'atplq' ? ctx.atplq : ctx.freetas;
@@ -636,10 +666,12 @@ function lessonFreetas(ctx: Ctx): boolean {
   return ctx.tasks.length > before;
 }
 
+/** A set on a lesson of today or the last days. */
+const isLessonSet = (t: Task) => /^(Today’s lesson|Your lesson on)/.test(t.reason);
+
 /** The lesson sets first: FreeTAS on a lesson, then ATPLQ on today's lessons; the rest keeps its order. */
 function lessonsFirst(ctx: Ctx) {
-  const lesson = (t: Task) => /^(Today’s lesson|Your lesson on)/.test(t.reason);
-  const rank = (t: Task) => (lesson(t) ? (t.bank === 'freetas' ? 0 : 1) : 2);
+  const rank = (t: Task) => (isLessonSet(t) ? (t.bank === 'freetas' ? 0 : 1) : 2);
   ctx.tasks.sort((a, b) => rank(a) - rank(b));
 }
 
@@ -974,6 +1006,7 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   if (sprint) timedSet(ctx);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
+  joinSmall(ctx);
   mixedFill(ctx);
   lessonsFirst(ctx);
 }

@@ -1,4 +1,4 @@
-import { useRef, type TouchEvent } from 'react';
+import { useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, fmtMinutes, isISODate, today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
@@ -11,26 +11,20 @@ import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
 import { scoreClass } from '../components/SyncPrompt';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
+import { usePaging } from '../motion';
 import { DAY_LABEL, MODE_LABEL, PHASE_LABEL, refLabel, subjectGroup } from '../labels';
 
 export default function DayPage() {
   const { date = today() } = useParams();
   const s = usePlanner();
   const nav = useNavigate();
-  // a clear sideways swipe goes to the day before or after
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const onTouchStart = (e: TouchEvent) => {
-    const el = e.target as HTMLElement;
-    touch.current = el.closest('input, textarea, select, .subj-topics') ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  };
-  const onTouchEnd = (e: TouchEvent) => {
-    const t0 = touch.current;
-    touch.current = null;
-    if (!t0 || !isISODate(date)) return;
-    const dx = e.changedTouches[0].clientX - t0.x;
-    const dy = e.changedTouches[0].clientY - t0.y;
-    if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) nav(`/day/${addDays(date, dx < 0 ? 1 : -1)}`);
-  };
+  const page = useRef<HTMLElement>(null);
+  // swipe, arrow keys and the buttons go to the day before or after; Back still leads to where you came from
+  const step = usePaging(page, date, (by) => {
+    if (!isISODate(date)) return false;
+    nav(`/day/${addDays(date, by)}`, { replace: true });
+    return true;
+  });
   const from = forecastFrom(s);
   const ahead = isISODate(date) && date >= from ? daysBetween(from, date) + 1 : 0;
   const fc = useForecast(Math.min(ahead, 120));
@@ -45,18 +39,23 @@ export default function DayPage() {
   const adjust = date >= today() && !['before', 'after', 'pt'].includes(plan.phase);
   const q = plan.tasks.reduce((a, x) => a + x.questions, 0);
   return (
-    <main onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+    <main ref={page}>
       <div className="row">
         <Link className="btn ghost" to="/calendar">
           ‹ Calendar
         </Link>
         <span style={{ marginLeft: 'auto' }} />
-        <Link className="btn" to={`/day/${addDays(date, -1)}`} aria-label="Previous day">
+        {date !== today() && (
+          <Link className="btn ghost" to={`/day/${today()}`} replace>
+            Today
+          </Link>
+        )}
+        <button type="button" onClick={() => step(-1)} aria-label="Previous day" title="Previous day (←)">
           ‹
-        </Link>
-        <Link className="btn" to={`/day/${addDays(date, 1)}`} aria-label="Next day">
+        </button>
+        <button type="button" onClick={() => step(1)} aria-label="Next day" title="Next day (→)">
           ›
-        </Link>
+        </button>
       </div>
       <Hero>
         <span className="eyebrow">

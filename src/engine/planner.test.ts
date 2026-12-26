@@ -398,7 +398,7 @@ describe('daily plan', () => {
         x.subjectStatus = { [code]: 'finished' };
         x.timetable = [];
         x.exams = x.exams.filter((e) => e.kind === 'lba');
-        x.settings.dayMinutes = { [D0]: 600 };
+        x.settings.dayMinutes = { [D0]: 170 };
         const m = buildModel({ ...x, logs: [] }, D0, 'atplq');
         x.logs = topics.map((t) =>
           log({ subject: code, topics: [t], date: addDays(D0, -1), questions: Math.round(m.topics[t].total * seen), pct: 90 }),
@@ -570,6 +570,24 @@ describe('forecast', () => {
       }
       for (const t of unseen) expect(t.topics.length).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('puts two small sets on lessons of the same subject into one test', () => {
+    const topics = ['022-01', '022-02', '022-03', '022-04'];
+    const s = fixture((x) => {
+      x.subjectStatus = { '022': 'inClass' };
+      x.timetable = [{ id: 'a', date: D0, kind: 'class', subject: '022', topics, title: 'Instrumentation' }];
+      x.settings.dayMinutes = { [D0]: 170 };
+    });
+    const sets = planDay(D0, s).tasks.filter((t) => t.mode === 'unseen');
+    expect(sets.length).toBeGreaterThan(0);
+    const small = sets.filter((t) => t.questions < SMALL_SET);
+    for (const t of small)
+      for (const u of small)
+        if (t !== u && t.bank === u.bank && t.subject === u.subject) expect(new Set([...t.topics, ...u.topics]).size).toBeGreaterThan(3);
+    // nothing is lost by it: the topics of today are all there, and the joined set says why it has several
+    expect(new Set(sets.flatMap((t) => t.topics))).toEqual(new Set([...sets.flatMap((t) => t.topics), ...topics.slice(0, 2)]));
+    expect(sets.some((t) => t.topics.length > 1 && t.reason.includes('one test instead of two'))).toBe(true);
   });
 
   it('keeps a frozen plan as it is', () => {

@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTopOfPage } from './hooks';
+import { useFolds, useMark } from './motion';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
@@ -84,6 +85,17 @@ function usePreload() {
 function TopOfPage() {
   useTopOfPage();
   return null;
+}
+
+/** The bar of pages, a soft mark behind the one you are on. */
+function PageBar({ className, children }: { className: string; children: ReactNode }) {
+  const bar = useRef<HTMLElement>(null);
+  useMark(bar, useLocation().pathname);
+  return (
+    <nav ref={bar} className={className} aria-label="Pages">
+      {children}
+    </nav>
+  );
 }
 
 /** "Setup": everything you set once, apart from daily use; active on each of its pages. */
@@ -190,6 +202,7 @@ export default function App() {
   useExtensionBridge();
   useCalendarRefresh();
   useLivePlan();
+  useFolds();
   usePreload();
   useEffect(() => startAutoSync(), []);
   useEffect(() => startAccountIfUsed(), []);
@@ -206,7 +219,7 @@ export default function App() {
             <Logo />
             <span className="name">ATPL Planner</span>
           </NavLink>
-          <nav className="nav" aria-label="Pages">
+          <PageBar className="nav">
             {DAILY().map((p) => (
               <NavLink key={p.to} to={p.to} end={p.to === '/'} title={p.what}>
                 <Icon name={p.icon} />
@@ -214,7 +227,7 @@ export default function App() {
               </NavLink>
             ))}
             <SetupLink className="setup-link" />
-          </nav>
+          </PageBar>
           <OfflineChip />
           <StreakChip />
           {accountsAvailable() ? <AccountChip /> : <SyncBadge />}
@@ -283,7 +296,7 @@ export default function App() {
       )}
       <Footer />
       <Tooltip />
-      <nav className="tabbar" aria-label="Pages">
+      <PageBar className="tabbar">
         {DAILY().map((p) => (
           <NavLink key={p.to} to={p.to} end={p.to === '/'}>
             <Icon name={p.icon} />
@@ -291,7 +304,7 @@ export default function App() {
           </NavLink>
         ))}
         <SetupLink />
-      </nav>
+      </PageBar>
     </HashRouter>
   );
 }
