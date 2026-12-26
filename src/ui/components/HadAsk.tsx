@@ -77,6 +77,39 @@ function UnsureTopics({ subject, topics }: { subject: SubjectCode; topics: strin
   );
 }
 
+/** A subject whose lessons say nothing of their topics: the ones ticked are had, the others stay as they are. */
+function UntoldTopics({ subject }: { subject: SubjectCode }) {
+  const setHadMany = useStore((x) => x.setHadMany);
+  const [on, setOn] = useState<string[]>([]);
+  return (
+    <div>
+      <p>
+        <b>Which {SUBJECT[subject].name} topics has class covered?</b> No new questions in it until you tick some.
+      </p>
+      <Chips topics={SUBJECT[subject].topics.map((t) => t.id)} on={on} onChange={setOn} />
+      <div className="start-row">
+        <button
+          type="button"
+          className="pri"
+          disabled={!on.length}
+          onClick={() =>
+            setHadMany(
+              Object.fromEntries(
+                on.map((t) => {
+                  const subs = topicById(t)?.topic.subtopics.map((x) => x.id) ?? [];
+                  return [t, subs.length ? subs : [t]];
+                }),
+              ),
+            )
+          }
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function LessonAsk({ entry, more }: { entry: TimetableEntry; more: TimetableEntry[] }) {
   const s = usePlanner();
   const upsert = useStore((x) => x.upsertEntry);
@@ -115,7 +148,7 @@ function LessonAsk({ entry, more }: { entry: TimetableEntry; more: TimetableEntr
 }
 
 /** One question at a time on Today, where the planner does not know what class covered. */
-export default function HadAsk({ date }: { date: ISODate }) {
+export default function HadAsk({ date, untold }: { date: ISODate; untold: SubjectCode[] }) {
   const s = usePlanner();
   const { unsure, lessons } = useMemo(() => {
     const by = new Map<SubjectCode, string[]>();
@@ -125,19 +158,22 @@ export default function HadAsk({ date }: { date: ISODate }) {
     }
     return { unsure: [...by][0], lessons: lessonsToSet(s, date) };
   }, [s, date]);
-  if (!unsure && !lessons.length) return null;
+  if (!unsure && !lessons.length && !untold.length) return null;
+  const asked = [...new Set([...(unsure ? [unsure[0]] : lessons.slice(0, 1).map((e) => e.subject!)), ...untold])];
   return (
     <details className="had-ask">
       <summary>
         <Icon name="school" />
         <span>
-          <b>What has class covered?</b> <span className="mut">{SUBJECT[unsure?.[0] ?? lessons[0].subject!].short}</span>
+          <b>What has class covered?</b> <span className="mut">{asked.map((c) => SUBJECT[c].short).join(', ')}</span>
         </span>
       </summary>
       {unsure ? (
         <UnsureTopics key={unsure[0]} subject={unsure[0]} topics={unsure[1]} />
-      ) : (
+      ) : lessons.length ? (
         <LessonAsk key={lessons[0].id} entry={lessons[0]} more={lessons.slice(1)} />
+      ) : (
+        <UntoldTopics key={untold[0]} subject={untold[0]} />
       )}
     </details>
   );
