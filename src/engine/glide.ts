@@ -11,12 +11,13 @@ export const keepLat = (lat: number) => Math.max(-85, Math.min(85, lat));
 
 /**
  * The way from one view to another, for 0 to 1. A long way from close by goes up first, then down again. The ground
- * passes at the same pace on the screen throughout, so a place you dive towards stays in the picture.
+ * passes at the same pace on the screen throughout, so a place you dive towards stays in the picture. `high`: how far up,
+ * less stays closer. `way` is the share of the distance covered.
  */
-export function glide(from: Camera, to: Camera): { at: (k: number) => Camera; dip: number } {
+export function glide(from: Camera, to: Camera, high = 1): { at: (k: number) => Camera & { way: number }; dip: number } {
   const dLon = shortWay(to.lon - from.lon);
   const far = Math.hypot(to.lat - from.lat, dLon * Math.cos(((from.lat + to.lat) / 2) * RAD));
-  const dip = Math.max(0, Math.log(Math.min(from.zoom, to.zoom) / Math.max(1.1, 70 / Math.max(far, 0.01))));
+  const dip = Math.max(0, Math.log(Math.min(from.zoom, to.zoom) / Math.max(1.1, 70 / high / Math.max(far, 0.01))));
   const zoom = (k: number) => from.zoom * (to.zoom / from.zoom) ** k * Math.exp(-dip * Math.sin(Math.PI * k));
   const N = 60;
   const way = [0];
@@ -27,7 +28,7 @@ export function glide(from: Camera, to: Camera): { at: (k: number) => Camera; di
       const x = Math.max(0, Math.min(1, k)) * N;
       const i = Math.min(N - 1, Math.floor(x));
       const p = (way[i] + (way[i + 1] - way[i]) * (x - i)) / way[N];
-      return { lat: from.lat + (to.lat - from.lat) * p, lon: from.lon + dLon * p, zoom: zoom(k) };
+      return { lat: from.lat + (to.lat - from.lat) * p, lon: from.lon + dLon * p, zoom: zoom(k), way: p };
     },
   };
 }

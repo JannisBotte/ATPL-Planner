@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { AIRPORTS, roster } from './flights';
+import { FLEET, aircraftOf, codeLetter, enroute, hangar, heightText, wakeOf } from './fleet';
+
+const leg = (from: string, to: string) => ({ from: AIRPORTS.find((a) => a.code === from)!, to: AIRPORTS.find((a) => a.code === to)! });
+
+describe('fleet', () => {
+  it('flies short hops with the turboprop and the longest legs with the A350', () => {
+    expect(aircraftOf(leg('EDDF', 'EDDM')).id).toBe('AT76');
+    expect(aircraftOf(leg('EDDF', 'LIRF')).id).toBe('A20N');
+    expect(aircraftOf(leg('EDDF', 'KJFK')).id).toBe('A333');
+    expect(aircraftOf(leg('EDDF', 'WSSS')).id).toBe('A359');
+  });
+  it('knows the wake category and code letter of each type', () => {
+    expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual(['Medium C', 'Medium C', 'Heavy E', 'Heavy F', 'Heavy E']);
+  });
+  it('counts every flight once in the hangar', () => {
+    const all = hangar(roster(200));
+    expect(all.reduce((a, x) => a + x.flights, 0)).toBe(200);
+    expect(all.every((x) => x.flights > 0)).toBe(true);
+  });
+  it('climbs, cruises on a level for its direction, and descends three miles per thousand feet', () => {
+    const l = leg('EDDF', 'LGAV');
+    expect(enroute(l, 0)).toMatchObject({ feet: 0 });
+    expect(enroute(l, 0.5).feet).toBe(37000);
+    expect(enroute(leg('LGAV', 'EDDF'), 0.5).feet).toBe(36000);
+    const x = enroute(l, 0.97);
+    expect(x.feet).toBeCloseTo((x.toGo * 1000) / 3);
+    expect(enroute(l, 1).toGo).toBe(0);
+  });
+  it('says levels and feet as on the radio', () => {
+    expect([heightText(37000), heightText(6100), heightText(2460)]).toEqual(['FL 370', 'FL 060', '2,500 ft']);
+  });
+});

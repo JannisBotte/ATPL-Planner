@@ -1,0 +1,64 @@
+/**
+ * The aircraft of your flights: which type flies a leg, which ones you have flown, and the numbers of a flight on the
+ * way (level, track, distance to go). Pure.
+ */
+import { blockHours, distance } from './flightMap';
+import type { Leg } from './flights';
+import { legNav } from './legNav';
+
+export interface Aircraft {
+  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359';
+  name: string;
+  /** Metres and tonnes, from the makers' data sheets. */
+  span: number;
+  length: number;
+  mtow: number;
+  /** Flies legs up to this many nautical miles, the smallest type that can. */
+  upTo: number;
+  /** Highest cruising level, in thousands of feet, eastbound; westbound one lower. */
+  level: number;
+}
+export const FLEET: Aircraft[] = [
+  { id: 'AT76', name: 'ATR 72-600', span: 27.05, length: 27.17, mtow: 23, upTo: 300, level: 21 },
+  { id: 'A20N', name: 'Airbus A320neo', span: 35.8, length: 37.57, mtow: 79, upTo: 2000, level: 37 },
+  { id: 'A333', name: 'Airbus A330-300', span: 60.3, length: 63.66, mtow: 242, upTo: 3900, level: 39 },
+  { id: 'B748', name: 'Boeing 747-8', span: 68.4, length: 76.3, mtow: 447.7, upTo: 5000, level: 37 },
+  { id: 'A359', name: 'Airbus A350-900', span: 64.75, length: 66.8, mtow: 283, upTo: Infinity, level: 41 },
+];
+export const aircraftOf = (leg: Leg): Aircraft => FLEET.find((x) => distance(leg) <= x.upTo)!;
+
+/** ICAO wake turbulence category by maximum take-off mass (the A380 alone is Super). */
+export const wakeOf = ({ mtow }: Aircraft) => (mtow >= 136 ? 'Heavy' : mtow > 7 ? 'Medium' : 'Light');
+/** ICAO Annex 14 aerodrome reference code letter by wingspan. */
+export const codeLetter = ({ span }: Aircraft) => 'ABCDEF'[[15, 24, 36, 52, 65, 80].findIndex((x) => span < x)];
+
+export interface Flown {
+  type: Aircraft;
+  flights: number;
+  hours: number;
+}
+/** Every type of the fleet with your flights on it. */
+export function hangar(legs: Leg[]): Flown[] {
+  const all = FLEET.map((type) => ({ type, flights: 0, hours: 0 }));
+  for (const leg of legs) {
+    const x = all[FLEET.indexOf(aircraftOf(leg))];
+    x.flights++;
+    x.hours += blockHours(leg);
+  }
+  return all;
+}
+
+/** Feet gained per mile in the climb; on the way down three miles for every thousand feet, the rule of thumb. */
+const [CLIMB, DESCENT] = [330, 1000 / 3];
+/** The numbers of a flight, `k` (0 to 1) of the way along: true track, miles to go and height in feet. */
+export function enroute(leg: Leg, k: number): { track: number; toGo: number; feet: number } {
+  const all = distance(leg);
+  const { track } = legNav(leg);
+  const cruise = (aircraftOf(leg).level - (track >= 180 ? 1 : 0)) * 1000;
+  return { track: track % 360, toGo: all * (1 - k), feet: Math.max(0, Math.min(cruise, all * k * CLIMB, all * (1 - k) * DESCENT)) };
+}
+/** As it is said: a flight level from 6000 ft on, below it feet in hundreds. */
+export const heightText = (feet: number) =>
+  feet >= 6000
+    ? `FL ${String(Math.round(feet / 1000) * 10).padStart(3, '0')}`
+    : `${(Math.round(feet / 100) * 100).toLocaleString('en-GB')} ft`;
