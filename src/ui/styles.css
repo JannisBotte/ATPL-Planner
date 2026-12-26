@@ -9144,3 +9144,13 @@ details.had-ask {
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
+
+/* Setup: on a phone the line on where it stands says enough */
+.menu-what {
+  display: block;
+}
+@media (max-width: 620px) {
+  .menu-what {
+    display: none;
+  }
+}

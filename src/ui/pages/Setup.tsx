@@ -59,8 +59,7 @@ export default function Setup() {
               <span>
                 <b>{p.label}</b>
                 <br />
-                <span className="sm mut">{p.what}</span>
-                <br />
+                <span className="sm mut menu-what">{p.what}</span>
                 <span className={`sm ${st.ok ? 'ok-text' : 'warn-text'}`}>
                   <Icon name={st.ok ? 'check' : 'alert'} className="icon inline" /> {st.text}
                 </span>
