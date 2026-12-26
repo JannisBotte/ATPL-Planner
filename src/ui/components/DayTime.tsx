@@ -8,7 +8,7 @@ import { usePlanner } from '../hooks';
 const CHOICES = [30, 60, 90, 120, 180];
 
 /** "No time today": the day as a rest day or with less (or more) time; the plan of the next days takes up the rest. */
-export default function DayTime({ date, label = 'Different time today?', folded }: { date: ISODate; label?: string; folded?: boolean }) {
+export default function DayTime({ date, label = 'Other time today', folded }: { date: ISODate; label?: string; folded?: boolean }) {
   const [open, setOpen] = useState(false);
   const s = usePlanner();
   const setMinutes = useStore((x) => x.setDayMinutes);

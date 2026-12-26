@@ -49,7 +49,7 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
   if (!missed)
     return (
       <button type="button" className="link" onClick={go}>
-        Hard to start? Just {START_MIN} minutes
+        Just {START_MIN} minutes
       </button>
     );
   return (

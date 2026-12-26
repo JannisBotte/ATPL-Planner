@@ -25,7 +25,7 @@ export default function DayFocus({ date, folded }: { date: ISODate; folded?: boo
     return (
       <div className="day-time">
         <button type="button" className="link day-time-open" aria-expanded={false} onClick={() => setOpen(true)}>
-          Focus on one subject today?
+          Focus day
         </button>
       </div>
     );
