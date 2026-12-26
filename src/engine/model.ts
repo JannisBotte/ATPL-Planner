@@ -2,6 +2,7 @@
  * Derived numbers per topic and subtopic: question totals, how many are seen, scores and
  * practice history. Pure functions over PlannerState, evaluated "before a date".
  */
+import { examPct, isExamMode } from './mockResult';
 import { weakSubtopics } from './subtopicScores';
 import { holds } from './memory';
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
@@ -45,13 +46,24 @@ export interface TopicModel {
   hold?: number;
 }
 
+export interface Mock {
+  date: ISODate;
+  /** As the exam would count it: questions left open are wrong. */
+  pct: number;
+  /** Questions left open. */
+  open?: number;
+}
+
+/** From this many questions on a topic in a mock, they count as practice of it; fewer only add their wrong answers. */
+export const MOCK_PART = 5;
+
 export interface SubjectModel {
   code: SubjectCode;
   total: number;
   seen: number;
   /** What an exam would show today: every scored topic by its share of the questions, half of it the last two mocks once there are some. */
   score: number | null;
-  mocks: { date: ISODate; pct: number }[];
+  mocks: Mock[];
   lastPractice: ISODate | null;
 }
 
@@ -270,18 +282,20 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       };
       topics[t.id] = m;
     }
-  const mocks: Record<string, { date: ISODate; pct: number }[]> = {};
+  const mocks: Record<string, Mock[]> = {};
   const all = [...logsBefore(state, upto), ...extraLogs.filter((l) => !upto || l.date < upto)];
 
   for (const log of all) {
     // a preview skims questions with the answers shown: no coverage, no score, no review timing
     if (log.mode === 'preview') continue;
-    if (log.mode === 'mock' || log.mode === 'last100') {
-      if (log.pct != null) (mocks[log.subject] ||= []).push({ date: log.date, pct: log.pct });
-      if (log.mode === 'mock') continue;
+    if (isExamMode(log.mode)) {
+      const pct = examPct(log);
+      if (pct != null) (mocks[log.subject] ||= []).push({ date: log.date, pct, ...(log.skipped ? { open: log.skipped } : {}) });
     }
     // a bank that reports the answers per topic and subtopic says where they went and how each went
     const parts = partsByTopic(log);
+    // without answers per topic a mock says nothing about a single one
+    if (log.mode === 'mock' && !parts) continue;
     const tids = parts ? [...parts.keys()] : log.topics.length ? log.topics : SUBJECT[log.subject].topics.map((t) => t.id);
     // a set on the whole subject draws its questions from where most are left, not evenly from every topic
     const share = parts ? null : spread(log.topics.length ? null : tids.map((t) => topics[t]));
@@ -307,7 +321,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
         if (pct != null) m.wrongOpen = Math.max(0, m.wrongOpen - per * (pct / 100));
         continue;
       }
-      if (pct != null && log.bank === bank) m.wrongOpen += per * COVERAGE[log.mode] * (1 - pct / 100);
+      if (pct != null && log.bank === bank) m.wrongOpen += per * (log.mode === 'mock' ? 1 : COVERAGE[log.mode]) * (1 - pct / 100);
+      if (log.mode === 'mock' && per < MOCK_PART) continue;
       const last = m.practices.at(-1);
       if (last && last.date === log.date) {
         if (pct != null) {

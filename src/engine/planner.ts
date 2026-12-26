@@ -1103,7 +1103,9 @@ function mockDay(ctx: Ctx) {
       questions: s.examQuestions,
       minutes: s.examMinutes,
       reason: ms.length
-        ? `Last mock ${Math.round(ms.at(-1)!.pct)} %${ms.at(-1)!.pct < SAFE_MARK ? ', under your 85 % target' : ''}.`
+        ? `Last mock ${Math.round(ms.at(-1)!.pct)} %${ms.at(-1)!.pct < SAFE_MARK ? ', under your 85 % target' : ''}.${
+            ms.at(-1)!.open ? ` ${ms.at(-1)!.open} left open: answer the quick ones first, flag the long ones, guess at the end.` : ''
+          }`
         : 'No mock exam in this subject yet.',
     });
     mockMin += s.examMinutes;
