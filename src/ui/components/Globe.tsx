@@ -115,7 +115,10 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
   const move = useRef<{ from: Camera; to: Camera; start: number; ms: number; dip: number } | null>(null);
   const spin = useRef({ lat: 0, lon: 0 });
-  const size = useRef({ w: 1, h: 1, dpr: 1 });
+  /** `dpr`: the Earth's sharpness, lower while a slow device turns it; `full`: what the screen can show. */
+  const size = useRef({ w: 1, h: 1, dpr: 1, full: 1 });
+  /** When the camera last moved. */
+  const turned = useRef({ at: 0, key: '' });
   const wake = useRef(() => {});
   const paint = useRef<(now: number) => boolean>(() => false);
 
@@ -139,7 +142,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
 
   // what one picture looks like; says whether another one has to follow
   paint.current = (now) => {
-    const { w, h, dpr } = size.current;
+    const { w, h, dpr, full } = size.current;
     let again = false;
     const m = move.current;
     if (m) {
@@ -163,7 +166,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const view = viewOf(c);
     const r = radius(c.zoom);
     // the aircraft moves all the time, the Earth is drawn anew only when it has to be
-    const key = [c.lat, c.lon, r, w, h, dpr, Math.floor(Date.now() / 6e4)].join();
+    const place = [c.lat, c.lon, r].join();
+    if (place !== turned.current.key) turned.current = { at: now, key: place };
+    const key = [place, w, h, dpr, Math.floor(Date.now() / 6e4)].join();
     if (key !== drawn.current) {
       drawn.current = key;
       ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, view, vecOf(sunAt(new Date())));
@@ -214,7 +219,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
 
     const g = air.current?.getContext('2d');
     if (!g) return again;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.setTransform(full, 0, 0, full, 0, 0);
     g.clearRect(0, 0, w, h);
     if (!ball.current) {
       g.fillStyle = '#1b4377';
@@ -422,9 +427,30 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     if (!d.open) d.showModal();
     let id = 0;
     let on = true;
+    const sharp = (dpr: number) => {
+      const { w, h } = size.current;
+      size.current.dpr = dpr;
+      drawn.current = '';
+      for (const c of [earth.current!, ground.current!]) {
+        c.width = Math.round(w * dpr);
+        c.height = Math.round(h * dpr);
+      }
+    };
+    // where turning it is not smooth, the Earth is drawn coarser while it moves, and sharp again once it stands still
+    let last = 0;
+    let gap = 16;
+    let slow = false;
     const step = (now: number) => {
       id = 0;
-      if (on && paint.current(now)) wake.current();
+      if (!on) return;
+      const moving = now - turned.current.at < 250;
+      if (moving && now - last < 300) gap += (now - last - gap) * 0.15;
+      last = now;
+      if (gap > 42) slow = true; // not at the 30 pictures a second of a phone saving power
+      const { dpr, full } = size.current;
+      const want = slow && moving ? full / 2 : full;
+      if (want !== dpr) sharp(want);
+      if (paint.current(now) || want !== full) wake.current();
     };
     wake.current = () => {
       if (on && !id) id = requestAnimationFrame(step);
@@ -443,13 +469,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     });
     const o = new ResizeObserver(([e]) => {
       const { width: w, height: h } = e.contentRect;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      size.current = { w, h, dpr };
-      drawn.current = '';
-      for (const c of [earth.current!, ground.current!, air.current!]) {
-        c.width = Math.round(w * dpr);
-        c.height = Math.round(h * dpr);
-      }
+      const full = Math.min(2, window.devicePixelRatio || 1);
+      size.current = { w, h, dpr: full, full };
+      sharp(full);
+      air.current!.width = Math.round(w * full);
+      air.current!.height = Math.round(h * full);
       paint.current(performance.now());
       wake.current();
     });
