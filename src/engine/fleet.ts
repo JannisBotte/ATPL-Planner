@@ -7,7 +7,7 @@ import type { Leg } from './flights';
 import { legNav } from './legNav';
 
 export interface Aircraft {
-  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359';
+  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388';
   name: string;
   /** Metres and tonnes, from the makers' data sheets. */
   span: number;
@@ -15,6 +15,8 @@ export interface Aircraft {
   mtow: number;
   /** Flies legs up to this many nautical miles, the smallest type that can. */
   upTo: number;
+  /** Flies to and from these airports whatever the distance, and nowhere else. */
+  only?: string[];
   /** Highest cruising level, in thousands of feet, eastbound; westbound one lower. */
   level: number;
 }
@@ -24,11 +26,24 @@ export const FLEET: Aircraft[] = [
   { id: 'A333', name: 'Airbus A330-300', span: 60.3, length: 63.66, mtow: 242, upTo: 3900, level: 39 },
   { id: 'B748', name: 'Boeing 747-8', span: 68.4, length: 76.3, mtow: 447.7, upTo: 5000, level: 37 },
   { id: 'A359', name: 'Airbus A350-900', span: 64.75, length: 66.8, mtow: 283, upTo: Infinity, level: 41 },
+  // the long legs Lufthansa flies with it from Munich (winter 2025/26, summer 2026)
+  {
+    id: 'A388',
+    name: 'Airbus A380-800',
+    span: 79.75,
+    length: 72.72,
+    mtow: 575,
+    upTo: 0,
+    only: ['VTBS', 'VIDP', 'VABB', 'KLAX', 'KSFO'],
+    level: 39,
+  },
 ];
-export const aircraftOf = (leg: Leg): Aircraft => FLEET.find((x) => distance(leg) <= x.upTo)!;
+export const aircraftOf = (leg: Leg): Aircraft =>
+  FLEET.find((x) => distance(leg) > 3000 && x.only?.some((code) => code === leg.from.code || code === leg.to.code)) ??
+  FLEET.find((x) => distance(leg) <= x.upTo)!;
 
 /** ICAO wake turbulence category by maximum take-off mass (the A380 alone is Super). */
-export const wakeOf = ({ mtow }: Aircraft) => (mtow >= 136 ? 'Heavy' : mtow > 7 ? 'Medium' : 'Light');
+export const wakeOf = ({ id, mtow }: Aircraft) => (id === 'A388' ? 'Super' : mtow >= 136 ? 'Heavy' : mtow > 7 ? 'Medium' : 'Light');
 /** ICAO Annex 14 aerodrome reference code letter by wingspan. */
 export const codeLetter = ({ span }: Aircraft) => 'ABCDEF'[[15, 24, 36, 52, 65, 80].findIndex((x) => span < x)];
 

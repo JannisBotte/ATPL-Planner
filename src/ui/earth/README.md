@@ -13,7 +13,8 @@ Loaded only when the map or the globe is opened. Public domain unless said other
   `day.webp`, sharpened, open sea filled in. The credit line at the end of the globe's side panel has to stay.
 - `fields.ts`: runways of the airports and where their pictures lie. Runways from OurAirports, as of October 2022 (in the
   PyPI package `ourairports`).
-- `aircraft.ts`: the aircraft, built from their measures in code; the livery is made up. Measures and masses in
+- `aircraft.ts`: the aircraft, built from their measures in code; the livery is made up,
+  except for the A380: a free drawing of Lufthansa's 2026 anniversary livery, not the airline's artwork. Measures and masses in
   `src/engine/fleet.ts` are from the makers' data sheets.
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.
 - `flat.webp`, `europe.webp`: the same picture on the Miller projection of `src/engine/flightMap.ts` for the map.

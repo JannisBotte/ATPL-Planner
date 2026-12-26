@@ -11,8 +11,13 @@ describe('fleet', () => {
     expect(aircraftOf(leg('EDDF', 'KJFK')).id).toBe('A333');
     expect(aircraftOf(leg('EDDF', 'WSSS')).id).toBe('A359');
   });
+  it('flies the A380 to its own destinations only', () => {
+    expect(aircraftOf(leg('EDDM', 'VTBS')).id).toBe('A388');
+    expect(aircraftOf(leg('KLAX', 'EDDF')).id).toBe('A388');
+    expect(aircraftOf(leg('EDDM', 'KJFK')).id).toBe('A333');
+  });
   it('knows the wake category and code letter of each type', () => {
-    expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual(['Medium C', 'Medium C', 'Heavy E', 'Heavy F', 'Heavy E']);
+    expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual(['Medium C', 'Medium C', 'Heavy E', 'Heavy F', 'Heavy E', 'Super F']);
   });
   it('counts every flight once in the hangar', () => {
     const all = hangar(roster(200));

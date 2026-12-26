@@ -162,14 +162,9 @@ function Hangar({ legs }: { legs: Leg[] }) {
       ];
       const pose = { nose: flat(Math.cos(a), Math.sin(a), 0), left: flat(-Math.sin(a), Math.cos(a), 0), top: flat(0, 0, 1) };
       g.clearRect(0, 0, w, h);
-      if (!flights) g.globalAlpha = 0.35;
       // all to one scale, so the small one looks small, but not lost
       const wide = Math.sqrt(wideOf(type) * wideOf(all[3].type));
-      g.drawImage(
-        models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: flights ? 0 : 1 }),
-        0,
-        (h - w) / 2,
-      );
+      g.drawImage(models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 14);
       g.globalAlpha = 1;
       if (!still()) frame = requestAnimationFrame(draw);
     };
@@ -201,18 +196,26 @@ function Hangar({ legs }: { legs: Leg[] }) {
           </button>
         ))}
       </div>
-      <canvas ref={canvas} width={560} height={300} role="img" aria-label={type.name} />
+      <canvas ref={canvas} width={560} height={330} role="img" aria-label={type.name} />
       <p>
         <b>{type.name}</b>
         <br />
         <span className="gl-dim">
           {flights
             ? `${count(flights, 'flight')}, ${count(Math.round(hours), 'hour')}`
-            : `Not flown yet: it flies legs of more than ${n(from)} NM`}
+            : type.only
+              ? `Not flown yet: it flies to ${type.only.map((code) => AIRPORTS.find((x) => x.code === code)!.city).join(', ')}`
+              : `Not flown yet: it flies legs of more than ${n(from)} NM`}
           <br />
           Span {type.span} m, length {type.length} m, MTOM {type.mtow} t
           <br />
           Wake category {wakeOf(type)}, code letter {codeLetter(type)}
+          {type.id === 'A388' && (
+            <>
+              <br />
+              In the 2026 livery for 100 years of Lufthansa
+            </>
+          )}
         </span>
       </p>
     </details>
