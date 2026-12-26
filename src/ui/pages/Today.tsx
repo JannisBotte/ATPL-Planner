@@ -24,7 +24,7 @@ import FlightCard, { SetGain } from '../components/FlightCard';
 import HadAsk from '../components/HadAsk';
 import HolidayAsk from '../components/HolidayAsk';
 import StartSmall, { useStartSmall } from '../components/StartSmall';
-import { isCatchUpNote, isPtNote } from '../../engine/planner';
+import { isCatchUpNote, isPtNote, untoldSubjects } from '../../engine/planner';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -287,7 +287,7 @@ export default function Today() {
           <div className="today-main">
             <div className="today-top">
               <SchoolLine date={t} />
-              {!calm && <HadAsk date={t} />}
+              {!calm && <HadAsk date={t} untold={plan.notes.flatMap(untoldSubjects)} />}
             </div>
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} />
@@ -299,7 +299,12 @@ export default function Today() {
               plan={plan}
               date={t}
               canSave
-              hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
+              hideNote={(n) =>
+                isExamNote(n) ||
+                (!calm && untoldSubjects(n).length > 0) ||
+                (!!comeback && isCatchUpNote(n)) ||
+                (isPtNote(n) && !!ptStatus(s, t)?.on)
+              }
             />
             {!allDone && addResult}
             {allDone ? (

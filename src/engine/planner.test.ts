@@ -54,7 +54,7 @@ import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { FLAGS, stepsFor } from './clickpath';
-import { finalCheckSize, PREP_MOST, TIMED_QUESTIONS } from './planner';
+import { finalCheckSize, untoldSubjects, PREP_MOST, TIMED_QUESTIONS } from './planner';
 import { lbaWindow } from './phases';
 import { lessonPreview } from './preview';
 import { OVERVIEWS } from '../domain/overviews';
@@ -791,6 +791,10 @@ describe('lessons without topics', () => {
         x.timetable = [{ id: 'a', date: D0, kind: 'class', subject: '032', topics }];
       });
     expect(planDay(addDays(D0, 1), only()).notes.join()).toContain('No new questions yet in PERF');
+    // Today asks about them by this
+    expect(planDay(addDays(D0, 1), only()).notes.flatMap(untoldSubjects)).toEqual(['032']);
+    expect(untoldSubjects('No new questions yet in M&B, PERF: the planner')).toEqual(['031', '032']);
+    expect(untoldSubjects('Exam eve: only a light review.')).toEqual([]);
     expect(planDay(addDays(D0, 1), only(['032-01'])).notes.join()).not.toContain('No new questions yet');
   });
 

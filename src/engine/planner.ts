@@ -93,6 +93,15 @@ function wholeSubject(state: PlannerState, code: SubjectCode, date: ISODate): st
   return ids.some((t) => closed.has(t) || partial.has(t)) ? ids.filter((t) => !closed.has(t)) : [];
 }
 
+const UNTOLD_NOTE = 'No new questions yet in ';
+
+/** The subjects of the note that the planner does not know what class covered: Today asks about them instead. */
+export const untoldSubjects = (note: string): SubjectCode[] => {
+  if (!note.startsWith(UNTOLD_NOTE)) return [];
+  const named = note.slice(UNTOLD_NOTE.length, note.indexOf(':')).split(', ');
+  return SUBJECTS.filter((s) => named.includes(s.short)).map((s) => s.code);
+};
+
 /** Subjects whose lessons are over for now or that the next progress test asks soon, but nothing says what they covered: no new questions until you tell. */
 function noteUnknownTopics(ctx: Ctx) {
   const { state, date } = ctx;
@@ -105,7 +114,7 @@ function noteUnknownTopics(ctx: Ctx) {
   );
   if (!codes.length) return;
   ctx.notes.push(
-    `No new questions yet in ${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Open the subject on Progress and tick the topics you have had, or set the topics of a lesson.`,
+    `${UNTOLD_NOTE}${codes.map((c) => SUBJECT[c].short).join(', ')}: the planner does not know what class covered. Open the subject on Progress and tick the topics you have had, or set the topics of a lesson.`,
   );
 }
 
