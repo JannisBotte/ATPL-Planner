@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arc, look, spotOf, sunAt, vecOf, viewOf } from './globe';
+import { arc, look, spotOf, sunAt, sunHeight, vecOf, viewOf } from './globe';
 
 const FRA = { lat: 50, lon: 8.6 };
 
@@ -32,5 +32,13 @@ describe('globe', () => {
     const winter = sunAt(new Date('2026-12-21T18:00:00Z'));
     expect(winter.lat).toBeCloseTo(-23.4, 0);
     expect(winter.lon).toBeCloseTo(-90, -1);
+  });
+
+  it('says how high the sun stands over a place', () => {
+    const frankfurt = { lat: 50.03, lon: 8.56 };
+    // 90° less the latitude, with the tilt of the axis for or against you
+    expect(sunHeight(frankfurt, new Date('2026-06-21T11:27:00Z'))).toBeCloseTo(63.4, 0);
+    expect(sunHeight(frankfurt, new Date('2026-12-21T11:24:00Z'))).toBeCloseTo(16.5, 0);
+    expect(sunHeight(frankfurt, new Date('2026-12-21T23:00:00Z'))).toBeLessThan(-50);
   });
 });

@@ -9110,50 +9110,206 @@ label.chk.learn {
   display: block;
 }
 
-/* Today: the flights and the run of days in one quiet card; the rest is on the Logbook page */
+/* Today: the flight of your next set, with its aircraft; the rest is on the Logbook page */
 .card.fly {
-  display: grid;
-  gap: 4px;
-  padding: 14px 18px;
+  display: block;
+  padding: 0;
+  overflow: hidden;
   color: var(--ink);
   text-decoration: none;
 }
 .card.fly:hover {
   border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
 }
-.fly-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.fly-top b {
-  font-size: 15px;
-}
-.fly-top .icon {
-  width: 16px;
-  height: 16px;
-  color: var(--mut);
+.card.fly.choose {
+  border-color: color-mix(in oklab, #e3b34f 60%, var(--line));
 }
 .fly small {
   color: var(--mut);
   font-size: 13px;
 }
-.fly .fl-way {
-  width: calc(100% - 20px);
-  margin-inline: 10px;
+.fly-sky {
+  position: relative;
+  display: block;
+  height: 168px;
+  overflow: hidden;
+  background: linear-gradient(#3f86cf, #8fc0ea 62%, #d3e6f5);
 }
-.fly .landed .fl-flown {
-  border-color: var(--ok);
+.fly-sky.low {
+  background: linear-gradient(#3b4f86, #a5799c 48%, #f0a679 78%, #f7cd9a);
 }
-.fly .landed .fl-plane {
-  fill: var(--ok);
+.fly-sky.night {
+  background:
+    radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 31% 12%, #ffffffb0, transparent),
+    radial-gradient(1.5px 1.5px at 47% 27%, #fff, transparent), radial-gradient(1px 1px at 63% 9%, #ffffffb0, transparent),
+    radial-gradient(1px 1px at 78% 31%, #fff, transparent), radial-gradient(1.5px 1.5px at 91% 16%, #ffffffc0, transparent),
+    linear-gradient(#0a1530, #1c3160 70%, #35508a);
+}
+.fly-sky canvas {
+  position: absolute;
+  animation: sc-in 0.7s ease-out;
+}
+.fly-sky .sc-plane {
+  left: 50%;
+  top: 50%;
+  width: min(100%, 380px);
+  translate: -50% -52%;
+  animation:
+    sc-enter 1.4s cubic-bezier(0.16, 0.8, 0.3, 1),
+    sc-float 7s ease-in-out 1.4s infinite alternate;
+}
+.fly-sky .sc-far,
+.fly-sky .sc-near {
+  left: 0;
+  bottom: 0;
+  width: 900px;
+  height: 150px;
+}
+.fly-sky .sc-far {
+  bottom: 14px;
+  opacity: 0.65;
+}
+.fly-sky .sc-near {
+  bottom: -46px;
+}
+.fly-type {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(10 25 55 / 55%);
+}
+.fly-text {
+  display: grid;
+  gap: 10px;
+  padding: 12px 18px 14px;
+}
+.fly-leg {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+.fly-leg > span {
+  display: grid;
+}
+.fly-leg > span:last-child {
+  text-align: right;
+}
+.fly-leg b {
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+.fly-leg .fly-far {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.fly-far i {
+  height: 1px;
+  background: var(--line);
+}
+.fly-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.fly-dots {
+  display: flex;
+  gap: 5px;
+}
+.fly-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--mut) 32%, var(--surface));
+}
+.fly-dots .done {
+  background: var(--ok);
+}
+.fly-dots .next {
+  width: 18px;
+  border-radius: 4px;
+  background: var(--brand);
 }
 .fly-new {
   color: var(--c-pt);
 }
-.card.fly.choose {
-  border-color: color-mix(in oklab, #e3b34f 60%, var(--line));
+@keyframes sc-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sc-enter {
+  from {
+    transform: translate(-75%, 14%);
+  }
+}
+@keyframes sc-float {
+  to {
+    transform: translate(1.5%, -2.5%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fly-sky canvas,
+  .fly-sky .sc-plane {
+    animation: none;
+  }
+}
+
+/* the run of days, on every page beside the account */
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--mut);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+.streak-chip svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+  transition: rotate 0.6s;
+}
+.streak-chip.up {
+  color: light-dark(#8a5a00, #f3c255);
+  border-color: color-mix(in oklab, #e3b34f 55%, var(--line));
+  background: color-mix(in oklab, #e3b34f 14%, var(--surface));
+}
+.streak-chip.up svg {
+  rotate: -32deg;
+}
+.streak-chip:hover {
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .appbar .streak-chip {
+    margin-left: auto;
+  }
+  .appbar .streak-chip ~ .theme-toggle {
+    margin-left: 0;
+  }
+}
+/* the logo says it alone; light or dark is under Settings as well */
+@media (max-width: 480px) {
+  .appbar .bar:has(.streak-chip) .brand .name {
+    display: none;
+  }
+  .appbar .bar:has(.streak-chip) .theme-toggle:not(.search-btn, :last-child) {
+    display: none;
+  }
 }
 
 /* the Logbook page */

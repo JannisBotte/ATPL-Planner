@@ -7,6 +7,7 @@ import { today } from '../domain/dates';
 import Icon from './components/Icon';
 import { DAILY, isSetupPage } from './pages';
 import { useCalendarRefresh } from './calendar';
+import StreakChip from './components/StreakChip';
 import SyncBadge from './components/SyncBadge';
 import AccountChip from './components/AccountChip';
 import Welcome from './components/Welcome';
@@ -215,6 +216,7 @@ export default function App() {
             <SetupLink className="setup-link" />
           </nav>
           <OfflineChip />
+          <StreakChip />
           {accountsAvailable() ? <AccountChip /> : <SyncBadge />}
           <ThemeToggle />
           <Search />

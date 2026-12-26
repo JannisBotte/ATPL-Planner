@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DayPlan, ISODate } from '../../domain/types';
-import { flightDays, flightOf, flightsTo, legsFlown, mayChoose } from '../../engine/flights';
+import { aircraftOf } from '../../engine/fleet';
+import { blockHours, distance } from '../../engine/flightMap';
+import { flightDays, flightOf, flightsTo, legsFlown, mayChoose, type Airport } from '../../engine/flights';
 import { badges, currentRun, fullDays, longestRun, nextGoals, rankOf, studyChain, type Rank } from '../../engine/momentum';
+import { sunHeight } from '../../engine/globe';
 import { countryOf } from '../../engine/passport';
 import { doneIds } from '../../engine/setDone';
 import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
-import { PLANE } from './FlightRow';
-import Icon from './Icon';
 import { useFreshBadges } from './NewBadges';
+
+/** Comes after the page: the sets are there first. */
+const FlightScene = lazy(() => import('./FlightScene'));
 
 const n = (x: number) => x.toLocaleString('en-GB');
 export const days = (x: number) => `${x} ${x === 1 ? 'day' : 'days'}`;
@@ -82,50 +86,92 @@ function Gain({ today, rank, run, stamp }: { today: number; rank: Rank; run: num
   );
 }
 
+const hoursText = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+
+/** Day, low sun or night over an airport now. */
+function useSky(port: Airport | undefined) {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 10 * 60_000);
+    return () => clearInterval(id);
+  }, []);
+  const high = port ? sunHeight(port, now) : 90;
+  return high > 9 ? 'day' : high > -7 ? 'low' : 'night';
+}
+
 /**
- * Keeping going, in one quiet card beside the sets on Today: the day's next flight, the run of days, and what is new.
- * The rest (map, globe, rank, badges) is on the Logbook page it opens.
+ * Keeping going, beside the sets on Today: the flight your next set flies, with the aircraft it flies on, under the sky
+ * as it is there now. The rest (map, globe, rank, badges) is on the Logbook page it opens.
  */
 export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const data = useMomentum(plan, date);
   const { fresh } = useFreshBadges();
-  if (!data) return null;
-  const { rank, run, flight, free } = data;
+  const flight = data?.flight ?? null;
   const landed = !!flight && flight.done === flight.sets;
+  // the leg your next set flies; once the day is done, the one that brought you there
+  const at = flight ? Math.min(flight.done, flight.sets - 1) : 0;
+  const leg = flight ? { from: flight.stops[at], to: flight.stops[at + 1] } : null;
+  const sky = useSky(landed ? leg?.to : leg?.from);
+  if (!data) return null;
+  const { rank, free } = data;
   const choose = free && landed;
-  const p = flight ? flight.done / flight.sets : 0;
+  const type = leg && aircraftOf(leg);
+  const news = fresh.find((b) => b.kind === 'rank') ?? fresh[0];
   return (
     <Link className={`card fly${choose ? ' choose' : ''}`} to={choose ? '/logbook?globe=1' : '/logbook'} aria-label="Your logbook">
-      <span className="fly-top">
-        <b>
-          {choose
-            ? 'Choose where you fly next'
-            : !flight
-              ? 'Your logbook'
-              : landed
-                ? `Landed in ${flight.stops[flight.sets].city}`
-                : `${flight.stops[flight.done].city} to ${flight.stops[flight.done + 1].city}`}
-        </b>
-        <Icon name="right" />
-      </span>
-      {flight && (
-        <span className={`fl-way${landed ? ' landed' : ''}`} style={{ ['--p' as string]: `${p * 100}%` }} aria-hidden="true">
-          <i className="fl-flown" />
-          <svg className="fl-plane" viewBox="0 0 24 24">
-            <path d={PLANE} />
-          </svg>
+      {leg && type && (
+        <span className={`fly-sky ${sky}`} aria-hidden="true">
+          <Suspense fallback={null}>
+            <FlightScene key={`${leg.from.code}${leg.to.code}`} type={type} sky={sky} />
+          </Suspense>
+          <span className="fly-type">{type.name}</span>
         </span>
       )}
-      <small>
-        {fresh.length > 0 ? (
-          <b className="fly-new">
-            {fresh.some((b) => b.kind === 'rank') ? 'New rank' : 'New badge'}: {(fresh.find((b) => b.kind === 'rank') ?? fresh[0]).title}
-          </b>
+      <span className="fly-text">
+        {leg ? (
+          <span className="fly-leg">
+            <span>
+              <b>{leg.from.code}</b>
+              <small>{leg.from.city}</small>
+            </span>
+            <small className="fly-far">
+              {Math.round(distance(leg)).toLocaleString('en-GB')} NM
+              <i />
+              {hoursText(blockHours(leg))}
+            </small>
+            <span>
+              <b>{leg.to.code}</b>
+              <small>{leg.to.city}</small>
+            </span>
+          </span>
         ) : (
-          rank.name
+          <b>Your logbook</b>
         )}
-        {run > 1 && ` · ${days(run)} in a row`}
-      </small>
+        <span className="fly-foot">
+          <small>
+            {news ? (
+              <b className="fly-new">
+                {news.kind === 'rank' ? 'New rank' : 'New badge'}: {news.title}
+              </b>
+            ) : choose ? (
+              <b>Choose where you fly next</b>
+            ) : landed ? (
+              `Landed. ${flight.sets === 1 ? 'Well flown' : `${flight.sets} flights today`}`
+            ) : flight ? (
+              `Your ${flight.done ? 'next' : 'first'} set flies you there`
+            ) : (
+              rank.name
+            )}
+          </small>
+          {flight && flight.sets > 1 && flight.sets < 13 && (
+            <span className="fly-dots" aria-hidden="true">
+              {flight.stops.slice(1).map((_, i) => (
+                <i key={i} className={i < flight.done ? 'done' : i === flight.done ? 'next' : ''} />
+              ))}
+            </span>
+          )}
+        </span>
+      </span>
     </Link>
   );
 }
