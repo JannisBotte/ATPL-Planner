@@ -101,6 +101,37 @@ export function SchoolLine({ date }: { date: ISODate }) {
   );
 }
 
+/** Notes that ask something of you. */
+const ASKS = /^(No new questions yet|Nothing to practise yet)/;
+
+/** What is to do or to know stands in a box; how a day with sets was planned is one quiet line to open, so the sets stay in view. */
+function Notes({ notes, fold }: { notes: string[]; fold: boolean }) {
+  const shown = fold ? notes.filter((n) => ASKS.test(n)) : notes;
+  const why = fold ? notes.filter((n) => !ASKS.test(n)) : [];
+  return (
+    <>
+      {shown.length > 0 && (
+        <div className="callout day-notes">
+          <Icon name="info" />
+          <div>
+            {shown.map((n) => (
+              <p key={n}>{n}</p>
+            ))}
+          </div>
+        </div>
+      )}
+      {why.length > 0 && (
+        <details className="day-why">
+          <summary>How this day was planned</summary>
+          {why.map((n) => (
+            <p key={n}>{n}</p>
+          ))}
+        </details>
+      )}
+    </>
+  );
+}
+
 export default function PlanView({
   plan,
   date,
@@ -129,15 +160,12 @@ export default function PlanView({
     <section aria-label="Sets">
       <h2 className="unseen">Sets</h2>
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
-      {!folded &&
-        plan.notes
-          .filter((n) => !hideNote?.(n))
-          .map((n, i) => (
-            <p key={i} className="callout">
-              <Icon name="info" />
-              <span>{n}</span>
-            </p>
-          ))}
+      {!folded && (
+        <Notes
+          notes={plan.notes.filter((n) => !hideNote?.(n))}
+          fold={plan.tasks.length > 0 && !['pt', 'eve', 'lba'].includes(plan.phase)}
+        />
+      )}
       {allDone && (
         <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
           <span className="tick">

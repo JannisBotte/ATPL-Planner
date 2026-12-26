@@ -1012,14 +1012,17 @@ function ptPrepDay(ctx: Ctx) {
   const spent = before - ctx.budget;
   if (ft - spent >= 15 && subjects.length) {
     const c = [...subjects].sort((a, b) => (ctx.freetas.subjects[a].score ?? 101) - (ctx.freetas.subjects[b].score ?? 101))[0];
-    addTask(ctx, {
-      bank: 'freetas',
-      subject: c,
-      mode: 'mixed',
-      topics: wholeSubject(ctx.state, c, ctx.date),
-      questions: qForMinutes(ctx, c, ft - spent, 'mixed', undefined, 'freetas'),
-      reason: `Practise ${SUBJECT[c].short} for ${pt.name}.`,
-    });
+    const questions = qForMinutes(ctx, c, ft - spent, 'mixed', undefined, 'freetas');
+    // fewer than ten are not worth a test of their own: the time goes to the sets there are, or to ATPLQ
+    if (questions >= 10)
+      addTask(ctx, {
+        bank: 'freetas',
+        subject: c,
+        mode: 'mixed',
+        topics: wholeSubject(ctx.state, c, ctx.date),
+        questions,
+        reason: `Practise ${SUBJECT[c].short} for ${pt.name}.`,
+      });
   }
   if (ctx.budget >= 20) {
     reviewsFor(ctx, ctx.budget * 0.6);

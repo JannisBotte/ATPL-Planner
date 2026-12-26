@@ -1386,6 +1386,8 @@ describe('FreeTAS only before a progress test', () => {
         pt3((x) => (x.settings.dayMinutes = { [d]: m })),
       );
       expect(m - p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThan(12);
+      // and no mixed test of a handful of questions to fill it
+      for (const t of p.tasks) if (t.mode === 'mixed') expect(t.questions).toBeGreaterThanOrEqual(10);
     }
   });
 
