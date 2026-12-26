@@ -420,11 +420,25 @@ label.chk {
   min-height: 36px;
   color: var(--mut);
 }
+/* the mark lies behind the words of all choices, also while it slides */
+.seg {
+  isolation: isolate;
+}
+.seg button {
+  position: relative;
+}
 .seg button[aria-pressed='true'] {
-  background: light-dark(#ffffff, #2b3b55);
   color: var(--ink);
-  box-shadow: var(--shadow);
   font-weight: 600;
+}
+.seg button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: light-dark(#ffffff, #2b3b55);
+  box-shadow: var(--shadow);
 }
 details > summary {
   cursor: pointer;
@@ -9969,4 +9983,9 @@ body:has(.paging) {
     margin-left: calc((var(--mark-w, 0px) - 52px) / 2);
     border-radius: 16px;
   }
+}
+
+/* what a tap folds out (Unfold): its own height, margins included */
+.unfold {
+  display: flow-root;
 }

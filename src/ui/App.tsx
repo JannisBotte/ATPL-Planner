@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTopOfPage } from './hooks';
-import { useFolds, useMark } from './motion';
+import { useChoices, useFolds, useMark } from './motion';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
 import { usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
@@ -203,6 +203,7 @@ export default function App() {
   useCalendarRefresh();
   useLivePlan();
   useFolds();
+  useChoices();
   usePreload();
   useEffect(() => startAutoSync(), []);
   useEffect(() => startAccountIfUsed(), []);

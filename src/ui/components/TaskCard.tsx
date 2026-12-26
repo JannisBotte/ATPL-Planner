@@ -12,6 +12,7 @@ import { isApple, standalone } from '../push';
 import { offerUndo } from '../undo';
 import { replacedBy } from '../../engine/results';
 import TopicNotes from './TopicNotes';
+import Unfold from './Unfold';
 import { roundsOf } from '../../engine/rounds';
 import { preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
@@ -481,89 +482,91 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
         </span>
         {onToggle && <Icon name="chevron" className="icon chev" />}
       </Head>
-      {open && (
-        <div className="task-body" id={id}>
-          {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
-          {rounds && (
-            <p className="rounds">
-              <b>A long set:</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a break in between.
-            </p>
-          )}
-          {canPrepare && !finished ? (
-            <details className="why-fold steps-fold">
-              <summary>What it fills in, step by step</summary>
-              {steps}
-            </details>
-          ) : (
-            steps
-          )}
-          <div className="task-tools">
-            {canSave && !finished && (
-              <TimerRow date={date} taskId={task.id} exam={task.timed ? examTime(task.subject, task.questions) : undefined} />
+      <Unfold open={open} className="task-body" id={id}>
+        {() => (
+          <>
+            {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
+            {rounds && (
+              <p className="rounds">
+                <b>A long set:</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a break in between.
+              </p>
             )}
-            <TopicNotes topics={task.topics} />
-            {!(note && !log) && (
-              <details className="why-fold">
-                <summary>Why today</summary>
-                {why}
+            {canPrepare && !finished ? (
+              <details className="why-fold steps-fold">
+                <summary>What it fills in, step by step</summary>
+                {steps}
               </details>
+            ) : (
+              steps
             )}
-          </div>
-          {canSave ? (
-            <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
-              <label>
-                {rounds ? 'Questions in it' : 'Questions done'}
-                <input type="number" inputMode="numeric" min={0} max={999} value={n} onChange={(e) => setN(e.target.value)} />
-              </label>
-              {!preview && (
+            <div className="task-tools">
+              {canSave && !finished && (
+                <TimerRow date={date} taskId={task.id} exam={task.timed ? examTime(task.subject, task.questions) : undefined} />
+              )}
+              <TopicNotes topics={task.topics} />
+              {!(note && !log) && (
+                <details className="why-fold">
+                  <summary>Why today</summary>
+                  {why}
+                </details>
+              )}
+            </div>
+            {canSave ? (
+              <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
                 <label>
-                  Correct %
+                  {rounds ? 'Questions in it' : 'Questions done'}
+                  <input type="number" inputMode="numeric" min={0} max={999} value={n} onChange={(e) => setN(e.target.value)} />
+                </label>
+                {!preview && (
+                  <label>
+                    Correct %
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={100}
+                      value={pct}
+                      placeholder="e.g. 80"
+                      onChange={(e) => setPct(e.target.value)}
+                    />
+                  </label>
+                )}
+                <label>
+                  Minutes
                   <input
                     type="number"
                     inputMode="numeric"
-                    min={0}
-                    max={100}
-                    value={pct}
-                    placeholder="e.g. 80"
-                    onChange={(e) => setPct(e.target.value)}
+                    min={1}
+                    max={600}
+                    value={min}
+                    placeholder={timerOn ? 'from timer' : 'optional'}
+                    onChange={(e) => setMin(e.target.value)}
                   />
                 </label>
-              )}
-              <label>
-                Minutes
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={600}
-                  value={min}
-                  placeholder={timerOn ? 'from timer' : 'optional'}
-                  onChange={(e) => setMin(e.target.value)}
-                />
-              </label>
-              <button className={finished ? '' : 'pri'} type="submit">
-                <Icon name="check" />
-                {finished ? 'Update' : rounds ? 'Save round' : 'Mark as done'}
-              </button>
-              {rounds && (
-                <button type="submit" value="last" className="link save-note">
-                  Save it and finish the set
+                <button className={finished ? '' : 'pri'} type="submit">
+                  <Icon name="check" />
+                  {finished ? 'Update' : rounds ? 'Save round' : 'Mark as done'}
                 </button>
-              )}
-              {started && !rounds && (
-                <p className="sm mut save-note">Mark as done saves the whole set with these figures, in place of what was read so far.</p>
-              )}
-            </form>
-          ) : null}
-          {canSave && !preview ? (
-            <p className="sm">
-              <Link to={`/add?task=${encodeURIComponent(task.id)}&date=${date}`}>Enter the full result</Link>
-            </p>
-          ) : !canSave ? (
-            <p className="sm mut">You can save the result on that day.</p>
-          ) : null}
-        </div>
-      )}
+                {rounds && (
+                  <button type="submit" value="last" className="link save-note">
+                    Save it and finish the set
+                  </button>
+                )}
+                {started && !rounds && (
+                  <p className="sm mut save-note">Mark as done saves the whole set with these figures, in place of what was read so far.</p>
+                )}
+              </form>
+            ) : null}
+            {canSave && !preview ? (
+              <p className="sm">
+                <Link to={`/add?task=${encodeURIComponent(task.id)}&date=${date}`}>Enter the full result</Link>
+              </p>
+            ) : !canSave ? (
+              <p className="sm mut">You can save the result on that day.</p>
+            ) : null}
+          </>
+        )}
+      </Unfold>
     </li>
   );
 }

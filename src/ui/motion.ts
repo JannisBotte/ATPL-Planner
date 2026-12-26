@@ -5,6 +5,44 @@ export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matche
 
 const GLIDE = 'cubic-bezier(0.22, 0.8, 0.24, 1)';
 
+/** A box grows from one height to another, or shrinks, and its content fades with it. */
+export const slide = (el: HTMLElement, from: number, to: number, open: boolean) =>
+  el.animate(
+    { height: [`${from}px`, `${to}px`], opacity: open ? [0, 1] : [1, 0], overflow: ['clip', 'clip'] },
+    { duration: Math.min(320, 170 + Math.abs(to - from) * 0.25), easing: GLIDE, fill: open ? 'none' : 'forwards' },
+  );
+
+/** In a row of choices the mark slides from the old choice to the new one, everywhere at once. */
+export function useChoices() {
+  useEffect(() => {
+    const watch = new MutationObserver((list) => {
+      if (still()) return;
+      const off = new Map<Element, HTMLElement>();
+      const on = new Map<Element, HTMLElement>();
+      for (const { target } of list) {
+        const button = target as HTMLElement;
+        const row = button.closest('.seg');
+        if (row) (button.getAttribute('aria-pressed') === 'true' ? on : off).set(row, button);
+      }
+      for (const [row, to] of on) {
+        const from = off.get(row);
+        if (!from || from === to) continue;
+        const [a, b] = [from.getBoundingClientRect(), to.getBoundingClientRect()];
+        if (!b.width) continue;
+        to.animate(
+          {
+            transformOrigin: ['0 0', '0 0'],
+            transform: [`translate(${a.left - b.left}px, ${a.top - b.top}px) scaleX(${a.width / b.width})`, 'none'],
+          },
+          { duration: 260, easing: GLIDE, pseudoElement: '::before' },
+        );
+      }
+    });
+    watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    return () => watch.disconnect();
+  }, []);
+}
+
 /** Every fold (`<details>`) opens and closes smoothly instead of jumping. */
 export function useFolds() {
   useEffect(() => {
