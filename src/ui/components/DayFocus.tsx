@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { SUBJECTS, SUBJECT } from '../../domain/syllabus';
 import type { FocusDay, ISODate, SubjectCode } from '../../domain/types';
-import { phaseOf } from '../../engine/phases';
+import { phaseOf, writtenSubjects } from '../../engine/phases';
 import { FOCUS_MOST, suggestedFocus } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
@@ -42,7 +42,7 @@ export default function DayFocus({ date, folded }: { date: ISODate; folded?: boo
             if (focus) pick(focus.share, code);
           }}
         >
-          {SUBJECTS.map((x) => (
+          {SUBJECTS.filter((x) => x.code === subject || !writtenSubjects(s, date).has(x.code)).map((x) => (
             <option key={x.code} value={x.code}>
               {x.code} {x.name}
             </option>

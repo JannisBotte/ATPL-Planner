@@ -1173,8 +1173,10 @@ function mockDay(ctx: Ctx) {
   if (ctx.budget >= 15) unseenFor(ctx, ctx.budget);
 }
 
-function lbaDay(ctx: Ctx, next: SubjectCode[], label: string) {
-  // a light touch: up to 15 wrong answers a subject, within the little time the day has
+function lbaDay(ctx: Ctx, asked: SubjectCode[], label: string) {
+  // a light touch: up to 15 wrong answers in the weakest subjects of the next day, a quarter of an hour each and three at most
+  const score = (c: SubjectCode) => ctx.atplq.subjects[c].score ?? 0;
+  const next = [...asked].sort((a, b) => score(a) - score(b)).slice(0, Math.min(3, Math.max(1, Math.floor(ctx.budget / 15))));
   for (const [i, c] of next.entries())
     addTask(ctx, {
       bank: 'atplq',
@@ -1380,9 +1382,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     case 'eve': {
       const first = lbaWindow(state, date)?.days[0];
       ctx.notes.push('Exam eve: only a light review. No new questions.');
-      // the subjects of the first morning, the weakest first
-      const score = (c: SubjectCode) => ctx.atplq.subjects[c].score ?? 0;
-      lbaDay(ctx, [...(first?.subjects ?? [])].sort((a, b) => score(a) - score(b)).slice(0, 3), 'Exam eve');
+      lbaDay(ctx, first?.subjects ?? [], 'Exam eve');
       return plan();
     }
     case 'mock':
