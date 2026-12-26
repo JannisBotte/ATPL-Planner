@@ -72,7 +72,8 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         open,
         filters,
         'Last real exam questions › last 100',
-        'Timed like the exam; note every wrong one: they come back tomorrow',
+        `${task.questions} questions in ${examTime(task.subject, task.questions)} min, timed like the exam`,
+        'Note every wrong one: they come back tomorrow',
         YELLOW_GREEN,
       ];
     case 'wrong':

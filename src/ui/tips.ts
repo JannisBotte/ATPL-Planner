@@ -12,7 +12,7 @@ export const MODE_TIP: Record<Mode, string> = {
   wrong: 'Only questions you answered wrong in these topics, until they are right.',
   mixed: 'Seen and unseen questions mixed, no progress filter. Keeps a topic warm; it adds no coverage.',
   mock: 'A full exam: as many questions and minutes as the real one, timed. Aim for 85 % or more.',
-  last100: 'ATPLQ’s last 100 real exam questions of the subject, timed like the exam, in the last days before the LBA.',
+  last100: 'Up to 100 of ATPLQ’s last real exam questions of the subject, timed like the exam, in the last days before the LBA.',
   preview: 'Before a lesson: skim questions with the answers shown, so class makes more sense. Not scored.',
 };
 

@@ -3,7 +3,7 @@
  * minutes the day has. Pure: planDay(date, state) depends only on its arguments.
  */
 import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/dates';
-import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../domain/syllabus';
+import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, examTime, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { stepsFor } from './clickpath';
@@ -991,6 +991,19 @@ function ptPrepDay(ctx: Ctx) {
   lessonsFirst(ctx);
 }
 
+/** The final checks are sized to fill this share of the days left, and one day gives them at most the second: the rest is for mocks and wrong answers. */
+const FINAL_SHARE = 0.55;
+const FINAL_MOST = 0.65;
+
+/**
+ * Questions for one final check: 100 where there is time, less when the subjects still to check would not all fit
+ * before the LBA, but never less than one exam (or 20).
+ */
+export function finalCheckSize(code: SubjectCode, need: number, left: number): number {
+  const least = Math.max(20, Math.ceil(SUBJECT[code].examQuestions / 5) * 5);
+  return Math.min(100, Math.max(least, down5((100 * left) / Math.max(1, need))));
+}
+
 function mockDay(ctx: Ctx) {
   const { state, date } = ctx;
   const w = lbaWindow(state)!;
@@ -1005,32 +1018,48 @@ function mockDay(ctx: Ctx) {
     const todo = SUBJECTS.map((s) => s.code)
       .filter((c) => !done.has(c))
       .sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
-    const k = Math.ceil(todo.length / Math.max(1, daysBetween(date, w.start)));
-    for (const [i, c] of todo.slice(0, k).entries()) {
+    // the days up to the exam eve, which stays light
+    const days = Math.max(1, daysBetween(date, w.start) - 1);
+    let left = 0;
+    for (let i = 0; i < days; i++) left += minutesAvailable(addDays(date, i), state) * FINAL_SHARE;
+    const need = todo.reduce((a, c) => a + examTime(c, 100), 0);
+    // on the last day whatever is still open
+    const most = ctx.budget * (days === 1 ? 1 : FINAL_MOST);
+    let used = 0;
+    for (const [i, c] of todo.slice(0, Math.ceil(todo.length / days)).entries()) {
+      const questions = finalCheckSize(c, need, left);
+      // timed like the exam, so it takes the exam's time per question, not your pace with the explanations
+      const minutes = examTime(c, questions);
       // the first one always, unless you gave the day less time; more only while they fit (the rest move to the next days)
-      if ((i > 0 || state.settings.dayMinutes?.[date] != null) && 100 * minutesPerQuestion(state, c) > ctx.budget) break;
+      if (i > 0 ? used + minutes > most : state.settings.dayMinutes?.[date] != null && minutes > ctx.budget) break;
+      used += minutes;
       addTask(ctx, {
         bank: 'atplq',
         subject: c,
         mode: 'last100',
         topics: [],
-        questions: 100,
+        questions,
+        minutes,
         reason: `Final check before the LBA (${SUBJECT[c].short} on ${examDayOf(c) === '9999' ? 'an LBA day' : fmtDate(examDayOf(c))}): the questions that came up most recently.`,
       });
     }
   }
-  // mock exams: subjects with no or weak mocks first, never the same subject two days in a row
+  // mock exams: every subject once, then those furthest under the safe mark, then a second one for the others; never the same subject
+  // two days in a row
   const need = (c: SubjectCode) => {
-    const ms = ctx.atplq.subjects[c].mocks,
-      last = ms.at(-1)?.pct;
+    const m = ctx.atplq.subjects[c];
+    const last2 = m.mocks.slice(-2).map((x) => x.pct);
+    const under = last2.length ? SAFE_MARK - last2.reduce((a, b) => a + b, 0) / last2.length : 0;
     return (
-      (ms.length ? 0 : 4) +
-      (last != null && last < SAFE_MARK ? 2 : 0) +
-      (ms.length < 2 ? 1 : 0) +
-      (1 - ctx.atplq.subjects[c].seen / Math.max(1, ctx.atplq.subjects[c].total))
+      ([5, 1.5][m.mocks.length] ?? 0) +
+      Math.max(0, Math.min(2.5, under / 8)) +
+      // one more mock teaches less than the last one did
+      -0.4 * Math.max(0, m.mocks.length - 2) +
+      (1 - m.seen / Math.max(1, m.total))
     );
   };
-  const recent = (c: SubjectCode) => ctx.atplq.subjects[c].mocks.some((m) => daysBetween(m.date, date) <= 2);
+  const recent = (c: SubjectCode) =>
+    ctx.tasks.some((t) => t.subject === c) || ctx.atplq.subjects[c].mocks.some((m) => daysBetween(m.date, date) <= 2);
   const pool = SUBJECTS.map((s) => s.code)
     .filter((c) => !recent(c))
     .sort((a, b) => need(b) - need(a));
@@ -1278,7 +1307,9 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
     case 'eve': {
       const first = lbaExams(state)[0];
       ctx.notes.push('Exam eve: only a light review. No new questions.');
-      lbaDay(ctx, first?.subjects.slice(0, 2) ?? [], 'Exam eve');
+      // the subjects of the first morning, the weakest first
+      const score = (c: SubjectCode) => ctx.atplq.subjects[c].score ?? 0;
+      lbaDay(ctx, [...(first?.subjects ?? [])].sort((a, b) => score(a) - score(b)).slice(0, 3), 'Exam eve');
       return plan();
     }
     case 'mock':

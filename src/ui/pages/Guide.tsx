@@ -388,8 +388,9 @@ export default function Guide() {
               <dd>
                 Progress tests and LBA exam days, with your score and the questions seen per subject; tap one to open it on Progress. Until
                 FreeTAS for a test starts, that is ATPLQ on the topics you have had. Before a progress test the plan works through its
-                FreeTAS questions; before the LBA come mock exams and the last 100. Between the last lesson and the mocks, each day has one
-                short set at <b>Exam pace</b>: 20 questions in the time the exam gives, in a subject where you still take longer.
+                FreeTAS questions; before the LBA come mock exams and, in the last days, one final check per subject (up to the last 100
+                real questions). Between the last lesson and the mocks, each day has one short set at <b>Exam pace</b>: 20 questions in the
+                time the exam gives, in a subject where you still take longer.
               </dd>
               <dt>
                 <Link to="/timetable">Timetable</Link>

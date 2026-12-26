@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
-import { SUBJECT, SUBJECTS } from '../domain/syllabus';
+import { examTime, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
@@ -52,7 +52,8 @@ import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { FLAGS, stepsFor } from './clickpath';
-import { TIMED_QUESTIONS } from './planner';
+import { finalCheckSize, TIMED_QUESTIONS } from './planner';
+import { lbaWindow } from './phases';
 import { lessonPreview } from './preview';
 import { OVERVIEWS } from '../domain/overviews';
 import { atplqCountriesOf } from '../domain/defaults';
@@ -287,6 +288,49 @@ describe('daily plan', () => {
     expect(mock.tasks.some((t) => t.mode === 'mock')).toBe(true);
     const late = planDay('2027-06-01', s);
     expect(late.tasks.some((t) => t.mode === 'last100')).toBe(true);
+  });
+
+  it('gives every subject its final check before the LBA, each in exam time, however slow your pace is', () => {
+    const s = fixture((x) => {
+      x.settings.speed = 3;
+      x.settings.learn = { ...x.settings.learn, pace: false };
+      for (const e of SUBJECTS) x.subjectStatus[e.code] = 'finished';
+    });
+    const w = lbaWindow(s)!;
+    const checked: Task[] = [];
+    for (let d = addDays(w.start, -s.settings.last100Days); d < addDays(w.start, -1); d = addDays(d, 1)) {
+      const plan = planDay(d, s);
+      const finals = plan.tasks.filter((t) => t.mode === 'last100');
+      for (const t of finals) expect(t.minutes).toBe(examTime(t.subject, t.questions));
+      // never a day of final checks only, but for the last one
+      if (d < addDays(w.start, -2)) expect(plan.tasks.length).toBeGreaterThan(finals.length);
+      checked.push(...finals);
+      s.logs = [...s.logs, ...plan.tasks.map((t) => log({ ...t, date: d, pct: 80 }))];
+    }
+    expect(new Set(checked.map((t) => t.subject)).size).toBe(13);
+  });
+
+  it('sizes a final check by the time left: 100 when there is enough, one exam at least', () => {
+    expect(finalCheckSize('050', 2000, 4000)).toBe(100);
+    expect(finalCheckSize('032', 2000, 1500)).toBe(75);
+    expect(finalCheckSize('050', 2000, 100)).toBe(85);
+    expect(finalCheckSize('031', 2000, 100)).toBe(25);
+  });
+
+  it('gives every subject one mock before a second, then the one furthest under the safe mark', () => {
+    const mocked = (over: Record<string, number>) =>
+      fixture((x) => {
+        for (const e of SUBJECTS)
+          x.logs.push(log({ date: '2027-05-13', subject: e.code, topics: [], mode: 'mock', questions: 40, pct: over[e.code] ?? 90 }));
+        x.logs = x.logs.filter((l) => l.mode !== 'mock' || over[l.subject] !== 0);
+      });
+    const mocks = (s: PlannerState) => planDay('2027-05-20', s).tasks.filter((t) => t.mode === 'mock');
+    expect(
+      mocks(mocked({ '090': 0, '010': 60 }))
+        .slice(0, 2)
+        .map((t) => t.subject),
+    ).toEqual(['090', '010']);
+    expect(mocks(mocked({ '010': 82, '040': 62 }))[0].subject).toBe('040');
   });
 
   it('starts new questions with the subtopic you score worst in, then goes on in order', () => {
