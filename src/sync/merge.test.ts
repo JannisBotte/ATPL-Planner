@@ -96,6 +96,22 @@ describe('sync merge', () => {
     expect(mergeStates(a, rebuilt).plans['2027-01-10'].createdAt).toBe(T(3));
   });
 
+  it('keeps a result changed by hand when the other device, not synced yet, changed something else later', () => {
+    const base = { ...start, logs: [log('x')] };
+    const pad = device(base, T(2), { logs: [{ ...log('x'), questions: 25, edited: T(2) }] });
+    const laptop = device(base, T(3), { settings: { ...start.settings, name: 'Jo' } });
+    for (const m of [mergeStates(pad, laptop), mergeStates(laptop, pad)]) {
+      expect(m.logs.map((l) => l.questions)).toEqual([25]);
+      expect(m.settings.name).toBe('Jo');
+    }
+    // changed on both: the later change
+    const again = device(base, T(4), { logs: [{ ...log('x'), questions: 30, edited: T(4) }] });
+    for (const m of [mergeStates(pad, again), mergeStates(again, pad)]) expect(m.logs.map((l) => l.questions)).toEqual([30]);
+    // a deleted one stays deleted
+    const gone = device(base, T(3), { logs: [], deletedLogs: ['x'] });
+    expect(mergeStates(pad, gone).logs).toEqual([]);
+  });
+
   it('settles: merging the result again changes nothing', () => {
     const a = device(start, T(2), { settings: { ...start.settings, name: 'Jo' }, logs: [log('a1')] });
     const b = device(start, T(3), { settings: { ...start.settings, mockDays: 28 }, logs: [log('b1')] });

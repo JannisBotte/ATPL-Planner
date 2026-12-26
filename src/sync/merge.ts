@@ -12,16 +12,17 @@ const newest = (a: PlannerState, b: PlannerState, key: string) => (changedAt(a, 
 /**
  * Merge two copies of the planner (this device and another one), part by part:
  * - each setting, each subject's status, the exams and the timetable come from the copy that changed them last;
- * - results, bank figures and deletions from both are kept;
+ * - results, bank figures and deletions from both are kept; of a result changed by hand, the later change;
  * - a day's plan: a rebuilt one wins, otherwise the one fixed first, so ticked-off sets keep their plan.
  * When both copies are equally new, `a` wins.
  */
 export function mergeStates(a: PlannerState, b: PlannerState): PlannerState {
   const deleted = new Set([...a.deletedLogs, ...b.deletedLogs]);
   const logs = new Map<string, PlannerState['logs'][number]>();
-  // the copy changed last goes second, so its version of a result wins
+  // the copy changed last goes second, so its version of a result wins, unless the other one was changed by hand later
   const [first, second] = a.updatedAt >= b.updatedAt ? [b, a] : [a, b];
-  for (const l of [...first.logs, ...second.logs]) if (!deleted.has(l.id)) logs.set(l.id, l);
+  for (const l of [...first.logs, ...second.logs])
+    if (!deleted.has(l.id) && (l.edited ?? '') >= (logs.get(l.id)?.edited ?? '')) logs.set(l.id, l);
 
   const changed: Record<string, string> = {};
   const take = <T>(key: string, get: (s: PlannerState) => T): T => {

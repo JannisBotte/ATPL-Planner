@@ -112,6 +112,8 @@ export interface ResultLog {
   /** One round of a long set, entered by hand: it adds to the set instead of standing for all of it. */
   round?: boolean;
   source: 'manual' | 'extension';
+  /** When you last changed it by hand (ISO timestamp): on two devices, the later change counts. */
+  edited?: string;
   /** When it was done (a quiz from the bank's history), saved, or when the bank was read (ISO timestamp). */
   at?: string;
   /** The bank's name for it, e.g. a progress test. */

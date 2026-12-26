@@ -181,7 +181,7 @@ export const useStore = create<Store>()(
             ...saveEntered(
               s,
               logs.map((l) => ({ ...l, id: uid('l') })),
-              opts,
+              { ...opts, now: new Date().toISOString() },
             ),
             ...stamp(),
           })),

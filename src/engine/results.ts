@@ -23,14 +23,23 @@ export function saveResult(s: Results, l: ResultLog): Results {
 export function saveEntered(
   s: Results,
   logs: ResultLog[],
-  opts: { replaceId?: string; replaceTask?: { taskId: string; date: string } } = {},
+  opts: { replaceId?: string; replaceTask?: { taskId: string; date: string }; now?: string } = {},
 ): Results {
   const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
   const drop = (x: ResultLog) =>
     old ? x.id === old.id : !!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date;
   const keep = old && logs.length === 1;
   const added = keep
-    ? [{ ...logs[0], id: old.id, source: old.source, ...(old.round ? { round: true } : {}), ...(old.closed ? { closed: true } : {}) }]
+    ? [
+        {
+          ...logs[0],
+          id: old.id,
+          source: old.source,
+          ...(opts.now ? { edited: opts.now } : {}),
+          ...(old.round ? { round: true } : {}),
+          ...(old.closed ? { closed: true } : {}),
+        },
+      ]
     : logs;
   const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
   return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: gone.length ? mark(s, gone) : s.deletedLogs };
