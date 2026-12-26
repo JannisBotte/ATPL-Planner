@@ -511,6 +511,12 @@ describe('LBA forecast', () => {
     expect(e.gain).not.toBeNull();
   });
 
+  it('says it is too early rather than at risk while little is seen and that little goes well', () => {
+    expect(lbaForecast(defaultState(), ['010'], ready(88, 0.08))[0].outlook).toBe('early');
+    expect(lbaForecast(defaultState(), ['010'], ready(60, 0.08))[0].outlook).toBe('risk');
+    expect(lbaForecast(defaultState(), ['010'], ready(80, 0.45))[0].outlook).toBe('risk');
+  });
+
   it('lets mocks pull the estimate, two of them more than one', () => {
     const m = ready(90, 1);
     m.subjects['010'].mocks = [{ date: '2027-01-02', pct: 72 }];

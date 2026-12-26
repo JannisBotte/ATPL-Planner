@@ -3567,6 +3567,10 @@ html[data-theme='dark'] {
   color: color-mix(in oklab, var(--c-pt) 75%, var(--ink));
   background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
 }
+.chip-s.fc-early {
+  color: var(--mut);
+  background: color-mix(in oklab, var(--mut) 12%, var(--surface));
+}
 .chip-s.fc-risk {
   color: color-mix(in oklab, var(--c-lba) 85%, var(--ink));
   background: color-mix(in oklab, var(--c-lba) 11%, var(--surface));
@@ -4142,25 +4146,6 @@ main [id^='set-'] {
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 12px;
-}
-.day-done h2 .icon {
-  color: var(--ok);
-}
-.day-done-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-}
-.day-done-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 4.5em auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-}
-.day-done-list li > b {
-  text-align: right;
 }
 .day-planned {
   margin: 18px 4px 8px;
@@ -7125,13 +7110,6 @@ a.panel-part:hover .panel-v {
   align-content: start;
   min-width: 0;
 }
-.add .seg.kinds {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-}
-.add .seg.kinds button {
-  padding-inline: 6px;
-}
 /* one column: the save bar stays in reach along the whole form */
 @media (max-width: 999px) {
   .add-col {
@@ -9799,18 +9777,6 @@ main {
 }
 
 /* a day behind you: what you asked under the subject, at any width */
-.day-done-list li {
-  gap: 2px 12px;
-  padding: 10px 0;
-}
-.day-refs {
-  grid-column: 1 / -2;
-  grid-row: 2;
-}
-.day-done-list .btn {
-  grid-column: 4;
-  grid-row: 1 / span 2;
-}
 
 /* Timetable: the subject's short name plain, as everywhere else */
 .entry .what .tag.subj {
@@ -9963,4 +9929,28 @@ body:has(.paging) {
 }
 .week .wf.sets:only-child {
   grid-column: 1 / -1;
+}
+
+/* a result: three figures side by side also on a phone, the time and count larger than their names */
+.add .nums:not(.two) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.add .nums input:not([type]) {
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.nums input::placeholder {
+  font-size: 15px;
+  font-weight: 500;
+}
+/* an entry on a phone: from and to side by side */
+@media (max-width: 560px) {
+  .entry-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .entry-grid > :not(:has(input[type='time'])) {
+    grid-column: 1 / -1;
+  }
 }

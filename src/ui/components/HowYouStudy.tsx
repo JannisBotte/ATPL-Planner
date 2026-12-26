@@ -14,6 +14,7 @@ import {
   logHabits,
   weekdayShares,
 } from '../../engine/habits';
+import { examGap } from '../../engine/examGap';
 import { gapFor, holds, HOLD_NAMED } from '../../engine/memory';
 import { buildModel } from '../../engine/model';
 import { paceExtremes } from '../../engine/pace';
@@ -53,6 +54,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
       .sort((a, b) => a.by - b.by);
     return all.length ? (all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all) : null;
   }, [state]);
+  const gap = useMemo(() => examGap(state), [state]);
   const off = (k: boolean) => (k ? '' : ' (not used: switched off in Settings)');
 
   return (
@@ -141,6 +143,28 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
               ))}
             </ul>
             <p className="sm mut">When the {WEEK}-day review comes, by how well you still knew the topic in earlier reviews.</p>
+          </div>
+        )}
+
+        {gap && (
+          <div>
+            <h3>Exams against practice</h3>
+            <p className="sm">
+              {Math.abs(gap.by) < 1 ? (
+                'Your exams go about as well as the practice before them: your scores here can be trusted.'
+              ) : (
+                <>
+                  Your exams go {gap.by < 0 ? 'less well' : 'better'} than the four weeks of practice before them. The LBA estimate counts{' '}
+                  <b>
+                    {Math.round(Math.abs(gap.by))} point{Math.round(Math.abs(gap.by)) === 1 ? '' : 's'} {gap.by < 0 ? 'less' : 'more'}
+                  </b>
+                  .
+                </>
+              )}
+            </p>
+            <p className="sm mut">
+              From {gap.scores} subject scores entered under <Link to="/exams">Exams</Link>.
+            </p>
           </div>
         )}
 

@@ -6,6 +6,7 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, subtopicById } from '../domain
 import { addDays, daysBetween, fmtMinutes, weekday } from '../domain/dates';
 import type { Bank, DayPlan, Exam, ISODate, PlannerState, ResultLog, SubjectCode, Task, TimetableEntry, WeeklyGoal } from '../domain/types';
 import { plannedSets, type OpenSet } from './openSets';
+import { examGap } from './examGap';
 import { buildModel, unseenLeft, type Model } from './model';
 import {
   entriesOn,
@@ -686,8 +687,11 @@ export interface LbaEstimate {
   coverage: number;
   /** Average of the last two mocks, if any. */
   mocks: number | null;
-  /** pass: even the low end passes; close: the estimate passes but the low end does not; risk: below the pass mark. */
-  outlook: 'pass' | 'close' | 'risk' | 'open';
+  /**
+   * pass: even the low end passes; close: the estimate passes but the low end does not; risk: below the pass mark;
+   * early: below it only because little of the bank is seen yet, with passing scores on that little.
+   */
+  outlook: 'pass' | 'close' | 'risk' | 'early' | 'open';
   gain: LbaGain | null;
 }
 
@@ -696,15 +700,19 @@ const GUESS = 25;
 /** The score a well-practised topic reaches; the gain of a topic is measured against it. */
 export const GAIN_TARGET = 90;
 const UNSEEN = 0.6;
+/** A low estimate says something once this share of the subject's bank is seen. */
+const RISK_COVERAGE = 0.4;
 
 /**
  * An estimated LBA score per subject. Each topic counts by its syllabus weight; within a topic the
  * questions you have seen score at your recent level there, the rest lower (see UNSEEN). Mocks,
- * the closest thing to the exam, pull the estimate towards their result. The range is wider the
+ * the closest thing to the exam, pull the estimate towards their result. Where your past exams went better or
+ * worse than your practice before them, the practice counts by that much more or less. The range is wider the
  * less of the bank you have seen and without mocks. Pure.
  */
 export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?: Model): LbaEstimate[] {
   const m = model ?? buildModel(state, null, 'atplq');
+  const gap = examGap(state)?.by ?? 0;
   return subjects.map((code) => {
     const sm = m.subjects[code];
     const last2 = sm.mocks.slice(-2);
@@ -727,7 +735,9 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
     }
     const coverage = wSum ? cSum / wSum : 0;
     // topics without a score of their own or of the subject: not practised, count them at guessing
-    const practiced = parts.length ? (pSum + (wSum - parts.reduce((a, x) => a + x.w, 0)) * GUESS) / wSum : null;
+    const practiced = parts.length
+      ? Math.max(GUESS, Math.min(100, (pSum + (wSum - parts.reduce((a, x) => a + x.w, 0)) * GUESS) / wSum + gap))
+      : null;
     let est: number | null = practiced;
     if (mocks != null) {
       // mocks draw from the whole bank like the exam does: the best evidence there is
@@ -738,7 +748,8 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
     const half = 3 + 12 * (1 - coverage) + (mocks == null ? 3 : 0);
     const low = Math.max(0, Math.round(est - half));
     const high = Math.min(100, Math.round(est + half));
-    const outlook = est < PASS_MARK ? 'risk' : low >= PASS_MARK ? 'pass' : 'close';
+    const early = coverage < RISK_COVERAGE && mocks == null && sm.score != null && sm.score + gap >= PASS_MARK;
+    const outlook = est < PASS_MARK ? (early ? 'early' : 'risk') : low >= PASS_MARK ? 'pass' : 'close';
     let gain: LbaGain | null = null;
     for (const x of parts) {
       const points = (x.w / wSum) * (GAIN_TARGET - x.p);
@@ -756,8 +767,6 @@ export interface WeekAdvice {
 
 /** Sets done below this share of those planned in a week: the plan may be too full. */
 const WEEK_DONE_LOW = 0.6;
-/** A low LBA estimate is named once this share of the subject's bank is seen. */
-const WEEK_RISK_COVERAGE = 0.4;
 
 /**
  * The week's check-in: one or two concrete things for the week ahead, the most pressing first. A subject
@@ -771,7 +780,7 @@ export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): W
   const lbaSubjects = [...new Set(lbaExams(state).flatMap((e) => e.subjects))].filter((c) => !written.has(c));
   const risk = lbaForecast(state, lbaSubjects.length ? lbaSubjects : SUBJECTS.map((s) => s.code), m)
     // early on every subject estimates low for want of questions seen: that is the pace advice below
-    .filter((r) => r.outlook === 'risk' && r.est != null && r.coverage >= WEEK_RISK_COVERAGE)
+    .filter((r) => r.outlook === 'risk' && r.est != null && r.coverage >= RISK_COVERAGE)
     .sort((a, b) => a.est! - b.est!)[0];
   if (risk)
     out.push({

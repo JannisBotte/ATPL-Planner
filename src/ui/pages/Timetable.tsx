@@ -48,8 +48,8 @@ function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDon
         onDone();
       }}
     >
-      {!inline && <h2>{initial.title || initial.subject ? 'Edit entry' : 'New entry'}</h2>}
-      <div className="grid" style={{ marginTop: 12 }}>
+      {!inline && <h2>{exists ? 'Edit entry' : 'New entry'}</h2>}
+      <div className="grid entry-grid" style={{ marginTop: 12 }}>
         <label className="f">
           Date
           <DateInput value={e.date} onChange={(d) => set({ date: d })} />
@@ -315,8 +315,8 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
       <div className="seg" role="group" aria-label="Import from" style={{ marginTop: 12 }}>
         {(
           [
-            ['link', 'Calendar link'],
-            ['ics', 'Calendar file (.ics)'],
+            ['link', 'Link'],
+            ['ics', 'Calendar file'],
             ['pdf', 'PDF'],
           ] as const
         ).map(([k, l]) => (

@@ -173,7 +173,15 @@ export default function PlanView({
             <Icon name="check" />
           </span>
           <span>
-            <b>{plan.tasks.length === 1 ? 'Today’s set' : `Today’s ${plan.tasks.length} sets`}</b>
+            <b>
+              {date !== today()
+                ? plan.tasks.length === 1
+                  ? 'The set, done'
+                  : `All ${plan.tasks.length} sets done`
+                : plan.tasks.length === 1
+                  ? 'Today’s set'
+                  : `Today’s ${plan.tasks.length} sets`}
+            </b>
           </span>
           <span className="sm mut more">{folded ? 'Show' : 'Hide'}</span>
         </button>

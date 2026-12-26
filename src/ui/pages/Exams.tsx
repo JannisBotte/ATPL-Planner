@@ -23,6 +23,7 @@ import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import { offerUndo } from '../undo';
+import { examGap } from '../../engine/examGap';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
 import { PaceRow } from '../components/CourseCard';
@@ -354,6 +355,7 @@ const OUTLOOK: Record<LbaEstimate['outlook'], string> = {
   pass: 'likely pass',
   close: 'close call',
   risk: 'at risk',
+  early: 'too early to say',
   open: 'no results yet',
 };
 
@@ -361,6 +363,7 @@ const OUTLOOK: Record<LbaEstimate['outlook'], string> = {
 function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Model }) {
   const s = usePlanner();
   const rows = useMemo(() => lbaForecast(s, subjects, model), [s, subjects, model]);
+  const gap = useMemo(() => examGap(s), [s]);
   const known = rows.filter((r) => r.est != null);
   if (!known.length) return null;
   const count = (o: LbaEstimate['outlook']) => rows.filter((r) => r.outlook === o).length;
@@ -368,7 +371,7 @@ function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Mode
     <details className="pt-pace lba-fc">
       <summary>
         Score forecast:{' '}
-        {(['pass', 'close', 'risk'] as const)
+        {(['pass', 'close', 'risk', 'early'] as const)
           .filter((o) => count(o))
           .map((o, i) => (
             <span key={o}>
@@ -382,8 +385,12 @@ function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Mode
       </summary>
       <p className="sm mut">
         An estimate from your recent ATPLQ scores, how much of the bank you have seen and your last two mocks. Questions you have not seen
-        count lower than those you have seen, and mocks count most. The bar shows the likely range; the line is the pass mark, {PASS_MARK}{' '}
-        %.
+        count lower than those you have seen, and mocks count most.{' '}
+        {gap && Math.abs(gap.by) >= 1
+          ? `Your past exams went ${gap.by < 0 ? 'less well' : 'better'} than the practice before them (${gap.scores} scores): it counts ${Math.round(Math.abs(gap.by))} points ${gap.by < 0 ? 'lower' : 'higher'}. `
+          : ''}{' '}
+        Grey: your scores pass, but too few questions are seen to tell. The bar shows the likely range; the line is the pass mark,{' '}
+        {PASS_MARK} %.
       </p>
       <ul className="cf-list">
         {known.map((r) => (
