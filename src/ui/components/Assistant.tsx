@@ -19,6 +19,10 @@ const EXAMPLES = [
   'How do reviews work?',
 ];
 const close = () => useAssistant.setState({ open: false, first: undefined });
+const signIn = () => {
+  close();
+  openSignIn();
+};
 
 /** A small window that answers questions about the planner, from the guide and (if you like) your plan and scores. */
 export default function Assistant() {
@@ -87,12 +91,11 @@ export default function Assistant() {
           {!turns.length && (
             <div className="ask-start">
               <p>Ask how something works here, or about your own plan. In any language.</p>
-              {user &&
-                EXAMPLES.map((x) => (
-                  <button key={x} type="button" className="ask-example" onClick={() => void ask(x)}>
-                    {x}
-                  </button>
-                ))}
+              {EXAMPLES.map((x) => (
+                <button key={x} type="button" className="ask-example" onClick={() => (user ? void ask(x) : signIn())}>
+                  {x}
+                </button>
+              ))}
             </div>
           )}
           {turns.map((t, i) =>
@@ -166,13 +169,7 @@ export default function Assistant() {
               {user === null ? 'Sign in to ask: it keeps the free daily amount fair for everyone.' : 'Checking your sign-in…'}
             </p>
             {user === null && (
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  openSignIn();
-                }}
-              >
+              <button type="button" className="pri" onClick={signIn}>
                 Sign in
               </button>
             )}

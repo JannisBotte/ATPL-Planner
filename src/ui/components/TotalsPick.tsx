@@ -4,14 +4,14 @@ import type { TotalChange } from '../../import/bankTotals';
 import { refLabel } from '../labels';
 
 /** Question counts a bank shows that differ from yours, to tick and take over. */
-export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS') {
+export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS', named = false) {
   const [pick, setPick] = useState<Record<string, boolean>>({});
   const on = (c: TotalChange) => pick[c.id] ?? !c.mine;
   return {
     chosen: changes.filter(on),
     view: (
       <TotalsList
-        source={source}
+        source={named ? undefined : source}
         changes={changes}
         on={on}
         set={(ids, v) => setPick((p) => ({ ...p, ...Object.fromEntries(ids.map((i) => [i, v])) }))}
@@ -26,7 +26,8 @@ function TotalsList({
   on,
   set,
 }: {
-  source: string;
+  /** Left out where the text above names the bank already. */
+  source?: string;
   changes: TotalChange[];
   on: (c: TotalChange) => boolean;
   set: (ids: string[], v: boolean) => void;
@@ -39,7 +40,12 @@ function TotalsList({
   return (
     <div className="totals-pick">
       <p>
-        <b>Question counts from {source}</b>: {changes.length} differ from yours, {n} ticked to take over
+        {source && (
+          <>
+            <b>Question counts from {source}</b>:{' '}
+          </>
+        )}
+        {changes.length} differ from yours, {n} ticked to take over
         {mine
           ? mine > 1
             ? ` (${mine} you typed yourself stay as they are unless you tick them)`

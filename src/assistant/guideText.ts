@@ -1,7 +1,7 @@
 /** The Guide page as text, for the assistant. Made by `npm run guide`; do not edit by hand. */
 export const GUIDE = "‹ Setup\n\
-How to use the ATPL Planner\n\
-What to practise, which filter to click and how many questions: how the planner decides, and how to use it.\n\
+Guide\n\
+How the planner decides, and how you use it.\n\
 \n\
 ## 1. Set up in 10 minutes\n\
 \n\

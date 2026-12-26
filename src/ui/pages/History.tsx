@@ -24,10 +24,10 @@ const PERIODS: [string, number][] = [
   ['All', 0],
 ];
 
-/** "Tuesday 15 Dec", with the year only for another year than this one. */
+/** "Tue 15 Dec", with the year only for another year than this one. */
 const dayTitle = (d: string) =>
   new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {
-    weekday: 'long',
+    weekday: 'short',
     day: 'numeric',
     month: 'short',
     ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }),
@@ -75,6 +75,8 @@ function Doubles() {
 
 /** Days open at first; the ones before are one line each until you open them. */
 const OPEN_DAYS = 1;
+/** Days listed before you ask for more. */
+const DAYS = 10;
 
 /** One day: its questions and score, and folded out every result. */
 function Day({ date, items, open: first }: { date: string; items: ResultLog[]; open: boolean }) {
@@ -304,14 +306,14 @@ export default function History() {
 
             {byDay.length > 0 && (
               <div className="card hist-days">
-                {byDay.map(([date, items], i) => (
-                  <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
+                {byDay.slice(0, all ? undefined : DAYS).map(([date, items], i) => (
+                  <Day key={date} date={date} items={items} open={i < OPEN_DAYS} />
                 ))}
               </div>
             )}
-            {byDay.length > OPEN_DAYS && (
+            {byDay.length > DAYS && (
               <button type="button" className="link sm hist-all" onClick={() => setAll(!all)}>
-                {all ? 'Fold the older days' : 'Open all days'}
+                {all ? `Only the last ${DAYS} days` : `${byDay.length - DAYS} more days`}
               </button>
             )}
             <p className="sm mut hist-foot">

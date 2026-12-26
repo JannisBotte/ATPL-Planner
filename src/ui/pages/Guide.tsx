@@ -13,8 +13,8 @@ export default function Guide() {
   return (
     <main className="guide">
       <Hero page="/guide">
-        <h1>How to use the ATPL Planner</h1>
-        <p className="lede">What to practise, which filter to click and how many questions: how the planner decides, and how to use it.</p>
+        <h1>Guide</h1>
+        <p className="lede">How the planner decides, and how you use it.</p>
       </Hero>
 
       <div className="set-folds">

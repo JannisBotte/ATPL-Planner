@@ -1082,60 +1082,6 @@ tr:last-child > td {
 .tt-linked .row {
   margin-top: 10px !important;
 }
-.tt-nav {
-  justify-content: space-between;
-  margin: 10px 0 4px;
-}
-.tt-step {
-  gap: 6px;
-}
-.tt-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.tt-go input {
-  width: auto;
-}
-@media (max-width: 560px) {
-  .tt-card .shd {
-    flex-wrap: nowrap;
-    align-items: center;
-  }
-  .tt-card .shd h2 {
-    font-size: 19px;
-  }
-  .tt-add {
-    flex: none;
-    padding: 8px 12px;
-    min-height: 0;
-  }
-  .tt-nav .seg {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    width: 100%;
-  }
-  .tt-nav .seg button {
-    padding: 8px 2px;
-    font-size: 14px;
-    white-space: nowrap;
-  }
-  .tt-step {
-    width: 100%;
-    flex-wrap: nowrap;
-  }
-  .tt-go {
-    flex: 1;
-    min-width: 0;
-  }
-  .tt-go > span {
-    display: none;
-  }
-  .tt-go input {
-    width: 100%;
-    min-width: 0;
-  }
-}
 .tt-week + .tt-week {
   margin-top: 14px;
 }
@@ -4291,26 +4237,6 @@ main tr[id^='topic-'] {
   .cal > .wk {
     display: none;
   }
-}
-
-/* Timetable: the import waits behind one line once lessons are there */
-button.tt-import-fold {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px 10px;
-  width: 100%;
-  min-height: 0;
-  padding: 12px 18px;
-  text-align: left;
-  font: inherit;
-  font-weight: 600;
-  color: var(--brand);
-  cursor: pointer;
-}
-button.tt-import-fold .sm {
-  font-weight: 400;
 }
 
 /* Today on a phone: "Why today" folded */
@@ -9988,4 +9914,53 @@ body:has(.paging) {
 /* what a tap folds out (Unfold): its own height, margins included */
 .unfold {
   display: flow-root;
+}
+
+/* counts a bank offers: a quiet box in the card, one green button */
+.from-bank {
+  margin: 14px 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.from-bank p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+/* Today on a phone: the four things to do besides the sets, as equal buttons */
+@media (max-width: 560px) {
+  .day-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .day-tools > * {
+    grid-column: 1 / -1;
+  }
+  .day-tools > .link,
+  .day-tools > .add-btn,
+  .day-tools > :has(> .day-time-open) {
+    grid-column: auto;
+  }
+  .day-tools > .link,
+  .day-tools > .add-btn,
+  .day-tools .day-time-open {
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+}
+.week .wf.sets:only-child {
+  grid-column: 1 / -1;
 }
