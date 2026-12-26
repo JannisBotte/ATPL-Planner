@@ -1000,6 +1000,29 @@ describe('the last weeks fit into the day', () => {
     const p = planDay('2027-06-07', s);
     expect(p.tasks.length).toBeGreaterThan(0);
     expect(used(s, '2027-06-07')).toBeLessThanOrEqual(p.minutesAvailable + 5);
+    // two sets in the half hour although five subjects come tomorrow, the weakest first
+    expect(p.tasks).toHaveLength(2);
+    const weak = late((x) => {
+      for (const [c, pct] of [
+        ['021', 90],
+        ['022', 80],
+        ['031', 88],
+        ['032', 60],
+        ['033', 92],
+      ] as const)
+        x.logs.push({
+          id: c,
+          date: '2027-05-20',
+          bank: 'atplq',
+          subject: c,
+          topics: [],
+          mode: 'mock',
+          questions: 60,
+          pct,
+          source: 'manual',
+        });
+    });
+    expect(planDay('2027-06-07', weak).tasks.map((t) => t.subject)).toEqual(['032', '022']);
   });
 
   it('moves a second last-100 set to the next day when it does not fit', () => {
