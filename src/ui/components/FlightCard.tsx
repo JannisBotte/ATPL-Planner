@@ -118,7 +118,7 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
   const type = leg && aircraftOf(leg);
   const news = fresh.find((b) => b.kind === 'rank') ?? fresh[0];
   return (
-    <Link className={`card fly${choose ? ' choose' : ''}`} to={choose ? '/logbook?globe=1' : '/logbook'} aria-label="Your logbook">
+    <Link className={`card fly${choose ? ' choose' : ''}`} to="/logbook" aria-label="Your logbook">
       {leg && type && (
         <span className={`fly-sky ${sky}`} aria-hidden="true">
           <Suspense fallback={null}>

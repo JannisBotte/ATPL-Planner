@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
 import { currentRun, studyChain } from '../../engine/momentum';
 import { usePlanner } from '../hooks';
-import { PLANE } from './FlightRow';
+import { PLANE } from './plane';
 
 /** The run of study days, on every page beside the account: an aircraft that is in the air once today counts. */
 export default function StreakChip() {

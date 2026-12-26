@@ -8022,139 +8022,6 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   max-width: none;
 }
 
-/* ---------- today as a flight: one quiet line above the rank ---------- */
-.flight {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  padding: 10px 20px;
-}
-.flight small {
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--mut);
-}
-.fl-port {
-  display: grid;
-}
-.fl-port:last-child {
-  text-align: right;
-}
-.fl-port b {
-  font-size: 15px;
-  line-height: 1.3;
-  letter-spacing: 0.06em;
-}
-.fl-mid {
-  display: grid;
-  justify-items: center;
-}
-.fl-way {
-  position: relative;
-  width: 100%;
-  height: 22px;
-}
-.fl-way::before,
-.fl-flown {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  height: 0;
-  border-top: 2px solid var(--line);
-}
-.fl-way::before {
-  width: 100%;
-}
-.fl-flown {
-  width: var(--p);
-  border-color: var(--brand);
-  transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.fl-dot {
-  position: absolute;
-  top: 11px;
-  width: 7px;
-  height: 7px;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--mut) 45%, var(--surface));
-}
-.fl-dot.past {
-  background: var(--brand);
-}
-/* the line stops short of the aircraft on both sides */
-.fl-plane {
-  position: absolute;
-  left: var(--p);
-  top: 11px;
-  width: 22px;
-  height: 22px;
-  translate: -50% -50%;
-  fill: var(--brand);
-  box-sizing: content-box;
-  padding: 0 3px;
-  /* hides only the line and the stop behind it, not the stop's name below */
-  background: linear-gradient(var(--surface), var(--surface)) center / 100% 8px no-repeat;
-  transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.flight.landed :is(.fl-flown, .fl-dot) {
-  border-color: var(--ok);
-}
-.flight.landed .fl-dot {
-  background: var(--ok);
-}
-.flight.landed .fl-plane {
-  fill: var(--ok);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fl-plane,
-  .fl-flown {
-    transition: none;
-  }
-}
-.flight {
-  width: 100%;
-  min-height: 0;
-  border: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  background: none;
-  box-shadow: none;
-  color: var(--ink);
-  font-weight: 400;
-}
-.flight b {
-  font-weight: 700;
-}
-.fl-port {
-  text-align: left;
-}
-/* the stops of the day under the line, where there is room */
-.fl-dot > span {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  translate: -50% 0;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  color: var(--mut);
-}
-.fl-way:has(.fl-dot > span) {
-  margin-bottom: 17px;
-}
-@media (max-width: 760px) {
-  .fl-dot > span {
-    display: none;
-  }
-  .fl-way:has(.fl-dot > span) {
-    margin-bottom: 0;
-  }
-}
 /* the flight map: a moving map at night, the same in both themes */
 .fm {
   position: relative;
@@ -8313,20 +8180,12 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
     transition: none;
   }
 }
-.fm-cols {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-  gap: 24px;
-}
-.fm-side h3 {
-  margin: 16px 0 4px;
-  font-size: 14px;
-}
 .fm-figs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
   gap: 12px 16px;
-  margin: 0;
+  margin: 12px 0 0;
 }
 .fm-figs > div {
   display: flex;
@@ -8344,22 +8203,8 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 }
 
 @media (max-width: 760px) {
-  .fm-cols {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .fm-figs {
-    grid-template-columns: repeat(4, auto);
-    justify-content: space-between;
-  }
   .fm-figs dd {
     font-size: 17px;
-  }
-}
-@media (max-width: 560px) {
-  .flight {
-    gap: 18px;
-    padding: 9px 16px;
   }
 }
 
@@ -8735,19 +8580,7 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 .fm-photo .sea {
   opacity: 0.55;
 }
-.fm-pass {
-  margin: 0;
-}
-.fm-open {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin: 16px 0 8px;
-}
-
-/* The globe: the whole screen, space around it */
+/* The globe: a box in the page, or the whole screen; space around it */
 .globe {
   width: 100%;
   max-width: none;
@@ -8763,6 +8596,50 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 }
 .globe[open] {
   display: grid;
+}
+.globe .gl-find {
+  width: 100%;
+  margin: 6px 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: rgb(255 255 255 / 0.08);
+  color: inherit;
+  color-scheme: dark;
+}
+.globe .gl-find::placeholder {
+  color: #a9bddb;
+}
+/* closed, the dialog stands in the page */
+.globe:not([open]),
+.globe-soon {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  height: 500px;
+  border-radius: 14px;
+}
+.globe-soon {
+  background: #071226;
+}
+.globe:not([open]) .gl-stage {
+  touch-action: pan-y;
+}
+.globe:not([open]) .gl-tools {
+  left: 14px;
+  bottom: 14px;
+}
+.globe:not([open]) .gl-close {
+  top: 12px;
+  right: 332px;
+}
+.globe:not([open]) :is(h2, .gl-by) {
+  display: none;
+}
+.globe:not([open]) .gl-side {
+  padding: 18px;
+}
+.globe:not([open]) .gl-side > .gl-show {
+  margin-top: 12px;
 }
 .gl-stage {
   position: relative;
@@ -9038,6 +8915,31 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   }
   .gl-close {
     right: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .globe:not([open]),
+  .globe-soon {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 340px auto;
+    height: auto;
+  }
+  .globe-soon {
+    min-height: 560px;
+  }
+  .globe:not([open]) .gl-tools {
+    top: 284px;
+    bottom: auto;
+  }
+  .globe:not([open]) .gl-close {
+    right: 12px;
+  }
+  /* to the edges of the card */
+  .card.net > .globe,
+  .card.net > .globe-soon {
+    width: auto;
+    margin: 0 -10px -10px;
   }
 }
 
@@ -9319,9 +9221,6 @@ label.chk.learn {
 }
 .logbook .mo-strip {
   grid-template-columns: auto auto minmax(0, 1fr) auto;
-}
-.logbook .flight {
-  padding: 0 0 14px;
 }
 .logbook .mo-two {
   gap: 20px;

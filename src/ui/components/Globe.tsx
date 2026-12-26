@@ -68,7 +68,6 @@ interface Props {
   /** Whether you may choose one now. */
   free: boolean;
   onChoose: (to: Airport) => void;
-  onClose: () => void;
 }
 
 /** From far away the routes of this many last flights are bright, the older ones step back. */
@@ -218,9 +217,18 @@ function Hangar({ legs }: { legs: Leg[] }) {
   );
 }
 
-/** The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. */
-export default function Globe({ legs, days, today, wish, free, onChoose, onClose }: Props) {
+/**
+ * The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. It lies in
+ * the page; the same globe fills the screen when you ask for it, and only there it keeps the wheel and every swipe.
+ */
+export default function Globe({ legs, days, today, wish, free, onChoose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  /** On the whole screen: the dialog is open. Closed, it stands in the page like any other box. */
+  const [full, setFull] = useState(false);
+  const fill = () => {
+    dialog.current!.showModal();
+    setFull(true);
+  };
   const stage = useRef<HTMLDivElement>(null);
   const earth = useRef<HTMLCanvasElement>(null);
   const ground = useRef<HTMLCanvasElement>(null);
@@ -609,6 +617,36 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       }
     }
 
+    // how far things are: a bar of a round number of nautical miles; one is a minute of arc
+    if (c.zoom > 1.6) {
+      const nm = (r * Math.PI) / 180 / 60;
+      const most = 120 / nm;
+      const ten = 10 ** Math.floor(Math.log10(most));
+      const far = [5, 2, 1].map((x) => x * ten).find((x) => x <= most)!;
+      const [x, y] = [w - 16, h - 18];
+      g.beginPath();
+      g.moveTo(x - far * nm, y - 6);
+      g.lineTo(x - far * nm, y);
+      g.lineTo(x, y);
+      g.lineTo(x, y - 6);
+      for (const [wide, colour] of [
+        [4, 'rgba(4,12,28,.6)'],
+        [1.6, '#fff'],
+      ] as const) {
+        g.lineWidth = wide;
+        g.strokeStyle = colour;
+        g.stroke();
+      }
+      g.textAlign = 'right';
+      g.font = '600 11.5px Inter, system-ui, sans-serif';
+      g.lineWidth = 3;
+      g.strokeStyle = 'rgba(4,12,28,.7)';
+      const text = `${far < 1 ? far.toFixed(1) : n(far)} NM`;
+      g.strokeText(text, x, y - 10);
+      g.fillStyle = '#fff';
+      g.fillText(text, x, y - 10);
+    }
+
     // the aircraft: on today's next flight, or on the last one while the journey plays again
     const leg = on ? on.leg : replay == null ? (next ?? legs.at(-1)) : legs[Math.min(legs.length - 1, Math.floor(replay))];
     if (leg) {
@@ -688,10 +726,10 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const [plain, setPlain] = useState(false);
 
   useEffect(() => {
-    const d = dialog.current!;
-    if (!d.open) d.showModal();
     let id = 0;
     let on = true;
+    // scrolled out of view it rests
+    let inView = true;
     const sharp = (dpr: number) => {
       const { w, h } = size.current;
       size.current.dpr = dpr;
@@ -718,7 +756,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       if (paint.current(now) || want !== full) wake.current();
     };
     wake.current = () => {
-      if (on && !id) id = requestAnimationFrame(step);
+      if (on && inView && !id) id = requestAnimationFrame(step);
     };
     ball.current = makeBall(earth.current!, () => {
       drawn.current = '';
@@ -744,11 +782,17 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       wake.current();
     });
     o.observe(stage.current!);
+    const watch = new IntersectionObserver(([e]) => {
+      inView = e.isIntersecting;
+      wake.current();
+    });
+    watch.observe(stage.current!);
     goTo(here, 1, 2400);
     return () => {
       on = false;
       cancelAnimationFrame(id);
       o.disconnect();
+      watch.disconnect();
       ball.current?.free();
       ball.current = null;
       models.current?.free();
@@ -759,10 +803,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   }, []);
   useEffect(() => wake.current());
 
-  // the wheel turns the page unless it is caught here
+  // over the globe in the page the wheel scrolls the page on; with a pinch, or on the whole screen, it zooms
   useEffect(() => {
     const el = stage.current!;
     const wheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !dialog.current?.open) return;
       e.preventDefault();
       move.current = null;
       riding.current = null;
@@ -904,15 +949,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const been = sel ? (visits.get(sel.code) ?? 0) : 0;
   const mine = sel ? network(legs).filter((r) => r.from === sel || r.to === sel) : [];
   return (
-    <dialog
-      ref={dialog}
-      className="globe"
-      aria-labelledby="globe-h"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-    >
+    <dialog ref={dialog} className="globe" aria-labelledby="globe-h" onClose={() => setFull(false)}>
       <div
         ref={stage}
         className="gl-stage"
@@ -963,8 +1000,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           </button>
         )}
       </div>
-      <button type="button" className="gl-close" onClick={onClose} aria-label="Close the globe">
-        <Icon name="close" />
+      <button
+        type="button"
+        className="gl-close"
+        onClick={() => (full ? dialog.current!.close() : fill())}
+        aria-label={full ? 'Back to the page' : 'Whole screen'}
+      >
+        <Icon name={full ? 'close' : 'expand'} />
       </button>
       <aside ref={side} className="gl-side">
         <h2 id="globe-h">Your world</h2>
@@ -1088,9 +1130,40 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           )}
         </div>
 
-        {legs.length > 0 && <Hangar legs={legs} />}
-        <h3>Passport</h3>
-        {CONTINENTS.map((c) => {
+        {!full && (
+          <button type="button" className="gl-show" onClick={fill}>
+            {legs.length > 0 ? 'Hangar and passport' : 'Passport'}
+          </button>
+        )}
+        {full && legs.length > 0 && <Hangar legs={legs} />}
+        {full && (
+          <>
+            <h3>Passport</h3>
+            <input
+              type="search"
+              className="gl-find"
+              list="gl-ports"
+              placeholder="Find an airport or city"
+              aria-label="Find an airport"
+              onChange={(e) => {
+                const said = e.target.value.trim().toLowerCase();
+                const to = AIRPORTS.find((a) => said === a.code.toLowerCase() || said === a.city.toLowerCase());
+                if (!to) return;
+                e.target.value = '';
+                e.target.blur();
+                pick(to);
+              }}
+            />
+            <datalist id="gl-ports">
+              {AIRPORTS.map((a) => (
+                <option key={a.code} value={a.city}>
+                  {a.code}, {countryOf(a).name}
+                </option>
+              ))}
+            </datalist>
+          </>
+        )}
+        {(full ? CONTINENTS : []).map((c) => {
           const all = COUNTRIES.filter((x) => x.continent === c);
           const got = pass.stamps.filter((x) => x.continent === c);
           return (

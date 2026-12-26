@@ -8,7 +8,6 @@ import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
 import { days, useMomentum } from './FlightCard';
 import FlightMap from './FlightMap';
-import FlightRow from './FlightRow';
 import Licence from './Licence';
 import Icon, { type IconName } from './Icon';
 
@@ -121,10 +120,10 @@ function Earned({ all }: { all: Badge[] }) {
 }
 
 /** The Logbook page's content: today's flights on the map, the rank and the way to the next, the last weeks, badges. */
-export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPlan; date: ISODate; globeOpen: boolean }) {
+export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const s = usePlanner();
   const setMotivation = useStore((x) => x.setMotivation);
-  const [globe, setGlobe] = useState(globeOpen);
+  const [view, setView] = useState<'globe' | 'europe' | 'world'>('globe');
   const data = useMomentum(plan, date);
   if (!data)
     return (
@@ -147,6 +146,38 @@ export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPl
   const promoted = !!rank.next && ahead >= rank.next.left;
   return (
     <div className="logbook">
+      {(flight || legs.length > 0) && (
+        <section className="card net">
+          <div className="mo-head">
+            <h2>Your network</h2>
+            <div className="seg fm-seg" role="group" aria-label="View">
+              {(['globe', 'europe', 'world'] as const).map((v) => (
+                <button key={v} type="button" className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => setView(v)}>
+                  {v === 'globe' ? 'Globe' : v === 'europe' ? 'Europe' : 'World'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {view !== 'globe' ? (
+            <FlightMap legs={legs} today={flight} part={view} />
+          ) : (
+            <Suspense fallback={<div className="globe-soon" aria-hidden="true" />}>
+              <Globe
+                legs={legs}
+                days={data.days}
+                today={flight}
+                wish={wish}
+                free={free}
+                onChoose={(to) =>
+                  setMotivation({
+                    requests: [...(s.settings.motivation?.requests ?? []), { to: to.code, at: legs.length, full: data.full }],
+                  })
+                }
+              />
+            </Suspense>
+          )}
+        </section>
+      )}
       <section className="mo-strip" aria-label="Your rank">
         <Epaulette level={rank.level} />
         <span className="mo-who">
@@ -194,12 +225,6 @@ export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPl
         </span>
       </section>
       <Licence />
-      {(flight || legs.length > 0) && (
-        <section className="card">
-          {flight && <FlightRow flight={flight} />}
-          <FlightMap legs={legs} today={flight} wish={wish} free={free} onGlobe={() => setGlobe(true)} />
-        </section>
-      )}
       <div className="mo-two">
         <section className="card">
           <div className="mo-head">
@@ -231,21 +256,6 @@ export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPl
         </summary>
         <Ladder rank={rank} />
       </details>
-      {globe && (
-        <Suspense fallback={null}>
-          <Globe
-            legs={legs}
-            days={data.days}
-            today={flight}
-            wish={wish}
-            free={free}
-            onClose={() => setGlobe(false)}
-            onChoose={(to) =>
-              setMotivation({ requests: [...(s.settings.motivation?.requests ?? []), { to: to.code, at: legs.length, full: data.full }] })
-            }
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

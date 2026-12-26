@@ -13,12 +13,10 @@ import {
   type Box,
   type Point,
 } from '../../engine/flightMap';
-import { COUNTRIES, passport } from '../../engine/passport';
 import europePhoto from '../earth/europe.webp';
 import flat from '../earth/flat.webp';
-import Icon from './Icon';
 import { HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
-import { PLANE } from './FlightRow';
+import { PLANE } from './plane';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');
 const flights = (x: number) => `${n(x)} ${x === 1 ? 'flight' : 'flights'}`;
@@ -58,20 +56,7 @@ function useGlide(to: Box): Box {
 }
 
 /** The network you have flown: one flight per set done, busy routes brighter, today's in gold. */
-export default function FlightMap({
-  legs,
-  today,
-  wish,
-  free,
-  onGlobe,
-}: {
-  legs: Leg[];
-  today: Flight | null;
-  wish: { to: Airport; left: number } | null;
-  free: boolean;
-  onGlobe: () => void;
-}) {
-  const pass = useMemo(() => passport(legs), [legs]);
+export default function FlightMap({ legs, today, part }: { legs: Leg[]; today: Flight | null; part: 'europe' | 'world' }) {
   const [map, setMap] = useState({ land: '', borders: '' });
   useEffect(() => {
     let on = true;
@@ -102,8 +87,7 @@ export default function FlightMap({
 
   const europe = ports.filter(near);
   const far = europe.length < ports.length;
-  const [picked, setPicked] = useState<'europe' | 'world' | null>(null);
-  const view = !far ? 'europe' : (picked ?? (today?.stops.every(near) ? 'europe' : 'world'));
+  const view = far ? part : 'europe';
   const [ratio, setRatio] = useState(2);
   useEffect(() => setRatio(view === 'europe' && width < 560 ? 1.25 : 2), [view, width]);
   const box = useGlide(boxOf(view === 'europe' ? europe : ports, ratio));
@@ -147,143 +131,106 @@ export default function FlightMap({
   const landed = [...visits.keys()].length;
   return (
     <div>
-      <div className="mo-head">
-        <h2>Your network</h2>
-        {far && (
-          <div className="seg fm-seg" role="group" aria-label="Part of the map">
-            {(['europe', 'world'] as const).map((v) => (
-              <button key={v} type="button" className={view === v ? 'on' : ''} aria-pressed={view === v} onClick={() => setPicked(v)}>
-                {v === 'europe' ? 'Europe' : 'World'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="fm-cols">
-        <div>
-          <div ref={ref} className="fm" style={{ aspectRatio: String(ratio) }} onClick={() => setSel(null)}>
-            <svg
-              className="fm-draw"
-              viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
-              role="img"
-              aria-label={`Map of your flights. ${legs.length ? `${flights(legs.length)} to ${landed} airports.` : 'No landing yet.'}${next ? ` Next from ${next.from.city} to ${next.to.city}.` : ''}`}
-            >
-              <path className="fm-grid" d={GRID} />
-              {map.land && (
-                <>
-                  <clipPath id="fm-shore">
-                    <path d={map.land} />
-                  </clipPath>
-                  <g className="fm-photo">
-                    <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" className="sea" />
-                    <g clipPath="url(#fm-shore)">
-                      <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
-                      <image href={europePhoto} x={1480} y={60} width={760} height={680} preserveAspectRatio="none" />
-                    </g>
-                  </g>
-                </>
-              )}
-              <path className="fm-land" d={map.land} />
-              <path className="fm-borders" d={map.borders} />
-              <g className={map.land ? 'fm-net in' : 'fm-net'}>
-                {routes.map((r) => (
-                  <g
-                    key={r.from.code + r.to.code}
-                    className={!of(r) ? 'off' : !sel && view === 'europe' && !(near(r.from) && near(r.to)) ? 'beyond' : ''}
-                    style={{ ['--o' as string]: Math.min(1, 0.42 + r.times * 0.1) }}
-                  >
-                    <path className="fm-glow" d={lines.get(r)} strokeWidth={3.5 + Math.min(5, r.times)} />
-                    <path className="fm-leg" d={lines.get(r)} strokeWidth={0.9 + Math.min(1.1, r.times * 0.16)} />
-                  </g>
-                ))}
-                {todays.map((l, i) => (
-                  <path key={i} className={`fm-leg now${i < done ? '' : ' ahead'}${of(l) ? '' : ' off'}`} d={route(l)} />
-                ))}
-              </g>
-            </svg>
-            {seen.map(({ a }) => (
-              <button
-                key={a.code}
-                type="button"
-                tabIndex={-1}
-                className={`fm-port${HUB_CODES.includes(a.code) ? ' hub' : ''}${today?.stops.includes(a) ? ' now' : ''}${a.code === sel ? ' on' : ''}`}
-                style={pos(project(a.lat, a.lon))}
-                aria-label={a.city}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setSel(a.code === sel ? null : a.code);
-                }}
-              />
-            ))}
-            {named.map(({ a, side }) => (
-              <span
-                key={a.code}
-                className={`fm-name${side ? ` ${side}` : ''}${HUB_CODES.includes(a.code) ? ' hub' : ''}`}
-                style={pos(project(a.lat, a.lon))}
-              >
-                {a.city}
-              </span>
-            ))}
-            {next && (
-              <svg className="fm-plane" viewBox="0 0 24 24" style={{ ...pos(along(next, 0.5)), rotate: `${heading(next, 0.5)}deg` }}>
-                <path d={PLANE} />
-              </svg>
-            )}
-          </div>
-          <p className="fm-say sm mut" role="status">
-            {chosen ? (
-              <>
-                <b>
-                  {chosen.code} {chosen.city}
-                </b>
-                {' · '}
-                {links.length
-                  ? `${n(visits.get(chosen.code) ?? 0)} ${visits.get(chosen.code) === 1 ? 'landing' : 'landings'} · ${links
-                      .slice(0, 4)
-                      .map((r) => `${(r.from.code === sel ? r.to : r.from).city} ${n(distance(r))} NM`)
-                      .join(', ')}${links.length > 4 ? ` and ${links.length - 4} more` : ''}`
-                  : 'not landed there yet'}
-              </>
-            ) : (
-              'Every set done is a flight. Tap an airport to see its routes.'
-            )}
-          </p>
-        </div>
-        <div className="fm-side">
-          <dl className="fm-figs">
-            {[
-              [legs.length, legs.length === 1 ? 'flight' : 'flights'],
-              [landed, landed === 1 ? 'airport' : 'airports'],
-              [legs.reduce((a, l) => a + distance(l), 0), 'NM'],
-              [legs.reduce((a, l) => a + blockHours(l), 0), 'hours'],
-            ].map(([x, what]) => (
-              <div key={what}>
-                <dt>{what}</dt>
-                <dd>{n(x as number)}</dd>
-              </div>
-            ))}
-          </dl>
-          {pass.stamps.length > 0 && (
+      <div ref={ref} className="fm" style={{ aspectRatio: String(ratio) }} onClick={() => setSel(null)}>
+        <svg
+          className="fm-draw"
+          viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+          role="img"
+          aria-label={`Map of your flights. ${legs.length ? `${flights(legs.length)} to ${landed} airports.` : 'No landing yet.'}${next ? ` Next from ${next.from.city} to ${next.to.city}.` : ''}`}
+        >
+          <path className="fm-grid" d={GRID} />
+          {map.land && (
             <>
-              <h3>Passport</h3>
-              <p className="sm mut fm-pass">
-                {pass.stamps.length} of {COUNTRIES.length} countries, last new: {pass.stamps.at(-1)!.name}
-              </p>
+              <clipPath id="fm-shore">
+                <path d={map.land} />
+              </clipPath>
+              <g className="fm-photo">
+                <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" className="sea" />
+                <g clipPath="url(#fm-shore)">
+                  <image href={flat} width={WORLD.w} height={WORLD.h} preserveAspectRatio="none" />
+                  <image href={europePhoto} x={1480} y={60} width={760} height={680} preserveAspectRatio="none" />
+                </g>
+              </g>
             </>
           )}
-          <button type="button" className="fm-open" onClick={onGlobe}>
-            <Icon name="globe" />
-            Open the globe
-          </button>
-          <p className="sm mut fm-pass">
-            {wish
-              ? `Next stop you chose: ${wish.to.city}, in ${wish.left} ${wish.left === 1 ? 'set' : 'sets'}.`
-              : free
-                ? 'A full day done: choose your next destination there.'
-                : 'Finish every set of a day to choose a destination.'}
-          </p>
-        </div>
+          <path className="fm-land" d={map.land} />
+          <path className="fm-borders" d={map.borders} />
+          <g className={map.land ? 'fm-net in' : 'fm-net'}>
+            {routes.map((r) => (
+              <g
+                key={r.from.code + r.to.code}
+                className={!of(r) ? 'off' : !sel && view === 'europe' && !(near(r.from) && near(r.to)) ? 'beyond' : ''}
+                style={{ ['--o' as string]: Math.min(1, 0.42 + r.times * 0.1) }}
+              >
+                <path className="fm-glow" d={lines.get(r)} strokeWidth={3.5 + Math.min(5, r.times)} />
+                <path className="fm-leg" d={lines.get(r)} strokeWidth={0.9 + Math.min(1.1, r.times * 0.16)} />
+              </g>
+            ))}
+            {todays.map((l, i) => (
+              <path key={i} className={`fm-leg now${i < done ? '' : ' ahead'}${of(l) ? '' : ' off'}`} d={route(l)} />
+            ))}
+          </g>
+        </svg>
+        {seen.map(({ a }) => (
+          <button
+            key={a.code}
+            type="button"
+            tabIndex={-1}
+            className={`fm-port${HUB_CODES.includes(a.code) ? ' hub' : ''}${today?.stops.includes(a) ? ' now' : ''}${a.code === sel ? ' on' : ''}`}
+            style={pos(project(a.lat, a.lon))}
+            aria-label={a.city}
+            onClick={(e) => {
+              e.stopPropagation();
+              setSel(a.code === sel ? null : a.code);
+            }}
+          />
+        ))}
+        {named.map(({ a, side }) => (
+          <span
+            key={a.code}
+            className={`fm-name${side ? ` ${side}` : ''}${HUB_CODES.includes(a.code) ? ' hub' : ''}`}
+            style={pos(project(a.lat, a.lon))}
+          >
+            {a.city}
+          </span>
+        ))}
+        {next && (
+          <svg className="fm-plane" viewBox="0 0 24 24" style={{ ...pos(along(next, 0.5)), rotate: `${heading(next, 0.5)}deg` }}>
+            <path d={PLANE} />
+          </svg>
+        )}
       </div>
+      <p className="fm-say sm mut" role="status">
+        {chosen ? (
+          <>
+            <b>
+              {chosen.code} {chosen.city}
+            </b>
+            {' · '}
+            {links.length
+              ? `${n(visits.get(chosen.code) ?? 0)} ${visits.get(chosen.code) === 1 ? 'landing' : 'landings'} · ${links
+                  .slice(0, 4)
+                  .map((r) => `${(r.from.code === sel ? r.to : r.from).city} ${n(distance(r))} NM`)
+                  .join(', ')}${links.length > 4 ? ` and ${links.length - 4} more` : ''}`
+              : 'not landed there yet'}
+          </>
+        ) : (
+          'Every set done is a flight. Tap an airport to see its routes.'
+        )}
+      </p>
+      <dl className="fm-figs">
+        {[
+          [legs.length, legs.length === 1 ? 'flight' : 'flights'],
+          [landed, landed === 1 ? 'airport' : 'airports'],
+          [legs.reduce((a, l) => a + distance(l), 0), 'NM'],
+          [legs.reduce((a, l) => a + blockHours(l), 0), 'hours'],
+        ].map(([x, what]) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{n(x as number)}</dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
