@@ -128,6 +128,82 @@ describe('sync merge', () => {
   });
 });
 
+describe('parts with entries of their own', () => {
+  const start = { ...defaultState(), updatedAt: T(1) };
+  const set = (s: PlannerState, at: string, patch: Partial<PlannerState['settings']>) =>
+    device(s, at, { settings: { ...s.settings, ...patch } });
+  const both = (a: PlannerState, b: PlannerState) => [mergeStates(a, b), mergeStates(b, a)];
+
+  it('keeps a topic ticked on one device and another one on the other', () => {
+    const base = set(start, T(2), { taughtTopics: { '050-01': '2027-01-02' } });
+    const ipad = set(base, T(3), { taughtTopics: { ...base.settings.taughtTopics, '050-02': '2027-01-10' }, restDays: ['2027-01-20'] });
+    const laptop = set(base, T(4), { taughtTopics: { ...base.settings.taughtTopics, '061-01': '2027-01-10' }, restDays: ['2027-01-24'] });
+    for (const m of both(ipad, laptop)) {
+      expect(Object.keys(m.settings.taughtTopics!).sort()).toEqual(['050-01', '050-02', '061-01']);
+      expect([...m.settings.restDays].sort()).toEqual(['2027-01-20', '2027-01-24']);
+    }
+  });
+
+  it('keeps an entry taken out on one device out, and the later change of the same one', () => {
+    const base = set(start, T(2), { dayMinutes: { '2027-01-12': 60, '2027-01-13': 90 } });
+    const ipad = set(base, T(3), { dayMinutes: { '2027-01-13': 30 } });
+    const laptop = set(base, T(4), { dayMinutes: { '2027-01-12': 60, '2027-01-13': 120, '2027-01-14': 45 } });
+    for (const m of both(ipad, laptop)) expect(m.settings.dayMinutes).toEqual({ '2027-01-13': 120, '2027-01-14': 45 });
+  });
+
+  it('keeps an exam added on one device and a score entered on the other', () => {
+    const exam = (id: string, date: string) =>
+      ({ id, kind: 'pt', name: id, date, endDate: date, prepDays: 3, subjects: ['050'] }) as unknown as PlannerState['exams'][number];
+    const base = device(start, T(2), { exams: [exam('pt1', '2027-01-08')] });
+    const ipad = device(base, T(3), { exams: [{ ...base.exams[0], scores: { '050': 88 } }] });
+    const laptop = device(base, T(4), { exams: [...base.exams, exam('pt2', '2027-02-08')] });
+    for (const m of both(ipad, laptop)) {
+      expect(m.exams.map((e) => e.id)).toEqual(['pt1', 'pt2']);
+      expect(m.exams[0].scores).toEqual({ '050': 88 });
+    }
+  });
+
+  it('takes the whole part when an earlier version of the planner changed it last', () => {
+    const base = set(start, T(2), { taughtTopics: { '050-01': '2027-01-02' } });
+    const old = { ...base, updatedAt: T(6), settings: { ...base.settings, taughtTopics: { '081-01': '2027-01-10' } } };
+    old.changed = { ...base.changed, 'settings.taughtTopics': T(6) };
+    const ipad = set(base, T(5), { taughtTopics: { '050-01': '2027-01-02', '050-02': '2027-01-10' } });
+    for (const m of both(old, ipad)) expect(Object.keys(m.settings.taughtTopics!)).toEqual(['081-01']);
+  });
+
+  it('brings three devices to the same data, each entry as it was changed last', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      let x = seed * 7919;
+      const rnd = (n: number) => (x = (x * 48271) % 2147483647) % n;
+      let clock = Date.parse(T(2));
+      const last = new Map<string, number | undefined>();
+      let cloud: PlannerState = { ...start, changed: stampChanges(start, {}, T(1)) };
+      const own = [cloud, cloud, cloud];
+      for (let i = 0; i < 60; i++) {
+        const d = rnd(3);
+        if (rnd(3) === 0) {
+          cloud = mergeStates(own[d], cloud);
+          own[d] = cloud;
+          continue;
+        }
+        const key = `2027-02-0${1 + rnd(6)}`;
+        const value = rnd(4) === 0 ? undefined : i + 1;
+        const { [key]: before, ...rest } = own[d].settings.dayMinutes ?? {};
+        if (before === value) continue;
+        own[d] = set(own[d], new Date((clock += 60000)).toISOString(), { dayMinutes: value ? { ...rest, [key]: value } : rest });
+        last.set(key, value);
+      }
+      for (const d of [0, 1, 2, 0, 1]) own[d] = cloud = mergeStates(own[d], cloud);
+      const want = Object.fromEntries([...last].filter(([, v]) => v !== undefined));
+      for (const s of own.slice(0, 2)) {
+        expect(s.settings.dayMinutes ?? {}).toEqual(want);
+        expect(sameData(mergeStates(s, cloud), cloud)).toBe(true);
+      }
+      expect(own[2].settings.dayMinutes ?? {}).toEqual(want);
+    }
+  });
+});
+
 describe('topic notes in a sync', () => {
   const at = (d: string) => `2027-01-0${d}T10:00:00.000Z`;
   it('keeps notes from both devices, the newer one of each topic, deleted ones included', () => {
