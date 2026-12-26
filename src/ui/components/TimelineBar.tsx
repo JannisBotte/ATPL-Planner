@@ -95,7 +95,8 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
   if (!t) return null;
   const now = today();
   const px = (d: string) => (place(t)(d) / 100) * width;
-  const lba = t.marks.find((m) => m.kind === 'lba');
+  // it lands at the last sitting
+  const lba = t.marks.filter((m) => m.kind === 'lba').at(-1);
   const f = flight(width, lba ? px(lba.date) : width);
   const here = now < t.start ? 0 : now > t.end ? width : px(now);
   const months: string[] = [];
@@ -232,7 +233,7 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
             const d = daysBetween(now, m.date);
             const b = m.kind === 'pt' ? blockAt(m.date) : undefined;
             const everything = !!b && isCumulativePt(b.name);
-            const subs = everything ? [] : (b?.subjects ?? []);
+            const subs = everything ? [] : (b?.subjects ?? m.subjects ?? []);
             return (
               <li key={m.kind + m.date} className={`${m.kind}${i === 0 ? ' first' : ''}`}>
                 <span className="fp-exam">

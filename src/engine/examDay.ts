@@ -35,7 +35,7 @@ export function examOn(state: PlannerState, date: ISODate): ExamDay | null {
       tomorrow: exam.endDate > date ? [] : asked(addDays(date, 1)),
     };
   }
-  const w = lbaWindow(state);
+  const w = lbaWindow(state, date);
   if (phase !== 'lba' || !exam || !w) return null;
   const asked = (d: ISODate) => [
     ...new Set(

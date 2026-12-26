@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { fmtDate, fmtMinutes } from '../../domain/dates';
+import { fmtDate, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECTS } from '../../domain/syllabus';
 import { subjectTotalOf } from '../../engine/model';
-import { lbaPeriod, ptBlocks } from '../../engine/phases';
+import { lbaPeriods, ptBlocks } from '../../engine/phases';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { usePlanner } from '../hooks';
@@ -19,7 +19,8 @@ export default function Setup() {
   const lessons = s.timetable.filter((e) => e.kind === 'class').length;
   const withTopics = s.timetable.filter((e) => e.kind === 'class' && e.topics?.length).length;
   const pts = ptBlocks(s).length;
-  const lba = lbaPeriod(s);
+  const periods = lbaPeriods(s);
+  const lba = periods.find((x) => x.to >= today()) ?? periods.at(-1);
   const counted = (b: 'atplq' | 'freetas') => SUBJECTS.filter((x) => subjectTotalOf(s, x.code, b).source !== 'estimate').length;
   const status: Record<string, { text: string; ok: boolean }> = {
     '/settings': {

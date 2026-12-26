@@ -21,6 +21,7 @@ import {
   lessonTopicsOn,
   minutesAvailable,
   mockStart,
+  writtenSubjects,
   nextExamFor,
   phaseOf,
   progressTests,
@@ -71,6 +72,7 @@ export const minutesFor = (state: PlannerState, set: PaceSet & { questions: numb
 /** Topics open for unseen questions on a date. */
 export function availableTopics(state: PlannerState, code: SubjectCode, date: ISODate, phase = phaseOf(date, state).phase): string[] {
   const all = SUBJECT[code].topics.map((t) => t.id);
+  if (writtenSubjects(state, date).has(code)) return [];
   if (LESSONS_OVER.includes(phase)) return all;
   const st = subjectStatusOn(state, code, date);
   if (st === 'finished') return all;
@@ -293,7 +295,11 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
   const left = topics.reduce((a, t) => a + Math.max(0, model.topics[t].total * target - model.topics[t].seen), 0);
   if (left < 3) return { rank: 0, pace: 0 };
   const exam = nextExamFor(state, code, date);
-  let until = exam ? (exam.kind === 'lba' ? (mockStart(state) ?? exam.date) : exam.date) : (mockStart(state) ?? addDays(date, 120));
+  let until = exam
+    ? exam.kind === 'lba'
+      ? (mockStart(state, exam.date) ?? exam.date)
+      : exam.date
+    : (mockStart(state, date) ?? addDays(date, 120));
   if (until <= date) until = exam?.date && exam.date > date ? exam.date : addDays(date, 7);
   const days = Math.max(1, studyDays(state, date, until, ctx.daysCache));
   const sm = model.subjects[code];
@@ -317,7 +323,7 @@ function urgencyOf(ctx: Ctx, code: SubjectCode, topics: string[], bank: Bank): {
 
 /** From the mock weeks on, a topic never practised comes first, and its subject comes up this much more. */
 const UNTOUCHED_BOOST = 3;
-const isLate = (state: PlannerState, date: ISODate) => date >= (mockStart(state) ?? '9999');
+const isLate = (state: PlannerState, date: ISODate) => date >= (mockStart(state, date) ?? '9999');
 const untouched = (m: TopicModel) => m.seen === 0 && unseenLeft(m) >= 3;
 
 /** Extra weight for the subjects of a progress test in the weeks before it. */
@@ -830,7 +836,8 @@ export function suggestedFocus(state: PlannerState, date: ISODate): SubjectCode 
   const pt = focusPT(state, date);
   const score = (c: SubjectCode) => model.subjects[c]?.score;
   if (pt?.subjects.length) return [...pt.subjects].sort((a, b) => (score(a) ?? -1) - (score(b) ?? -1))[0];
-  const scored = SUBJECTS.map((s) => s.code).filter((c) => score(c) != null);
+  const written = writtenSubjects(state, date);
+  const scored = SUBJECTS.map((s) => s.code).filter((c) => score(c) != null && !written.has(c));
   if (scored.length) return scored.sort((a, b) => score(a)! - score(b)!)[0];
   const next = [...progressTests(state), ...lbaExams(state)].filter((e) => e.date > date).sort((a, b) => a.date.localeCompare(b.date))[0];
   return next?.subjects[0] ?? SUBJECTS[0].code;
@@ -847,6 +854,10 @@ export const focusDayOf = (state: PlannerState, date: ISODate) => state.settings
 function focusPart(ctx: Ctx, f: FocusDay): boolean {
   const { state, date } = ctx;
   const code = f.subject;
+  if (writtenSubjects(state, date).has(code)) {
+    ctx.notes.push(`Focus day set on ${SUBJECT[code].short}, but its LBA exam is behind you: the day is planned as usual.`);
+    return false;
+  }
   const part = f.share === 'all' ? ctx.budget : Math.round(ctx.budget * FOCUS_MOST);
   const stop = ctx.budget - part;
   const before = ctx.tasks.length;
@@ -903,7 +914,7 @@ function timedSet(ctx: Ctx) {
   if (state.plans[date]?.tasks.some((t) => t.timed && done.has(t.id))) return;
   const h = logHabits(state);
   const slow = SUBJECTS.map((s) => s.code)
-    .filter((c) => c !== ctx.exclude && (h.subjects.atplq?.[c]?.sets ?? 0) >= TIMED_SETS)
+    .filter((c) => c !== ctx.exclude && !writtenSubjects(state, date).has(c) && (h.subjects.atplq?.[c]?.sets ?? 0) >= TIMED_SETS)
     .filter((c) => ctx.atplq.subjects[c].seen >= Math.min(TIMED_SEEN, 0.4 * ctx.atplq.subjects[c].total))
     .map((c) => ({ c, pace: learnedPace(state, c, 'atplq')! }))
     .filter((x) => x.pace >= TIMED_OVER)
@@ -1055,18 +1066,19 @@ export function finalCheckSize(code: SubjectCode, need: number, left: number): n
 
 function mockDay(ctx: Ctx) {
   const { state, date } = ctx;
-  const w = lbaWindow(state)!;
+  const w = lbaWindow(state, date)!;
+  // the subjects this sitting asks; those of a later one only when nothing says what this one asks
+  const own = new Set(w.days.flatMap((e) => e.subjects));
+  const codes = SUBJECTS.map((s) => s.code).filter((c) => !own.size || own.has(c));
   const examDayOf = (c: SubjectCode) => {
-    const e = lbaExams(state).find((x) => x.subjects.includes(c));
+    const e = w.days.find((x) => x.subjects.includes(c));
     return e ? e.date : '9999';
   };
   // last 100 real exam questions, earliest exam day first
   const from = addDays(w.start, -state.settings.last100Days);
   if (date >= from) {
     const done = new Set(state.logs.filter((l) => l.mode === 'last100' && l.date >= from && l.date < date).map((l) => l.subject));
-    const todo = SUBJECTS.map((s) => s.code)
-      .filter((c) => !done.has(c))
-      .sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
+    const todo = codes.filter((c) => !done.has(c)).sort((a, b) => (examDayOf(a) < examDayOf(b) ? -1 : 1));
     // the days up to the exam eve, which stays light
     const days = Math.max(1, daysBetween(date, w.start) - 1);
     let left = 0;
@@ -1109,9 +1121,7 @@ function mockDay(ctx: Ctx) {
   };
   const recent = (c: SubjectCode) =>
     ctx.tasks.some((t) => t.subject === c) || ctx.atplq.subjects[c].mocks.some((m) => daysBetween(m.date, date) <= 2);
-  const pool = SUBJECTS.map((s) => s.code)
-    .filter((c) => !recent(c))
-    .sort((a, b) => need(b) - need(a));
+  const pool = codes.filter((c) => !recent(c)).sort((a, b) => need(b) - need(a));
   let mockMin = 0;
   const total = ctx.budget;
   for (const c of pool) {
@@ -1136,7 +1146,7 @@ function mockDay(ctx: Ctx) {
   }
   // after the mocks: wrong answers in the weakest of today's subjects, then unseen where coverage is lowest
   const todays = [...new Set(ctx.tasks.map((t) => t.subject))];
-  const w2 = (todays.length ? todays : SUBJECTS.map((s) => s.code)).sort(
+  const w2 = (todays.length ? todays : [...codes]).sort(
     (a, b) => (ctx.atplq.subjects[a].score ?? 101) - (ctx.atplq.subjects[b].score ?? 101),
   )[0];
   if (ctx.budget >= 15 && w2)
@@ -1356,7 +1366,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       return plan();
     }
     case 'eve': {
-      const first = lbaExams(state)[0];
+      const first = lbaWindow(state, date)?.days[0];
       ctx.notes.push('Exam eve: only a light review. No new questions.');
       // the subjects of the first morning, the weakest first
       const score = (c: SubjectCode) => ctx.atplq.subjects[c].score ?? 0;

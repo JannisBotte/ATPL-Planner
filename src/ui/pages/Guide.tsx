@@ -45,8 +45,9 @@ export default function Guide() {
                 <b>
                   <Link to="/exams">Exams</Link>:
                 </b>{' '}
-                add every progress test with <b>+ Progress test</b> and every LBA day with <b>+ LBA exam day</b>, each with its subjects.
-                For a progress test, say how many prep days you get and whether there is school during them.
+                add every progress test with <b>+ Progress test</b> and the LBA with its first and last day. LBA exams on dates weeks apart,
+                or a resit, are one <b>LBA sitting</b> each: in between, the plan works only on the subjects still to come. For a progress
+                test, say how many prep days you get and whether there is school during them.
               </li>
               <li>
                 <b>
