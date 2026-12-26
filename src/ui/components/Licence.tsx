@@ -60,8 +60,12 @@ export default function Licence() {
             </Link>
           </li>
         ))}
+        <li className="lic-key sm mut">
+          <span>
+            Stamps for a progress test, for being exam-ready and for the LBA. Scores go under <Link to="/exams">Exams</Link>.
+          </span>
+        </li>
       </ul>
-      <p className="sm mut">A stamp for each progress test passed, then for exam-ready, then for the LBA exam. Enter scores under Exams.</p>
     </section>
   );
 }
