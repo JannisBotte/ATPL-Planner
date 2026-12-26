@@ -117,7 +117,7 @@ function build(type: Aircraft): Float32Array {
       for (const k of [0.25, 0.5, 0.75, 1])
         wing.push({
           at: [
-            tip.at[0] - w.let * (0.35 * k + 0.65 * k * k),
+            tip.at[0] - w.let * (0.35 * k + 0.65 * k * k) - (w.rake ?? 0) * k * k,
             side * (reach + (half - reach) * Math.sin((k * Math.PI) / 2)),
             tip.at[2] + w.let * (1 - Math.cos((k * Math.PI) / 2)),
           ],
@@ -161,13 +161,18 @@ function build(type: Aircraft): Float32Array {
             [1, 0.2],
           ]
         : [
-            [0.03, 0.8],
-            [0, 0.92],
-            [0.08, 1],
-            [0.45, 1],
-            [0.72, 0.8],
+            [0.035, 0.8],
+            [0.005, 0.88],
+            [0, 0.93],
+            [0.02, 0.975],
+            [0.08, 1.01],
+            [0.3, 1.03],
+            [0.5, 1],
+            [0.66, 0.88],
+            [0.73, 0.79],
             [0.74, 0.55],
-            [1, 0.32],
+            [0.86, 0.46],
+            [1, 0.2],
           ];
       skin(
         shape.map(([k, r]) => ring(front - k * e.long, side * e.y, zE, e.r * r, e.r * r, 0, 18)),

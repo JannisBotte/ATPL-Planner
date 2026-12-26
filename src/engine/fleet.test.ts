@@ -16,12 +16,35 @@ describe('fleet', () => {
     expect(aircraftOf(leg('KLAX', 'EDDF')).id).toBe('A388');
     expect(aircraftOf(leg('EDDM', 'KJFK')).id).toBe('A333');
   });
+  it('sends each special type to its own destinations, all of them in its reach', () => {
+    expect(aircraftOf(leg('EDDM', 'KIAD')).id).toBe('A346');
+    expect(aircraftOf(leg('UAAA', 'EDDF')).id).toBe('B77F');
+    expect(aircraftOf(leg('KLAX', 'NTAA')).id).not.toBe('A388');
+    const all = FLEET.flatMap((x) => x.only ?? []);
+    expect(new Set(all).size).toBe(all.length);
+    for (const code of all)
+      expect(
+        AIRPORTS.some((a) => a.code === code),
+        code,
+      ).toBe(true);
+  });
   it('knows the wake category and code letter of each type', () => {
-    expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual(['Medium C', 'Medium C', 'Heavy E', 'Heavy F', 'Heavy E', 'Super F']);
+    expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual([
+      'Medium C',
+      'Medium C',
+      'Heavy E',
+      'Heavy F',
+      'Heavy E',
+      'Super F',
+      'Medium C',
+      'Heavy E',
+      'Heavy E',
+      'Heavy E',
+    ]);
   });
   it('counts every flight once in the hangar', () => {
-    const all = hangar(roster(200));
-    expect(all.reduce((a, x) => a + x.flights, 0)).toBe(200);
+    const all = hangar(roster(400));
+    expect(all.reduce((a, x) => a + x.flights, 0)).toBe(400);
     expect(all.every((x) => x.flights > 0)).toBe(true);
   });
   it('climbs, cruises on a level for its direction, and descends three miles per thousand feet', () => {

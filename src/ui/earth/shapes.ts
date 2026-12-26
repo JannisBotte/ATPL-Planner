@@ -6,7 +6,17 @@ export interface Shape {
   /** Radius of the body. */
   r: number;
   /** The wing: where its root starts (share of the length from the nose), chords at root, kink and tip, sweep. */
-  wing: { at: number; root: number; kink: [number, number]; tip: number; sweep: number; up: number; dihedral: number; let: number };
+  wing: {
+    at: number;
+    root: number;
+    kink: [number, number];
+    tip: number;
+    sweep: number;
+    up: number;
+    dihedral: number;
+    let: number;
+    /** Metres the tip is swept back further, where it is raked. */ rake?: number;
+  };
   engines: { y: number; r: number; long: number; ahead: number }[];
   /** What is painted on the fin sits here: metres before the tail's end, height above the middle, half its size. */
   fin: { high: number; root: number; tip: number; sweep: number; mark: Vec };
@@ -59,7 +69,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     droop: 0.34,
     rise: 0.6,
     glass: [0.92, 1.14, 2.55],
-    wing: { at: 0.27, root: 16, kink: [0.36, 8.4], tip: 2.6, sweep: 41, up: -1.7, dihedral: 6, let: 0.8 },
+    wing: { at: 0.27, root: 16, kink: [0.36, 8.4], tip: 2.6, sweep: 41, up: -1.7, dihedral: 6, let: 0.8, rake: 1.6 },
     engines: [
       { y: 11.7, r: 1.6, long: 5.4, ahead: 4 },
       { y: 20.8, r: 1.6, long: 5.4, ahead: 4 },
@@ -91,6 +101,50 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     ],
     fin: { high: 15.2, root: 12.8, tip: 4.4, sweep: 44, mark: [6.2, 8.2, 3.25] },
     tail: { span: 30.4, root: 10.4, tip: 3.9, sweep: 38 },
+  },
+  A21N: {
+    r: 2.03,
+    droop: 0.4,
+    rise: 0.6,
+    glass: [0.1, 0.46, 1.7],
+    wing: { at: 0.365, root: 7.2, kink: [0.36, 3.9], tip: 1.6, sweep: 27, up: -1.1, dihedral: 5, let: 2.4 },
+    engines: [{ y: 5.75, r: 1.15, long: 3.6, ahead: 2.5 }],
+    fin: { high: 6.5, root: 5.9, tip: 1.9, sweep: 40, mark: [3.4, 3.9, 1.4] },
+    tail: { span: 12.45, root: 3.8, tip: 1.4, sweep: 32 },
+  },
+  B789: {
+    r: 2.9,
+    tall: 1.02,
+    droop: 0.55,
+    rise: 0.62,
+    glass: [0.1, 0.36, 1.3],
+    wing: { at: 0.315, root: 12.6, kink: [0.35, 7], tip: 2, sweep: 33, up: -1.7, dihedral: 7, let: 1.2, rake: 2.6 },
+    engines: [{ y: 9.9, r: 1.85, long: 5.6, ahead: 4 }],
+    fin: { high: 9.6, root: 8.4, tip: 2.7, sweep: 41, mark: [4.15, 6.6, 2.1] },
+    tail: { span: 19.8, root: 6, tip: 2, sweep: 36 },
+  },
+  A346: {
+    r: 2.82,
+    droop: 0.45,
+    rise: 0.62,
+    glass: [0.04, 0.34, 1.35],
+    wing: { at: 0.335, root: 13.6, kink: [0.33, 7.8], tip: 2.4, sweep: 32, up: -1.5, dihedral: 5, let: 2.2 },
+    engines: [
+      { y: 9.4, r: 1.5, long: 5.2, ahead: 3.6 },
+      { y: 19.3, r: 1.5, long: 5.2, ahead: 3.6 },
+    ],
+    fin: { high: 9.3, root: 8.9, tip: 3.1, sweep: 43, mark: [5.1, 6.1, 2.1] },
+    tail: { span: 21.5, root: 6.2, tip: 2.3, sweep: 34 },
+  },
+  B77F: {
+    r: 3.1,
+    droop: 0.42,
+    rise: 0.58,
+    glass: [0.2, 0.47, 1.6],
+    wing: { at: 0.305, root: 14.6, kink: [0.33, 8.6], tip: 2.1, sweep: 33, up: -1.7, dihedral: 6, let: 0.7, rake: 2.4 },
+    engines: [{ y: 9.7, r: 2.05, long: 6.4, ahead: 4.6 }],
+    fin: { high: 10.4, root: 9.4, tip: 3.2, sweep: 42, mark: [4.6, 6.9, 2.15] },
+    tail: { span: 21.5, root: 7, tip: 2.4, sweep: 36 },
   },
 };
 

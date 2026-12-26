@@ -200,12 +200,12 @@ function paintJubilee(): HTMLCanvasElement {
 
 const [NAVY, PAINT] = ['#0d1640', '#f4f5f8'];
 interface Livery {
-  /** Doors: metres from the nose, sill, width, height. */
-  doors: [number, number, number, number][];
+  /** Doors: metres from the nose, sill, width, height; `true` for one only on the left. */
+  doors: [number, number, number, number, true?][];
   /** Rows of windows: from, until, height above the middle, distance, and one window's size. */
   windows: [number, number, number, number, number][];
-  /** The tail: where its colour begins at the top and at the belly. */
-  tail?: { top: number; belly: number; colours: [string, string] };
+  /** The tail: where its colour begins at the top and at the belly, and where it ends before the white cone. */
+  tail?: { top: number; belly: number; colours: [string, string]; end?: number };
   title: { text: string; at: number; z: number; tall: number; long: number; colour: string; dot?: string };
   name: string;
   reg: [text: string, at: number, z: number];
@@ -287,6 +287,61 @@ const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
     reg: ['D-AIXI', 47.4, -0.35],
     crane: [2.75, -1.05, 0.34],
   },
+  A21N: {
+    doors: [
+      [4.9, -0.65, 0.85, 1.9],
+      [18.1, -0.1, 0.52, 1],
+      [19, -0.1, 0.52, 1],
+      [28.6, -0.6, 0.76, 1.6],
+      [36.3, -0.6, 0.8, 1.85],
+    ],
+    windows: [[6.6, 35.5, 0.52, 0.53, 0.34]],
+    tail: { top: 39.3, belly: 36.7, colours: [NAVY, NAVY] },
+    title: lufthansa(6.5, 0.98, 0.72, 5.9),
+    name: 'Airbus A321neo',
+    reg: ['D-AIEA', 32.3, -0.45],
+    crane: [2.8, -0.35, 0.33],
+  },
+  B789: {
+    doors: [
+      [6, -0.6, 1.1, 2],
+      [18.4, -0.6, 1.1, 2],
+      [38.6, -0.55, 1.1, 2],
+      [53.4, -0.4, 1.1, 2],
+    ],
+    windows: [[8.6, 52.6, 0.72, 0.58, 0.44]],
+    tail: { top: 56.6, belly: 49.6, colours: [NAVY, NAVY], end: 59.8 },
+    title: lufthansa(8.5, 1.22, 1.08, 8.4),
+    name: 'Boeing 787-9',
+    reg: ['D-ABPA', 48, -0.2],
+    crane: [3.7, -0.3, 0.38],
+  },
+  A346: {
+    doors: [
+      [5.6, -0.95, 1.05, 1.95],
+      [19.8, -0.95, 1.05, 1.95],
+      [44.4, -0.9, 0.75, 1.7],
+      [62.3, -0.8, 1.05, 1.95],
+    ],
+    windows: [[7.7, 61.6, 0.45, 0.53, 0.36]],
+    tail: { top: 67, belly: 59.8, colours: [NAVY, NAVY], end: 72.9 },
+    title: lufthansa(7.5, 1.02, 1.02, 7.6),
+    name: 'Airbus A340-600',
+    reg: ['D-AIHI', 55.2, -0.4],
+    crane: [2.9, -0.85, 0.36],
+  },
+  B77F: {
+    doors: [
+      [6.7, -0.7, 1.05, 1.95],
+      [44.6, -0.35, 3.72, 3.05, true],
+    ],
+    windows: [],
+    tail: { top: 56.4, belly: 49.2, colours: [NAVY, NAVY], end: 59.9 },
+    title: { text: 'Lufthansa Cargo', at: 9.4, z: 0.75, tall: 1.12, long: 11, colour: '#10183f' },
+    name: 'Boeing 777F',
+    reg: ['D-ALFA', 49, 1],
+    crane: [3.3, -0.85, 0.4],
+  },
 };
 
 function canvasOf(): [HTMLCanvasElement, Pen] {
@@ -340,8 +395,9 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
       g.beginPath();
       g.moveTo(l.tail.top * px, 0);
       g.lineTo(l.tail.belly * px, ART.side);
-      g.lineTo((type.length - 1.6) * px, ART.side);
-      g.lineTo((type.length - 1.6) * px, 0);
+      const end = (l.tail.end ?? type.length - 1.6) * px;
+      g.lineTo(end, ART.side);
+      g.lineTo(end, 0);
       g.fill();
     }
     const t = l.title;
@@ -386,20 +442,22 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
         });
       }
     g.lineWidth = 0.05;
-    for (const [x, z, wide, tall] of l.doors) {
+    for (const [x, z, wide, tall, onlyLeft] of l.doors) {
+      if (onlyLeft && !left) continue;
       const dark = l.tail && x + wide > l.tail.belly + 1;
       near(x, z + tall / 2, () => {
         g.strokeStyle = dark ? 'rgba(210,215,225,.9)' : '#8d94a1';
         g.beginPath();
         g.roundRect(0, -tall / 2, wide, tall, 0.16);
         g.stroke();
+        if (onlyLeft) return;
         g.fillStyle = '#5b6376';
         g.beginPath();
         g.ellipse(wide / 2, -tall * 0.2, 0.09, 0.14, 0, 0, 7);
         g.fill();
       });
       // the yellow tab of Lufthansa beside its boarding doors
-      if (t.text === 'Lufthansa' && x < 20 && tall > 1.8 && z < 1)
+      if (t.text.startsWith('Lufthansa') && l.crane && x < 20 && tall > 1.8 && z < 1)
         near(x + wide + 0.12, z + tall * 0.62, () => {
           g.fillStyle = '#f0ab1e';
           g.fillRect(0, -0.2, 0.26, 0.42);
@@ -435,6 +493,10 @@ export const FIN: Record<Aircraft['id'], Vec> = {
   B748: [0.051, 0.086, 0.25],
   A359: [0.051, 0.086, 0.25],
   A388: [0.051, 0.086, 0.25],
+  A21N: [0.051, 0.086, 0.25],
+  B789: [0.051, 0.086, 0.25],
+  A346: [0.051, 0.086, 0.25],
+  B77F: [0.051, 0.086, 0.25],
 };
 function paintFin(g: Pen, type: Pick<Aircraft, 'id'>) {
   const size = ART.badge;

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { DayPlan, ResultLog, Task } from '../domain/types';
 import { distance } from './flightMap';
-import { AIRPORTS, flightOf, HUB_CODES, legsFlown, roster } from './flights';
+import { addDays } from '../domain/dates';
+import { AIRPORTS, flightOf, HUB_CODES, legsFlown, roster, WIDER } from './flights';
 
 const task = (id: string): Task => ({
   id,
@@ -46,14 +47,30 @@ describe('the roster', () => {
     expect(legs.every((l) => l.from !== l.to)).toBe(true);
     const hub = (c: string) => HUB_CODES.includes(c);
     const onward = legs.filter((l) => !hub(l.from.code) && !hub(l.to.code));
-    expect(onward.length).toBeLessThan(20);
-    expect(onward.every((l) => ['WSSS', 'KSFO'].some((c) => [l.from.code, l.to.code].includes(c)))).toBe(true);
+    expect(onward.length).toBeLessThan(30);
+    const by = ['WSSS', 'KSFO', 'KLAX', 'SKBO', 'SAEZ', 'FAOR', 'HKJK', 'VIDP'];
+    expect(onward.every((l) => by.some((c) => [l.from.code, l.to.code].includes(c)))).toBe(true);
   });
 
   it('starts with short hops and grows to long haul', () => {
     expect(legs.slice(0, 12).every((l) => distance(l) < 700)).toBe(true);
     expect(legs.slice(0, 60).every((l) => distance(l) < 2500)).toBe(true);
     expect(legs.slice(60, 120).some((l) => distance(l) > 3000)).toBe(true);
+  });
+
+  it('keeps every flight flown before the network grew, and flies to the new airports afterwards', () => {
+    // as the app before it drew them
+    const old =
+      'EHAM EDDF LSGG EDDF LOWW EDDF LFPG LSZH EDDL LSZH EGLL LSZH EKCH EDDM LDSP EDDM EIDW EDDM ENGM EDDM EBBR EDDM EDDL EDDM EGCC EDDM LEMG EDDM LIMC EDDM LICC EDDM LEMG EDDM LKPR EDDF EFHK EDDF LSZH GMMX EDDM LIPZ EDDM EGLL LSZH LPPT LSZH LHBP LSZH LIRF LSZH EPKK LSZH LEBL LSZH EHAM LSZH EDDM LROP EDDM';
+    const now = roster(60, [], 60);
+    expect(now.map((l) => l.to.code).join(' ')).toBe(old);
+    const later = roster(400, [], 60);
+    expect(later.slice(0, 60)).toEqual(now);
+    expect(later.some((l) => l.to.code === 'EDDS')).toBe(true);
+    // which flights those are: the ones on the days before
+    const day = addDays(WIDER, -3);
+    const s = { ...defaultState(), logs: Array.from({ length: 30 }, (_, i) => ({ ...done(day, ''), id: `o${i}`, taskId: undefined })) };
+    expect(legsFlown(s, day)).toEqual(now.slice(0, 30));
   });
 
   it('stays the same however much of it is asked for', () => {

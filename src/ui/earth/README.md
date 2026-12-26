@@ -14,8 +14,8 @@ Loaded only when the map or the globe is opened. Public domain unless said other
 - `fields.ts`: runways of the airports and where their pictures lie. Runways from OurAirports, as of October 2022 (in the
   PyPI package `ourairports`).
 - `aircraft.ts`, `shapes.ts`, `liveries.ts`: the aircraft, built from their measures and painted in code. The liveries are redrawn
-  after press photos of Lufthansa Group (A320neo, A350-900, 747-8, A380 in the 2026 anniversary livery, A330 of Discover
-  Airlines); that of the ATR 72 is Lufthansa Regional's of 2004 to 2018, from memory. No image of an airline is included; names
+  after press photos of Lufthansa Group (A320neo, A321neo, A340-600, A350-900, 747-8, 777F of Lufthansa Cargo, 787-9, A380 in
+  the 2026 anniversary livery, A330 of Discover Airlines); that of the ATR 72 is Lufthansa Regional's of 2004 to 2018, from memory. No image of an airline is included; names
   and signs are trademarks of Deutsche Lufthansa AG and Discover Airlines, which have nothing to do with this app. Measures and
   masses in `src/engine/fleet.ts` are from the makers' data sheets.
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.

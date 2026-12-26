@@ -8791,13 +8791,16 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   font-variant-numeric: tabular-nums;
 }
 .gl-hangar canvas {
-  background: radial-gradient(closest-side, rgb(150 185 240 / 0.34), transparent);
+  margin: 10px 0;
+  border-radius: 12px;
+  background: linear-gradient(#3f86cf, #8fc0ea 65%, #c9e0f3);
   display: block;
   width: 100%;
   height: auto;
 }
 .gl-types {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 .globe .gl-types button {
