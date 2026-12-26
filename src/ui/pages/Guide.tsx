@@ -142,16 +142,17 @@ export default function Guide() {
               </li>
               <li>
                 <b>Your flights</b> are a small card beside the sets (below them on a phone): every set done is a flight, out from a hub and
-                back like an airline crew’s roster. It shows the next one, your rank and your days in a row; tap it for the{' '}
-                <Link to="/logbook">Logbook</Link>. Finish every set of a day and you choose the next destination there.
+                back like an airline crew’s roster. It shows the next one with its aircraft; tap it for the{' '}
+                <Link to="/logbook">Logbook</Link>. Finish every set of a day and you choose the next destination there. The small aircraft
+                at the top counts your days in a row; it takes off once today counts.
               </li>
               <li>
                 The <b>Logbook</b> has your licence (13 subjects, each stamped by its progress test, then when it is exam-ready, then by the
-                LBA exam), the map of your network, <b>Open the globe</b> (the whole world to turn and zoom, with day and night as they are
-                now, a passport stamp for each country and all your flights again as a replay; tap an airport for a small GNAV exercise),
-                your rank on the way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4
-                weeks (rest days keep your run, a day without practice ends it) and your badges. After each set Today says for a moment what
-                it added. Switch it all off under Settings › Motivation.
+                LBA exam), your network on a globe to turn and zoom (or as a map), with day and night as they are now (the arrows in its
+                corner fill the screen with it: there are your aircraft, a passport stamp for each country and all your flights again as a
+                replay; tap an airport for a small GNAV exercise), your rank on the way to the captain’s seat (Cadet, Student pilot, First
+                solo … Captain, by questions answered), the last 4 weeks (rest days keep your run, a day without practice ends it) and your
+                badges. After each set Today says for a moment what it added. Switch it all off under Settings › Motivation.
               </li>
             </ol>
             <div className="tip">

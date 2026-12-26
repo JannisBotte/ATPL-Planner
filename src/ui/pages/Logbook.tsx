@@ -1,4 +1,3 @@
-import { useSearchParams } from 'react-router-dom';
 import { today } from '../../domain/dates';
 import { planDay } from '../../engine/planner';
 import Hero from '../components/Hero';
@@ -10,7 +9,6 @@ import { usePlanner } from '../hooks';
 export default function Logbook() {
   const s = usePlanner();
   const t = today();
-  const [params] = useSearchParams();
   return (
     <main>
       <Hero icon="plane" back={{ to: '/', label: 'Today' }}>
@@ -18,7 +16,7 @@ export default function Logbook() {
         <p className="lede">Every set you finish is a flight.</p>
       </Hero>
       <NewBadges />
-      <MomentumDetails plan={s.plans[t] ?? planDay(t, s, [], t)} date={t} globeOpen={params.has('globe')} />
+      <MomentumDetails plan={s.plans[t] ?? planDay(t, s, [], t)} date={t} />
     </main>
   );
 }

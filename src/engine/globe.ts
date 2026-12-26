@@ -61,3 +61,7 @@ export function sunAt(time: Date): Spot {
   const sidereal = 280.46062 + 360.98564737 * day;
   return { lat, lon: ((((ascension - sidereal + 180) % 360) + 360) % 360) - 180 };
 }
+
+/** How high the sun stands over a place, in degrees; below 0 it has set. */
+export const sunHeight = (spot: Spot, time: Date): number =>
+  Math.asin(Math.max(-1, Math.min(1, dot(vecOf(spot), vecOf(sunAt(time)))))) / RAD;
