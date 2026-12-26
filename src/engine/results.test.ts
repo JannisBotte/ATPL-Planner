@@ -31,6 +31,9 @@ describe('saving and taking back results', () => {
       ['atplq-t1', 70, 'extension'],
     ]);
     expect(after.deletedLogs).toEqual([]);
+    // with the time of the change, for the sync
+    const timed = saveEntered(s, [log('new', { taskId: 'r1' })], { replaceId: 'atplq-t1', now: '2027-01-06T08:00:00Z' });
+    expect(timed.logs.map((l) => l.edited)).toEqual([undefined, '2027-01-06T08:00:00Z']);
     // the same for one round of a long set, which stays a round
     const rounds = state([log('a', { taskId: 'r1', round: true }), log('b', { taskId: 'r1', round: true })]);
     const one = saveEntered(rounds, [log('new', { taskId: 'r1', pct: 55 })], { replaceId: 'b', replaceTask: set });
