@@ -3,7 +3,6 @@ import { reviewYear } from '../../domain/season';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtDate, today } from '../../domain/dates';
-import { offerUndo } from '../undo';
 import { doubles } from '../../import/doubles';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
@@ -79,8 +78,6 @@ const OPEN_DAYS = 1;
 /** One day: its questions and score, and folded out every result. */
 function Day({ date, items, open: first }: { date: string; items: ResultLog[]; open: boolean }) {
   const plans = useStore((s) => s.plans);
-  const removeLogs = useStore((s) => s.removeLogs);
-  const restoreLogs = useStore((s) => s.restoreLogs);
   const [open, setOpen] = useState(first);
   const setOf = (l: ResultLog) => (l.taskId ? plans[l.date]?.tasks.find((t) => t.id === l.taskId) : undefined);
   const s = avg(items);
@@ -159,28 +156,17 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
                       {set && set.questions !== l.questions && <span className="nw">, {set.questions} planned</span>}
                     </span>
                     {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (
-                      <Link className="add-subs" to={`/add?edit=${l.id}`}>
-                        Add scores per subtopic
-                      </Link>
+                      <span className="add-subs">Add scores per subtopic</span>
                     )}
                   </span>
                   <b className={`hist-num ${scoreClass(l.pct)}`}>{l.pct == null ? '–' : `${l.pct} %`}</b>
-                  <span className="hist-actions">
-                    <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">
-                      <Icon name="pencil" />
-                    </Link>
-                    <button
-                      className="ghost sm"
-                      aria-label="Delete this result"
-                      title="Delete"
-                      onClick={() => {
-                        removeLogs([l.id]);
-                        offerUndo('Result deleted.', () => restoreLogs([l]));
-                      }}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </span>
+                  <Link
+                    className="hist-edit"
+                    to={`/add?edit=${l.id}`}
+                    aria-label={`Edit ${SUBJECT[l.subject].name}, ${l.questions} questions`}
+                  >
+                    <Icon name="chevron" />
+                  </Link>
                 </li>
               );
             })}
@@ -229,7 +215,7 @@ export default function History() {
     <main>
       <Hero page="/history">
         <h1>History</h1>
-        <p className="lede">Everything you practised, newest first. Tap the pencil to correct a result.</p>
+        <p className="lede">Everything you practised, newest first. Tap a result to correct or delete it.</p>
       </Hero>
 
       <Link className="btn big pri add-btn" to="/add">

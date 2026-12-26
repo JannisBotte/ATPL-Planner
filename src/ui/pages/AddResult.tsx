@@ -7,6 +7,7 @@ import type { Bank, Mode, ResultLog, SubjectCode, Task } from '../../domain/type
 import { planDay } from '../../engine/planner';
 import { buildLogs, figuresOf, type ManualResult } from '../../import/manualResult';
 import { useStore } from '../../store/useStore';
+import { offerUndo } from '../undo';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
@@ -90,6 +91,8 @@ export default function AddResult() {
   const cancel = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(params.get('edit') ? '/history' : '/'));
   const s = usePlanner();
   const saveResults = useStore((x) => x.saveResults);
+  const removeLogs = useStore((x) => x.removeLogs);
+  const restoreLogs = useStore((x) => x.restoreLogs);
   const editing = s.logs.find((l) => l.id === params.get('edit'));
   const startDate = isISODate(params.get('date')) && params.get('date')! <= today() ? params.get('date')! : today();
   const plannedTask = useMemo(() => {
@@ -584,6 +587,19 @@ export default function AddResult() {
           </div>
         </div>
       </form>
+      {editing && (
+        <button
+          type="button"
+          className="link sm del-result"
+          onClick={() => {
+            removeLogs([editing.id]);
+            offerUndo('Result deleted.', () => restoreLogs([editing]));
+            cancel();
+          }}
+        >
+          Delete this result
+        </button>
+      )}
     </main>
   );
 }

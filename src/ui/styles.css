@@ -1587,41 +1587,42 @@ tr:last-child > td {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.hist-actions {
-  display: flex;
-  gap: 2px;
+/* the whole result opens to be corrected */
+.hist-list li {
+  position: relative;
 }
-.hist-actions :is(.btn, button) {
-  padding: 0 8px;
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
+.hist-list li:hover {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+.hist-edit {
+  display: grid;
+  place-items: center;
   color: var(--mut);
 }
-.hist-actions :is(.btn, button):hover {
-  color: var(--ink);
+.hist-edit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
 }
-@media (max-width: 560px) {
-  .hist-list li {
-    grid-template-columns: 4px minmax(0, 1fr) auto;
-    gap: 0 10px;
-  }
-  .hist-list li::before,
-  .hist-what {
-    grid-row: 1 / 3;
-  }
-  .hist-num {
-    align-self: end;
-    padding-right: 8px;
-  }
-  .hist-actions {
-    grid-column: 3;
-    align-self: start;
-    margin-right: -4px;
-  }
-  .hist-actions :is(.btn, button) {
-    padding: 0 7px;
-  }
+.hist-edit:focus-visible {
+  outline: none;
+}
+.hist-edit:focus-visible::after {
+  outline: 3px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset: -2px;
+}
+.hist-edit svg {
+  rotate: -90deg;
+}
+.hist-what [data-tip] {
+  position: relative;
+  z-index: 1;
+}
+button.link.del-result {
+  display: block;
+  margin: 14px 0 0;
+  color: var(--bad);
 }
 .hist-plan {
   display: inline-block;
@@ -5405,6 +5406,7 @@ th span[data-tip] {
 }
 .add-subs {
   width: fit-content;
+  color: var(--brand);
 }
 .sub-scores-edit .sub-scores-topic th {
   padding-top: 12px;
@@ -9356,4 +9358,10 @@ details.had-ask {
 .day-why summary {
   cursor: pointer;
   font-weight: 500;
+}
+
+/* the score keeps its width beside the text */
+.figures > .big {
+  flex: none;
+  white-space: nowrap;
 }
