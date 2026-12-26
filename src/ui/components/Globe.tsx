@@ -3,13 +3,16 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } fr
 import { fmtDate } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
 import { blockHours, distance, network, unproject } from '../../engine/flightMap';
+import { aircraftOf, codeLetter, enroute, hangar, heightText, wakeOf } from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
+import { glide, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
 import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
 import { zoneOf } from '../../engine/zones';
-import { makeBall, type Ball } from '../earth/ball';
+import { makeModels, wideOf, type Models, type Pose } from '../earth/aircraft';
+import { deepest, makeBall, type Ball } from '../earth/ball';
+import fields from '../earth/fields';
 import type { Name } from '../earth/names';
-import { PLANE } from './FlightRow';
 import Icon from './Icon';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');
@@ -17,7 +20,7 @@ const count = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ?
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GOLD = '#f4c95d';
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-const [NEAREST, FARTHEST] = [10, 0.8];
+const FARTHEST = 0.8;
 /** The Earth's own lines: the tilt of its axis (23.44°) gives the tropics and the polar circles. */
 const EARTH_LINES = (
   [
@@ -56,9 +59,6 @@ function timeAt(a: Airport) {
   };
 }
 
-interface Camera extends Spot {
-  zoom: number;
-}
 interface Props {
   legs: Leg[];
   days: ISODate[];
@@ -121,6 +121,107 @@ function LegNav({ leg }: { leg: Leg }) {
   );
 }
 
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: Vec): Vec => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
+/** Nose along `ahead`, top towards `up`. */
+function poseOf(ahead: Vec, up: Vec): Pose {
+  const nose = unit(ahead);
+  const left = unit(cross(up, nose));
+  return { nose, left, top: cross(nose, left) };
+}
+
+/** The aircraft you have flown, one of them turning slowly, with what an exam asks about it. */
+function Hangar({ legs }: { legs: Leg[] }) {
+  const all = useMemo(() => hangar(legs), [legs]);
+  const have = all.filter((x) => x.flights).length;
+  const [open, setOpen] = useState(false);
+  const [id, setId] = useState(() => ([...all].reverse().find((x) => x.flights) ?? all[0]).type.id);
+  const at = all.findIndex((x) => x.type.id === id);
+  const { type, flights, hours } = all[at];
+  const from = at ? all[at - 1].type.upTo : 0;
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const models = makeModels();
+    const g = canvas.current!.getContext('2d')!;
+    if (!models) return;
+    let frame = 0;
+    const draw = (now: number) => {
+      const a = still() ? 0.7 : now / 4200;
+      const [w, h] = [canvas.current!.width, canvas.current!.height];
+      // seen from a little above
+      const tip = 0.42;
+      const flat = (x: number, y: number, z: number): Vec => [
+        x,
+        y * Math.sin(tip) + z * Math.cos(tip),
+        z * Math.sin(tip) - y * Math.cos(tip),
+      ];
+      const pose = { nose: flat(Math.cos(a), Math.sin(a), 0), left: flat(-Math.sin(a), Math.cos(a), 0), top: flat(0, 0, 1) };
+      g.clearRect(0, 0, w, h);
+      // all to one scale, so the small one looks small, but not lost
+      const wide = Math.sqrt(wideOf(type) * wideOf(all[3].type));
+      g.drawImage(models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 14);
+      g.globalAlpha = 1;
+      if (!still()) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      models.free();
+    };
+  }, [open, type, flights, all]);
+  return (
+    <details className="gl-part gl-hangar" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <b>Hangar</b>
+        <span className="gl-bar" aria-hidden="true">
+          <i style={{ width: `${(have / all.length) * 100}%` }} />
+        </span>
+        <span className="gl-dim">{have === all.length ? 'complete' : `${have} of ${all.length}`}</span>
+      </summary>
+      <div className="gl-types" role="group" aria-label="Aircraft">
+        {all.map((x) => (
+          <button
+            key={x.type.id}
+            type="button"
+            aria-pressed={x.type.id === id}
+            className={x.flights ? '' : 'closed'}
+            onClick={() => setId(x.type.id)}
+          >
+            {x.type.id}
+          </button>
+        ))}
+      </div>
+      <canvas ref={canvas} width={560} height={330} role="img" aria-label={type.name} />
+      <p>
+        <b>{type.name}</b>
+        <br />
+        <span className="gl-dim">
+          {flights
+            ? `${count(flights, 'flight')}, ${count(Math.round(hours), 'hour')}`
+            : type.only
+              ? `Not flown yet: it flies to ${type.only.map((code) => AIRPORTS.find((x) => x.code === code)!.city).join(', ')}`
+              : `Not flown yet: it flies legs of more than ${n(from)} NM`}
+          <br />
+          Span {type.span} m, length {type.length} m, MTOM {type.mtow} t
+          <br />
+          Wake category {wakeOf(type)}, code letter {codeLetter(type)}
+          {type.id === 'A388' && (
+            <>
+              <br />
+              In the 2026 livery for 100 years of Lufthansa
+            </>
+          )}
+        </span>
+      </p>
+    </details>
+  );
+}
+
 /** The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. */
 export default function Globe({ legs, days, today, wish, free, onChoose, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -135,6 +236,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const [sel, setSel] = useState<Airport | null>(null);
   /** Flights shown while the journey plays again; null when it does not. */
   const [replay, setReplay] = useState<number | null>(null);
+
+  /** The flight you ride along on, and its numbers a few times a second. */
+  const [ride, setRide] = useState<Leg | null>(null);
+  const [now, setNow] = useState({ track: 0, toGo: 0, feet: 0 });
+  const riding = useRef<{ leg: Leg; at: ReturnType<typeof glide>['at']; start: number; ms: number; told: number } | null>(null);
 
   const shown = replay == null ? legs : legs.slice(0, Math.floor(replay));
   const pass = useMemo(() => passport(shown, days), [shown.length, legs, days]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -161,8 +267,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const next = ahead[done];
 
   const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
-  const move = useRef<{ from: Camera; to: Camera; start: number; ms: number; dip: number } | null>(null);
+  const move = useRef<{ at: (k: number) => Camera; start: number; ms: number } | null>(null);
   const spin = useRef({ lat: 0, lon: 0 });
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
   /** `dpr`: the Earth's sharpness, lower while a slow device turns it; `full`: what the screen can show. */
   const size = useRef({ w: 1, h: 1, dpr: 1, full: 1 });
   /** When the camera last moved. */
@@ -170,44 +277,80 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const wake = useRef(() => {});
   const paint = useRef<(now: number) => boolean>(() => false);
 
+  const leave = () => {
+    if (!riding.current) return;
+    riding.current = null;
+    setRide(null);
+  };
   const goTo = (s: Spot, zoom: number, ms = 1100) => {
-    const c = cam.current;
+    leave();
     spin.current = { lat: 0, lon: 0 };
-    // the short way round
-    const lon = c.lon + ((((s.lon - c.lon + 180) % 360) + 360) % 360) - 180;
-    const to = { lat: Math.max(-85, Math.min(85, s.lat)), lon, zoom };
+    const to = { lat: keepLat(s.lat), lon: s.lon, zoom };
     if (still()) cam.current = to;
     else {
-      // a long way from close by: up first, then down again
-      const far = Math.hypot(to.lat - c.lat, to.lon - c.lon);
-      const dip = Math.min(1, far / 60) * Math.max(0, Math.log(Math.min(c.zoom, zoom) / 1.2));
-      move.current = { from: { ...c }, to, start: performance.now(), ms: ms * (1 + dip / 2), dip };
+      const { at, dip } = glide(cam.current, to);
+      const deep = Math.abs(Math.log(zoom / cam.current.zoom));
+      move.current = { at, start: performance.now(), ms: Math.max(ms * (1 + dip / 2.5), Math.min(3200, deep * 620)) };
     }
     wake.current();
   };
 
   const radius = (zoom: number) => Math.min(size.current.w, size.current.h) * 0.43 * zoom;
 
+  /** Closer or farther, the ground under a point of the screen stays under it. */
+  const toward = (e: { clientX: number; clientY: number }, k: number) => {
+    const box = stage.current!.getBoundingClientRect();
+    const c = cam.current;
+    const most = Math.max(c.zoom, deepest(c));
+    const unit = radius(1);
+    const zoom = Math.max(FARTHEST, Math.min(most, c.zoom * k));
+    cam.current = zoomAt(c, zoom, (e.clientX - box.x - box.width / 2) / unit, -(e.clientY - box.y - box.height / 2) / unit);
+  };
+  /** Turns the ball with the finger; says by how much. */
+  const pan = (dx: number, dy: number) => {
+    const c = cam.current;
+    const k = 180 / Math.PI / radius(c.zoom);
+    const turn = { lon: (-dx * k) / Math.max(0.3, Math.cos((c.lat * Math.PI) / 180)), lat: dy * k };
+    cam.current = { lat: keepLat(c.lat + turn.lat), lon: c.lon + turn.lon, zoom: c.zoom };
+    return turn;
+  };
+
   // what one picture looks like; says whether another one has to follow
   paint.current = (now) => {
     const { w, h, dpr, full } = size.current;
     let again = false;
     const m = move.current;
-    if (m) {
+    const on = riding.current;
+    /** How far along the leg the aircraft is that you ride on. */
+    let along = 0;
+    if (on) {
+      const t = Math.min(1, Math.max(0, (now - on.start) / on.ms));
+      const v = on.at(0.45 * t + 0.55 * t * t * (3 - 2 * t));
+      along = v.way;
+      cam.current = { ...spotOf(between(vecOf(on.leg.from), vecOf(on.leg.to), along)), zoom: v.zoom };
+      if (now - on.told > 200) {
+        on.told = now;
+        setNow(enroute(on.leg, along));
+      }
+      if (t === 1) {
+        riding.current = null;
+        setRide(null);
+        setSel(on.leg.to);
+      }
+      again = true;
+    } else if (m) {
       const t = Math.min(1, Math.max(0, (now - m.start) / m.ms));
-      const k = ease(t);
-      const mix = (a: number, b: number) => a + (b - a) * k;
-      cam.current = {
-        lat: mix(m.from.lat, m.to.lat),
-        lon: mix(m.from.lon, m.to.lon),
-        zoom: m.from.zoom * (m.to.zoom / m.from.zoom) ** k * Math.exp(-m.dip * Math.sin(Math.PI * k)),
-      };
+      cam.current = m.at(ease(t));
       if (t === 1) move.current = null;
       again = true;
-    } else if (Math.hypot(spin.current.lat, spin.current.lon) > 0.01) {
+    } else if (Math.hypot(spin.current.lat, spin.current.lon) * cam.current.zoom > 0.01) {
       cam.current.lon += spin.current.lon;
-      cam.current.lat = Math.max(-85, Math.min(85, cam.current.lat + spin.current.lat));
+      cam.current.lat = keepLat(cam.current.lat + spin.current.lat);
       spin.current = { lat: spin.current.lat * 0.9, lon: spin.current.lon * 0.9 };
+      again = true;
+    } else if (!fingers.current.size && !riding.current && cam.current.zoom > deepest(cam.current) * 1.5) {
+      // past the edge of the sharp pictures: back up to where the ground is sharp again
+      goTo(cam.current, deepest(cam.current), 700);
       again = true;
     }
     const c = cam.current;
@@ -219,7 +362,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const key = [place, w, h, dpr, Math.floor(Date.now() / 6e4)].join();
     if (key !== drawn.current) {
       drawn.current = key;
-      ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, view, vecOf(sunAt(new Date())));
+      ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, c, vecOf(sunAt(new Date())));
       if (ball.current?.busy()) {
         drawn.current = '';
         again = true;
@@ -228,7 +371,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       if (b) {
         b.setTransform(dpr, 0, 0, dpr, 0, 0);
         b.clearRect(0, 0, w, h);
-        const strong = Math.max(0, Math.min(1, (c.zoom - 1.1) / 1.2));
+        // from very close by they would lie beside what the pictures show
+        const strong = Math.max(0, Math.min(1, (c.zoom - 1.1) / 1.2)) * Math.max(0, Math.min(1, (90 - c.zoom) / 50));
         if (strong) {
           const wide = Math.min(1.2, Math.hypot(w, h) / 2 / r);
           b.beginPath();
@@ -290,18 +434,20 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     };
     g.lineCap = 'round';
     g.lineJoin = 'round';
+    // from very close by the signs of the runways take the place of dots and routes
+    const signs = Math.max(0, Math.min(1, (c.zoom - 110) / 60));
     // from close by the routes step back, so the ground shows; the ones of the airport you tapped stay clear
-    const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom));
+    const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom)) * Math.max(0, Math.min(1, (160 - c.zoom) / 100));
     // many routes from far away: the older ones only as a fine net, so the Earth stays in view
     const net = Math.max(0.35, Math.min(1, 20 / Math.max(1, routes.length)));
-    for (const x of routes) {
+    for (const x of thin ? routes : []) {
       const off = sel && x.from !== sel && x.to !== sel;
       const soft = thin * (x.late ? 1 : net);
       line(x.way);
-      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 : 0.13 * soft})`;
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 * Math.min(1, thin * 4) : 0.13 * soft})`;
       g.lineWidth = 4 + Math.min(4, x.times);
       g.stroke();
-      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 * Math.min(1, thin * 4) : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
       g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
       g.stroke();
     }
@@ -310,7 +456,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         line(x.way);
         g.setLineDash(x.flown ? [] : [2, 7]);
         g.strokeStyle = GOLD;
-        g.globalAlpha = sel && x.from !== sel && x.to !== sel ? 0.25 : 1;
+        g.globalAlpha = (sel && x.from !== sel && x.to !== sel ? 0.25 : 1) * (1 - signs);
         g.lineWidth = 2.2;
         g.stroke();
         g.setLineDash([]);
@@ -328,7 +474,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       (HUB_CODES.includes(d.a.code) ? 1e4 : 0) +
       d.been;
     dots.sort((p, q) => rank(q) - rank(p));
-    for (const d of [...dots].reverse()) {
+    for (const d of signs ? [] : [...dots].reverse()) {
       const gold = d.a === wish?.to || (replay == null && today?.stops.includes(d.a));
       const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : c.zoom < 1.3 ? 2.2 : 3;
       g.beginPath();
@@ -355,11 +501,44 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       }
     }
     const taken: { x: number; y: number; w: number }[] = [];
-    for (const d of dots) {
+    if (signs)
+      for (const f of fields) {
+        const mid = at(vecOf(f));
+        if (!mid.seen || Math.hypot(mid.x - w / 2, mid.y - h / 2) > w + h) continue;
+        g.globalAlpha = signs;
+        g.font = '700 12px Inter, system-ui, sans-serif';
+        g.textAlign = 'center';
+        for (const { ends } of f.runways) {
+          const [p, q] = ends.map((e) => at(vecOf(e)));
+          const long = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+          [p, q].forEach((e, i) => {
+            const o = i ? p : q;
+            // outside the threshold, like the signs at the holding point: white on red
+            const [x, y] = [e.x + ((e.x - o.x) / long) * 20, e.y + ((e.y - o.y) / long) * 16];
+            if (x < 0 || x > w || y < 0 || y > h) return;
+            const wide = g.measureText(ends[i].name).width + 10;
+            if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 && Math.abs(t.y - y) < 18)) return;
+            g.fillStyle = '#c3202b';
+            g.strokeStyle = 'rgba(255,255,255,.9)';
+            g.lineWidth = 1.2;
+            g.beginPath();
+            g.roundRect(x - wide / 2, y - 9, wide, 18, 3);
+            g.fill();
+            g.stroke();
+            g.fillStyle = '#fff';
+            g.fillText(ends[i].name, x, y + 4.3);
+            taken.push({ x, y, w: wide });
+          });
+        }
+        g.globalAlpha = 1;
+      }
+    for (const d of signs ? [] : dots) {
       const main = rank(d) >= 1e4;
       if (!main && c.zoom < (d.been ? 1.15 : 2)) continue;
+      // from closer by the towns have their own names
+      const text = c.zoom > 26 ? d.a.code : d.a.city;
       g.font = `${main ? 650 : 500} 13px Inter, system-ui, sans-serif`;
-      const wide = g.measureText(d.a.city).width;
+      const wide = g.measureText(text).width;
       const x = Math.max(wide / 2 + 6, Math.min(w - wide / 2 - 6, d.x));
       const y = d.y + 18;
       if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 6 && Math.abs(t.y - y) < 17)) continue;
@@ -367,13 +546,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.textAlign = 'center';
       g.lineWidth = 3.5;
       g.strokeStyle = 'rgba(4,12,28,.85)';
-      g.strokeText(d.a.city, x, y);
+      g.strokeText(text, x, y);
       g.fillStyle = d.been || main ? '#fff' : 'rgba(255,255,255,.72)';
-      g.fillText(d.a.city, x, y);
+      g.fillText(text, x, y);
     }
 
     // countries and seas, where there is room between the airports
-    if (c.zoom > 1.25) {
+    if (c.zoom > 1.25 && c.zoom < 60) {
       g.textAlign = 'center';
       for (const x of names.current) {
         if (c.zoom < [0, 1.25, 1.6, 2.2, 3, 4.2, 7.5][x.rank]) continue;
@@ -418,7 +597,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.textAlign = 'left';
       g.font = '500 11.5px Inter, system-ui, sans-serif';
       for (const x of cities.current) {
-        if (c.zoom < [0, 2.4, 3.2, 4.4, 6][x.rank]) break;
+        if (c.zoom < [0, 2.4, 3.2, 4.4, 6, 16, 26][x.rank]) break;
         const p = at(x.v);
         if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
         const wide = g.measureText(x.name).width + 9;
@@ -435,9 +614,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     }
 
     // the aircraft: on today's next flight, or on the last one while the journey plays again
-    const leg = replay == null ? next : legs[Math.min(legs.length - 1, Math.floor(replay))];
+    const leg = on ? on.leg : replay == null ? (next ?? legs.at(-1)) : legs[Math.min(legs.length - 1, Math.floor(replay))];
     if (leg) {
-      const k = replay != null ? replay % 1 : still() ? 0.5 : 0.06 + 0.88 * ((now / 7000) % 1);
+      const k = on ? along : replay != null ? replay % 1 : still() ? 0.5 : 0.04 + 0.92 * ((now / 16000) % 1);
       const [a, b] = [vecOf(leg.from), vecOf(leg.to)];
       if (replay != null) {
         line(arc(leg.from, leg.to), k);
@@ -445,27 +624,69 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         g.lineWidth = 2.2;
         g.stroke();
       }
-      const p = at(inAir(a, b, k));
-      const q = at(inAir(a, b, k + 0.01));
-      if (p.seen) {
-        g.save();
-        g.translate(p.x, p.y);
-        g.rotate(Math.atan2(q.y - p.y, q.x - p.x));
-        g.scale(1.15, 1.15);
-        g.translate(-12, -12);
-        g.lineWidth = 1.6;
-        g.strokeStyle = '#0b1c36';
-        g.fillStyle = GOLD;
-        g.stroke(plane);
-        g.fill(plane);
-        g.restore();
+      const place = (x: number) => (on ? between(a, b, x) : inAir(a, b, x));
+      const v = place(k);
+      const p = at(v);
+      if (p.seen && p.x > -200 && p.x < w + 200 && p.y > -200 && p.y < h + 200) {
+        const type = aircraftOf(leg);
+        const [e, f] = [place(Math.max(0, k - 0.002)), place(Math.min(1, k + 0.002))];
+        const ahead: Vec = [f[0] - e[0], f[1] - e[1], f[2] - e[2]];
+        const pose = poseOf(ahead, unit(v));
+        const seen = (x: Vec): Vec => [dot(x, view.right), dot(x, view.up), dot(x, view.out)];
+        const mine: Pose = { nose: seen(pose.nose), left: seen(pose.left), top: seen(pose.top) };
+        const sun = vecOf(sunAt(new Date()));
+        const night = Math.max(0, Math.min(1, 0.4 - dot(unit(v), sun) * 5));
+        // a small one far away, larger the closer you are; the larger types a little larger
+        const near = on ? 1 : Math.max(0, Math.min(1, Math.log(c.zoom) / 3));
+        const s = (46 + (on ? 84 : 44) * near) * (type.length / 37.57) ** 0.4;
+        const metres = wideOf(type);
+        const high = on ? Math.min(1, enroute(leg, k).feet / 30000) : 1;
+        const picture = (shade: boolean) => models.current?.draw(type, mine, { metres, pixels: s * full, sun: seen(sun), night, shade });
+        if (near && night < 1) {
+          const shadow = picture(true);
+          if (shadow) {
+            g.globalAlpha = 0.28 * near * (1 - night);
+            // the higher it flies, the farther its shadow
+            const far = 3 + high * s * 0.28;
+            g.drawImage(shadow, p.x - s / 2 + far * 0.8, p.y - s / 2 + far, s, s);
+            g.globalAlpha = 1;
+          }
+        }
+        const model = picture(false);
+        if (model) g.drawImage(model, p.x - s / 2, p.y - s / 2, s, s);
+        else {
+          g.fillStyle = GOLD;
+          g.beginPath();
+          g.arc(p.x, p.y, 5, 0, 7);
+          g.fill();
+        }
+        // in the dark: red on the left, green on the right, white at the tail, and the beacon
+        if (night > 0.3) {
+          const light = (x: number, y: number, z: number, colour: string, size: number) => {
+            const [q, r_] = [0, 1].map((i) => ((mine.nose[i] * x + mine.left[i] * y + mine.top[i] * z) / metres) * s);
+            const [cx, cy] = [p.x + q, p.y - r_];
+            const glow = g.createRadialGradient(cx, cy, 0, cx, cy, size);
+            glow.addColorStop(0, '#fff');
+            glow.addColorStop(0.25, colour);
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            g.globalAlpha = night;
+            g.fillStyle = glow;
+            g.fillRect(cx - size, cy - size, size * 2, size * 2);
+          };
+          const size = s * 0.07;
+          light(-type.length * 0.08, type.span / 2, 1, '#ff2a2a', size);
+          light(-type.length * 0.08, -type.span / 2, 1, '#19e06a', size);
+          light(-type.length / 2, 0, 1, '#e8f0ff', size * 0.9);
+          if (!still() && now % 1300 < 110) light(0, 0, 3, '#ff4030', size * 1.8);
+          g.globalAlpha = 1;
+        }
       }
       if (!still()) again = true;
     }
     return again;
   };
-  const plane = useMemo(() => new Path2D(PLANE), []);
   const ball = useRef<Ball | null>(null);
+  const models = useRef<Models | null>(null);
   const drawn = useRef('');
   /** This browser cannot draw the pictures of the Earth. */
   const [plain, setPlain] = useState(false);
@@ -508,6 +729,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       wake.current();
     });
     setPlain(!ball.current);
+    models.current = makeModels();
     void Promise.all([import('../borders'), import('../earth/names'), import('../earth/cities')]).then(([b, x, y]) => {
       cities.current = y.default.map((c) => ({ rank: c.rank, name: c.name, v: vecOf(c) }));
       borders.current = bordersOf(b.default);
@@ -533,6 +755,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       o.disconnect();
       ball.current?.free();
       ball.current = null;
+      models.current?.free();
+      models.current = null;
     };
     // once, when the globe opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -545,8 +769,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       move.current = null;
-      const c = cam.current;
-      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, c.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+      riding.current = null;
+      setRide(null);
+      toward(e, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)));
       wake.current();
     };
     el.addEventListener('wheel', wheel, { passive: false });
@@ -569,7 +794,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       const l = legs[Math.floor(t)];
       const to = spotOf(between(vecOf(l.from), vecOf(l.to), t % 1));
       const c = cam.current;
-      const dl = ((((to.lon - c.lon + 180) % 360) + 360) % 360) - 180;
+      const dl = shortWay(to.lon - c.lon);
       cam.current = { lat: c.lat + (to.lat - c.lat) * 0.04, lon: c.lon + dl * 0.04, zoom: c.zoom + (1.1 - c.zoom) * 0.05 };
       setReplay(Math.max(0.001, t));
       id = requestAnimationFrame(step);
@@ -582,13 +807,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const stop = useRef(() => {});
   useEffect(() => () => stop.current(), []);
 
-  const fingers = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef({ far: 0, t: 0 });
   const down = (e: Pointer) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.current.size === 1) drag.current = { far: 0, t: e.timeStamp };
     move.current = null;
+    leave();
     spin.current = { lat: 0, lon: 0 };
   };
   const slide = (e: Pointer) => {
@@ -596,18 +821,15 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     if (!was) return;
     const all = [...fingers.current.entries()];
     const now = { x: e.clientX, y: e.clientY };
-    const c = cam.current;
     if (all.length === 2) {
       const other = all.find(([id]) => id !== e.pointerId)![1];
       const gap = (p: typeof now) => Math.hypot(p.x - other.x, p.y - other.y);
-      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, (c.zoom * gap(now)) / Math.max(20, gap(was))));
+      pan((now.x - was.x) / 2, (now.y - was.y) / 2);
+      toward({ clientX: (now.x + other.x) / 2, clientY: (now.y + other.y) / 2 }, gap(now) / Math.max(20, gap(was)));
       drag.current.far = 99;
     } else if (all.length === 1) {
-      const k = 180 / Math.PI / radius(c.zoom);
       const [dx, dy] = [now.x - was.x, now.y - was.y];
-      const turn = { lon: (-dx * k) / Math.max(0.3, Math.cos((c.lat * Math.PI) / 180)), lat: dy * k };
-      c.lon += turn.lon;
-      c.lat = Math.max(-85, Math.min(85, c.lat + turn.lat));
+      const turn = pan(dx, dy);
       spin.current = still() ? { lat: 0, lon: 0 } : turn;
       drag.current.far += Math.hypot(dx, dy);
       drag.current.t = e.timeStamp;
@@ -636,10 +858,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   };
   const zoom = (k: number) => {
     const c = cam.current;
-    goTo(c, Math.max(FARTHEST, Math.min(NEAREST, c.zoom * k)), 350);
+    goTo(c, Math.max(FARTHEST, Math.min(Math.max(c.zoom, deepest(c)), c.zoom * k)), 350);
   };
   const keys = (e: React.KeyboardEvent) => {
-    const by = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [12, 0], ArrowDown: [-12, 0] }[e.key];
+    const d = 12 / Math.max(1, cam.current.zoom / 1.5);
+    const by = { ArrowLeft: [0, -d], ArrowRight: [0, d], ArrowUp: [d, 0], ArrowDown: [-d, 0] }[e.key];
     if (by) {
       e.preventDefault();
       goTo({ lat: cam.current.lat + by[0], lon: cam.current.lon + by[1] }, cam.current.zoom, 250);
@@ -650,6 +873,32 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     goTo(a, Math.max(3.2, Math.min(5, cam.current.zoom)), 1500);
     side.current?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
   };
+
+  /** Down to an airport until its runways fill the picture. */
+  const land = (a: Airport) => {
+    const f = fields.find((x) => x.code === a.code)!;
+    goTo(f, 0.9 / (0.43 * ((f.high * Math.PI) / 180)), 1500);
+  };
+  /** From runway to runway with the aircraft, in about a minute; touching the globe ends it. */
+  const board = (leg: Leg) => {
+    const ends = [leg.from, leg.to].map((a) => ({ lat: a.lat, lon: a.lon, zoom: 300 }));
+    move.current = null;
+    spin.current = { lat: 0, lon: 0 };
+    setSel(null);
+    setRide(leg);
+    setNow(enroute(leg, 0));
+    riding.current = {
+      leg,
+      at: glide(ends[0], ends[1], 0.45).at,
+      start: performance.now(),
+      ms: 40000 + Math.min(25000, distance(leg) * 8),
+      told: 0,
+    };
+    side.current?.scrollTo({ top: 0 });
+    wake.current();
+  };
+  const leg = next ?? legs.at(-1);
+  const field = sel && fields.find((x) => x.code === sel.code);
 
   // the page of the newest stamp lies open
   const lastNew = useMemo(() => passport(legs).stamps.at(-1)?.continent, [legs]);
@@ -679,16 +928,23 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         onPointerUp={lift}
         onPointerCancel={lift}
         onKeyDown={keys}
+        onDoubleClick={(e) => {
+          const was = cam.current;
+          toward(e, 2.5);
+          const to = cam.current;
+          cam.current = was;
+          goTo(to, to.zoom, 450);
+        }}
       >
         <canvas ref={earth} />
         <canvas ref={ground} />
         <canvas ref={air} />
       </div>
       <div className="gl-tools">
-        <button type="button" onClick={() => zoom(1.5)} aria-label="Closer">
+        <button type="button" onClick={() => zoom(2)} aria-label="Closer">
           <Icon name="plus" />
         </button>
-        <button type="button" onClick={() => zoom(1 / 1.5)} aria-label="Farther away">
+        <button type="button" onClick={() => zoom(1 / 2)} aria-label="Farther away">
           <span aria-hidden="true">−</span>
         </button>
         {legs.length > 2 && !still() && (
@@ -697,6 +953,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
             className="gl-play"
             onClick={() => {
               if (replay == null) {
+                leave();
                 setSel(null);
                 setReplay(0);
               } else {
@@ -734,8 +991,35 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           </div>
         </dl>
 
-        <div className="gl-card" role="status">
-          {sel ? (
+        <div className="gl-card" role={ride ? undefined : 'status'}>
+          {ride ? (
+            <>
+              <p>
+                <b>
+                  {ride.from.city} to {ride.to.city}
+                </b>
+                <br />
+                <span className="gl-dim">{aircraftOf(ride).name}</span>
+              </p>
+              <dl className="gl-figs gl-now">
+                <div>
+                  <dd>{String(now.track || 360).padStart(3, '0')}°</dd>
+                  <dt>initial track</dt>
+                </div>
+                <div>
+                  <dd>{n(now.toGo)}</dd>
+                  <dt>NM to go</dt>
+                </div>
+                <div>
+                  <dd>{heightText(now.feet)}</dd>
+                  <dt>{now.feet >= 6000 ? 'level' : 'height'}</dt>
+                </div>
+              </dl>
+              <button type="button" className="gl-show" onClick={() => goTo(cam.current, Math.min(cam.current.zoom, 6))}>
+                Stop here
+              </button>
+            </>
+          ) : sel ? (
             <>
               <p>
                 <b>{sel.city}</b> <span className="gl-dim">{sel.code}</span>
@@ -760,6 +1044,18 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
                   {wish
                     ? `First to ${wish.to.city}, in ${count(wish.left, 'set')}.`
                     : 'Finish every set of a day and you choose the next destination.'}
+                </p>
+              )}
+              {field && field.runways.length > 0 && (
+                <p className="gl-rwy">
+                  <span className="gl-dim">
+                    {field.runways.length === 1 ? 'Runway' : 'Runways'}{' '}
+                    {field.runways.map((x) => x.ends.map((e) => e.name).join('/')).join(', ')}, {field.runways.length > 1 && 'longest '}
+                    {n(Math.max(...field.runways.map((x) => x.metres)))} m
+                  </span>
+                  <button type="button" className="gl-show" onClick={() => land(sel)}>
+                    See it from above
+                  </button>
                 </p>
               )}
               {sel !== home && <LegNav key={sel.code} leg={{ from: home, to: sel }} />}
@@ -789,8 +1085,14 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
               <span className="gl-dim">Every set is a flight. Finish all sets of a day and you choose a destination.</span>
             </p>
           )}
+          {!ride && !sel && leg && !still() && (
+            <button type="button" className="gl-show" onClick={() => board(leg)}>
+              Ride along: {leg.from.city} to {leg.to.city}
+            </button>
+          )}
         </div>
 
+        {legs.length > 0 && <Hangar legs={legs} />}
         <h3>Passport</h3>
         {CONTINENTS.map((c) => {
           const all = COUNTRIES.filter((x) => x.continent === c);
@@ -831,7 +1133,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           );
         })}
         <p className="gl-dim gl-by">
-          {plain ? 'This browser cannot show the Earth itself, only the flights.' : 'Day and night as they are right now. Pictures: NASA.'}
+          {plain
+            ? 'This browser cannot show the Earth itself, only the flights.'
+            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}
         </p>
       </aside>
     </dialog>

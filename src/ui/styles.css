@@ -8907,6 +8907,43 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   border-radius: 10px;
   background: rgb(255 255 255 / 0.08);
 }
+.globe .gl-now {
+  margin: 10px 0 4px;
+}
+.gl-now dd {
+  font-variant-numeric: tabular-nums;
+}
+.gl-hangar canvas {
+  background: radial-gradient(closest-side, rgb(150 185 240 / 0.34), transparent);
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gl-types {
+  display: flex;
+  gap: 6px;
+}
+.globe .gl-types button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 9px;
+  background: none;
+  font-size: 13px;
+}
+.globe .gl-types button.closed {
+  color: rgb(255 255 255 / 0.6);
+  border-style: dashed;
+}
+.globe .gl-types button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.5);
+}
+.globe .gl-rwy {
+  margin: 8px 0 12px;
+}
 .gl-part {
   border-top: 1px solid rgb(255 255 255 / 0.1);
 }
