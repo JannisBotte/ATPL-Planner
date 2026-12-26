@@ -22,6 +22,8 @@ export interface Shape {
   fin: { high: number; root: number; tip: number; sweep: number; mark: Vec };
   tail: { span: number; root: number; tip: number; sweep: number; top?: boolean };
   props?: boolean;
+  /** The cowlings end in teeth, which make the engines quieter. */
+  teeth?: boolean;
   /** Height of the body, as a multiple of its width. */
   tall?: number;
   /** How far the nose sits below the middle of the body and the tail above it, in radii. */
@@ -65,6 +67,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 19.4, root: 5.6, tip: 2.1, sweep: 34 },
   },
   B748: {
+    teeth: true,
     r: 3.25,
     droop: 0.34,
     rise: 0.6,
@@ -113,6 +116,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 12.45, root: 3.8, tip: 1.4, sweep: 32 },
   },
   B789: {
+    teeth: true,
     r: 2.9,
     tall: 1.02,
     droop: 0.55,

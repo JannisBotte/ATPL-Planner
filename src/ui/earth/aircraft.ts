@@ -174,8 +174,16 @@ function build(type: Aircraft): Float32Array {
             [0.86, 0.46],
             [1, 0.2],
           ];
+      // teeth: every fourth point reaches farthest back, where the cowling ends
+      const tooth = (k: number, j: number) => (s.teeth && k > 0.7 && k < 0.8 ? [0, 0.5, 1, 0.5][j % 4] * e.r * 0.3 : 0);
       skin(
-        shape.map(([k, r]) => ring(front - k * e.long, side * e.y, zE, e.r * r, e.r * r, 0, 18)),
+        shape.map(([k, r]) =>
+          ring(front - k * e.long, side * e.y, zE, e.r * r, e.r * r, 0, s.teeth ? 64 : 24).map(([x, y, z], j): Vec => [
+            x - tooth(k, j),
+            y,
+            z,
+          ]),
+        ),
         3,
         (i) => [s.props ? 0.3 : shape[i][0], 0],
       );
