@@ -9,6 +9,7 @@ import Epaulette from './Epaulette';
 import { days, useMomentum } from './FlightCard';
 import FlightMap from './FlightMap';
 import FlightRow from './FlightRow';
+import Licence from './Licence';
 import Icon, { type IconName } from './Icon';
 
 const Globe = lazy(() => import('./Globe'));
@@ -192,21 +193,13 @@ export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPl
           </small>
         </span>
       </section>
+      <Licence />
       {(flight || legs.length > 0) && (
         <section className="card">
           {flight && <FlightRow flight={flight} />}
           <FlightMap legs={legs} today={flight} wish={wish} free={free} onGlobe={() => setGlobe(true)} />
         </section>
       )}
-      <section className="card">
-        <div>
-          <div className="mo-head">
-            <h2>Your climb</h2>
-            <span className="sm mut">{n(rank.questions)} questions answered</span>
-          </div>
-          <Ladder rank={rank} />
-        </div>
-      </section>
       <div className="mo-two">
         <section className="card">
           <div className="mo-head">
@@ -231,6 +224,13 @@ export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPl
           {all.length > 0 && <Earned all={all} />}
         </section>
       </div>
+      <details className="card climb">
+        <summary>
+          <h2>All ranks</h2>
+          <span className="sm mut">{n(rank.questions)} questions answered</span>
+        </summary>
+        <Ladder rank={rank} />
+      </details>
       {globe && (
         <Suspense fallback={null}>
           <Globe

@@ -145,11 +145,12 @@ export default function Guide() {
                 <Link to="/logbook">Logbook</Link>. Finish every set of a day and you choose the next destination there.
               </li>
               <li>
-                The <b>Logbook</b> has the map of your network, <b>Open the globe</b> (the whole world to turn and zoom, with day and night
-                as they are now, a passport stamp for each country and all your flights again as a replay), your rank on the way to the
-                captain’s seat (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4 weeks (rest days keep your
-                run, a day without practice ends it) and your badges. After each set Today says for a moment what it added. Switch it all
-                off under Settings › Motivation.
+                The <b>Logbook</b> has your licence (13 subjects, each stamped by its progress test, then when it is exam-ready, then by the
+                LBA exam), the map of your network, <b>Open the globe</b> (the whole world to turn and zoom, with day and night as they are
+                now, a passport stamp for each country and all your flights again as a replay), your rank on the way to the captain’s seat
+                (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4 weeks (rest days keep your run, a day
+                without practice ends it) and your badges. After each set Today says for a moment what it added. Switch it all off under
+                Settings › Motivation.
               </li>
             </ol>
             <div className="tip">
