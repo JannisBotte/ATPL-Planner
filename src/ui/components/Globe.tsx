@@ -5,9 +5,11 @@ import type { ISODate } from '../../domain/types';
 import { blockHours, distance, network, unproject } from '../../engine/flightMap';
 import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
+import { glide, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
 import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
 import { zoneOf } from '../../engine/zones';
-import { makeBall, type Ball } from '../earth/ball';
+import { deepest, makeBall, type Ball } from '../earth/ball';
+import fields from '../earth/fields';
 import type { Name } from '../earth/names';
 import { PLANE } from './FlightRow';
 import Icon from './Icon';
@@ -17,7 +19,7 @@ const count = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ?
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GOLD = '#f4c95d';
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
-const [NEAREST, FARTHEST] = [10, 0.8];
+const FARTHEST = 0.8;
 /** The Earth's own lines: the tilt of its axis (23.44°) gives the tropics and the polar circles. */
 const EARTH_LINES = (
   [
@@ -56,9 +58,6 @@ function timeAt(a: Airport) {
   };
 }
 
-interface Camera extends Spot {
-  zoom: number;
-}
 interface Props {
   legs: Leg[];
   days: ISODate[];
@@ -161,8 +160,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const next = ahead[done];
 
   const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
-  const move = useRef<{ from: Camera; to: Camera; start: number; ms: number; dip: number } | null>(null);
+  const move = useRef<{ at: (k: number) => Camera; start: number; ms: number } | null>(null);
   const spin = useRef({ lat: 0, lon: 0 });
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
   /** `dpr`: the Earth's sharpness, lower while a slow device turns it; `full`: what the screen can show. */
   const size = useRef({ w: 1, h: 1, dpr: 1, full: 1 });
   /** When the camera last moved. */
@@ -171,22 +171,36 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const paint = useRef<(now: number) => boolean>(() => false);
 
   const goTo = (s: Spot, zoom: number, ms = 1100) => {
-    const c = cam.current;
     spin.current = { lat: 0, lon: 0 };
-    // the short way round
-    const lon = c.lon + ((((s.lon - c.lon + 180) % 360) + 360) % 360) - 180;
-    const to = { lat: Math.max(-85, Math.min(85, s.lat)), lon, zoom };
+    const to = { lat: keepLat(s.lat), lon: s.lon, zoom };
     if (still()) cam.current = to;
     else {
-      // a long way from close by: up first, then down again
-      const far = Math.hypot(to.lat - c.lat, to.lon - c.lon);
-      const dip = Math.min(1, far / 60) * Math.max(0, Math.log(Math.min(c.zoom, zoom) / 1.2));
-      move.current = { from: { ...c }, to, start: performance.now(), ms: ms * (1 + dip / 2), dip };
+      const { at, dip } = glide(cam.current, to);
+      const deep = Math.abs(Math.log(zoom / cam.current.zoom));
+      move.current = { at, start: performance.now(), ms: Math.max(ms * (1 + dip / 2.5), Math.min(3200, deep * 620)) };
     }
     wake.current();
   };
 
   const radius = (zoom: number) => Math.min(size.current.w, size.current.h) * 0.43 * zoom;
+
+  /** Closer or farther, the ground under a point of the screen stays under it. */
+  const toward = (e: { clientX: number; clientY: number }, k: number) => {
+    const box = stage.current!.getBoundingClientRect();
+    const c = cam.current;
+    const most = Math.max(c.zoom, deepest(c));
+    const unit = radius(1);
+    const zoom = Math.max(FARTHEST, Math.min(most, c.zoom * k));
+    cam.current = zoomAt(c, zoom, (e.clientX - box.x - box.width / 2) / unit, -(e.clientY - box.y - box.height / 2) / unit);
+  };
+  /** Turns the ball with the finger; says by how much. */
+  const pan = (dx: number, dy: number) => {
+    const c = cam.current;
+    const k = 180 / Math.PI / radius(c.zoom);
+    const turn = { lon: (-dx * k) / Math.max(0.3, Math.cos((c.lat * Math.PI) / 180)), lat: dy * k };
+    cam.current = { lat: keepLat(c.lat + turn.lat), lon: c.lon + turn.lon, zoom: c.zoom };
+    return turn;
+  };
 
   // what one picture looks like; says whether another one has to follow
   paint.current = (now) => {
@@ -195,19 +209,17 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const m = move.current;
     if (m) {
       const t = Math.min(1, Math.max(0, (now - m.start) / m.ms));
-      const k = ease(t);
-      const mix = (a: number, b: number) => a + (b - a) * k;
-      cam.current = {
-        lat: mix(m.from.lat, m.to.lat),
-        lon: mix(m.from.lon, m.to.lon),
-        zoom: m.from.zoom * (m.to.zoom / m.from.zoom) ** k * Math.exp(-m.dip * Math.sin(Math.PI * k)),
-      };
+      cam.current = m.at(ease(t));
       if (t === 1) move.current = null;
       again = true;
-    } else if (Math.hypot(spin.current.lat, spin.current.lon) > 0.01) {
+    } else if (Math.hypot(spin.current.lat, spin.current.lon) * cam.current.zoom > 0.01) {
       cam.current.lon += spin.current.lon;
-      cam.current.lat = Math.max(-85, Math.min(85, cam.current.lat + spin.current.lat));
+      cam.current.lat = keepLat(cam.current.lat + spin.current.lat);
       spin.current = { lat: spin.current.lat * 0.9, lon: spin.current.lon * 0.9 };
+      again = true;
+    } else if (!fingers.current.size && cam.current.zoom > deepest(cam.current) * 1.5) {
+      // past the edge of the sharp pictures: back up to where the ground is sharp again
+      goTo(cam.current, deepest(cam.current), 700);
       again = true;
     }
     const c = cam.current;
@@ -219,7 +231,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const key = [place, w, h, dpr, Math.floor(Date.now() / 6e4)].join();
     if (key !== drawn.current) {
       drawn.current = key;
-      ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, view, vecOf(sunAt(new Date())));
+      ball.current?.draw([(w / 2) * dpr, (h / 2) * dpr], r * dpr, c, vecOf(sunAt(new Date())));
       if (ball.current?.busy()) {
         drawn.current = '';
         again = true;
@@ -228,7 +240,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       if (b) {
         b.setTransform(dpr, 0, 0, dpr, 0, 0);
         b.clearRect(0, 0, w, h);
-        const strong = Math.max(0, Math.min(1, (c.zoom - 1.1) / 1.2));
+        // from very close by they would lie beside what the pictures show
+        const strong = Math.max(0, Math.min(1, (c.zoom - 1.1) / 1.2)) * Math.max(0, Math.min(1, (90 - c.zoom) / 50));
         if (strong) {
           const wide = Math.min(1.2, Math.hypot(w, h) / 2 / r);
           b.beginPath();
@@ -290,18 +303,20 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     };
     g.lineCap = 'round';
     g.lineJoin = 'round';
+    // from very close by the signs of the runways take the place of dots and routes
+    const signs = Math.max(0, Math.min(1, (c.zoom - 110) / 60));
     // from close by the routes step back, so the ground shows; the ones of the airport you tapped stay clear
-    const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom));
+    const thin = Math.max(0.3, Math.min(1, 1.5 / c.zoom)) * Math.max(0, Math.min(1, (160 - c.zoom) / 100));
     // many routes from far away: the older ones only as a fine net, so the Earth stays in view
     const net = Math.max(0.35, Math.min(1, 20 / Math.max(1, routes.length)));
-    for (const x of routes) {
+    for (const x of thin ? routes : []) {
       const off = sel && x.from !== sel && x.to !== sel;
       const soft = thin * (x.late ? 1 : net);
       line(x.way);
-      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 : 0.13 * soft})`;
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 * Math.min(1, thin * 4) : 0.13 * soft})`;
       g.lineWidth = 4 + Math.min(4, x.times);
       g.stroke();
-      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 * Math.min(1, thin * 4) : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
       g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
       g.stroke();
     }
@@ -310,7 +325,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         line(x.way);
         g.setLineDash(x.flown ? [] : [2, 7]);
         g.strokeStyle = GOLD;
-        g.globalAlpha = sel && x.from !== sel && x.to !== sel ? 0.25 : 1;
+        g.globalAlpha = (sel && x.from !== sel && x.to !== sel ? 0.25 : 1) * (1 - signs);
         g.lineWidth = 2.2;
         g.stroke();
         g.setLineDash([]);
@@ -328,7 +343,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       (HUB_CODES.includes(d.a.code) ? 1e4 : 0) +
       d.been;
     dots.sort((p, q) => rank(q) - rank(p));
-    for (const d of [...dots].reverse()) {
+    for (const d of signs ? [] : [...dots].reverse()) {
       const gold = d.a === wish?.to || (replay == null && today?.stops.includes(d.a));
       const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : c.zoom < 1.3 ? 2.2 : 3;
       g.beginPath();
@@ -355,11 +370,44 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       }
     }
     const taken: { x: number; y: number; w: number }[] = [];
-    for (const d of dots) {
+    if (signs)
+      for (const f of fields) {
+        const mid = at(vecOf(f));
+        if (!mid.seen || Math.hypot(mid.x - w / 2, mid.y - h / 2) > w + h) continue;
+        g.globalAlpha = signs;
+        g.font = '700 12px Inter, system-ui, sans-serif';
+        g.textAlign = 'center';
+        for (const { ends } of f.runways) {
+          const [p, q] = ends.map((e) => at(vecOf(e)));
+          const long = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+          [p, q].forEach((e, i) => {
+            const o = i ? p : q;
+            // outside the threshold, like the signs at the holding point: white on red
+            const [x, y] = [e.x + ((e.x - o.x) / long) * 20, e.y + ((e.y - o.y) / long) * 16];
+            if (x < 0 || x > w || y < 0 || y > h) return;
+            const wide = g.measureText(ends[i].name).width + 10;
+            if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 && Math.abs(t.y - y) < 18)) return;
+            g.fillStyle = '#c3202b';
+            g.strokeStyle = 'rgba(255,255,255,.9)';
+            g.lineWidth = 1.2;
+            g.beginPath();
+            g.roundRect(x - wide / 2, y - 9, wide, 18, 3);
+            g.fill();
+            g.stroke();
+            g.fillStyle = '#fff';
+            g.fillText(ends[i].name, x, y + 4.3);
+            taken.push({ x, y, w: wide });
+          });
+        }
+        g.globalAlpha = 1;
+      }
+    for (const d of signs ? [] : dots) {
       const main = rank(d) >= 1e4;
       if (!main && c.zoom < (d.been ? 1.15 : 2)) continue;
+      // from closer by the towns have their own names
+      const text = c.zoom > 26 ? d.a.code : d.a.city;
       g.font = `${main ? 650 : 500} 13px Inter, system-ui, sans-serif`;
-      const wide = g.measureText(d.a.city).width;
+      const wide = g.measureText(text).width;
       const x = Math.max(wide / 2 + 6, Math.min(w - wide / 2 - 6, d.x));
       const y = d.y + 18;
       if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 6 && Math.abs(t.y - y) < 17)) continue;
@@ -367,13 +415,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.textAlign = 'center';
       g.lineWidth = 3.5;
       g.strokeStyle = 'rgba(4,12,28,.85)';
-      g.strokeText(d.a.city, x, y);
+      g.strokeText(text, x, y);
       g.fillStyle = d.been || main ? '#fff' : 'rgba(255,255,255,.72)';
-      g.fillText(d.a.city, x, y);
+      g.fillText(text, x, y);
     }
 
     // countries and seas, where there is room between the airports
-    if (c.zoom > 1.25) {
+    if (c.zoom > 1.25 && c.zoom < 60) {
       g.textAlign = 'center';
       for (const x of names.current) {
         if (c.zoom < [0, 1.25, 1.6, 2.2, 3, 4.2, 7.5][x.rank]) continue;
@@ -418,7 +466,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       g.textAlign = 'left';
       g.font = '500 11.5px Inter, system-ui, sans-serif';
       for (const x of cities.current) {
-        if (c.zoom < [0, 2.4, 3.2, 4.4, 6][x.rank]) break;
+        if (c.zoom < [0, 2.4, 3.2, 4.4, 6, 16, 26][x.rank]) break;
         const p = at(x.v);
         if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
         const wide = g.measureText(x.name).width + 9;
@@ -545,8 +593,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       move.current = null;
-      const c = cam.current;
-      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, c.zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))));
+      toward(e, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)));
       wake.current();
     };
     el.addEventListener('wheel', wheel, { passive: false });
@@ -569,7 +616,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
       const l = legs[Math.floor(t)];
       const to = spotOf(between(vecOf(l.from), vecOf(l.to), t % 1));
       const c = cam.current;
-      const dl = ((((to.lon - c.lon + 180) % 360) + 360) % 360) - 180;
+      const dl = shortWay(to.lon - c.lon);
       cam.current = { lat: c.lat + (to.lat - c.lat) * 0.04, lon: c.lon + dl * 0.04, zoom: c.zoom + (1.1 - c.zoom) * 0.05 };
       setReplay(Math.max(0.001, t));
       id = requestAnimationFrame(step);
@@ -582,7 +629,6 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   const stop = useRef(() => {});
   useEffect(() => () => stop.current(), []);
 
-  const fingers = useRef(new Map<number, { x: number; y: number }>());
   const drag = useRef({ far: 0, t: 0 });
   const down = (e: Pointer) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -596,18 +642,15 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     if (!was) return;
     const all = [...fingers.current.entries()];
     const now = { x: e.clientX, y: e.clientY };
-    const c = cam.current;
     if (all.length === 2) {
       const other = all.find(([id]) => id !== e.pointerId)![1];
       const gap = (p: typeof now) => Math.hypot(p.x - other.x, p.y - other.y);
-      c.zoom = Math.max(FARTHEST, Math.min(NEAREST, (c.zoom * gap(now)) / Math.max(20, gap(was))));
+      pan((now.x - was.x) / 2, (now.y - was.y) / 2);
+      toward({ clientX: (now.x + other.x) / 2, clientY: (now.y + other.y) / 2 }, gap(now) / Math.max(20, gap(was)));
       drag.current.far = 99;
     } else if (all.length === 1) {
-      const k = 180 / Math.PI / radius(c.zoom);
       const [dx, dy] = [now.x - was.x, now.y - was.y];
-      const turn = { lon: (-dx * k) / Math.max(0.3, Math.cos((c.lat * Math.PI) / 180)), lat: dy * k };
-      c.lon += turn.lon;
-      c.lat = Math.max(-85, Math.min(85, c.lat + turn.lat));
+      const turn = pan(dx, dy);
       spin.current = still() ? { lat: 0, lon: 0 } : turn;
       drag.current.far += Math.hypot(dx, dy);
       drag.current.t = e.timeStamp;
@@ -636,10 +679,11 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
   };
   const zoom = (k: number) => {
     const c = cam.current;
-    goTo(c, Math.max(FARTHEST, Math.min(NEAREST, c.zoom * k)), 350);
+    goTo(c, Math.max(FARTHEST, Math.min(Math.max(c.zoom, deepest(c)), c.zoom * k)), 350);
   };
   const keys = (e: React.KeyboardEvent) => {
-    const by = { ArrowLeft: [0, -12], ArrowRight: [0, 12], ArrowUp: [12, 0], ArrowDown: [-12, 0] }[e.key];
+    const d = 12 / Math.max(1, cam.current.zoom / 1.5);
+    const by = { ArrowLeft: [0, -d], ArrowRight: [0, d], ArrowUp: [d, 0], ArrowDown: [-d, 0] }[e.key];
     if (by) {
       e.preventDefault();
       goTo({ lat: cam.current.lat + by[0], lon: cam.current.lon + by[1] }, cam.current.zoom, 250);
@@ -650,6 +694,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
     goTo(a, Math.max(3.2, Math.min(5, cam.current.zoom)), 1500);
     side.current?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
   };
+
+  /** Down to an airport until its runways fill the picture. */
+  const land = (a: Airport) => {
+    const f = fields.find((x) => x.code === a.code)!;
+    goTo(f, 0.9 / (0.43 * ((f.high * Math.PI) / 180)), 1500);
+  };
+  const field = sel && fields.find((x) => x.code === sel.code);
 
   // the page of the newest stamp lies open
   const lastNew = useMemo(() => passport(legs).stamps.at(-1)?.continent, [legs]);
@@ -679,16 +730,23 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
         onPointerUp={lift}
         onPointerCancel={lift}
         onKeyDown={keys}
+        onDoubleClick={(e) => {
+          const was = cam.current;
+          toward(e, 2.5);
+          const to = cam.current;
+          cam.current = was;
+          goTo(to, to.zoom, 450);
+        }}
       >
         <canvas ref={earth} />
         <canvas ref={ground} />
         <canvas ref={air} />
       </div>
       <div className="gl-tools">
-        <button type="button" onClick={() => zoom(1.5)} aria-label="Closer">
+        <button type="button" onClick={() => zoom(2)} aria-label="Closer">
           <Icon name="plus" />
         </button>
-        <button type="button" onClick={() => zoom(1 / 1.5)} aria-label="Farther away">
+        <button type="button" onClick={() => zoom(1 / 2)} aria-label="Farther away">
           <span aria-hidden="true">−</span>
         </button>
         {legs.length > 2 && !still() && (
@@ -762,6 +820,18 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
                     : 'Finish every set of a day and you choose the next destination.'}
                 </p>
               )}
+              {field && field.runways.length > 0 && (
+                <p className="gl-rwy">
+                  <span className="gl-dim">
+                    {field.runways.length === 1 ? 'Runway' : 'Runways'}{' '}
+                    {field.runways.map((x) => x.ends.map((e) => e.name).join('/')).join(', ')}, {field.runways.length > 1 && 'longest '}
+                    {n(Math.max(...field.runways.map((x) => x.metres)))} m
+                  </span>
+                  <button type="button" className="gl-show" onClick={() => land(sel)}>
+                    See it from above
+                  </button>
+                </p>
+              )}
               {sel !== home && <LegNav key={sel.code} leg={{ from: home, to: sel }} />}
             </>
           ) : wish ? (
@@ -831,7 +901,9 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
           );
         })}
         <p className="gl-dim gl-by">
-          {plain ? 'This browser cannot show the Earth itself, only the flights.' : 'Day and night as they are right now. Pictures: NASA.'}
+          {plain
+            ? 'This browser cannot show the Earth itself, only the flights.'
+            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}
         </p>
       </aside>
     </dialog>

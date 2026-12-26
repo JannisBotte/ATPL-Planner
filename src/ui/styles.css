@@ -8907,6 +8907,9 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   border-radius: 10px;
   background: rgb(255 255 255 / 0.08);
 }
+.globe .gl-rwy {
+  margin: 8px 0 12px;
+}
 .gl-part {
   border-top: 1px solid rgb(255 255 255 / 0.1);
 }
