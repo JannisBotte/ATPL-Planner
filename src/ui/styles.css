@@ -311,9 +311,11 @@ a.btn {
   text-decoration: none;
   color: var(--ink);
 }
-button:hover,
-a.btn:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  button:hover,
+  a.btn:hover {
+    background: var(--surface-2);
+  }
 }
 button.pri,
 a.btn.pri {
@@ -2257,10 +2259,6 @@ textarea:focus {
 }
 /* no hover look left behind after a tap */
 @media (hover: none) {
-  button:hover:not(.pri):not(.ghost):not([aria-pressed='true']),
-  a.btn:hover:not(.pri) {
-    background: var(--surface);
-  }
   button.ghost:hover,
   .seg button:hover:not([aria-pressed='true']) {
     background: transparent;
@@ -9160,11 +9158,11 @@ details.had-ask {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 10px;
-  margin: 0 0 12px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
-.licence li a {
+.licence li:not(.lic-key) a {
   display: grid;
   gap: 8px;
   align-content: space-between;
@@ -9175,7 +9173,7 @@ details.had-ask {
   color: var(--ink);
   text-decoration: none;
 }
-.licence li a:hover {
+.licence li:not(.lic-key) a:hover {
   background: var(--surface-2);
 }
 .licence .open a {
@@ -9227,6 +9225,13 @@ details.had-ask {
 .lic-stamp small {
   font-size: 12px;
 }
+/* what the stamps mean fills the last row */
+.lic-key {
+  align-self: center;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
 .lic-way {
   height: 5px;
   margin-bottom: 6px;
@@ -9245,13 +9250,16 @@ details.had-ask {
   .licence ul {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
+  .lic-key {
+    grid-column: span 2;
+  }
 }
 @media (max-width: 620px) {
   .licence ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
   }
-  .licence li a {
+  .licence li:not(.lic-key) a {
     min-height: 84px;
     padding: 9px;
   }
