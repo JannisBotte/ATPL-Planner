@@ -151,6 +151,24 @@ describe('parts with entries of their own', () => {
     for (const m of both(ipad, laptop)) expect(m.settings.dayMinutes).toEqual({ '2027-01-13': 120, '2027-01-14': 45 });
   });
 
+  it('keeps a flight wish, a learning switch and a study time changed on different devices', () => {
+    const ipad = set(start, T(3), {
+      motivation: { requests: [{ to: 'KJFK', at: 3, full: 2 }] },
+      learn: { pace: false },
+      dayProfiles: { ...start.settings.dayProfiles, school: 60 },
+    });
+    const laptop = set(start, T(4), {
+      motivation: { why: 'My own cockpit' },
+      learn: { memory: false },
+      dayProfiles: { ...start.settings.dayProfiles, off: 90 },
+    });
+    for (const m of both(ipad, laptop)) {
+      expect(m.settings.motivation).toEqual({ why: 'My own cockpit', requests: [{ to: 'KJFK', at: 3, full: 2 }] });
+      expect(m.settings.learn).toEqual({ pace: false, memory: false });
+      expect(m.settings.dayProfiles).toEqual({ ...start.settings.dayProfiles, school: 60, off: 90 });
+    }
+  });
+
   it('keeps an exam added on one device and a score entered on the other', () => {
     const exam = (id: string, date: string) =>
       ({ id, kind: 'pt', name: id, date, endDate: date, prepDays: 3, subjects: ['050'] }) as unknown as PlannerState['exams'][number];
