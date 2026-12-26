@@ -6,8 +6,8 @@ import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
 import Icon from './Icon';
 
-/** Badges reached since you last looked, said once on Today. Older ones (and all of them the first time) count as seen. */
-export default function NewBadges() {
+/** Badges reached since you last looked. Older ones (and all of them the first time) count as seen. */
+export function useFreshBadges() {
   const s = usePlanner();
   const m = s.settings.motivation;
   const setMotivation = useStore((x) => x.setMotivation);
@@ -24,8 +24,14 @@ export default function NewBadges() {
     if (!on || (seen && !stale.length)) return;
     setMotivation({ seen: [...(seen ?? []), ...stale] });
   }, [on, seen, stale, setMotivation]);
-  if (!on || !seen) return null;
-  const fresh = all.filter((b) => !seen.includes(b.id) && !stale.includes(b.id));
+  const fresh = on && seen ? all.filter((b) => !seen.includes(b.id) && !stale.includes(b.id)) : [];
+  return { fresh, gotIt: () => setMotivation({ seen: [...(seen ?? []), ...fresh.map((b) => b.id)] }) };
+}
+
+/** What is new, said once at the top of the Logbook. */
+export default function NewBadges() {
+  const s = usePlanner();
+  const { fresh, gotIt } = useFreshBadges();
   if (!fresh.length) return null;
   const rank = [...fresh].reverse().find((b) => b.kind === 'rank');
   const next = rank ? rankOf(s).next : null;
@@ -62,7 +68,7 @@ export default function NewBadges() {
           ))}
         </p>
       </div>
-      <button type="button" className="ghost sm" onClick={() => setMotivation({ seen: [...seen, ...fresh.map((b) => b.id)] })}>
+      <button type="button" className="ghost sm" onClick={gotIt}>
         Nice
       </button>
     </section>

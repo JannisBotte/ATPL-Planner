@@ -20,28 +20,13 @@ const place = (t: Timeline) => {
   return (d: string) => (Math.min(Math.max(daysBetween(t.start, d), 0), span) / span) * 100;
 };
 
-/** The route of the small flight plan: flown up to today, planned (dashed) after it, the aircraft at today. */
-function MiniTrack({ t }: { t: Timeline }) {
-  const now = today();
-  const x = now < t.start ? 0 : now > t.end ? 100 : place(t)(now);
-  return (
-    <div className="tl-track" aria-hidden="true">
-      <span className="tl-flown" style={{ width: `${x}%` }} />
-      <span className="tl-planned" style={{ left: `${x}%` }} />
-      <span className="tl-plane" style={{ left: `${x}%` }}>
-        <Icon name="plane" />
-      </span>
-    </div>
-  );
-}
-
 /** The sections as a band, under the route. */
-function Bar({ t, small }: { t: Timeline; small?: boolean }) {
+function Bar({ t }: { t: Timeline }) {
   const at = place(t);
   const span = daysBetween(t.start, t.end) + 1;
   const now = today();
   return (
-    <div className={`tl-bar${small ? ' small' : ''}`}>
+    <div className="tl-bar">
       {t.sections.map((s) => {
         const w = ((daysBetween(s.from, s.to) + 1) / span) * 100;
         return (
@@ -60,18 +45,6 @@ function Bar({ t, small }: { t: Timeline; small?: boolean }) {
 /** How far through the course you are, as a share of its days. */
 export const courseShare = (t: Timeline) =>
   Math.min(1, Math.max(0, (daysBetween(t.start, today()) + 1) / (daysBetween(t.start, t.end) + 1)));
-
-/** A small route of the course for Today's figures. */
-export function MiniTimeline({ state }: { state: PlannerState }) {
-  const t = useMemo(() => timeline(state), [state]);
-  if (!t) return null;
-  return (
-    <Link to="/calendar" className="tl-mini" aria-label={`Flight plan: ${Math.round(courseShare(t) * 100)} % of the way`}>
-      <MiniTrack t={t} />
-      <Bar t={t} small />
-    </Link>
-  );
-}
 
 const short = (d: string) => fmtDate(d, { day: 'numeric', month: 'short' });
 const when = (a: string, b?: string) => (b && b !== a ? `${short(a)} – ${short(b)}` : short(a));

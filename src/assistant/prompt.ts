@@ -7,6 +7,7 @@ export const LINKS: Record<string, string> = {
   '/calendar': 'Calendar',
   '/subjects': 'Progress',
   '/history': 'History',
+  '/logbook': 'Logbook',
   '/add': 'Add a result',
   '/exams': 'Exams',
   '/timetable': 'Timetable',

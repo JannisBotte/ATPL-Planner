@@ -17,17 +17,11 @@ const Port = ({ port }: { port: Airport }) => (
   </span>
 );
 
-/** Today's flights in one quiet line, one per set: where you start, the stops, where the day ends. A tap opens the map. */
-export default function FlightRow({ flight, open, onToggle }: { flight: Flight; open: boolean; onToggle: () => void }) {
+/** Today's flights in one quiet line, one per set: where you start, the stops, where the day ends. */
+export default function FlightRow({ flight }: { flight: Flight }) {
   const p = flight.done / flight.sets;
   return (
-    <button
-      type="button"
-      className={`flight${p === 1 ? ' landed' : ''}`}
-      aria-expanded={open}
-      title={open ? 'Close the flight map' : 'Open the flight map'}
-      onClick={onToggle}
-    >
+    <div className={`flight${p === 1 ? ' landed' : ''}`} role="group" aria-label="Today’s flights">
       <Port port={flight.stops[0]} />
       <span className="fl-mid">
         <span className="fl-way" style={{ ['--p' as string]: `${p * 100}%` }} aria-hidden="true">
@@ -47,6 +41,6 @@ export default function FlightRow({ flight, open, onToggle }: { flight: Flight; 
         <small className="fl-say">{status(flight)}</small>
       </span>
       <Port port={flight.stops[flight.sets]} />
-    </button>
+    </div>
   );
 }

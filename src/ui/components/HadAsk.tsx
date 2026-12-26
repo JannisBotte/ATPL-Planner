@@ -127,13 +127,18 @@ export default function HadAsk({ date }: { date: ISODate }) {
   }, [s, date]);
   if (!unsure && !lessons.length) return null;
   return (
-    <section className="callout had-ask" aria-label="What class covered">
-      <Icon name="school" />
+    <details className="had-ask">
+      <summary>
+        <Icon name="school" />
+        <span>
+          <b>What has class covered?</b> <span className="mut">{SUBJECT[unsure?.[0] ?? lessons[0].subject!].short}</span>
+        </span>
+      </summary>
       {unsure ? (
         <UnsureTopics key={unsure[0]} subject={unsure[0]} topics={unsure[1]} />
       ) : (
         <LessonAsk key={lessons[0].id} entry={lessons[0]} more={lessons.slice(1)} />
       )}
-    </section>
+    </details>
   );
 }

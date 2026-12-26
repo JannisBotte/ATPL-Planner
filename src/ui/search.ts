@@ -52,6 +52,7 @@ export const PLACES: Place[] = [
   { title: 'Today', where: 'Page', to: '/', words: 'plan sets now tick done timer start small home' },
   { title: 'Calendar', where: 'Page', to: '/calendar', words: 'weeks month plan coming days schedule' },
   { title: 'Progress', where: 'Page', to: '/subjects', words: 'subjects scores coverage exam ready readiness statistics stats' },
+  { title: 'Logbook', where: 'Page', to: '/logbook', words: 'flights map globe world passport rank badges momentum streak motivation' },
   { title: 'Needs work', where: 'Progress', to: '/subjects?show=work', id: 'find-weak', words: 'weak topics lowest scores worst' },
   {
     title: 'Pace and habits',

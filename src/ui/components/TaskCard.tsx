@@ -18,7 +18,6 @@ import { encodeSet } from '../../shared/prepareCode';
 import { compareVersions, useExtensionInfo } from '../version';
 
 /** On a phone the reason waits behind a line, so the steps and the save form stay close. */
-const narrow = typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 560px)').matches;
 import { BANK_TIP, MODE_TIP, TIP } from '../tips';
 import { BREAK_MIN, breakDue, clock, elapsedMs, goalReached, minutesOf, useTimer } from '../timer';
 
@@ -475,11 +474,10 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           ) : (
             steps
           )}
-          {!(note && !log) && !narrow && why}
           <div className="task-tools">
             {canSave && !finished && <TimerRow date={date} taskId={task.id} />}
             <TopicNotes topics={task.topics} />
-            {!(note && !log) && narrow && (
+            {!(note && !log) && (
               <details className="why-fold">
                 <summary>Why today</summary>
                 {why}

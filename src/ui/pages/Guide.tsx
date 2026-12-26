@@ -140,18 +140,16 @@ export default function Guide() {
                 write under Settings › Motivation.
               </li>
               <li>
-                <b>Today’s flights</b> on top of Momentum: every set done is a flight, out from a hub and back like an airline crew’s
-                roster. Tap the line for the map of your network: short hops first, then all of Europe, then long haul.{' '}
-                <b>Open the globe</b> shows the whole world to turn and zoom (the closer you come, the more you see), with day and night as
-                they are now, your passport with a stamp for each country, and all your flights again as a replay. Finish every set of a day
-                and you choose the next destination there.
+                <b>Your flights</b> are a small card beside the sets (below them on a phone): every set done is a flight, out from a hub and
+                back like an airline crew’s roster. It shows the next one, your rank and your days in a row; tap it for the{' '}
+                <Link to="/logbook">Logbook</Link>. Finish every set of a day and you choose the next destination there.
               </li>
               <li>
-                <b>Momentum</b>, the dark blue band near the top of Today, shows your rank on the way to the captain’s seat (Cadet, Student
-                pilot, First solo … Captain, by questions answered), how far the next rank is and what today’s sets add, and your days this
-                week. Tap it for the climb through all ranks, the logbook of the last 4 weeks (rest days keep your run, a day without
-                practice ends it), your badges and the next ones. After each set it says for a moment what the set added; a new badge or
-                rank is said once at the top of Today. Switch it all off under Settings › Motivation.
+                The <b>Logbook</b> has the map of your network, <b>Open the globe</b> (the whole world to turn and zoom, with day and night
+                as they are now, a passport stamp for each country and all your flights again as a replay), your rank on the way to the
+                captain’s seat (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4 weeks (rest days keep your
+                run, a day without practice ends it) and your badges. After each set Today says for a moment what it added. Switch it all
+                off under Settings › Motivation.
               </li>
             </ol>
             <div className="tip">

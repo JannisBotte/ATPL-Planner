@@ -1,27 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { fmtDate } from '../../domain/dates';
 import type { DayPlan, ISODate } from '../../domain/types';
-import {
-  badges,
-  currentRun,
-  fullDays,
-  longestRun,
-  nextGoals,
-  rankOf,
-  RANKS,
-  studyChain,
-  type Badge,
-  type BadgeKind,
-  type ChainDay,
-  type Goal,
-  type Rank,
-} from '../../engine/momentum';
-import { flightDays, flightOf, flightsTo, legsFlown, mayChoose } from '../../engine/flights';
-import { doneIds } from '../../engine/setDone';
-import { countryOf } from '../../engine/passport';
+import { RANKS, type Badge, type BadgeKind, type ChainDay, type Goal, type Rank } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
+import { days, useMomentum } from './FlightCard';
 import FlightMap from './FlightMap';
 import FlightRow from './FlightRow';
 import Icon, { type IconName } from './Icon';
@@ -29,7 +14,6 @@ import Icon, { type IconName } from './Icon';
 const Globe = lazy(() => import('./Globe'));
 
 const n = (x: number) => x.toLocaleString('en-GB');
-const days = (x: number) => `${x} ${x === 1 ? 'day' : 'days'}`;
 const BADGE_ICON: Record<BadgeKind, IconName> = { rank: 'wings', run: 'plane', days: 'calendar', questions: 'today', clean: 'check' };
 const SHOWN = 6;
 
@@ -135,80 +119,24 @@ function Earned({ all }: { all: Badge[] }) {
   );
 }
 
-/** Said for a moment when a result of today comes in: what it added and what is left to the next rank. */
-function Gain({ today, rank, run, stamp }: { today: number; rank: Rank; run: number; stamp: string | null }) {
-  const before = useRef(today);
-  const [gain, setGain] = useState<{ q: number; first: boolean } | null>(null);
-  useEffect(() => {
-    const was = before.current;
-    before.current = today;
-    if (today > was) setGain({ q: today - was, first: was === 0 });
-  }, [today]);
-  useEffect(() => {
-    if (!gain) return;
-    const id = setTimeout(() => setGain(null), 5000);
-    return () => clearTimeout(id);
-  }, [gain]);
-  return (
-    <div className="mo-gain-wrap" role="status">
-      {gain && (
-        <p className="mo-gain" onClick={() => setGain(null)}>
-          <Epaulette level={rank.level} />
-          <span>
-            <b>+{n(gain.q)} questions</b>
-            <span>
-              {stamp
-                ? `New stamp in your passport: ${stamp}`
-                : gain.first && run > 1
-                  ? `${days(run)} in a row`
-                  : rank.next
-                    ? `${n(rank.next.left)} to ${rank.next.name}`
-                    : 'Well flown, Captain'}
-            </span>
-          </span>
-        </p>
-      )}
-    </div>
-  );
-}
-
-/**
- * Keeping going, near the top of Today: your rank, the way to the next one with what today's sets add, and this
- * week's days. Unfolded: the climb through all ranks, the logbook of four weeks and the badges.
- */
-export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISODate }) {
+/** The Logbook page's content: today's flights on the map, the rank and the way to the next, the last weeks, badges. */
+export default function MomentumDetails({ plan, date, globeOpen }: { plan: DayPlan; date: ISODate; globeOpen: boolean }) {
   const s = usePlanner();
   const setMotivation = useStore((x) => x.setMotivation);
-  const [open, setOpen] = useState(false);
-  const [globe, setGlobe] = useState(false);
-  const on = s.settings.motivation?.game !== false;
-  const data = useMemo(() => {
-    if (!on || !s.logs.length) return null;
-    const done = doneIds(s.logs, date, plan.tasks);
-    const weeks = studyChain(s, date, 4);
-    const legs = legsFlown(s, date);
-    const full = fullDays(s, date);
-    const last = legs.at(-1);
-    const country = last && countryOf(last.to);
-    return {
-      rank: rankOf(s),
-      weeks,
-      run: currentRun(s, date),
-      best: longestRun(s, date),
-      all: badges(s, date),
-      goals: nextGoals(s, date),
-      flight: flightOf(s, plan),
-      legs,
-      days: flightDays(s, date),
-      full,
-      wish: flightsTo(s, legs.length),
-      free: mayChoose(s, full, legs.length),
-      // the country of the last landing, if it was the first one there
-      stamp: country && !legs.slice(0, -1).some((l) => countryOf(l.to) === country) ? country.name : null,
-      ahead: plan.tasks.filter((t) => t.mode !== 'preview' && !done.has(t.id)).reduce((a, t) => a + t.questions, 0),
-    };
-  }, [s, date, on, plan]);
-  if (!data) return null;
+  const [globe, setGlobe] = useState(globeOpen);
+  const data = useMomentum(plan, date);
+  if (!data)
+    return (
+      <p className="card">
+        {s.settings.motivation?.game === false ? (
+          <>
+            Flights, rank and badges are switched off. Turn them on under <Link to="/settings#set-motivation">Settings</Link>.
+          </>
+        ) : (
+          'Your first set done is your first flight. It shows here.'
+        )}
+      </p>
+    );
   const { rank, weeks, run, best, all, goals, ahead, flight, legs, wish, free } = data;
   const week = weeks[weeks.length - 1];
   const today = week.find((d) => d.date === date);
@@ -217,19 +145,8 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
   const aheadPct = Math.min(100 - pct, (ahead / span) * 100);
   const promoted = !!rank.next && ahead >= rank.next.left;
   return (
-    <section className={`momentum${open ? ' open' : ''}`} aria-label="Momentum">
-      {flight && <FlightRow flight={flight} open={open} onToggle={() => setOpen(!open)} />}
-      {/* the reward of a full day, right where the last flight lands */}
-      {free && !open && flight?.done === flight?.sets && (
-        <button type="button" className="fl-choose" onClick={() => setGlobe(true)}>
-          <Icon name="globe" />
-          <span>
-            <b>Full day!</b> Choose where you fly next
-          </span>
-          <Icon name="chevron" />
-        </button>
-      )}
-      <button type="button" className="mo-strip" aria-expanded={open} onClick={() => setOpen(!open)}>
+    <div className="logbook">
+      <section className="mo-strip" aria-label="Your rank">
         <Epaulette level={rank.level} />
         <span className="mo-who">
           <small>
@@ -274,45 +191,46 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
             )}
           </small>
         </span>
-        <Icon name="chevron" className="icon mo-chev" label={open ? 'Less' : 'More'} />
-      </button>
-      {open && (
-        <div className="mo-more">
-          {(flight || legs.length > 0) && <FlightMap legs={legs} today={flight} wish={wish} free={free} onGlobe={() => setGlobe(true)} />}
-          <div>
-            <div className="mo-head">
-              <h2>Your climb</h2>
-              <span className="sm mut">{n(rank.questions)} questions answered</span>
-            </div>
-            <Ladder rank={rank} />
-          </div>
-          <div className="mo-two">
-            <div>
-              <div className="mo-head">
-                <h2>Logbook</h2>
-                <span className="sm mut">last 4 weeks{best > 1 && ` · longest run ${days(best)}`}</span>
-              </div>
-              <Logbook weeks={weeks} />
-              <p className="mo-key sm mut">
-                <i className="s1" />
-                <i className="s2" />
-                <i className="s3" />
-                <i className="s4" /> more questions
-                <i className="rest" /> rest day
-              </p>
-            </div>
-            <div>
-              <div className="mo-head">
-                <h2>Badges</h2>
-                <span className="sm mut">{all.length} earned</span>
-              </div>
-              <Goals goals={goals} />
-              {all.length > 0 && <Earned all={all} />}
-            </div>
-          </div>
-        </div>
+      </section>
+      {(flight || legs.length > 0) && (
+        <section className="card">
+          {flight && <FlightRow flight={flight} />}
+          <FlightMap legs={legs} today={flight} wish={wish} free={free} onGlobe={() => setGlobe(true)} />
+        </section>
       )}
-      <Gain today={today?.questions ?? 0} rank={rank} run={run} stamp={data.stamp} />
+      <section className="card">
+        <div>
+          <div className="mo-head">
+            <h2>Your climb</h2>
+            <span className="sm mut">{n(rank.questions)} questions answered</span>
+          </div>
+          <Ladder rank={rank} />
+        </div>
+      </section>
+      <div className="mo-two">
+        <section className="card">
+          <div className="mo-head">
+            <h2>Last 4 weeks</h2>
+            {best > 1 && <span className="sm mut">longest run {days(best)}</span>}
+          </div>
+          <Logbook weeks={weeks} />
+          <p className="mo-key sm mut">
+            <i className="s1" />
+            <i className="s2" />
+            <i className="s3" />
+            <i className="s4" /> more questions
+            <i className="rest" /> rest day
+          </p>
+        </section>
+        <section className="card">
+          <div className="mo-head">
+            <h2>Badges</h2>
+            <span className="sm mut">{all.length} earned</span>
+          </div>
+          <Goals goals={goals} />
+          {all.length > 0 && <Earned all={all} />}
+        </section>
+      </div>
       {globe && (
         <Suspense fallback={null}>
           <Globe
@@ -328,6 +246,6 @@ export default function MomentumCard({ plan, date }: { plan: DayPlan; date: ISOD
           />
         </Suspense>
       )}
-    </section>
+    </div>
   );
 }
