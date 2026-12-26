@@ -19,7 +19,7 @@ import type {
   TimetableEntry,
 } from '../domain/types';
 import { planDay, refreshPlan } from '../engine/planner';
-import { dropResults, restoreResults, saveResult } from '../engine/results';
+import { dropResults, restoreResults, saveEntered, saveResult } from '../engine/results';
 import { acceptSync, applySync, type Choice, type Proposal } from '../import/extensionBridge';
 import { mergeDoubles } from '../import/doubles';
 import { importState } from '../import/jsonBackup';
@@ -50,7 +50,7 @@ interface Actions {
   restoreEntry: (e: TimetableEntry) => void;
   /** Saves a result in place of any earlier one of the same set that day; returns its id. */
   addLog: (l: Omit<ResultLog, 'id'>) => string;
-  /** Saves results entered by hand, replacing the one edited and any earlier result of the same set. */
+  /** Saves results entered by hand: a change replaces the result changed, a new one any earlier result of its set. */
   saveResults: (logs: Omit<ResultLog, 'id'>[], opts?: { replaceId?: string; replaceTask?: { taskId: string; date: string } }) => void;
   removeLogs: (ids: string[]) => void;
   /** Brings removed results back. */
@@ -177,20 +177,14 @@ export const useStore = create<Store>()(
           return id;
         },
         saveResults: (logs, opts = {}) =>
-          set((s) => {
-            const drop = (x: ResultLog) =>
-              x.id === opts.replaceId || (!!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date);
-            // an edited result keeps its id and origin, so a sync or the extension does not bring the old one back
-            const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
-            const keep = old && logs.length === 1;
-            const added = logs.map((l) =>
-              keep
-                ? { ...l, id: old.id, source: old.source, ...(old.round ? { round: true, closed: old.closed } : {}) }
-                : { ...l, id: uid('l') },
-            );
-            const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
-            return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
-          }),
+          set((s) => ({
+            ...saveEntered(
+              s,
+              logs.map((l) => ({ ...l, id: uid('l') })),
+              opts,
+            ),
+            ...stamp(),
+          })),
         removeLogs: (ids) => set((s) => ({ ...dropResults(s, ids), ...stamp() })),
         restoreLogs: (logs) => set((s) => ({ ...restoreResults(s, logs), ...stamp() })),
         mergeDoubles: () => set((s) => ({ ...mergeDoubles(pick(s)), ...stamp() })),
