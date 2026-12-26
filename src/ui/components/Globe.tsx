@@ -1,3 +1,4 @@
+import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
@@ -72,6 +73,53 @@ interface Props {
 
 /** From far away the routes of this many last flights are bright, the older ones step back. */
 const LATEST = 14;
+
+/** The flight as a small General Navigation exercise: the questions first, the answers on a tap. */
+function LegNav({ leg }: { leg: Leg }) {
+  const [shown, setShown] = useState(false);
+  const x = legNav(leg);
+  const h = Math.floor(Math.abs(x.lmt) / 60);
+  const lmt = `${h ? `${h} h ` : ''}${Math.abs(x.lmt) % 60} min`;
+  const dLong = Math.abs(x.dLong).toFixed(1);
+  const rows: [string, string, string][] = [
+    ['Local mean time there?', x.lmt ? `${lmt} ${x.lmt > 0 ? 'ahead' : 'behind'}` : 'the same', `${dLong}° × 4 min`],
+    ['Initial great-circle track?', `${String(x.track || 360).padStart(3, '0')}° T`, ''],
+    ...(x.convergency == null
+      ? []
+      : [['Convergency?', `${x.convergency.toFixed(1)}°`, `${dLong}° × sin ${x.meanLat.toFixed(1)}°`] as [string, string, string]]),
+  ];
+  return (
+    <details className="gl-nav">
+      <summary>Work it out: GNAV</summary>
+      <p className="gl-dim">
+        {leg.from.city} {position(leg.from)}
+        <br />
+        {leg.to.city} {position(leg.to)}
+      </p>
+      <dl>
+        {rows.map(([q, a, how]) => (
+          <div key={q}>
+            <dt>{q}</dt>
+            <dd>
+              {shown ? (
+                <>
+                  <b>{a}</b> {how && <span className="gl-dim">{how}</span>}
+                </>
+              ) : (
+                <span className="gl-dim">–</span>
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {!shown && (
+        <button type="button" className="gl-show" onClick={() => setShown(true)}>
+          Show the answers
+        </button>
+      )}
+    </details>
+  );
+}
 
 /** The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. */
 export default function Globe({ legs, days, today, wish, free, onChoose, onClose }: Props) {
@@ -714,6 +762,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose, onClose
                     : 'Finish every set of a day and you choose the next destination.'}
                 </p>
               )}
+              {sel !== home && <LegNav key={sel.code} leg={{ from: home, to: sel }} />}
             </>
           ) : wish ? (
             <p>

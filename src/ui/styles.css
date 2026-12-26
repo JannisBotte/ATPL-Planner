@@ -8873,6 +8873,38 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   color: #1c1503;
   font-weight: 700;
 }
+/* a flight as a GNAV exercise, folded */
+.gl-nav summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gl-nav p {
+  margin: 8px 0;
+}
+.gl-nav dl {
+  margin: 0;
+}
+.gl-nav dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  padding: 7px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 14px;
+}
+.gl-nav dd {
+  margin: 0;
+}
+.globe .gl-show {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+}
 .gl-part {
   border-top: 1px solid rgb(255 255 255 / 0.1);
 }
