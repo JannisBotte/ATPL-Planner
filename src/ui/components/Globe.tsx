@@ -133,7 +133,7 @@ function poseOf(ahead: Vec, up: Vec): Pose {
   return { nose, left, top: cross(nose, left) };
 }
 
-/** The aircraft you have flown, one of them turning slowly, with what an exam asks about it. */
+/** The aircraft you have flown, one of them turning slowly or by your finger, with what an exam asks about it. */
 function Hangar({ legs }: { legs: Leg[] }) {
   const all = useMemo(() => hangar(legs), [legs]);
   const have = all.filter((x) => x.flights).length;
@@ -143,15 +143,26 @@ function Hangar({ legs }: { legs: Leg[] }) {
   const { type, flights, hours } = all[at];
   const from = at ? all[at - 1].type.upTo : 0;
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** How far it is turned, and where a finger holds it. */
+  const spin = useRef({ angle: 0, held: null as number | null });
   useEffect(() => {
     if (!open) return;
     const models = makeModels();
     const g = canvas.current!.getContext('2d')!;
     if (!models) return;
     let frame = 0;
+    // from its left side, the nose a little towards you
+    spin.current.angle = Math.PI + 0.45;
+    let last = performance.now();
+    let shown = NaN;
     const draw = (now: number) => {
-      const a = still() ? 0.7 : now / 4200;
-      const [w, h] = [canvas.current!.width, canvas.current!.height];
+      frame = requestAnimationFrame(draw);
+      if (!still() && spin.current.held === null) spin.current.angle += Math.min(100, now - last) / 6500;
+      last = now;
+      const a = spin.current.angle;
+      if (a === shown || !canvas.current) return;
+      shown = a;
+      const [w, h] = [canvas.current.width, canvas.current.height];
       // seen from a little above
       const tip = 0.34;
       const flat = (x: number, y: number, z: number): Vec => [
@@ -161,18 +172,17 @@ function Hangar({ legs }: { legs: Leg[] }) {
       ];
       const pose = { nose: flat(Math.cos(a), Math.sin(a), 0), left: flat(-Math.sin(a), Math.cos(a), 0), top: flat(0, 0, 1) };
       g.clearRect(0, 0, w, h);
-      // all to one scale, so the small one looks small, but not lost
-      const wide = Math.sqrt(wideOf(type) * wideOf(all[3].type));
-      g.drawImage(models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 42);
-      g.globalAlpha = 1;
-      if (!still()) frame = requestAnimationFrame(draw);
+      // as large as it fits; the small ones a little smaller
+      const long = Math.max(type.span, type.length);
+      const metres = long * 1.03 * (80 / long) ** 0.12;
+      g.drawImage(models.draw(type, pose, { metres, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 24);
     };
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
       models.free();
     };
-  }, [open, type, flights, all]);
+  }, [open, type]);
   return (
     <details className="gl-part gl-hangar" onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>
@@ -195,7 +205,24 @@ function Hangar({ legs }: { legs: Leg[] }) {
           </button>
         ))}
       </div>
-      <canvas ref={canvas} width={840} height={570} role="img" aria-label={type.name} />
+      <canvas
+        ref={canvas}
+        width={840}
+        height={570}
+        role="img"
+        aria-label={type.name}
+        onPointerDown={(e) => {
+          spin.current.held = e.clientX;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (spin.current.held === null) return;
+          spin.current.angle += (e.clientX - spin.current.held) / 90;
+          spin.current.held = e.clientX;
+        }}
+        onPointerUp={() => (spin.current.held = null)}
+        onPointerCancel={() => (spin.current.held = null)}
+      />
       <p>
         <b>{type.name}</b>
         <br />
