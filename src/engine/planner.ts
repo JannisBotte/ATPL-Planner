@@ -1014,7 +1014,30 @@ function ptPrepDay(ctx: Ctx) {
     reviewsFor(ctx, ctx.budget * 0.6);
     unseenFor(ctx, ctx.budget);
   }
+  topUp(ctx, win);
   lessonsFirst(ctx);
+}
+
+/** Minutes left on a prep day, too few for another set, go to the test's own new questions while there are some. */
+function topUp(ctx: Ctx, win: PtWindow) {
+  const own = new Map(win.pool.map((p) => [p.topic, p.left]));
+  for (const t of ctx.tasks) {
+    if (ctx.budget < 10) return;
+    if (t.bank !== 'freetas' || t.mode !== 'unseen' || !t.more || !t.topics.every((x) => own.has(x))) continue;
+    const per = t.minutes / t.questions;
+    // only what is left in its own topics: `more` counts the whole subject
+    const inTopics = t.topics.reduce((a, x) => a + own.get(x)!, 0) - t.questions;
+    const n = Math.min(Math.floor(ctx.budget / per), t.more, Math.floor(inTopics));
+    if (n < 1) continue;
+    const minutes = Math.round(n * per);
+    // the reason names how many of the questions left it takes
+    t.reason = t.reason.replace(`(${t.questions} of the`, `(${t.questions + n} of the`);
+    t.questions += n;
+    t.minutes += minutes;
+    t.more = t.more - n || undefined;
+    t.steps = stepsFor(t, ctx.state.settings);
+    ctx.budget -= minutes;
+  }
 }
 
 /** The final checks are sized to fill this share of the days left, and one day gives them at most the second: the rest is for mocks and wrong answers. */
