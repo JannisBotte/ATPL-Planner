@@ -33,7 +33,7 @@ import {
 } from './phases';
 import { holdNote } from './memory';
 import { dueOn, reviewSize, type DueReview } from './review';
-import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
+import { LESSON_FT_SHARE, PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
@@ -561,8 +561,6 @@ function todaysLessons(ctx: Ctx, share: number) {
 
 /** How many days after a lesson its FreeTAS questions are still planned. */
 export const LESSON_FT_DAYS = 2;
-/** The most of the day's study time that goes to them. */
-export const LESSON_FT_SHARE = 0.5;
 
 /**
  * The school's own questions (FreeTAS) on a lesson whose topics you set, before anything else: on the lesson

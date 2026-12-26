@@ -1490,6 +1490,45 @@ describe('FreeTAS only before a progress test', () => {
       expect(focusPT(s, addDays(PT6, -10))).toBeNull();
     });
 
+    it('starts earlier when lessons take part of the days before it', () => {
+      const wrongs = (x: PlannerState) => {
+        for (const [i, topic] of Object.keys(FREETAS_LIST)
+          .filter((t) => /^(050|061|081)/.test(t))
+          .entries())
+          x.logs.push(
+            log({
+              id: 'w' + i,
+              date: '2027-01-02',
+              bank: 'freetas',
+              subject: topic.slice(0, 3) as SubjectCode,
+              topics: [topic],
+              questions: 40,
+              pct: 40,
+            }),
+          );
+      };
+      const start = (s: PlannerState) => {
+        const m = buildModel(s, D0, 'freetas');
+        let d = D0;
+        while (d < PT6 && !ptWindow(s, d, m, () => 2)) d = addDays(d, 1);
+        return d;
+      };
+      const free = pt6(wrongs);
+      const school = pt6((x) => {
+        wrongs(x);
+        for (let i = 1; i <= 25; i++)
+          x.timetable.push({
+            id: 'l' + i,
+            date: addDays(PT6, -i),
+            kind: 'class',
+            subject: '070',
+            title: 'OPS',
+            topics: ['070-01'],
+          } as PlannerState['timetable'][number]);
+      });
+      expect(start(school) < start(free)).toBe(true);
+    });
+
     it('without wrong answers waits for the prep days, and has no pace line', () => {
       const s = pt6();
       expect(ft(s, addDays(PT6, -6))).toEqual([]);
