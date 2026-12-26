@@ -8,8 +8,11 @@ import { Delta } from './WeekCard';
 
 const USUAL = 'Against your usual study day (last two weeks)';
 
-/** Today so far: questions, score and time, against your usual study day, and the subjects you did. */
-export default function DayCard({ date }: { date: string }) {
+/**
+ * Today so far: questions, score and time, against your usual study day, and the subjects you did. While sets are
+ * still open (`running`) fewer questions than usual is no news, so only more is shown.
+ */
+export default function DayCard({ date, running = false }: { date: string; running?: boolean }) {
   const s = usePlanner();
   const d = useMemo(() => daySummary(s, date), [s, date]);
   if (!d.questions) return null;
@@ -28,7 +31,8 @@ export default function DayCard({ date }: { date: string }) {
         <div className="wf qs">
           <dt>Questions</dt>
           <dd>
-            <b>{d.questions}</b> {u.days > 0 && <Delta now={d.questions} before={u.questions} title={USUAL} />}
+            <b>{d.questions}</b>{' '}
+            {u.days > 0 && (!running || d.questions > u.questions) && <Delta now={d.questions} before={u.questions} title={USUAL} />}
           </dd>
         </div>
         <div className="wf score">
