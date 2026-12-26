@@ -360,18 +360,17 @@ export default function Subjects() {
       </>
     );
   };
-  const started = Object.values(m.topics).filter((t) => t.seen > 0).length;
   return (
     <main>
       <Hero page="/subjects">
         <h1>Progress</h1>
         <p className="lede">
-          Counted from your results in <Link to="/history">History</Link>. Question totals: <Link to="/counts">question counts</Link>.
+          Counted from your results in <Link to="/history">History</Link>.
         </p>
       </Hero>
       <section className="panel" aria-label="Progress in figures">
         <div className="panel-day">
-          <Ring value={seen / Math.max(1, total)} size={84} width={9}>
+          <Ring value={seen / Math.max(1, total)} size={72} width={8}>
             <b>
               {seen > 0 && seen / total < 0.01 ? '<1' : Math.round((seen / Math.max(1, total)) * 100)}
               <small>%</small>
@@ -382,16 +381,10 @@ export default function Subjects() {
               ATPLQ seen
             </span>
             <b className="panel-v">{Math.round(seen).toLocaleString('en-GB')}</b>
-            <small>of {total.toLocaleString('en-GB')} questions</small>
-          </div>
-        </div>
-        <div className="panel-part">
-          <div className="panel-text">
-            <span className="panel-k">Topics started</span>
-            <b className="panel-v">
-              {started} <small>of {Object.keys(m.topics).length}</small>
-            </b>
-            <small>{s.logs.reduce((a, l) => a + l.questions, 0).toLocaleString('en-GB')} questions saved</small>
+            <small>
+              of {total.toLocaleString('en-GB')}
+              <span className="panel-kind"> questions</span>
+            </small>
           </div>
         </div>
         <div className="panel-part">
