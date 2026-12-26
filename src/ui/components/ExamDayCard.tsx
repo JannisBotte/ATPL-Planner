@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { isCumulativePt } from '../../domain/freetasPts';
 import { SUBJECT } from '../../domain/syllabus';
 import type { ISODate, SubjectCode } from '../../domain/types';
 import { courseTotals, examOn } from '../../engine/examDay';
@@ -76,7 +77,11 @@ export default function ExamDayCard({ date }: { date: ISODate }) {
           </span>
         )}
       </h2>
-      {e.subjects.length > 0 && <Subjects codes={e.subjects} />}
+      {e.kind === 'pt' && isCumulativePt(e.name) ? (
+        <p>It asks everything from the progress tests before it.</p>
+      ) : (
+        e.subjects.length > 0 && <Subjects codes={e.subjects} />
+      )}
       <p>Read every question to the end. Stuck? Flag it, go on, and come back. Good luck!</p>
       {e.tomorrow.length > 0 && (
         <p className="sm mut">

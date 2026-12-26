@@ -17,6 +17,7 @@ import {
   withScores,
   type PtBlock,
 } from '../../engine/phases';
+import { isCumulativePt } from '../../domain/freetasPts';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -39,9 +40,12 @@ const blank = (kind: ExamKind): Exam => ({
 const KIND: Record<ExamKind, string> = { pt: 'Progress test', lba: 'LBA exam' };
 const shorts = (cs: string[]) => cs.map((c) => SUBJECT[c as keyof typeof SUBJECT]?.short ?? c).join(', ');
 
+const ALL_TESTS = 'This test asks everything from the progress tests before it.';
+
 /** What the plan assumes while the subjects of an exam are not known yet. */
 function guessLine(s: PlannerState, e: Exam) {
   const { subjects } = examSubjects(s, e);
+  if (isCumulativePt(e.name)) return ALL_TESTS;
   if (e.kind === 'lba')
     return `Until you know, the plan gets every subject not set for another LBA day ready for this one (${subjects.length} subjects).`;
   return subjects.length
@@ -119,7 +123,10 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
         {known ? (
           <SubjectPicker value={e.subjects} onChange={(subjects) => set({ subjects })} />
         ) : (
-          <p className="sm mut">{guessLine(s, { ...e, subjects: [] })} Set them here once you know.</p>
+          <p className="sm mut">
+            {guessLine(s, { ...e, subjects: [] })}
+            {isCumulativePt(e.name) ? '' : ' Set them here once you know.'}
+          </p>
         )}
       </div>
       <div className="row" style={{ marginTop: 12 }}>
@@ -269,7 +276,10 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
   const s = usePlanner();
   // the days as entered (their subjects not guessed)
   const days = b.days.map((d) => s.exams.find((x) => x.id === d.id) ?? d);
-  const set = [...new Set(days.flatMap((d) => d.subjects))];
+  const own = [...new Set(days.flatMap((d) => d.subjects))];
+  // the last test asks all the tests before it, entered or not
+  const everything = !own.length && isCumulativePt(b.name);
+  const set = everything ? b.subjects : own;
   const first = days[0];
   const multi = days.length > 1;
   const whole: Exam = { ...first, name: b.name, date: b.from, endDate: b.to, subjects: set };
@@ -295,6 +305,7 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
         </div>
         {set.length ? (
           <>
+            {everything && <p className="sm mut">{ALL_TESTS}</p>}
             <Standing exam={whole} models={models} before={start === t ? undefined : t} />
             <PtPace b={b} start={start} model={model} />
           </>
@@ -582,7 +593,9 @@ export default function Exams() {
   const pts = ptBlocks(planner).filter((b) => b.to >= t);
   const lba = lbaPeriod(planner);
   const lbaAhead = !!lba && lba.to >= t;
-  const unknown = pts.filter((b) => b.days.every((d) => !exams.find((x) => x.id === d.id)?.subjects.length)).length;
+  const unknown = pts.filter(
+    (b) => !isCumulativePt(b.name) && b.days.every((d) => !exams.find((x) => x.id === d.id)?.subjects.length),
+  ).length;
   return (
     <main>
       <Hero page="/exams">

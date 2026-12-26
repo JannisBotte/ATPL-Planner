@@ -1,3 +1,4 @@
+import { isCumulativePt } from '../../domain/freetasPts';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today } from '../../domain/dates';
@@ -230,7 +231,8 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
           {next.slice(0, 4).map((m, i) => {
             const d = daysBetween(now, m.date);
             const b = m.kind === 'pt' ? blockAt(m.date) : undefined;
-            const subs = b?.subjects ?? [];
+            const everything = !!b && isCumulativePt(b.name);
+            const subs = everything ? [] : (b?.subjects ?? []);
             return (
               <li key={m.kind + m.date} className={`${m.kind}${i === 0 ? ' first' : ''}`}>
                 <span className="fp-exam">
@@ -257,7 +259,9 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
                       ))
                     : m.kind === 'lba'
                       ? 'All subjects'
-                      : 'Subjects open'}
+                      : everything
+                        ? 'All progress tests so far'
+                        : 'Subjects open'}
                   {b?.guessed && subs.length > 0 && <span className="mut">likely</span>}
                 </span>
               </li>

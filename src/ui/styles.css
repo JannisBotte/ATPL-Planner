@@ -9276,3 +9276,12 @@ details.had-ask {
 .climb > summary .sm {
   margin-left: auto;
 }
+
+/* the smallest phones: three part names on one line each */
+@media (max-width: 379px) {
+  .seg.parts button {
+    padding-inline: 6px;
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+}

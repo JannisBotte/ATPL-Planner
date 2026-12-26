@@ -1421,6 +1421,12 @@ describe('FreeTAS only before a progress test', () => {
         over(x);
       });
     const ft = (s: PlannerState, d: string) => planDay(d, s).tasks.filter((t) => t.bank === 'freetas');
+
+    it('knows its subjects without entering them: those of all the tests', () => {
+      const b = ptBlocks(pt6())[0];
+      expect(b.guessed).toBe(false);
+      expect(b.subjects).toEqual(['010', '021', '022', '031', '032', '033', '040', '050', '061', '062', '081']);
+    });
     // wrong answers in two MET topics from earlier tests
     const mistakes = (x: PlannerState) => {
       for (const [i, topic] of ['050-01', '050-04'].entries())
