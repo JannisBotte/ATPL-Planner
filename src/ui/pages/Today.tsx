@@ -216,6 +216,8 @@ export default function Today() {
   // the day's result, once every set is done
   const day = useMemo(() => (allDone ? daySummary(s, t) : null), [allDone, s, t]);
   const { comeback } = useStartSmall(plan, t);
+  // exam days and the day before the LBA: only the exam, a light touch and tomorrow; nothing asked, nothing you are behind in
+  const calm = ['pt', 'lba', 'eve'].includes(info.phase);
   // nothing to plan with yet: only the first steps, the rest comes with them
   const blank = !logs.length && !plan.tasks.length && !s.timetable.length && !Object.keys(s.subjectStatus).length;
   return (
@@ -279,7 +281,7 @@ export default function Today() {
           <div className="today-main">
             <div className="today-top">
               <SchoolLine date={t} />
-              <HadAsk date={t} />
+              {!calm && <HadAsk date={t} />}
             </div>
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} />
@@ -301,7 +303,7 @@ export default function Today() {
               </>
             ) : (
               <div className="day-tools">
-                {!comeback && <StartSmall plan={plan} date={t} />}
+                {!comeback && !calm && <StartSmall plan={plan} date={t} />}
                 <DayTime date={t} folded />
                 <DayFocus date={t} folded />
                 <MoreToDo plan={plan} date={t} folded />
@@ -319,8 +321,8 @@ export default function Today() {
             {!allDone && <FlightCard plan={plan} date={t} />}
             <DayCard date={t} />
             {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
-            <WeekCard compact />
-            {info.phase !== 'after' && <RestingCard plan={plan} />}
+            {!calm && <WeekCard compact />}
+            {!calm && info.phase !== 'after' && <RestingCard plan={plan} />}
           </aside>
         </div>
       )}

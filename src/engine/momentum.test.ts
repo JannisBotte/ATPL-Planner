@@ -41,6 +41,17 @@ describe('momentum', () => {
     expect(missedInARow(state([]), '2027-03-05')).toBe(0);
   });
 
+  it('does not count exam days as missed, and they do not break the run', () => {
+    const s = state([log('2027-03-01', 20), log('2027-03-04', 20)]);
+    s.exams = [
+      { id: 'p', kind: 'pt', name: 'PT 3', date: '2027-03-02', endDate: '2027-03-03', subjects: ['050'], prepDays: 0 },
+      { id: 'q', kind: 'pt', name: 'PT 4', date: '2027-03-05', endDate: '2027-03-05', subjects: ['050'], prepDays: 0 },
+    ];
+    expect(missedInARow(s, '2027-03-06')).toBe(0);
+    expect(currentRun(s, '2027-03-04')).toBe(2);
+    expect(longestRun(s, '2027-03-06')).toBe(2);
+  });
+
   it('keeps the run over rest days and while today is still open', () => {
     const s = state([log('2027-03-01', 20), log('2027-03-02', 20), log('2027-03-04', 30)], ['2027-03-03']);
     expect(currentRun(s, '2027-03-04')).toBe(3);
