@@ -745,7 +745,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     let slow = false;
     const step = (now: number) => {
       id = 0;
-      if (!on) return;
+      // leaving the page, the canvases go before this is cleaned up
+      if (!on || !air.current) return;
       const moving = now - turned.current.at < 250;
       if (moving && now - last < 300) gap += (now - last - gap) * 0.15;
       last = now;
@@ -772,12 +773,13 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       wake.current();
     });
     const o = new ResizeObserver(([e]) => {
+      if (!air.current) return;
       const { width: w, height: h } = e.contentRect;
       const full = Math.min(2, window.devicePixelRatio || 1);
       size.current = { w, h, dpr: full, full };
       sharp(full);
-      air.current!.width = Math.round(w * full);
-      air.current!.height = Math.round(h * full);
+      air.current.width = Math.round(w * full);
+      air.current.height = Math.round(h * full);
       paint.current(performance.now());
       wake.current();
     });
