@@ -124,30 +124,25 @@ export default function WeekCard({ compact = false, running = false }: { compact
               </dd>
             </div>
           )}
-          {w.questions > 0 && (
-            <>
-              <div className="wf qs">
-                <dt>Questions</dt>
-                <dd>
-                  <b>{w.questions}</b>{' '}
-                  {(!running || w.questions > w.prev.questions) && <Delta now={w.questions} before={w.prev.questions} />}
-                </dd>
-              </div>
-              <div className="wf score">
-                <dt>Score</dt>
-                <dd>
-                  <b>{w.avg != null ? `${w.avg} %` : '–'}</b>{' '}
-                  {w.avg != null && w.prev.avg != null && <Delta now={w.avg} before={w.prev.avg} unit=" %" />}
-                </dd>
-              </div>
-              <div className="wf days">
-                <dt>Study days</dt>
-                <dd>
-                  <b>{w.studyDays}</b> <Delta now={w.studyDays} before={w.prev.studyDays} />
-                </dd>
-              </div>
-            </>
-          )}
+          <div className="wf qs">
+            <dt>Questions</dt>
+            <dd>
+              <b>{w.questions}</b> {(!running || w.questions > w.prev.questions) && <Delta now={w.questions} before={w.prev.questions} />}
+            </dd>
+          </div>
+          <div className="wf score">
+            <dt>Score</dt>
+            <dd>
+              <b>{w.avg != null ? `${w.avg} %` : '–'}</b>{' '}
+              {w.avg != null && w.prev.avg != null && <Delta now={w.avg} before={w.prev.avg} unit=" %" />}
+            </dd>
+          </div>
+          <div className="wf days">
+            <dt>Study days</dt>
+            <dd>
+              <b>{w.studyDays}</b> <Delta now={w.studyDays} before={w.prev.studyDays} />
+            </dd>
+          </div>
         </dl>
       )}
       <LeftOpen open={w.open} />

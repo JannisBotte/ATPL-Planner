@@ -104,7 +104,7 @@ export function SchoolLine({ date }: { date: ISODate }) {
 /** Notes that ask something of you. */
 const ASKS = /^(No new questions yet|Nothing to practise yet)/;
 
-/** What is to do or to know stands in a box above the sets; how a day with sets was planned is a quiet line under them. */
+/** What is to do or to know stands in a box above the sets; how a day with sets was planned is a quiet line. */
 function Notes({ notes, fold }: { notes: string[]; fold: boolean }) {
   const shown = fold ? notes.filter((n) => ASKS.test(n)) : notes;
   return (
@@ -167,6 +167,7 @@ export default function PlanView({
       <h2 className="unseen">Sets</h2>
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
       {!folded && <Notes notes={notes} fold={fold} />}
+      {fold && !folded && <Planned notes={notes} />}
       {allDone && (
         <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
           <span className="tick">
@@ -205,7 +206,6 @@ export default function PlanView({
           ))}
         </ol>
       )}
-      {fold && !folded && <Planned notes={notes} />}
     </section>
   );
 }

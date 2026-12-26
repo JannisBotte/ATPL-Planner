@@ -599,6 +599,11 @@ details > summary {
   display: grid;
   gap: 4px;
 }
+.task-title .tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
 .task-title h3 {
   font-size: 16px;
   font-weight: 600;
@@ -3068,7 +3073,7 @@ html[data-theme='dark'] {
   --neutral-soft: light-dark(#eef1f5, #1a2230);
 }
 .page-head .eyebrow {
-  color: var(--mut);
+  color: color-mix(in oklab, var(--c-plan) 62%, var(--ink));
 }
 .callout {
   background: var(--neutral-soft);
@@ -3162,7 +3167,7 @@ html[data-theme='dark'] {
   color: var(--brand);
 }
 .page-head .eyebrow {
-  color: var(--mut);
+  color: color-mix(in oklab, var(--c-plan) 62%, var(--ink));
 }
 
 /* exams: progress tests amber, the LBA red */
@@ -9262,23 +9267,13 @@ details.had-ask {
   white-space: nowrap;
 }
 
-/* ---------- one system: white cards on a pale ground, lists as rows in one card, blue for where you are and what you
- * can tap, green for what is next and done, amber and red only for something to look at ---------- */
+/* ---------- one system: white cards on a pale ground, lists as rows in one card, except the sets of a day: each its
+ * own card in the colour of its kind ---------- */
 :root {
-  --bg: light-dark(#f5f6f8, #0b0f16);
   --surface: light-dark(#ffffff, #141a24);
-  --surface-2: light-dark(#f3f5f8, #1b2330);
-  --line: light-dark(#e6e9ee, #26303f);
   --mut: light-dark(#5d6777, #98a4b6);
   --brand-soft: light-dark(#eaf1fd, #17294a);
-  --neutral-soft: light-dark(#f3f5f8, #1b2330);
   --radius: 18px;
-  --shadow: 0 1px 2px var(--shadow-1);
-  /* the kinds of set: one blue in three strengths, wrong answers in rose */
-  --m-unseen: light-dark(#2563eb, #7ea6ff);
-  --m-afterLesson: light-dark(#0d8a7c, #4fd1bf);
-  --m-review: light-dark(#7b8ff0, #98a6f5);
-  --m-mixed: light-dark(#b3c3e6, #56678f);
 }
 main {
   gap: 20px;
@@ -9321,63 +9316,9 @@ main {
   letter-spacing: -0.015em;
 }
 
-/* Today: the day in one card, its sets as rows of the next */
+/* Today: each set its own card, in the colour of its kind */
 .panel {
   border-radius: var(--radius);
-}
-.panel-day {
-  background: none;
-}
-.tasks {
-  gap: 0;
-  overflow: hidden;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-.task,
-.task.next {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.task + .task {
-  border-top: 1px solid var(--line);
-}
-.task-head {
-  gap: 14px;
-  padding: 16px 18px;
-  border-radius: 0;
-}
-.task-head:hover {
-  background: var(--surface-2);
-}
-.task-head[aria-expanded='true'],
-.task-head[aria-expanded='true']:hover {
-  background: none;
-  padding-bottom: 12px;
-}
-.num {
-  width: 32px;
-  height: 32px;
-  font-size: 15px;
-  background: var(--surface-2);
-  color: var(--mut);
-}
-.task.next .num {
-  background: var(--brand);
-  color: var(--brand-ink);
-}
-.task-title {
-  gap: 1px;
-}
-.task-title h3 {
-  font-size: 17px;
-}
-.task-where {
-  font-size: 15px;
-  color: var(--mut);
 }
 .task-kind {
   display: flex;
@@ -9403,51 +9344,7 @@ main {
   border-radius: 50%;
   background: var(--mc);
 }
-.task-body {
-  gap: 16px;
-  padding: 0 18px 20px 64px;
-}
-.task-body .steps li {
-  font-size: 15px;
-}
-.steps li::before {
-  border-radius: 50%;
-}
-.save {
-  border-top: 0;
-  padding-top: 0;
-}
-.more-todo .tasks {
-  box-shadow: none;
-}
-.day-tools {
-  align-items: center;
-  margin: 0;
-}
-.day-why {
-  margin: 12px 2px 0;
-}
-@media (max-width: 560px) {
-  .task-head {
-    padding: 14px;
-  }
-  .task-body {
-    padding: 0 14px 18px;
-  }
-}
-
 /* figures: plain numbers on one line, no frames of their own */
-.week .wf {
-  padding-left: 0;
-  border-left: 0;
-}
-.week dt {
-  font-weight: 500;
-  color: var(--mut);
-}
-.week .progress i {
-  background: var(--go);
-}
 .kpis.three {
   gap: 0;
   background: var(--surface);
@@ -9519,14 +9416,6 @@ main {
   opacity: 1;
 }
 
-/* the parts of the course and the time studied: the same blues, amber and red only for exams */
-:root {
-  --c-school: light-dark(#5b8def, #6f9bf0);
-  --c-review: light-dark(#7b8ff0, #98a6f5);
-  --c-hist: light-dark(#2563eb, #7ea6ff);
-  --c-pt: light-dark(#d98a1f, #f0b45a);
-  --c-lba: light-dark(#d14343, #f08080);
-}
 /* the calendar: one sheet, a day is a field of it */
 .cal {
   gap: 0;
@@ -9621,10 +9510,6 @@ main {
 .save label {
   font-size: 13px;
   white-space: nowrap;
-}
-.day-tools > .add-btn {
-  flex: none !important;
-  margin-right: 6px;
 }
 .pt-progress .progress {
   background: var(--line);
@@ -9894,46 +9779,6 @@ body:has(.paging) {
   font-size: 14px;
 }
 
-/* Today on a phone: the four things to do besides the sets, as equal buttons */
-@media (max-width: 560px) {
-  .day-tools {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .day-tools > * {
-    grid-column: 1 / -1;
-  }
-  .day-tools > .link,
-  .day-tools > .add-btn,
-  .day-tools > :has(> .day-time-open) {
-    grid-column: auto;
-  }
-  /* choices that stand open come under the buttons; an odd button takes the row */
-  .day-tools > :has(.seg) {
-    order: 1;
-  }
-  .day-tools:not(:has(.seg)) > .link:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .day-tools > .link,
-  .day-tools > .add-btn,
-  .day-tools .day-time-open {
-    justify-content: center;
-    width: 100%;
-    min-height: 44px;
-    margin: 0;
-    padding: 0 8px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-    color: var(--ink);
-    font-size: 14.5px;
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-  }
-}
 .week .wf.sets:only-child {
   grid-column: 1 / -1;
 }
@@ -9965,6 +9810,18 @@ body:has(.paging) {
 /* today's three figures stay in one row on a phone too */
 .day-card.week .week-figs.three {
   grid-template-columns: repeat(3, auto);
+}
+@media (max-width: 560px) {
+  .day-card.week .week-figs.three {
+    column-gap: 10px;
+  }
+  .day-card.week .wf {
+    padding-left: 8px;
+  }
+  .day-card.week dd b {
+    font-size: 17px;
+    white-space: nowrap;
+  }
 }
 .day-card.week .week-figs.three .wf {
   grid-column: auto;
