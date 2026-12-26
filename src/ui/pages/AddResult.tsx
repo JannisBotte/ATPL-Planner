@@ -85,6 +85,8 @@ function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: str
 export default function AddResult() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  // opened straight from a link there is no page to go back to
+  const cancel = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(params.get('edit') ? '/history' : '/'));
   const s = usePlanner();
   const saveResults = useStore((x) => x.saveResults);
   const editing = s.logs.find((l) => l.id === params.get('edit'));
@@ -284,6 +286,8 @@ export default function AddResult() {
     );
 
   const picked = step === 'set' ? (s.plans[d.date] ?? planDay(d.date, s)).tasks.find((t) => t.id === d.taskId) : undefined;
+  const listOf = (x: { topics: string[]; subtopics?: string[] }) => [...x.topics, ...(x.subtopics ?? [])].sort().join();
+  const changedTopics = !picked || listOf(picked) !== listOf(d);
 
   return (
     <main className="add">
@@ -311,7 +315,9 @@ export default function AddResult() {
             </section>
             <details className="card more-topics">
               <summary>
-                <b>Did other topics or subtopics too?</b> <span className="sm mut">{chosenLine(d)}</span>
+                <b>Did other topics or subtopics too?</b>
+                {/* the set's own topics stand in the card above */}
+                {changedTopics && <span className="sm mut">{chosenLine(d)}</span>}
               </summary>
               <p className="sm mut">Add what you took in beyond the plan. A topic without a subtopic ticked counts as the whole topic.</p>
               <TopicPicker d={d} set={set} />
@@ -570,7 +576,7 @@ export default function AddResult() {
                 <Icon name="check" />
                 {editing ? 'Save changes' : 'Save result'}
               </button>
-              <button type="button" className="big" onClick={() => navigate(-1)}>
+              <button type="button" className="big" onClick={cancel}>
                 Cancel
               </button>
             </div>
@@ -585,7 +591,8 @@ export default function AddResult() {
 function chosenLine(d: Draft): string {
   if (!d.topics.length) return 'Now: the whole subject';
   const n = d.subtopics.length;
-  return `Now: ${d.topics.map((t) => t.slice(4)).join(', ')}${n ? ` · ${n} subtopic${n > 1 ? 's' : ''}` : ''}`;
+  const one = d.topics.length === 1 ? SUBJECT[d.subject].topics.find((t) => t.id === d.topics[0]) : undefined;
+  return `Now: ${one ? one.title : `topics ${d.topics.map((t) => t.slice(4)).join(', ')}`}${n ? ` · ${n} subtopic${n > 1 ? 's' : ''}` : ''}`;
 }
 
 /** Topics of the subject to tick, and under each ticked topic its subtopics. */
