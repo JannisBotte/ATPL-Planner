@@ -19,6 +19,45 @@ function drawCrane(g: Pen, scale: number, ring = true) {
   g.arc(376, 365, 308, 0, 7);
   if (ring) g.stroke();
 }
+const [NAVY, PAINT] = ['#0d1640', '#f4f5f8'];
+/** The number of the anniversary, 800 x 500: see-through grey over both colours. */
+function anniversary(left: boolean): HTMLCanvasElement {
+  const grey = document.createElement('canvas');
+  [grey.width, grey.height] = [800, 500];
+  const h = grey.getContext('2d')!;
+  if (left) {
+    h.fill(new Path2D('M46 88L121 118L108 392L24 390Z'));
+    h.fill(
+      new Path2D(
+        'M139 135L139 245C139 340 196 392 290 392C386 392 441 340 441 245L441 115C441 80 426 50 401 30L336 80C351 95 354 115 354 140L354 230C354 285 331 315 290 315C248 315 226 285 226 230L226 162Z',
+      ),
+    );
+    h.fill(
+      new Path2D(
+        'M627 -5C735 -5 791 50 791 150L791 235C791 335 735 387 627 387C520 387 463 335 463 235L463 150C463 50 520 -5 627 -5ZM627 48C575 48 551 80 551 145L551 240C551 280 575 305 627 305C680 305 698 280 698 240L698 145C698 80 680 48 627 48Z',
+      ),
+      'evenodd',
+    );
+    // the small crane sits on the first two digits, with a gap around it
+    h.setTransform(0.88, 0, 0, 0.8, -100, -205);
+    h.lineWidth = 26;
+    h.globalCompositeOperation = 'destination-out';
+    h.stroke(new Path2D(CRANE));
+    h.globalCompositeOperation = 'source-over';
+    h.fill(new Path2D(CRANE));
+    h.setTransform(1, 0, 0, 1, 0, 0);
+  } else {
+    h.font = '700 250px Inter, Helvetica, Arial, sans-serif';
+    h.textBaseline = 'middle';
+    h.fillText('1926', 0, 200, 340);
+    h.fillRect(389, 95, 12, 215);
+    h.fillText('2026', 440, 200, 355);
+  }
+  h.globalCompositeOperation = 'source-in';
+  h.fillStyle = 'rgba(158, 172, 182, 0.7)';
+  h.fillRect(0, 0, 800, 500);
+  return grey;
+}
 /** Outline of the body in the drawing: x, top, belly. */
 const OUTLINE = [
   [31, 440, 450],
@@ -43,7 +82,7 @@ const OUTLINE = [
  */
 function paintJubilee(): HTMLCanvasElement {
   const [canvas, g] = canvasOf();
-  const [BLUE, WHITE, GREY] = ['#0d1640', '#f4f5f8', 'rgba(158, 172, 182, 0.7)'];
+  const [BLUE, WHITE] = [NAVY, PAINT];
   /** From the drawing to the picture: along the body, and from its top to its belly. */
   const to = (x: number, y: number): [number, number] => {
     const i = Math.max(
@@ -87,41 +126,7 @@ function paintJubilee(): HTMLCanvasElement {
     );
     // where the wing joins
     fill(WHITE, 'M500 487C520 468 570 464 640 464L1060 470L1040 566C900 552 620 535 540 505Z');
-    // the number: see-through grey over both colours
-    const grey = document.createElement('canvas');
-    [grey.width, grey.height] = [800, 500];
-    const h = grey.getContext('2d')!;
-    if (left) {
-      h.fill(new Path2D('M46 88L121 118L108 392L24 390Z'));
-      h.fill(
-        new Path2D(
-          'M139 135L139 245C139 340 196 392 290 392C386 392 441 340 441 245L441 115C441 80 426 50 401 30L336 80C351 95 354 115 354 140L354 230C354 285 331 315 290 315C248 315 226 285 226 230L226 162Z',
-        ),
-      );
-      h.fill(
-        new Path2D(
-          'M627 -5C735 -5 791 50 791 150L791 235C791 335 735 387 627 387C520 387 463 335 463 235L463 150C463 50 520 -5 627 -5ZM627 48C575 48 551 80 551 145L551 240C551 280 575 305 627 305C680 305 698 280 698 240L698 145C698 80 680 48 627 48Z',
-        ),
-        'evenodd',
-      );
-      // the small crane sits on the first two digits, with a gap around it
-      h.setTransform(0.88, 0, 0, 0.8, -100, -205);
-      h.lineWidth = 26;
-      h.globalCompositeOperation = 'destination-out';
-      h.stroke(new Path2D(CRANE));
-      h.globalCompositeOperation = 'source-over';
-      h.fill(new Path2D(CRANE));
-      h.setTransform(1, 0, 0, 1, 0, 0);
-    } else {
-      h.font = '700 250px Inter, Helvetica, Arial, sans-serif';
-      h.textBaseline = 'middle';
-      h.fillText('1926', 0, 200, 340);
-      h.fillRect(389, 95, 12, 215);
-      h.fillText('2026', 440, 200, 355);
-    }
-    h.globalCompositeOperation = 'source-in';
-    h.fillStyle = GREY;
-    h.fillRect(0, 0, 800, 500);
+    const grey = anniversary(left);
     if (left) near(1009, 380, () => g.drawImage(grey, 0, 0, 800 * 0.372, 500 * 0.37));
     else near(1340, 352, () => g.drawImage(grey, 0, 0, 800 * 0.48, 500 * 0.36), true);
 
@@ -198,7 +203,6 @@ function paintJubilee(): HTMLCanvasElement {
   return canvas;
 }
 
-const [NAVY, PAINT] = ['#0d1640', '#f4f5f8'];
 interface Livery {
   /** Doors: metres from the nose, sill, width, height; `true` for one only on the left. */
   doors: [number, number, number, number, true?][];
@@ -212,6 +216,10 @@ interface Livery {
   /** The small crane by the nose: from the nose, height, radius. */
   crane?: Vec;
   belly?: string;
+  /** Everything on the side drawn by itself: `at` draws in metres around a place, z down. */
+  own?: (g: Pen, at: (x: number, z: number, draw: () => void) => void, left: boolean) => void;
+  /** The blue anniversary livery: white shapes, x in metres and down the side from 0 to 1, then the number on each side. */
+  jubilee?: { white: string; left: [number, number, number]; right: [number, number, number] };
 }
 const lufthansa = (at: number, z: number, tall: number, long: number) => ({ text: 'Lufthansa', at, z, tall, long, colour: '#1b1f45' });
 const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
@@ -342,6 +350,169 @@ const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
     reg: ['D-ALFA', 49, 1],
     crane: [3.3, -0.85, 0.4],
   },
+  // D-AIFA, after photos of its arrival in Munich and of a test flight
+  A35K: {
+    doors: [
+      [5.4, -0.75, 1.15, 2.05],
+      [20.6, -0.75, 1.15, 2.05],
+      [43.8, -0.7, 1.15, 2.05],
+      [59.3, -0.55, 1.15, 2.05],
+    ],
+    windows: [[7.4, 58.6, 0.5, 0.53, 0.4]],
+    title: { ...lufthansa(7.7, -0.62, 0.72, 4.7), colour: PAINT },
+    name: 'Airbus A350-1000',
+    reg: ['D-AIFA', 55, -0.75],
+    crane: [2.75, -1.05, 0.34],
+    jubilee: {
+      white:
+        'M6.8 0.1L13.4 0.24L13.2 0.13L26.4 0.4L26.2 0.5L19.2 0.34C20.5 0.5 23 0.6 27 0.61C32 0.6 35.5 0.45 36.5 0L58 0C53 0.08 49 0.24 47.4 0.42C46.4 0.55 46.2 0.64 46.8 0.72C48 0.85 51 0.95 54 1L30 1C25 0.93 21.5 0.8 18.5 0.64C15 0.45 12 0.37 8.8 0.29Z',
+      left: [41.4, 0.0128, 2.9],
+      right: [40.9, 0.0156, 3.6],
+    },
+  },
+  // D-AQUI of the Lufthansa foundation, after a photo in flight: bare corrugated metal and black
+  JU52: {
+    doors: [],
+    windows: [],
+    title: { text: '', at: 0, z: 0, tall: 1, long: 1, colour: '' },
+    name: '',
+    reg: ['D-AQUI', 0, 0],
+    own: (g, at, left) => {
+      const [METAL, BLACK, GLASS] = ['#cdd1d7', '#17171a', '#26313d'];
+      const box = (x: number, z: number, wide: number, tall: number, colour: string, cut = 0.05) =>
+        at(x, z, () => {
+          g.fillStyle = colour;
+          g.beginPath();
+          g.roundRect(0, -tall / 2, wide, tall, cut);
+          g.fill();
+        });
+      g.fillStyle = METAL;
+      g.fillRect(0, 0, ART.wide, ART.side);
+      const px = ART.wide / 18.9;
+      g.fillStyle = BLACK;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(2.2 * px, 0);
+      g.lineTo(2.7 * px, ART.side * 0.33);
+      g.bezierCurveTo(4.1 * px, ART.side * 0.36, 2.9 * px, ART.side * 0.5, 3 * px, ART.side * 0.72);
+      g.bezierCurveTo(3.1 * px, ART.side * 0.9, 3.4 * px, ART.side, 3.8 * px, ART.side);
+      g.lineTo(0, ART.side);
+      g.fill();
+      // the cockpit: panes between frames, up to the roof
+      g.fillStyle = METAL;
+      g.fillRect(2.15 * px, 0, 1.75 * px, ART.side * 0.33);
+      g.fillStyle = GLASS;
+      for (const [x, wide] of [
+        [2.25, 0.45],
+        [2.76, 0.5],
+        [3.32, 0.5],
+      ]) {
+        g.fillRect(x * px, ART.side * 0.03, wide * px, ART.side * 0.11);
+        g.fillRect(x * px, ART.side * 0.165, wide * px, ART.side * 0.145);
+      }
+      for (let k = 0; k < 6; k++) box(4.45 + k * 0.99, 0.3, 0.6, 0.46, GLASS);
+      if (left) {
+        box(10.05, -0.05, 0.86, 1.5, '#aeb3bb', 0.08);
+        box(10.08, -0.05, 0.8, 1.44, METAL, 0.08);
+        box(10.25, 0.3, 0.46, 0.42, GLASS);
+      }
+      box(11.13, 0.32, 0.26, 0.28, GLASS, 0.13);
+      const words = (text: string, x: number, z: number, tall: number, long: number, weight: number) =>
+        at(left ? x : x + long, z, () => {
+          if (!left) g.scale(-1, 1);
+          g.fillStyle = BLACK;
+          g.font = `${weight} 100px Inter, Helvetica, Arial, sans-serif`;
+          g.scale(long / g.measureText(text).width, tall / 73);
+          g.fillText(text, 0, 0);
+        });
+      words('D-AQUI', 11.6, -0.36, 1.12, 3.5, 700);
+      words('LUFTHANSA', 3.25, -0.5, 0.15, 1.25, 700);
+      words('BERLIN-TEMPELHOF', 3.25, -0.66, 0.09, 1.25, 500);
+    },
+  },
+  // the flagship of 1957, after a photo in flight and photos of D-ALAN as it was painted again in 2025
+  CONI: {
+    doors: [],
+    windows: [],
+    title: { text: '', at: 0, z: 0, tall: 1, long: 1, colour: '' },
+    name: '',
+    reg: ['D-ALAN', 0, 0],
+    own: (g, at, left) => {
+      const [CREAM, SILVER, BLUE, GOLD] = ['#f3f1ea', '#b9c0ca', '#10479c', '#f2a81d'];
+      const px = ART.wide / 35.41;
+      /** A path in metres from the nose and shares of the way from the top to the belly. */
+      const path = (d: string) => new Path2D(d.replace(/([\d.]+) ([\d.]+)/g, (_, x, y) => `${+x * px} ${+y * ART.side}`));
+      g.fillStyle = SILVER;
+      g.fillRect(0, 0, ART.wide, ART.side);
+      g.fillStyle = CREAM;
+      g.fill(path('M0 0L36 0L36 0.36L7 0.36C4 0.38 2 0.45 0 0.6Z'));
+      // the parabola: blue with golden edges, the band it runs into, a golden crescent and silver inside
+      const outer =
+        'M36 0.345L8 0.345C5 0.35 1.5 0.42 1.5 0.62C1.5 0.82 4.5 0.98 7 1L9 1C6.4 0.94 5 0.84 5 0.72C5 0.6 7 0.53 10 0.525L36 0.525Z';
+      g.strokeStyle = GOLD;
+      g.lineWidth = 0.12 * px;
+      g.stroke(path(outer));
+      g.fillStyle = BLUE;
+      g.fill(path(outer));
+      g.fillStyle = GOLD;
+      g.fill(path('M12 0.525C7 0.53 3.3 0.55 3.3 0.68C3.3 0.82 5.4 0.95 7.6 1L8.2 1C5.8 0.92 4.6 0.82 4.6 0.71C4.6 0.6 7 0.54 12 0.525Z'));
+      // the nose with the radar behind it
+      g.fillStyle = '#1c2330';
+      g.fill(path('M0 0L0.75 0L0.95 0.5L0.75 1L0 1Z'));
+      g.fillStyle = '#26303d';
+      for (let x = 7.6; x < 28; x += 1.02)
+        if (Math.abs(x - 24.9) > 0.9) {
+          g.beginPath();
+          g.roundRect(x * px, ART.side * 0.385, 0.42 * px, ART.side * 0.105, 5);
+          g.fill();
+        }
+      g.lineWidth = 0.04 * px;
+      g.strokeStyle = 'rgba(40, 50, 70, .5)';
+      for (const [x, wide] of left
+        ? [
+            [5.5, 0.9],
+            [24.4, 1.1],
+          ]
+        : [[5.5, 0.9]])
+        g.strokeRect(x * px, ART.side * 0.33, wide * px, ART.side * 0.4);
+      const words = (text: string, x: number, z: number, tall: number, long: number, colour: string) =>
+        at(left ? x : x + long, z, () => {
+          if (!left) g.scale(-1, 1);
+          g.fillStyle = colour;
+          g.font = 'italic 700 100px Georgia, "Times New Roman", serif';
+          g.scale(tall / 70, tall / 70);
+          // wide apart, letter by letter
+          const letters = [...text];
+          const own = letters.map((c) => g.measureText(c).width);
+          const gap = ((long * 70) / tall - own.reduce((a, b) => a + b, 0)) / (letters.length - 1);
+          let from = 0;
+          for (const [i, c] of letters.entries()) {
+            g.fillText(c, from, 0);
+            from += own[i] + gap;
+          }
+        });
+      words('LUFTHANSA', 9.2, 0.86, 0.55, 10.2, BLUE);
+      words('SUPER STAR', 25.2, -0.55, 0.36, 3.6, '#c4232b');
+      at(27, 0.2, () => {
+        for (const [size, colour] of [
+          [0.86, CREAM],
+          [0.74, '#1d2c50'],
+          [0.62, GOLD],
+        ] as const) {
+          g.fillStyle = colour;
+          g.beginPath();
+          for (let k = 0; k < 10; k++) {
+            const a = (k / 5) * Math.PI;
+            const d = k % 2 ? size * 0.4 : size;
+            g.lineTo(Math.sin(a) * d, -Math.cos(a) * d);
+          }
+          g.fill();
+        }
+      });
+      g.fillStyle = BLUE;
+      at(8.6, -0.62, () => drawCrane(g, 0.42 / 308, false));
+    },
+  },
 };
 
 function canvasOf(): [HTMLCanvasElement, Pen] {
@@ -381,8 +552,18 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
     };
   };
   const side = (left: boolean) => {
+    if (l.own) return l.own(g, near, left);
     g.fillStyle = PAINT;
     g.fillRect(0, 0, ART.wide, ART.side);
+    if (l.jubilee) {
+      const { white, left: a, right: b } = l.jubilee;
+      g.fillStyle = NAVY;
+      g.fillRect(0, 0, ART.wide, ART.side);
+      g.fillStyle = PAINT;
+      g.fill(new Path2D(white.replace(/([\d.]+) ([\d.]+)/g, (_, x, y) => `${+x * px} ${+y * ART.side}`)));
+      const [at, size, top] = left ? a : b;
+      near(at, 0, () => g.drawImage(anniversary(left), 0, -top, 800 * size, 500 * size), !left, 800 * size);
+    }
     if (l.belly) {
       g.fillStyle = l.belly;
       g.fillRect(0, ART.side * 0.62, ART.wide, ART.side);
@@ -418,8 +599,9 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
       !left,
       t.long,
     );
-    g.fillStyle = '#262b3c';
-    if (l.name) near(t.at, -0.5, () => write(l.name, 0.2, 600)(type.id === 'AT76' ? 0.8 : 2.1), !left, 2.1);
+    const ink = l.jubilee ? PAINT : '#1b1f45';
+    g.fillStyle = l.jubilee ? PAINT : '#262b3c';
+    if (l.name) near(t.at, l.jubilee ? -1 : -0.5, () => write(l.name, 0.2, 600)(type.id === 'AT76' ? 0.8 : 2.1), !left, 2.1);
     const [reg, at, z] = l.reg;
     const size = type.id === 'AT76' ? 0.24 : 0.36;
     near(at, z, () => write(reg, size)(size * 5), !left, size * 5);
@@ -435,7 +617,7 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
       for (let x = from; x <= until; x += step) {
         if (l.doors.some((d) => x > d[0] - 0.25 && x < d[0] + d[2] + 0.25 && z > d[1] && z < d[1] + d[3])) continue;
         near(x, z, () => {
-          g.fillStyle = '#3a4254';
+          g.fillStyle = l.jubilee ? '#7d828c' : '#3a4254';
           g.beginPath();
           g.ellipse(0, 0, size * 0.36, size * 0.52, 0, 0, 7);
           g.fill();
@@ -464,7 +646,7 @@ function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
         });
     }
     if (l.crane) {
-      g.fillStyle = g.strokeStyle = '#1b1f45';
+      g.fillStyle = g.strokeStyle = ink;
       near(l.crane[0], l.crane[1], () => drawCrane(g, l.crane![2] / 308));
     }
   };
@@ -497,6 +679,9 @@ export const FIN: Record<Aircraft['id'], Vec> = {
   B789: [0.051, 0.086, 0.25],
   A346: [0.051, 0.086, 0.25],
   B77F: [0.051, 0.086, 0.25],
+  A35K: [0.051, 0.086, 0.25],
+  JU52: [0.8, 0.82, 0.85],
+  CONI: [0.76, 0.79, 0.83],
 };
 function paintFin(g: Pen, type: Pick<Aircraft, 'id'>) {
   const size = ART.badge;
@@ -527,8 +712,59 @@ function paintFin(g: Pen, type: Pick<Aircraft, 'id'>) {
     }
     return;
   }
+  if (type.id === 'CONI') {
+    const { mark } = SHAPES.CONI.fin;
+    const unit = size / (2 * mark[2]);
+    g.save();
+    // the registration for the right wing
+    g.fillStyle = '#000';
+    g.fillRect(size, 0, ART.wide, size);
+    g.fillStyle = '#fff';
+    g.font = '700 300px Inter, Helvetica, Arial, sans-serif';
+    g.fillText('D-ALAN', size + 20, size * 0.93, ART.wide - size - 40);
+    // each fin, in metres ahead of the aircraft's end and above its middle
+    g.beginPath();
+    g.rect(0, 0, size, size);
+    g.clip();
+    g.setTransform(-unit, 0, 0, -unit, (mark[0] + mark[2]) * unit, ART.side * 2 + (mark[1] + mark[2]) * unit);
+    for (const [colour, d] of [
+      ['#10479c', 'M4 2.2C2.6 2.3 1.2 2.55 -1 2.5L-1 4.3L4 4.3Z'],
+      ['#f3f1ea', 'M4 2.18C2.6 2.28 1.2 2.53 -1 2.48L-1 2.42C1.2 2.46 2.6 2.2 4 2.1Z'],
+      ['#f2a81d', 'M-1 4.3C1 4.2 2.42 3.8 2.42 3.4C2.42 2.95 1 2.72 -1 2.72Z'],
+      ['#1a1a1a', 'M1.95 2.02L1.1 2.02L1.1 1.86L1.95 1.86Z'],
+      ['#c8102e', 'M1.95 1.86L1.1 1.86L1.1 1.7L1.95 1.7Z'],
+      ['#f2b705', 'M1.95 1.7L1.1 1.7L1.1 1.54L1.95 1.54Z'],
+    ]) {
+      g.fillStyle = colour;
+      g.fill(new Path2D(d));
+    }
+    g.translate(1.15, 3.45);
+    g.scale(-1, -1);
+    g.fillStyle = '#10479c';
+    drawCrane(g, 0.62 / 308, false);
+    g.restore();
+    return;
+  }
+  if (type.id === 'JU52') {
+    // beside the fin's picture: the registration for the wings, white where it is black
+    g.save();
+    const half = (ART.wide - size) / 2;
+    g.fillStyle = '#000';
+    g.fillRect(size, 0, half * 2, size);
+    g.fillStyle = '#fff';
+    g.font = '600 330px Inter, Helvetica, Arial, sans-serif';
+    g.textAlign = 'center';
+    for (const [i, text] of ['D-A', 'QUI'].entries()) {
+      g.save();
+      g.translate(size + half * (i + 0.5), size * 0.96);
+      g.scale(1.15, 1);
+      g.fillText(text, 0, 0);
+      g.restore();
+    }
+    g.restore();
+  }
   g.translate(size / 2, size / 2);
-  g.fillStyle = g.strokeStyle = PAINT;
+  g.fillStyle = g.strokeStyle = type.id === 'JU52' ? '#17171a' : PAINT;
   if (type.id === 'AT76') {
     // the older sign: the crane in blue on a yellow disc
     g.fillStyle = '#f7b500';

@@ -8,17 +8,19 @@ describe('fleet', () => {
   it('flies short hops with the turboprop and the longest legs with the A350', () => {
     expect(aircraftOf(leg('EDDF', 'EDDM')).id).toBe('AT76');
     expect(aircraftOf(leg('EDDF', 'LIRF')).id).toBe('A20N');
-    expect(aircraftOf(leg('EDDF', 'KJFK')).id).toBe('A333');
-    expect(aircraftOf(leg('EDDF', 'WSSS')).id).toBe('A359');
+    expect(aircraftOf(leg('EDDF', 'KBOS')).id).toBe('A333');
+    expect(aircraftOf(leg('EDDF', 'SBGR')).id).toBe('A359');
   });
   it('flies the A380 to its own destinations only', () => {
     expect(aircraftOf(leg('EDDM', 'VTBS')).id).toBe('A388');
     expect(aircraftOf(leg('KLAX', 'EDDF')).id).toBe('A388');
-    expect(aircraftOf(leg('EDDM', 'KJFK')).id).toBe('A333');
+    expect(aircraftOf(leg('EDDM', 'KBOS')).id).toBe('A333');
   });
   it('sends each special type to its own destinations, all of them in its reach', () => {
     expect(aircraftOf(leg('EDDM', 'KIAD')).id).toBe('A346');
     expect(aircraftOf(leg('UAAA', 'EDDF')).id).toBe('B77F');
+    expect(aircraftOf(leg('EDDF', 'KJFK')).id).toBe('CONI');
+    expect(aircraftOf(leg('EDDM', 'EDDB')).id).toBe('JU52');
     expect(aircraftOf(leg('KLAX', 'NTAA')).id).not.toBe('A388');
     const all = FLEET.flatMap((x) => x.only ?? []);
     expect(new Set(all).size).toBe(all.length);
@@ -40,6 +42,9 @@ describe('fleet', () => {
       'Heavy E',
       'Heavy E',
       'Heavy E',
+      'Heavy E',
+      'Medium C',
+      'Medium D',
     ]);
   });
   it('counts every flight once in the hangar', () => {

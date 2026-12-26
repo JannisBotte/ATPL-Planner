@@ -8794,6 +8794,8 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   margin: 10px 0;
   border-radius: 12px;
   background: linear-gradient(#3f86cf, #8fc0ea 65%, #c9e0f3);
+  touch-action: pan-y;
+  cursor: grab;
   display: block;
   width: 100%;
   height: auto;

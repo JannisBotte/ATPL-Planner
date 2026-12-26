@@ -7,7 +7,7 @@ import { HUB_CODES, type Leg } from './flights';
 import { legNav } from './legNav';
 
 export interface Aircraft {
-  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F';
+  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI';
   name: string;
   /** Metres and tonnes, from the makers' data sheets. */
   span: number;
@@ -93,6 +93,42 @@ export const FLEET: Aircraft[] = [
     only: ['UAAA', 'GOBD', 'VOMM', 'VVNB', 'KDTW'],
     level: 39,
     livery: 'Lufthansa Cargo',
+  },
+  // new in the fleet since November 2026, from Munich to these first
+  {
+    id: 'A35K',
+    name: 'Airbus A350-1000',
+    span: 64.75,
+    length: 73.79,
+    mtow: 319,
+    upTo: 0,
+    only: ['RJTT', 'ZSPD', 'WSSS'],
+    level: 41,
+    livery: 'Lufthansa, 100 years, as D-AIFA “Deutschland”',
+  },
+  // the old lady of the museum; low, as its cabin has no pressure
+  {
+    id: 'JU52',
+    name: 'Junkers Ju 52/3m',
+    span: 29.25,
+    length: 18.9,
+    mtow: 10.5,
+    upTo: 0,
+    only: ['EDDB', 'EDDH'],
+    level: 10,
+    livery: 'Lufthansa, as D-AQUI',
+  },
+  // from 1957 the way across the Atlantic without a stop, up to 17 hours
+  {
+    id: 'CONI',
+    name: 'Lockheed L-1649A Super Star',
+    span: 45.72,
+    length: 35.41,
+    mtow: 72.6,
+    upTo: 0,
+    only: ['KJFK'],
+    level: 23,
+    livery: 'Lufthansa, 1957',
   },
 ];
 export const aircraftOf = (leg: Leg): Aircraft =>

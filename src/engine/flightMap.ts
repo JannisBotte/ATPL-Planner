@@ -80,7 +80,7 @@ export function boxOf(ports: Airport[], ratio = 2): Box {
   const ps = ports.map((a) => project(a.lat, a.lon));
   const [x0, x1] = [Math.min(...ps.map((p) => p.x)), Math.max(...ps.map((p) => p.x))];
   const [y0, y1] = [Math.min(...ps.map((p) => p.y)), Math.max(...ps.map((p) => p.y))];
-  const w = Math.min(WORLD.w, WORLD.h * ratio, Math.max(CLOSEST, (x1 - x0) * 1.25, (y1 - y0) * ratio * 1.3));
+  const w = Math.min(WORLD.w, WORLD.h * ratio, Math.max(CLOSEST, (x1 - x0) * 1.2, (y1 - y0) * ratio * 1.17));
   const h = w / ratio;
   const keep = (v: number, size: number, max: number) => Math.max(0, Math.min(max - size, v));
   return { x: keep((x0 + x1) / 2 - w / 2, w, WORLD.w), y: keep((y0 + y1) / 2 - h / 2, h, WORLD.h), w, h };
