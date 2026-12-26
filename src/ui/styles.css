@@ -9285,3 +9285,8 @@ details.had-ask {
     white-space: nowrap;
   }
 }
+
+/* Today: one distance between all parts of the day */
+.today-main > * {
+  margin-block: 0;
+}

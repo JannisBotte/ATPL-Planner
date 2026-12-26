@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
-import { preparedSet, twoTests, quickLine, stepsAfter } from './clickpath';
+import { stepsFor, preparedSet, twoTests, quickLine, stepsAfter } from './clickpath';
 
 describe('the set at a glance', () => {
   it('names subject, topics, what to pick and the questions', () => {
@@ -70,6 +70,14 @@ describe('a set for the extension to prepare', () => {
     });
     expect(twoTests({ bank: 'atplq', mode: 'review' })).toBe(true);
     expect(twoTests({ bank: 'freetas', mode: 'review' })).toBe(false);
+  });
+  it('says when a review needs its second test only if there are fewer wrong answers than expected', () => {
+    const steps = stepsFor({ ...base, mode: 'review', questions: 30 }, st, 40);
+    const second = 'Test 2 · Only if Test 1 has fewer than 30: my progress: Previously unseen questions, the rest';
+    expect(steps).toContain(second);
+    expect(steps.join()).not.toContain('about 0');
+    expect(preparedSet({ ...base, mode: 'review', questions: 30, steps }, st, 5, 2, 12).questions).toBe(18);
+    expect(stepsAfter([second], 30, 12)).toEqual(['Test 2 · My progress: Previously unseen questions, the rest (18)']);
   });
   it('names every country chosen in Settings, and none when there is none', () => {
     const two = { ...st, atplqCountries: ['Germany (LBA)', 'Austria (Austro Control)'] };
