@@ -651,55 +651,61 @@ export default function SettingsPage() {
             <p className="sm mut" style={{ maxWidth: '75ch' }}>
               The next days follow your results. What the planner has learned is on <Link to="/subjects">Progress</Link>.
             </p>
-            <label className="chk learn" style={{ marginTop: 10 }}>
-              <input
-                type="checkbox"
-                checked={learn.pace}
-                onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
-              />
-              <span>
-                <b>My pace</b>{' '}
-                <span className="mut">
-                  Set sizes follow the time you really take{' '}
-                  {sp
-                    ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
-                    : '(save minutes with your sets to measure it)'}
+            <div className="learn-list">
+              <label className="chk learn">
+                <input
+                  type="checkbox"
+                  checked={learn.pace}
+                  onChange={(e) => set({ learn: { ...st.learn, pace: e.target.checked }, useMeasuredSpeed: e.target.checked })}
+                />
+                <span>
+                  <b>My pace</b>{' '}
+                  <span className="mut">
+                    Set sizes follow the time you really take{' '}
+                    {sp
+                      ? `(${Math.round(sp.factor * 100)} % of exam time, from ${sp.sets} timed sets)`
+                      : '(save minutes with your sets to measure it)'}
+                  </span>
                 </span>
-              </span>
-            </label>
-            <label className="chk learn">
-              <input
-                type="checkbox"
-                checked={learn.weekdays}
-                onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })}
-              />
-              <span>
-                <b>My weekdays</b> <span className="mut">Less on days I usually do less, the rest on other days</span>
-              </span>
-            </label>
-            <label className="chk learn">
-              <input
-                type="checkbox"
-                checked={learn.timeOfDay}
-                onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })}
-              />
-              <span>
-                <b>My best time of day</b> <span className="mut">New and hard topics when I score best and am still fresh</span>
-              </span>
-            </label>
-            <label className="chk learn">
-              <input type="checkbox" checked={learn.catchUp} onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })} />
-              <span>
-                <b>Catching up</b> <span className="mut">After missed days up to a quarter more a day, until it is made up</span>
-              </span>
-            </label>
-            <label className="chk learn">
-              <input type="checkbox" checked={learn.memory} onChange={(e) => set({ learn: { ...st.learn, memory: e.target.checked } })} />
-              <span>
-                <b>My memory</b>{' '}
-                <span className="mut">Reviews sooner where I forget quickly, later where it sticks (not with gaps of your own)</span>
-              </span>
-            </label>
+              </label>
+              <label className="chk learn">
+                <input
+                  type="checkbox"
+                  checked={learn.weekdays}
+                  onChange={(e) => set({ learn: { ...st.learn, weekdays: e.target.checked } })}
+                />
+                <span>
+                  <b>My weekdays</b> <span className="mut">Less on days I usually do less, the rest on other days</span>
+                </span>
+              </label>
+              <label className="chk learn">
+                <input
+                  type="checkbox"
+                  checked={learn.timeOfDay}
+                  onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })}
+                />
+                <span>
+                  <b>My best time of day</b> <span className="mut">New and hard topics when I score best and am still fresh</span>
+                </span>
+              </label>
+              <label className="chk learn">
+                <input
+                  type="checkbox"
+                  checked={learn.catchUp}
+                  onChange={(e) => set({ learn: { ...st.learn, catchUp: e.target.checked } })}
+                />
+                <span>
+                  <b>Catching up</b> <span className="mut">After missed days up to a quarter more a day, until it is made up</span>
+                </span>
+              </label>
+              <label className="chk learn">
+                <input type="checkbox" checked={learn.memory} onChange={(e) => set({ learn: { ...st.learn, memory: e.target.checked } })} />
+                <span>
+                  <b>My memory</b>{' '}
+                  <span className="mut">Reviews sooner where I forget quickly, later where it sticks (not with gaps of your own)</span>
+                </span>
+              </label>
+            </div>
           </SetCard>
 
           <ReviewCard settings={st} onChange={set} />

@@ -8027,9 +8027,6 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   margin: 0;
   font-size: 16px;
 }
-.set-folds {
-  max-width: 860px;
-}
 @media (max-width: 759px) {
   :is(#set-dates, #set-time) .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9320,30 +9317,20 @@ main {
 .panel {
   border-radius: var(--radius);
 }
-.task-kind {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 14px;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--mut);
+/* Setup: each page in the colour of what it is about */
+.menu a[href='#/timetable'] {
+  --tone: var(--c-school);
 }
-.task-kind [data-tip] {
-  text-decoration: none;
+.menu a[href='#/exams'] {
+  --tone: var(--c-pt);
 }
-.task-kind .kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
+.menu a[href='#/counts'] {
+  --tone: var(--c-review);
 }
-.task-kind .kind::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--mc);
+.menu a[href='#/guide'] {
+  --tone: var(--c-ok);
 }
+
 /* figures: plain numbers on one line, no frames of their own */
 .kpis.three {
   gap: 0;
@@ -9825,4 +9812,23 @@ body:has(.paging) {
 }
 .day-card.week .week-figs.three .wf {
   grid-column: auto;
+}
+
+/* Settings on a wide screen: forms keep a size to read, the switches stand in two columns */
+.set-body .signin {
+  max-width: 560px;
+}
+#set-look .seg {
+  justify-self: start;
+  width: fit-content;
+}
+.learn-list {
+  display: grid;
+  gap: 4px 28px;
+  margin-top: 10px;
+}
+@media (min-width: 900px) {
+  .learn-list {
+    grid-template-columns: 1fr 1fr;
+  }
 }

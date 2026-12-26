@@ -88,7 +88,7 @@ function LeftOpen({ open }: { open: OpenSet[] }) {
   );
 }
 
-/** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. `running`: today is not over, so fewer questions is no news yet. */
+/** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. `running`: today is not over, or the exams are, so fewer questions is no news. */
 export default function WeekCard({ compact = false, running = false }: { compact?: boolean; running?: boolean }) {
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
