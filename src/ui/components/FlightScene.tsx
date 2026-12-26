@@ -60,7 +60,11 @@ export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof 
     const draw = () => {
       g.clearRect(0, 0, w, h);
       g.drawImage(
-        models.draw(type, { nose, left, top }, { metres, pixels: w, sun: unit(SUN[sky]), night: sky === 'night' ? 0.55 : 0 }),
+        models.draw(
+          type,
+          { nose, left, top },
+          { metres, pixels: w, sun: unit(SUN[sky]), night: sky === 'night' ? 0.55 : 0, close: { up: top } },
+        ),
         0,
         (h - w) / 2 + h * 0.06,
       );
