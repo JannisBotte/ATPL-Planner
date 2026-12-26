@@ -518,6 +518,20 @@ describe('a quiz read again, more fully', () => {
     expect(s.logs[0]).toEqual(before);
   });
 
+  it('keeps the figures you corrected by hand, and still takes subtopics where they agree', () => {
+    let s = take(state(), pay([quiz()]));
+    const fixed = { ...s.logs[0], questions: 9, correct: 8, pct: 89, minutes: 20, edited: at(12) };
+    const parts = [{ id: '050-09-01', questions: 6, correct: 5 }];
+    const again = take({ ...s, logs: [fixed] }, pay([quiz({ parts, subtopics: ['050-09-01'], minutes: 31 })], 13));
+    expect(again.logs).toEqual([fixed]);
+    // only the minutes were changed: the figures agree, so the subtopics come
+    s = take(
+      { ...s, logs: [{ ...s.logs[0], minutes: 20, edited: at(12) }] },
+      pay([quiz({ parts, subtopics: ['050-09-01'], minutes: 31 })], 13),
+    );
+    expect(s.logs[0]).toMatchObject({ questions: 11, correct: 8, minutes: 20, parts });
+  });
+
   it('leaves a result alone that you deleted', () => {
     let s = take(state(), pay([quiz()]));
     s = { ...s, logs: [], deletedLogs: ['atplq-t1'] };
