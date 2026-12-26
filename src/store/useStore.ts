@@ -183,7 +183,11 @@ export const useStore = create<Store>()(
             // an edited result keeps its id and origin, so a sync or the extension does not bring the old one back
             const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
             const keep = old && logs.length === 1;
-            const added = logs.map((l) => (keep ? { ...l, id: old.id, source: old.source } : { ...l, id: uid('l') }));
+            const added = logs.map((l) =>
+              keep
+                ? { ...l, id: old.id, source: old.source, ...(old.round ? { round: true, closed: old.closed } : {}) }
+                : { ...l, id: uid('l') },
+            );
             const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
             return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: [...s.deletedLogs, ...gone], ...stamp() };
           }),
