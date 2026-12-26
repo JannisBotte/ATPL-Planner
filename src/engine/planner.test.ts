@@ -1376,6 +1376,17 @@ describe('FreeTAS only before a progress test', () => {
     for (const t of ft) for (const id of t.topics) expect(inPool(id)).toBe(true);
   });
 
+  it('leaves no time of a prep day unused while the test’s questions are open', () => {
+    const d = addDays(PT3, -2);
+    for (let m = 100; m <= 200; m += 10) {
+      const p = planDay(
+        d,
+        pt3((x) => (x.settings.dayMinutes = { [d]: m })),
+      );
+      expect(m - p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThan(12);
+    }
+  });
+
   it('gives FreeTAS more of a prep day while the test’s questions would not be done in time, else your setting', () => {
     const share = (s: PlannerState) => {
       const p = planDay(addDays(PT3, -2), s);
