@@ -31,6 +31,7 @@ import {
   type Had,
   taughtTopics,
 } from './phases';
+import { withTests } from './rounds';
 import { holdNote } from './memory';
 import { dueOn, reviewSize, type DueReview } from './review';
 import { LESSON_FT_SHARE, PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
@@ -1301,7 +1302,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       phase: info.phase,
       dayType,
       minutesAvailable: minutes,
-      tasks: ctx.tasks,
+      tasks: ctx.tasks.map(withTests),
       notes: ctx.notes,
       createdAt: new Date().toISOString(),
       ...(share !== 1 ? { learnedShare: share } : {}),
@@ -1411,7 +1412,7 @@ function shrunk(t: Task, minutes: number, state: PlannerState): Task | null {
   if (q >= 10) q = down5(q);
   if (q < 5) return null;
   const cut = { ...t, questions: q, minutes: Math.round(q * per), more: t.bank === 'freetas' ? (t.more ?? 0) + t.questions - q : t.more };
-  return { ...cut, steps: stepsFor(cut, state.settings) };
+  return withTests({ ...cut, steps: stepsFor(cut, state.settings) });
 }
 
 /**

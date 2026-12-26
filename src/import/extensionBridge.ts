@@ -29,7 +29,7 @@ import type {
   TimetableEntry,
 } from '../domain/types';
 import { planDay } from '../engine/planner';
-import { twoTests } from '../engine/clickpath';
+import { testsFor } from '../engine/setDone';
 import { sameQuizzes, takenFrom } from './doubles';
 import { openExtras } from '../engine/extra';
 import { doneIds } from '../engine/setDone';
@@ -163,7 +163,7 @@ const KIND_MODE: Record<NonNullable<Attempt['kind']>, Mode> = {
  * no more tests than it has; a test stopped early leaves room for one more.
  */
 function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>, tests: Map<string, number>): Task | undefined {
-  const open = (t: Task) => !done.has(t.id) && (tests.get(t.id) ?? 0) < (twoTests(t) ? 2 : 1);
+  const open = (t: Task) => !done.has(t.id) && (tests.get(t.id) ?? 0) < testsFor(t);
   const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && open(t));
   const topics = a.topics ?? [];
   const shares = (t: Task) => t.topics.some((x) => topics.includes(x)) || !!t.subtopics?.some((x) => a.subtopics?.includes(x));

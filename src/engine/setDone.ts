@@ -9,17 +9,23 @@ import type { ISODate, ResultLog, Task } from '../domain/types';
 import { twoTests } from './clickpath';
 import { isExamMode, stoppedEarly } from './mockResult';
 
-type SetOf = Pick<Task, 'id' | 'bank' | 'mode' | 'questions'>;
+type SetOf = Pick<Task, 'id' | 'bank' | 'mode' | 'questions' | 'tests'>;
+
+/** Finished tests that make the set done, however many questions they had. */
+export const testsFor = (t: Pick<Task, 'bank' | 'mode' | 'tests'>) => (twoTests(t) ? 2 : (t.tests ?? 1));
+
+/** A set in rounds is done from this share of its questions on, in however few tests. */
+const MOST = 0.75;
 
 /** Done, from the results saved for this set (all of them belong to it). */
 export function setDone(task: Omit<SetOf, 'id'>, logs: ResultLog[]): boolean {
   if (!logs.length) return false;
   if (logs.some((l) => l.source !== 'extension' || l.closed)) return true;
-  if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions) return true;
+  if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions * (task.tests ? MOST : 1)) return true;
   // a mock the clock ended is done, with some questions open
   if (isExamMode(task.mode) && logs.some((l) => !stoppedEarly(l))) return true;
   const finished = logs.filter((l) => !l.skipped).length;
-  return finished >= (twoTests(task) ? 2 : 1);
+  return finished >= testsFor(task);
 }
 
 /** The results of a set on a day. */
