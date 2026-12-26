@@ -15,6 +15,27 @@ export function saveResult(s: Results, l: ResultLog): Results {
   return { logs: [...s.logs.filter((x) => !gone.includes(x.id)), l], deletedLogs: gone.length ? mark(s, gone) : s.deletedLogs };
 }
 
+/**
+ * Saves results entered in the form. A new one takes the place of the earlier results of its set. A change only takes the
+ * place of the result changed: the set's other results stay, e.g. test 2 of a review when test 1 gets its scores per
+ * subtopic. It keeps its id and origin, so a sync or the extension does not bring the old one back.
+ */
+export function saveEntered(
+  s: Results,
+  logs: ResultLog[],
+  opts: { replaceId?: string; replaceTask?: { taskId: string; date: string } } = {},
+): Results {
+  const old = opts.replaceId ? s.logs.find((x) => x.id === opts.replaceId) : undefined;
+  const drop = (x: ResultLog) =>
+    old ? x.id === old.id : !!opts.replaceTask && x.taskId === opts.replaceTask.taskId && x.date === opts.replaceTask.date;
+  const keep = old && logs.length === 1;
+  const added = keep
+    ? [{ ...logs[0], id: old.id, source: old.source, ...(old.round ? { round: true } : {}), ...(old.closed ? { closed: true } : {}) }]
+    : logs;
+  const gone = s.logs.filter((x) => drop(x) && !(keep && x.id === old.id)).map((x) => x.id);
+  return { logs: [...s.logs.filter((x) => !drop(x)), ...added], deletedLogs: gone.length ? mark(s, gone) : s.deletedLogs };
+}
+
 /** Takes results out. */
 export const dropResults = (s: Results, ids: string[]): Results => ({
   logs: s.logs.filter((x) => !ids.includes(x.id)),

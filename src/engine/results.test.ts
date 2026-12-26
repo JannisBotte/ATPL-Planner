@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { ResultLog } from '../domain/types';
 import { mergeStates } from '../sync/merge';
-import { dropResults, restoreResults, saveResult } from './results';
+import { dropResults, restoreResults, saveEntered, saveResult } from './results';
 
 const log = (id: string, extra: Partial<ResultLog> = {}): ResultLog => ({
   id,
@@ -19,6 +19,34 @@ const log = (id: string, extra: Partial<ResultLog> = {}): ResultLog => ({
 const state = (logs: ResultLog[]) => ({ ...defaultState(), logs });
 
 describe('saving and taking back results', () => {
+  it('a changed result leaves the other results of its set alone', () => {
+    const s = state([
+      log('atplq-t1', { taskId: 'r1', source: 'extension', pct: 60 }),
+      log('atplq-t2', { taskId: 'r1', source: 'extension', questions: 12, pct: 90 }),
+    ]);
+    const set = { taskId: 'r1', date: '2027-01-05' };
+    const after = saveEntered(s, [log('new', { taskId: 'r1', pct: 70 })], { replaceId: 'atplq-t1', replaceTask: set });
+    expect(after.logs.map((l) => [l.id, l.pct, l.source])).toEqual([
+      ['atplq-t2', 90, 'extension'],
+      ['atplq-t1', 70, 'extension'],
+    ]);
+    expect(after.deletedLogs).toEqual([]);
+    // the same for one round of a long set, which stays a round
+    const rounds = state([log('a', { taskId: 'r1', round: true }), log('b', { taskId: 'r1', round: true })]);
+    const one = saveEntered(rounds, [log('new', { taskId: 'r1', pct: 55 })], { replaceId: 'b', replaceTask: set });
+    expect(one.logs.map((l) => [l.id, l.pct, l.round])).toEqual([
+      ['a', 80, true],
+      ['b', 55, true],
+    ]);
+  });
+
+  it('a new result for a whole set takes the place of its earlier ones', () => {
+    const s = state([log('a', { taskId: 'r1' }), log('b', { taskId: 'r1' }), log('c', { taskId: 'r2' })]);
+    const after = saveEntered(s, [log('new', { taskId: 'r1' })], { replaceTask: { taskId: 'r1', date: '2027-01-05' } });
+    expect(after.logs.map((l) => l.id)).toEqual(['c', 'new']);
+    expect(after.deletedLogs).toEqual(['a', 'b']);
+  });
+
   it('a result that replaces another stays the only one after a sync', () => {
     const phone = state([log('atplq-t1', { taskId: 'u1', questions: 8, source: 'extension' })]);
     const laptop = { ...phone, ...saveResult(phone, log('l1', { taskId: 'u1' })) };
