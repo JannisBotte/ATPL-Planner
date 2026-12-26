@@ -63,6 +63,45 @@ describe('confirming new results', () => {
     stats: rows.map(([id, total, seen, correctPct]) => ({ subject: '050', id, total, seen, correctPct })),
   });
 
+  it('adds to a set read or entered in part before, and counts your own entry since the last read once', () => {
+    const base = applySync(withPlan(defaultState()), read(`${D}T08:00:00Z`, [['050-09-01', 100, 10, 80]]), D);
+    // two reads of the same set: both stay
+    let s = applySync(base, read(`${D}T09:00:00Z`, [['050-09-01', 100, 22, 80]]), D);
+    s = applySync(s, read(`${D}T10:00:00Z`, [['050-09-01', 100, 40, 80]]), D);
+    expect(s.logs.map((l) => [l.questions, l.taskId])).toEqual([
+      [12, 't1'],
+      [18, 't1'],
+    ]);
+    const round = (at: string, questions: number): ResultLog => ({
+      id: 'r',
+      date: D,
+      at,
+      bank: 'atplq',
+      subject: '050',
+      topics: ['050-09'],
+      mode: 'review',
+      questions,
+      pct: 80,
+      minutes: 15,
+      round: true,
+      taskId: 't1',
+      source: 'manual',
+    });
+    const after = read(`${D}T11:00:00Z`, [['050-09-01', 100, 25, 80]]);
+    // a round entered before the last read is not in the new figures
+    s = applySync({ ...base, logs: [round(`${D}T07:00:00Z`, 12)] }, after, D);
+    expect(s.logs.map((l) => l.questions)).toEqual([12, 15]);
+    // one entered since is: it goes, for good, and leaves its time
+    s = applySync({ ...base, logs: [round(`${D}T09:30:00Z`, 12)] }, after, D);
+    expect(s.logs).toHaveLength(1);
+    expect(s.logs[0]).toMatchObject({ questions: 15, minutes: 15, taskId: 't1', source: 'extension' });
+    expect(s.logs[0].closed).toBeUndefined();
+    expect(s.deletedLogs).toContain('r');
+    // repeated questions do not show in the bank's figures: your entry tells more and stays
+    s = applySync({ ...base, logs: [round(`${D}T09:30:00Z`, 25)] }, after, D);
+    expect(s.logs.map((l) => l.id)).toEqual(['r']);
+  });
+
   it('a first read is a baseline without results', () => {
     const p = proposeSync(
       defaultState(),
