@@ -9307,3 +9307,21 @@ details.had-ask {
   background: var(--surface-2);
   font-size: 14.5px;
 }
+
+/* a day's notes share one box; how it was planned is a quiet line to open */
+.day-notes p {
+  margin: 0;
+}
+.day-notes p + p,
+.day-why p {
+  margin: 8px 0 0;
+}
+.day-why {
+  color: var(--mut);
+  font-size: 14px;
+  margin: 0 2px 12px;
+}
+.day-why summary {
+  cursor: pointer;
+  font-weight: 500;
+}
