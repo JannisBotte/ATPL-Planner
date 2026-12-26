@@ -480,7 +480,6 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     const k = task ? `task:${r.date}:${task.id}` : `extra:${r.date}:${r.bank}:${r.topic}`;
     groups.set(k, [...(groups.get(k) ?? []), { ...r, taskId: task?.id }]);
   }
-  const replaced = new Set<string>();
   const fixes = new Map((proposal.updates ?? []).map((l) => [l.id, l]));
   for (const g of groups.values()) {
     const task = g[0].taskId ? proposal.tasks.find((t) => t.id === g[0].taskId && t.date === g[0].date) : undefined;
@@ -489,7 +488,22 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     const n = scored.reduce((a, r) => a + r.answered, 0);
     const pct = n ? Math.round(scored.reduce((a, r) => a + r.pct! * r.answered, 0) / n) : undefined;
     const subs = [...new Set(g.filter((r) => r.id !== r.topic).map((r) => r.id))];
-    if (task) replaced.add(`${g[0].date}:${task.id}`);
+    // what you entered for the set since the last read is in these figures too: it counts once, as whichever tells more
+    // questions. Earlier results of the set (a round, an earlier read) are not, and stay
+    const before = state.lastSync[g[0].bank];
+    const own = task
+      ? state.logs.filter(
+          (l) =>
+            l.date === g[0].date &&
+            l.taskId === task.id &&
+            l.source === 'manual' &&
+            !(l.at && before && l.at <= before) &&
+            !taken.has(l.id),
+        )
+      : [];
+    if (own.reduce((a, l) => a + l.questions, 0) > questions) continue;
+    own.forEach((l) => taken.add(l.id));
+    const minutes = own.reduce((a, l) => a + (l.minutes ?? 0), 0);
     logs.push({
       id: uid('x'),
       date: g[0].date,
@@ -501,7 +515,9 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
       mode: task?.mode ?? g[0].extraMode,
       questions,
       pct,
+      ...(minutes ? { minutes } : {}),
       taskId: task?.id,
+      ...(own.some((l) => !l.round || l.closed) ? { closed: true } : {}),
       source: 'extension',
     });
   }
@@ -530,9 +546,7 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
     bankStats,
     lastSync,
     logs: [
-      ...state.logs
-        .filter((l) => !(l.taskId && replaced.has(`${l.date}:${l.taskId}`)) && !taken.has(l.id))
-        .map((l) => (choice.skipBanks?.includes(l.bank) ? l : (fixes.get(l.id) ?? l))),
+      ...state.logs.filter((l) => !taken.has(l.id)).map((l) => (choice.skipBanks?.includes(l.bank) ? l : (fixes.get(l.id) ?? l))),
       ...logs,
     ],
     exams,
