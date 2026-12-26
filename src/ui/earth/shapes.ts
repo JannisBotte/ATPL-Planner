@@ -17,11 +17,18 @@ export interface Shape {
     let: number;
     /** Metres the tip is swept back further, where it is raked. */ rake?: number;
   };
-  engines: { y: number; r: number; long: number; ahead: number }[];
+  /** `nose` for the one in front of the body. */
+  engines: { y: number; r: number; long: number; ahead: number; nose?: boolean }[];
   /** What is painted on the fin sits here: metres before the tail's end, height above the middle, half its size. */
   fin: { high: number; root: number; tip: number; sweep: number; mark: Vec };
   tail: { span: number; root: number; tip: number; sweep: number; top?: boolean };
   props?: boolean;
+  /** Half the width of a propeller's circle. */
+  prop?: number;
+  /** A landing gear that stays out: how far forward of the middle, to the side and down, and the wheel's radius. */
+  gear?: [number, number, number, number][];
+  /** More than one fin: how far to the side, then from its foot to its top the front edge ahead of the end, height, chord. */
+  fins?: { y: number; rows: Vec[] }[];
   /** The cowlings end in teeth, which make the engines quieter. */
   teeth?: boolean;
   /** Height of the body, as a multiple of its width. */
@@ -34,6 +41,14 @@ export interface Shape {
   /** The upper deck of the 747: how long, as a share of the length. */
   deck?: number;
 }
+/** The rounded top of a Constellation's fin. */
+const FIN_TOP: Vec[] = [
+  [2.95, 1.9, 2.9],
+  [2.8, 2.8, 2.75],
+  [2.4, 3.7, 2.2],
+  [1.95, 4.4, 1.5],
+  [1.55, 4.72, 0.75],
+];
 export const SHAPES: Record<Aircraft['id'], Shape> = {
   AT76: {
     r: 1.4,
@@ -88,7 +103,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     glass: [-0.12, 0.22, 1.1],
     wing: { at: 0.33, root: 13, kink: [0.33, 7.6], tip: 2.2, sweep: 35, up: -1.6, dihedral: 6, let: 2.8 },
     engines: [{ y: 10.5, r: 1.9, long: 5.8, ahead: 4 }],
-    fin: { high: 10.2, root: 8.6, tip: 3.2, sweep: 43, mark: [4.9, 6.3, 2.15] },
+    fin: { high: 10.2, root: 8.6, tip: 3.2, sweep: 43, mark: [4.45, 6.3, 2] },
     tail: { span: 18.9, root: 5.8, tip: 2.1, sweep: 36 },
   },
   A388: {
@@ -149,6 +164,59 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     engines: [{ y: 9.7, r: 2.05, long: 6.4, ahead: 4.6 }],
     fin: { high: 10.4, root: 9.4, tip: 3.2, sweep: 42, mark: [4.6, 6.9, 2.15] },
     tail: { span: 21.5, root: 7, tip: 2.4, sweep: 36 },
+  },
+  A35K: {
+    r: 3.02,
+    droop: 0.6,
+    rise: 0.6,
+    glass: [-0.12, 0.22, 1.1],
+    wing: { at: 0.345, root: 13.6, kink: [0.33, 7.9], tip: 2.2, sweep: 35, up: -1.6, dihedral: 6, let: 2.8 },
+    engines: [{ y: 10.5, r: 1.98, long: 6.1, ahead: 4.2 }],
+    fin: { high: 10.2, root: 8.6, tip: 3.2, sweep: 43, mark: [4.45, 6.3, 2] },
+    tail: { span: 18.9, root: 5.8, tip: 2.1, sweep: 36 },
+  },
+  JU52: {
+    r: 0.84,
+    tall: 1.22,
+    droop: 0.12,
+    rise: 0.62,
+    glass: [9, 9, 0],
+    wing: { at: 0.185, root: 4.9, kink: [0.24, 4.2], tip: 2, sweep: 9, up: -0.72, dihedral: 5.5, let: 0 },
+    engines: [
+      { y: 0, r: 0.72, long: 1.9, ahead: 0, nose: true },
+      { y: 3.5, r: 0.74, long: 2.4, ahead: 1.5 },
+    ],
+    fin: { high: 2.75, root: 2.7, tip: 1.35, sweep: 24, mark: [1.12, 2, 0.44] },
+    tail: { span: 9.6, root: 2.5, tip: 1.5, sweep: 8 },
+    props: true,
+    prop: 1.45,
+    gear: [
+      [4.6, 2.05, -2.25, 0.58],
+      [-7.6, 0, -0.55, 0.2],
+    ],
+  },
+  CONI: {
+    r: 1.77,
+    droop: 0.5,
+    rise: 0.62,
+    glass: [0.3, 0.6, 2.35],
+    wing: { at: 0.335, root: 5.6, kink: [0.3, 4.5], tip: 1.75, sweep: 6, up: -0.95, dihedral: 7, let: 0 },
+    engines: [
+      { y: 5.9, r: 0.74, long: 5.6, ahead: 3.1 },
+      { y: 11.7, r: 0.74, long: 4.8, ahead: 2.9 },
+    ],
+    // the pictures on its fins reach over all of each
+    fin: { high: 3.2, root: 3.2, tip: 1, sweep: 20, mark: [1.5, 2.5, 2.4] },
+    fins: [
+      { y: 0, rows: [[3.5, 1, 3.3], ...FIN_TOP] },
+      {
+        y: 6.9,
+        rows: [[2.1, 0.1, 1.1], [2.55, 0.5, 2], [2.85, 1.2, 2.7], ...FIN_TOP],
+      },
+    ],
+    tail: { span: 15.2, root: 3.1, tip: 1.9, sweep: 8 },
+    props: true,
+    prop: 2.56,
   },
 };
 

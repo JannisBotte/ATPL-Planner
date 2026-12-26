@@ -150,30 +150,42 @@ function build(type: Aircraft): Float32Array {
       1,
     );
     for (const e of s.engines) {
-      const front = lead - e.y * back + e.ahead;
-      const zE = s.props ? w.up + 0.1 : w.up + e.y * rise - e.r * 1.25;
-      const shape: [number, number][] = s.props
+      if (e.nose && side < 0) continue;
+      const front = e.nose ? L / 2 + 0.15 : lead - e.y * back + e.ahead;
+      const zE = e.nose ? -s.r * 0.1 : s.prop ? w.up + e.y * rise + 0.12 : s.props ? w.up + 0.1 : w.up + e.y * rise - e.r * 1.25;
+      const shape: [number, number][] = s.prop
         ? [
-            [0, 0.5],
-            [0.12, 0.9],
-            [0.4, 1],
-            [0.8, 0.7],
-            [1, 0.2],
+            [0.04, 0.5],
+            [0, 0.86],
+            [0.05, 0.98],
+            [0.3, 1],
+            [0.42, 0.96],
+            [0.44, 0.72],
+            [0.75, 0.6],
+            [1, 0.3],
           ]
-        : [
-            [0.035, 0.8],
-            [0.005, 0.88],
-            [0, 0.93],
-            [0.02, 0.975],
-            [0.08, 1.01],
-            [0.3, 1.03],
-            [0.5, 1],
-            [0.66, 0.88],
-            [0.73, 0.79],
-            [0.74, 0.55],
-            [0.86, 0.46],
-            [1, 0.2],
-          ];
+        : s.props
+          ? [
+              [0, 0.5],
+              [0.12, 0.9],
+              [0.4, 1],
+              [0.8, 0.7],
+              [1, 0.2],
+            ]
+          : [
+              [0.035, 0.8],
+              [0.005, 0.88],
+              [0, 0.93],
+              [0.02, 0.975],
+              [0.08, 1.01],
+              [0.3, 1.03],
+              [0.5, 1],
+              [0.66, 0.88],
+              [0.73, 0.79],
+              [0.74, 0.55],
+              [0.86, 0.46],
+              [1, 0.2],
+            ];
       // teeth: every fourth point reaches farthest back, where the cowling ends
       const tooth = (k: number, j: number) => (s.teeth && k > 0.7 && k < 0.8 ? [0, 0.5, 1, 0.5][j % 4] * e.r * 0.3 : 0);
       skin(
@@ -189,8 +201,14 @@ function build(type: Aircraft): Float32Array {
       );
       if (s.props) {
         const x = front + 0.12;
-        skin([ring(x + 0.5, side * e.y, zE, 0.02, 0.02, 0, 12), ring(x - 0.1, side * e.y, zE, 0.3, 0.3, 0, 12)], 4);
-        skin([ring(x, side * e.y, zE, 0.25, 0.25, 0, 36), ring(x, side * e.y, zE, 1.96, 1.96, 0, 36)], 5);
+        if (s.prop)
+          skin(
+            [ring(front - 0.08, side * e.y, zE, 0.1, 0.1, 0, 36), ring(front - 0.06, side * e.y, zE, e.r * 0.86, e.r * 0.86, 0, 36)],
+            4,
+            around(36),
+          );
+        skin([ring(x + (s.prop ? 0.3 : 0.5), side * e.y, zE, 0.02, 0.02, 0, 12), ring(x - 0.1, side * e.y, zE, 0.3, 0.3, 0, 12)], 4);
+        skin([ring(x, side * e.y, zE, 0.25, 0.25, 0, 36), ring(x, side * e.y, zE, s.prop ?? 1.96, s.prop ?? 1.96, 0, 36)], 5);
       } else {
         skin(
           [
@@ -213,17 +231,52 @@ function build(type: Aircraft): Float32Array {
       }
     }
   }
+  for (const [x, y, z, r] of s.gear ?? [])
+    for (const side of y ? [1, -1] : [1]) {
+      // a wheel: rings around the axle; and the leg above it
+      skin(
+        [
+          [-0.8, 0.01],
+          [-0.9, 0.3],
+          [-1, 0.75],
+          [-0.7, 1],
+          [0.7, 1],
+          [1, 0.75],
+          [0.9, 0.3],
+          [0.8, 0.01],
+        ].map(([k, q]) => ring(0, 0, 0, r * q, r * q, 0, 24).map(([, a, b]): Vec => [x + a, side * y + k * r * 0.3, z + b])),
+        3,
+      );
+      if (y)
+        foil(
+          [
+            { at: [x + 0.12, side * (y - 0.32), z], chord: 0.24, thick: 0.5 },
+            { at: [x + 0.2, side * (y - 0.1), w.up], chord: 0.4, thick: 0.5 },
+          ],
+          3,
+          true,
+        );
+    }
   const f = s.fin;
   const foot = -L / 2 + f.root + s.r * (s.props ? 0.6 : 0.75);
-  foil(
-    [
-      { at: [foot + s.r * 0.9, 0, s.r * 0.55], chord: f.root + s.r * 0.9, thick: 0.08 },
-      { at: [foot - f.high * 0.14 * Math.tan(f.sweep * RAD), 0, s.r * 0.7 + f.high * 0.14], chord: f.root * 0.92, thick: 0.1 },
-      { at: [foot - f.high * Math.tan(f.sweep * RAD), 0, s.r * 0.7 + f.high], chord: f.tip, thick: 0.09 },
-    ],
-    2,
-    true,
-  );
+  if (s.fins)
+    for (const { y, rows } of s.fins)
+      for (const side of y ? [1, -1] : [1])
+        foil(
+          rows.map(([ahead, z, chord]) => ({ at: [-L / 2 + ahead, side * y, z], chord, thick: 0.1 })),
+          2,
+          true,
+        );
+  else
+    foil(
+      [
+        { at: [foot + s.r * 0.9, 0, s.r * 0.55], chord: f.root + s.r * 0.9, thick: 0.08 },
+        { at: [foot - f.high * 0.14 * Math.tan(f.sweep * RAD), 0, s.r * 0.7 + f.high * 0.14], chord: f.root * 0.92, thick: 0.1 },
+        { at: [foot - f.high * Math.tan(f.sweep * RAD), 0, s.r * 0.7 + f.high], chord: f.tip, thick: 0.09 },
+      ],
+      2,
+      true,
+    );
   return new Float32Array(out);
 }
 
@@ -237,6 +290,8 @@ uniform vec3 sun; uniform float night, half_, wide, r, fine; uniform bool shade;
 // the livery: its picture, how coarse to read it, the picture on the fin (x, z, half its size), the fin's colour, its
 // front edge where that is white (x at the foot, slope), and the cockpit windows (lower and upper edge, length)
 uniform sampler2D art; uniform float lod; uniform vec3 mark, fin, glass; uniform vec2 edge; uniform int type;
+/** Corrugated metal; the waves fade before they are finer than the picture. */
+vec3 sheet(vec3 c, float v) { float w = v * 5.5; return c * (1. - .2 * (1. - smoothstep(.15, .5, fwidth(w))) * (.5 + .5 * sin(w * 6.2832))); }
 void main() {
   if (shade) { if (kind == 5) discard; color = vec4(0., 0., 0., 1.); return; }
   vec3 n = normalize(face); if (n.z < 0.) n = -n;
@@ -255,23 +310,37 @@ void main() {
     pane *= 1. - .8 * fine * (1. - smoothstep(.025, .045, post));
     c = mix(c, type == 1 ? vec3(.30, .33, .36) : vec3(.07, .09, .13), pane);
     // the outlet of the auxiliary power unit
-    if (nose > 2. * half_ - .25) c = vec3(.2);
+    if (type == 3) { if (at.z > -.5) c = sheet(c, at.z); gloss = .25; } else if (type < 3 && nose > 2. * half_ - .25) c = vec3(.2);
   } else if (kind == 1) {
     // grey, the front edge bright metal, a line where the flaps begin
     c = mix(vec3(.90, .91, .93), vec3(.70, .73, .78), smoothstep(.05, .09, on.x));
     c *= 1. - .22 * fine * (1. - smoothstep(.008, .02, abs(on.x - .74)));
+    if (type == 3) {
+      // bare metal, black behind the engines, the registration across both wings
+      c = sheet(vec3(.80, .82, .85), at.y);
+      float y = abs(at.y);
+      if (at.x > 0. && abs(y - 3.5) < .62 + .25 * on.x) c = vec3(.09);
+      vec2 q = vec2((at.y > 0. ? 12.4 - at.y : -4.8 - at.y) / 7.6, (on.x - .2) / .5);
+      if (at.x > -3. && y > 4.8 && y < 12.4 && q.y > 0. && q.y < 1.) c = mix(c, vec3(.09), textureLod(art, vec2(BADGE.x + (1. - BADGE.x) * (q.x + (at.y > 0. ? 0. : 1.)) * .5, 2. * SIDE + q.y * BADGE.y), lod).r);
+    }
+    if (type == 4) {
+      vec2 q = vec2((-9. - at.y) / 9., (on.x - .22) / .42);
+      if (at.x > -4. && q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = mix(c, vec3(.05, .07, .16), textureLod(art, vec2(BADGE.x + (1. - BADGE.x) * q.x, 2. * SIDE + q.y * BADGE.y), lod).r);
+    }
     float tip = smoothstep(.972, .976, abs(at.y) / wide);
-    if (type == 2) c = mix(c, at.z > 2.9 ? vec3(.91, .70, .11) : vec3(.29, .51, .81), tip); else c = mix(c, vec3(.93, .94, .96), tip);
+    if (type == 2) c = mix(c, at.z > 2.9 ? vec3(.91, .70, .11) : vec3(.29, .51, .81), tip); else if (type != 3) c = mix(c, vec3(.93, .94, .96), tip);
   } else if (kind == 2) {
     c = fin;
     vec2 q = vec2(mark.x - at.x, mark.y - at.z) / mark.z;
     // read from the other side the crane still flies forward
     if (max(abs(q.x), abs(q.y)) < 1.) c = textureLod(art, vec2((q.x * .5 + .5) * BADGE.x, 2. * SIDE + (q.y * .5 + .5) * BADGE.y), lod).rgb;
+    if (type == 3) c = sheet(c, at.z);
     if (at.x > edge.x - at.z * edge.y - .62) c = vec3(.95, .96, .98);
   } else if (kind == 3) {
     // the cowling: a lip of bare metal, the hot end dark
     c = mix(vec3(.66, .69, .73), c, smoothstep(.05, .06, on.x));
     c = mix(c, vec3(.36, .36, .38), smoothstep(.735, .745, on.x));
+    if (type == 3) c = vec3(.09); else if (type == 4) { c = vec3(.74, .76, .79); gloss = .7; }
   } else if (kind == 4) {
     // the fan
     float blade = .5 + .5 * sin(atan(on.y, on.x) * 22.);
@@ -393,7 +462,7 @@ export function makeModels(): Models | null {
       const back = Math.tan(s.fin.sweep * RAD);
       gl.uniform2f(at.edge, type.id === 'A388' ? -type.length / 2 + s.fin.root + s.r * 0.75 + s.r * 0.7 * back : 1e4, back);
       gl.uniform3f(at.mark, -type.length / 2 + s.fin.mark[0], s.fin.mark[1], s.fin.mark[2]);
-      gl.uniform1i(at.type, type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : 0);
+      gl.uniform1i(at.type, type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : type.id === 'JU52' ? 3 : type.id === 'CONI' ? 4 : 0);
       gl.uniform1i(at.shade, shade ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, n);
       return canvas;
