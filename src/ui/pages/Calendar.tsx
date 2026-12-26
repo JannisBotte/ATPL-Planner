@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { Mode, SubjectCode } from '../../domain/types';
@@ -11,17 +11,38 @@ import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
 import TimelineBar from '../components/TimelineBar';
 import { forecastFrom, useForecast, usePlanner } from '../hooks';
+import { usePaging } from '../motion';
 import { MODE_LABEL, subjectGroup } from '../labels';
+
+/** Days ahead the plan is worked out for. */
+const MAX_AHEAD = 120;
 
 export default function Calendar() {
   const s = usePlanner();
   const toggleRest = useStore((x) => x.toggleRestDay);
-  const [weeks, setWeeks] = useState(2);
+  // the weeks shown stand in the address, so coming back from a day finds them again
+  const [params, setParams] = useSearchParams();
+  const weeks = [2, 4, 8].find((x) => x === Number(params.get('weeks'))) ?? 2;
+  const page = useRef<HTMLElement>(null);
   const [restMode, setRestMode] = useState(false);
   const from = forecastFrom(s);
-  const start = addDays(from, -((weekday(from) + 6) % 7));
+  const first = addDays(from, -((weekday(from) + 6) % 7));
+  // back to the week of the first result, ahead as far as the plan is worked out
+  const oldest = s.logs.reduce((a, l) => (l.date < a ? l.date : a), first);
+  const least = Math.min(0, Math.floor(daysBetween(first, oldest) / 7));
+  const most = Math.max(0, Math.floor((MAX_AHEAD - weeks * 7) / 7));
+  const off = Math.max(least, Math.min(most, Math.round(Number(params.get('from')) || 0)));
+  const show = (o: number, w: number) =>
+    setParams({ ...(o ? { from: String(o) } : {}), ...(w !== 2 ? { weeks: String(w) } : {}) }, { replace: true });
+  const step = usePaging(page, `${off}/${weeks}`, (by) => {
+    const next = Math.max(least, Math.min(most, off + by * weeks));
+    if (next === off) return false;
+    show(next, weeks);
+    return true;
+  });
+  const start = addDays(first, off * 7);
   const end = addDays(start, weeks * 7 - 1);
-  const fc = useForecast(daysBetween(from, end) + 1);
+  const fc = useForecast(Math.max(1, daysBetween(from, end) + 1));
   const byDate = Object.fromEntries(fc.map((f) => [f.date, f]));
   const t = today();
   const blocks = ptBlocks(s);
@@ -185,9 +206,37 @@ export default function Calendar() {
         <h1>Calendar</h1>
         <p className="lede">What is coming, day by day. Tap a day to see its plan.</p>
       </Hero>
-      <TimelineBar state={s} />
-      <section>
-        <div className="shd">
+      <section ref={page}>
+        <div className="cal-go">
+          <button type="button" onClick={() => step(-1)} disabled={off <= least} aria-label="Earlier weeks" title="Earlier weeks (←)">
+            ‹
+          </button>
+          <b className="cal-when">
+            {fmtDate(start, { day: 'numeric', month: 'short' })} – {fmtDate(end, { day: 'numeric', month: 'short' })}
+          </b>
+          <button type="button" onClick={() => step(1)} disabled={off >= most} aria-label="Later weeks" title="Later weeks (→)">
+            ›
+          </button>
+          {off !== 0 && (
+            <button type="button" className="ghost cal-back" onClick={() => show(0, weeks)} title="Back to this week">
+              Today
+            </button>
+          )}
+          <select value={weeks} onChange={(e) => show(off, +e.target.value)} aria-label="Weeks shown">
+            <option value={2}>2 weeks</option>
+            <option value={4}>4 weeks</option>
+            <option value={8}>8 weeks</option>
+          </select>
+        </div>
+        <div className="cal">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+            <div key={w} className="wd">
+              {w}
+            </div>
+          ))}
+          {cells}
+        </div>
+        <div className="shd cal-foot">
           <div className="key">
             {/* only the kinds of sets these weeks have */}
             {(Object.keys(MODE_LABEL) as Mode[])
@@ -199,27 +248,13 @@ export default function Calendar() {
                 </span>
               ))}
           </div>
-          <div className="row">
-            <select value={weeks} onChange={(e) => setWeeks(+e.target.value)} aria-label="Weeks shown">
-              <option value={2}>2 weeks</option>
-              <option value={4}>4 weeks</option>
-              <option value={8}>8 weeks</option>
-            </select>
-            <button className={restMode ? 'pri' : ''} aria-pressed={restMode} onClick={() => setRestMode(!restMode)}>
-              {restMode ? 'Done' : 'Plan rest days'}
-            </button>
-          </div>
+          <button className={restMode ? 'pri' : ''} aria-pressed={restMode} onClick={() => setRestMode(!restMode)}>
+            {restMode ? 'Done' : 'Plan rest days'}
+          </button>
         </div>
         {restMode && <p className="callout warn">Tap the days you want off, then press Done. Their work moves to the days around them.</p>}
-        <div className="cal">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
-            <div key={w} className="wd">
-              {w}
-            </div>
-          ))}
-          {cells}
-        </div>
       </section>
+      <TimelineBar state={s} />
     </main>
   );
 }

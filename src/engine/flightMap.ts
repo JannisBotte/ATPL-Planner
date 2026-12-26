@@ -90,8 +90,8 @@ export const WHOLE: Box = { x: 0, y: 0, ...WORLD };
 /** Europe and the shores around it: what the closer view of the network shows. */
 export const near = (a: Airport) => a.lat > 27 && a.lat < 72 && a.lon > -26 && a.lon < 40;
 
-/** Hours from off the blocks to on: cruise at 450 knots and half an hour for taxi, climb and approach. */
-export const blockHours = (leg: Leg) => distance(leg) / 450 + 0.5;
+/** Hours from off the blocks to on: cruise at the speed of a jet unless given, and half an hour for taxi, climb and approach. */
+export const blockHours = (leg: Leg, knots = 450) => distance(leg) / knots + 0.5;
 
 export interface Route extends Leg {
   /** Flights on it, both ways. */

@@ -2,8 +2,8 @@ import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
-import { blockHours, distance, network, unproject } from '../../engine/flightMap';
-import { aircraftOf, codeLetter, enroute, hangar, heightText, wakeOf } from '../../engine/fleet';
+import { distance, network, unproject } from '../../engine/flightMap';
+import { type Aircraft, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
 import { glide, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
@@ -134,7 +134,10 @@ function poseOf(ahead: Vec, up: Vec): Pose {
 }
 
 /** The aircraft you have flown, one of them turning slowly or by your finger, with what an exam asks about it. */
-function Hangar({ legs }: { legs: Leg[] }) {
+/** Where the models come from, with their licence and how they were made. */
+const MODELS = 'https://github.com/JannisBotte/ATPL-Planner/tree/main/src/ui/earth/models';
+
+function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null) => void }) {
   const all = useMemo(() => hangar(legs), [legs]);
   const have = all.filter((x) => x.flights).length;
   const [open, setOpen] = useState(false);
@@ -147,14 +150,14 @@ function Hangar({ legs }: { legs: Leg[] }) {
   const spin = useRef({ angle: 0, held: null as number | null });
   useEffect(() => {
     if (!open) return;
-    const models = makeModels();
+    let shown = NaN;
+    const models = makeModels(() => (shown = NaN));
     const g = canvas.current!.getContext('2d')!;
     if (!models) return;
     let frame = 0;
     // from its left side, the nose a little towards you
     spin.current.angle = Math.PI + 0.45;
     let last = performance.now();
-    let shown = NaN;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (!still() && spin.current.held === null) spin.current.angle += Math.min(100, now - last) / 6500;
@@ -184,7 +187,13 @@ function Hangar({ legs }: { legs: Leg[] }) {
     };
   }, [open, type]);
   return (
-    <details className="gl-part gl-hangar" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details
+      className="gl-part gl-hangar"
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+        if (!e.currentTarget.open) onPick(null);
+      }}
+    >
       <summary>
         <b>Hangar</b>
         <span className="gl-bar" aria-hidden="true">
@@ -199,7 +208,10 @@ function Hangar({ legs }: { legs: Leg[] }) {
             type="button"
             aria-pressed={x.type.id === id}
             className={x.flights ? '' : 'closed'}
-            onClick={() => setId(x.type.id)}
+            onClick={() => {
+              setId(x.type.id);
+              onPick(x.flights ? x.type : null);
+            }}
           >
             {x.type.id}
           </button>
@@ -265,6 +277,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
   const cities = useRef<{ rank: number; name: string; v: Vec }[]>([]);
   const side = useRef<HTMLElement>(null);
   const [sel, setSel] = useState<Airport | null>(null);
+  /** The aircraft tapped in the hangar: its routes are bright. */
+  const [kind, setKind] = useState<Aircraft | null>(null);
   /** Flights shown while the journey plays again; null when it does not. */
   const [replay, setReplay] = useState<number | null>(null);
 
@@ -280,7 +294,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     const late = new Set(shown.slice(-LATEST).map((l) => pair(l.from, l.to)));
     // the latest on top
     return network(shown)
-      .map((r) => ({ ...r, way: arc(r.from, r.to), late: late.has(pair(r.from, r.to)) }))
+      .map((r) => ({ ...r, type: aircraftOf(r), way: arc(r.from, r.to), late: late.has(pair(r.from, r.to)) }))
       .sort((a, b) => +a.late - +b.late);
   }, [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
   const visits = useMemo(() => {
@@ -472,13 +486,14 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     // many routes from far away: the older ones only as a fine net, so the Earth stays in view
     const net = Math.max(0.35, Math.min(1, 20 / Math.max(1, routes.length)));
     for (const x of thin ? routes : []) {
-      const off = sel && x.from !== sel && x.to !== sel;
+      const off = sel ? x.from !== sel && x.to !== sel : kind && x.type !== kind;
+      const on = !off && (sel || kind);
       const soft = thin * (x.late ? 1 : net);
       line(x.way);
-      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : sel ? 0.22 * Math.min(1, thin * 4) : 0.13 * soft})`;
+      g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : on ? 0.22 * Math.min(1, thin * 4) : 0.13 * soft})`;
       g.lineWidth = 4 + Math.min(4, x.times);
       g.stroke();
-      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : sel ? 0.95 * Math.min(1, thin * 4) : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
+      g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : on ? 0.95 * Math.min(1, thin * 4) : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
       g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
       g.stroke();
     }
@@ -498,8 +513,10 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     const dots = ports
       .map(({ a, v }) => ({ a, ...at(v), been: visits.get(a.code) ?? 0 }))
       .filter((d) => d.seen && d.x > -8 && d.x < w + 8 && d.y > -22 && d.y < h + 8);
+    const served = new Set(kind && !sel ? routes.filter((x) => x.type === kind).flatMap((x) => [x.from, x.to]) : []);
     const rank = (d: (typeof dots)[number]) =>
       (d.a === sel ? 9e4 : 0) +
+      (served.has(d.a) ? 6e4 : 0) +
       (wish?.to === d.a ? 5e4 : 0) +
       (today?.stops.includes(d.a) ? 2e4 : 0) +
       (HUB_CODES.includes(d.a.code) ? 1e4 : 0) +
@@ -791,7 +808,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       wake.current();
     });
     setPlain(!ball.current);
-    models.current = makeModels();
+    models.current = makeModels(() => wake.current());
     void Promise.all([import('../borders'), import('../earth/names'), import('../earth/cities')]).then(([b, x, y]) => {
       cities.current = y.default.map((c) => ({ rank: c.rank, name: c.name, v: vecOf(c) }));
       borders.current = bordersOf(b.default);
@@ -923,6 +940,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
         if (d < (best?.d ?? 24)) best = { a, d };
       }
       setSel(best?.a ?? null);
+      setKind(null);
     }
     wake.current();
   };
@@ -940,6 +958,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
   };
   const pick = (a: Airport) => {
     setSel(a);
+    setKind(null);
     goTo(a, Math.max(3.2, Math.min(5, cam.current.zoom)), 1500);
     side.current?.scrollTo({ top: 0, behavior: still() ? 'auto' : 'smooth' });
   };
@@ -968,6 +987,16 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     wake.current();
   };
   const leg = next ?? legs.at(-1);
+  /** Shows where an aircraft has flown: over the middle of its routes, from far enough to see them. */
+  const trace = (type: Aircraft | null) => {
+    setKind(type);
+    if (!type) return;
+    setSel(null);
+    const ends = legs.filter((l) => aircraftOf(l) === type).flatMap((l) => [vecOf(l.from), vecOf(l.to)]);
+    const mid = unit(ends.reduce<Vec>((a, v) => [a[0] + v[0], a[1] + v[1], a[2] + v[2]], [0, 0, 0]));
+    const wide = Math.max(...ends.map((v) => Math.acos(Math.min(1, dot(mid, v)))));
+    goTo(spotOf(mid), Math.max(0.85, Math.min(5, 0.8 / Math.sin(Math.min(1.2, wide)))));
+  };
   const field = sel && fields.find((x) => x.code === sel.code);
 
   // the page of the newest stamp lies open
@@ -1016,6 +1045,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
             onClick={() => {
               if (replay == null) {
                 leave();
+                setKind(null);
                 setSel(null);
                 setReplay(0);
               } else {
@@ -1097,7 +1127,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
                   <br />
                   {there!.clock} there, {there!.day ? 'daylight' : 'night'}
                   {sel !== home &&
-                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(blockHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
+                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(flightHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
                 </span>
               </p>
               {wish?.to === sel ? (
@@ -1154,7 +1184,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
           )}
           {!ride && !sel && leg && !still() && (
             <button type="button" className="gl-show" onClick={() => board(leg)}>
-              Ride along: {leg.from.city} to {leg.to.city}
+              Ride along
             </button>
           )}
         </div>
@@ -1164,7 +1194,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
             {legs.length > 0 ? 'Hangar and passport' : 'Passport'}
           </button>
         )}
-        {full && legs.length > 0 && <Hangar legs={legs} />}
+        {full && legs.length > 0 && <Hangar legs={legs} onPick={trace} />}
         {full && (
           <>
             <h3>Passport</h3>
@@ -1233,7 +1263,12 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
         <p className="gl-dim gl-by">
           {plain
             ? 'This browser cannot show the Earth itself, only the flights.'
-            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}
+            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}{' '}
+          Aircraft:{' '}
+          <a href={MODELS} target="_blank" rel="noreferrer">
+            models of the FlightGear project
+          </a>
+          , changed, GPL version 2.
         </p>
       </aside>
     </dialog>

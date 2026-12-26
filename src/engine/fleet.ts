@@ -19,6 +19,8 @@ export interface Aircraft {
   only?: string[];
   /** Highest cruising level, in thousands of feet, eastbound; westbound one lower. */
   level: number;
+  /** Knots on the way, for those slower than a jet. */
+  knots?: number;
   /** What it is painted like, for the hangar. */
   livery: string;
 }
@@ -31,6 +33,7 @@ export const FLEET: Aircraft[] = [
     mtow: 23,
     upTo: 300,
     level: 21,
+    knots: 270,
     livery: 'Lufthansa Regional, as Contact Air flew it',
   },
   { id: 'A20N', name: 'Airbus A320neo', span: 35.8, length: 37.57, mtow: 79, upTo: 2000, level: 37, livery: 'Lufthansa' },
@@ -116,6 +119,7 @@ export const FLEET: Aircraft[] = [
     upTo: 0,
     only: ['EDDB', 'EDDH'],
     level: 10,
+    knots: 100,
     livery: 'Lufthansa, as D-AQUI',
   },
   // from 1957 the way across the Atlantic without a stop, up to 17 hours
@@ -128,6 +132,7 @@ export const FLEET: Aircraft[] = [
     upTo: 0,
     only: ['KJFK'],
     level: 23,
+    knots: 260,
     livery: 'Lufthansa, 1957',
   },
 ];
@@ -136,6 +141,8 @@ export const aircraftOf = (leg: Leg): Aircraft =>
     const [out, home] = HUB_CODES.includes(leg.from.code) ? [leg.to, leg.from] : [leg.from, leg.to];
     return HUB_CODES.includes(home.code) && x.only?.includes(out.code);
   }) ?? FLEET.find((x) => distance(leg) <= x.upTo)!;
+/** Hours of a leg in the aircraft that flies it. */
+export const flightHours = (leg: Leg) => blockHours(leg, aircraftOf(leg).knots);
 
 /** ICAO wake turbulence category by maximum take-off mass (the A380 alone is Super). */
 export const wakeOf = ({ id, mtow }: Aircraft) => (id === 'A388' ? 'Super' : mtow >= 136 ? 'Heavy' : mtow > 7 ? 'Medium' : 'Light');
@@ -153,7 +160,7 @@ export function hangar(legs: Leg[]): Flown[] {
   for (const leg of legs) {
     const x = all[FLEET.indexOf(aircraftOf(leg))];
     x.flights++;
-    x.hours += blockHours(leg);
+    x.hours += flightHours(leg);
   }
   return all;
 }

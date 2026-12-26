@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DayPlan, ISODate } from '../../domain/types';
-import { aircraftOf } from '../../engine/fleet';
-import { blockHours, distance } from '../../engine/flightMap';
+import { aircraftOf, flightHours } from '../../engine/fleet';
+import { distance } from '../../engine/flightMap';
 import { flightDays, flightOf, flightsTo, legsFlown, mayChoose, type Airport } from '../../engine/flights';
 import { badges, currentRun, fullDays, longestRun, nextGoals, rankOf, studyChain, type Rank } from '../../engine/momentum';
 import { sunHeight } from '../../engine/globe';
@@ -137,7 +137,7 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
             <small className="fly-far">
               {Math.round(distance(leg)).toLocaleString('en-GB')} NM
               <i />
-              {hoursText(blockHours(leg))}
+              {hoursText(flightHours(leg))}
             </small>
             <span>
               <b>{leg.to.code}</b>

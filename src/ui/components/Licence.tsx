@@ -4,7 +4,6 @@ import { fmtDate } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import { licence, type Endorsement } from '../../engine/licence';
 import { usePlanner } from '../hooks';
-import SubjectIcon from './SubjectIcon';
 
 const STAMP = { pt: 'PT', ready: 'READY', lba: 'LBA' } as const;
 
@@ -43,10 +42,7 @@ export default function Licence() {
               title={`${SUBJECT[f.code].name}: ${said(f)}`}
               aria-label={`${SUBJECT[f.code].name}: ${said(f)}`}
             >
-              <span className="lic-name">
-                <SubjectIcon code={f.code} />
-                {SUBJECT[f.code].short}
-              </span>
+              <span className="lic-name">{SUBJECT[f.code].short}</span>
               {f.stage in STAMP ? (
                 <span className="lic-stamp">
                   <b>{STAMP[f.stage as keyof typeof STAMP]}</b>

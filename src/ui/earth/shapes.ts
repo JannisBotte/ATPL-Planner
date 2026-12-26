@@ -38,6 +38,8 @@ export interface Shape {
   rise: number;
   /** The cockpit windows: lower and upper edge, and how far back they reach, in radii. */
   glass: Vec;
+  /** Where the model from a file differs: what is painted on the fin, the cockpit windows, its fin's front edge (x at the foot, slope). */
+  file?: { mark: Vec; glass?: Vec; edge?: [number, number] };
   /** The upper deck of the 747: how long, as a share of the length. */
   deck?: number;
 }
@@ -51,6 +53,7 @@ const FIN_TOP: Vec[] = [
 ];
 export const SHAPES: Record<Aircraft['id'], Shape> = {
   AT76: {
+    file: { mark: [2.45, 3.1, 0.95] },
     r: 1.4,
     droop: 0.35,
     rise: 0.72,
@@ -82,6 +85,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 19.4, root: 5.6, tip: 2.1, sweep: 34 },
   },
   B748: {
+    file: { mark: [7.4, 7.2, 2.4] },
     teeth: true,
     r: 3.25,
     droop: 0.34,
@@ -97,6 +101,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     deck: 0.42,
   },
   A359: {
+    file: { mark: [5.5, 6.3, 2] },
     r: 3.02,
     droop: 0.6,
     rise: 0.6,
@@ -107,6 +112,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 18.9, root: 5.8, tip: 2.1, sweep: 36 },
   },
   A388: {
+    file: { mark: [8.3, 8.2, 3.1], edge: [21.68, 0.978] },
     r: 3.57,
     tall: 1.18,
     droop: 0.62,
@@ -121,6 +127,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 30.4, root: 10.4, tip: 3.9, sweep: 38 },
   },
   A21N: {
+    file: { mark: [3.85, 3.9, 1.4] },
     r: 2.03,
     droop: 0.4,
     rise: 0.6,
@@ -131,6 +138,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 12.45, root: 3.8, tip: 1.4, sweep: 32 },
   },
   B789: {
+    file: { mark: [6.3, 6.4, 1.95] },
     teeth: true,
     r: 2.9,
     tall: 1.02,
@@ -143,6 +151,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 19.8, root: 6, tip: 2, sweep: 36 },
   },
   A346: {
+    file: { mark: [6.35, 6.1, 2.1], glass: [0.29, 0.56, 1.2] },
     r: 2.82,
     droop: 0.45,
     rise: 0.62,
@@ -156,6 +165,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 21.5, root: 6.2, tip: 2.3, sweep: 34 },
   },
   B77F: {
+    file: { mark: [6.3, 6.9, 2.15] },
     r: 3.1,
     droop: 0.42,
     rise: 0.58,
@@ -166,6 +176,7 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 21.5, root: 7, tip: 2.4, sweep: 36 },
   },
   A35K: {
+    file: { mark: [5.5, 6.3, 2] },
     r: 3.02,
     droop: 0.6,
     rise: 0.6,

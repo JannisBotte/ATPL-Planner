@@ -19,7 +19,6 @@ import { buildModel } from '../../engine/model';
 import { paceExtremes } from '../../engine/pace';
 import { minutesPerQuestion } from '../../engine/planner';
 import { perQuestion } from '../time';
-import SubjectIcon from './SubjectIcon';
 
 const WEEK = 7;
 const sets = (n: number) => `${n} set${n === 1 ? '' : 's'}`;
@@ -79,10 +78,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
               <ul className="bars pace-bars" aria-label="Your time for one question by subject">
                 {paces.map((p) => (
                   <li key={p.code} title={`${SUBJECT[p.code].name}, from ${sets(p.n)}. The exam gives ${perQuestion(p.exam)}.`}>
-                    <span className="pace-subj">
-                      <SubjectIcon code={p.code} />
-                      {SUBJECT[p.code].short}
-                    </span>
+                    <span className="pace-subj">{SUBJECT[p.code].short}</span>
                     <span className="pace-track">
                       <span
                         className={`fill${p.n < 3 ? ' low' : p.own > p.exam * 1.05 ? ' over' : ''}`}

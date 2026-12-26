@@ -6,7 +6,6 @@ import type { Model } from '../../engine/model';
 import { usePlanner } from '../hooks';
 import type { SubjectCode } from '../../domain/types';
 import { subjectGroup } from '../labels';
-import SubjectIcon from './SubjectIcon';
 
 const perDay = (v: number) => (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10);
 
@@ -83,7 +82,6 @@ export default function CourseCard({ model }: { model: Model }) {
               <i className="ahead" style={{ height: `${by(r) * 100}%` }} />
               <i style={{ height: `${seen(r) * 100}%` }} />
             </span>
-            <SubjectIcon code={r.subject} />
             <b>{SUBJECT[r.subject].short}</b>
           </button>
         ))}

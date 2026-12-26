@@ -33,7 +33,7 @@ const offlineWorker = (): Plugin => ({
       );
     };
     const own = Object.keys(bundle).filter(
-      (f) => !f.endsWith('.map') && !/(^|\/)pdf[.-]|\.webp$/.test(f) && !accounts(f) && f !== 'index.html' && f !== 'version.json',
+      (f) => !f.endsWith('.map') && !/(^|\/)pdf[.-]|\.(webp|bin)$/.test(f) && !accounts(f) && f !== 'index.html' && f !== 'version.json',
     );
     const files = ['./', ...own.map((f) => `./${f}`), ...PUBLIC_FILES.map((f) => `./${f}`)];
     this.emitFile({ type: 'asset', fileName: 'sw.js', source: swSource(`atpl-${BUILD.commit}-${BUILD.builtAt}`, files) });

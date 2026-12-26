@@ -11,7 +11,7 @@ export default function Logbook() {
   const t = today();
   return (
     <main>
-      <Hero icon="plane" back={{ to: '/', label: 'Today' }}>
+      <Hero back={{ to: '/', label: 'Today' }}>
         <h1>Logbook</h1>
         <p className="lede">Every set you finish is a flight.</p>
       </Hero>

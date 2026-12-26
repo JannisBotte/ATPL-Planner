@@ -5,7 +5,6 @@ import type { Model } from '../../engine/model';
 import { subjectGroup } from '../labels';
 import Icon from './Icon';
 import Ring from './Ring';
-import SubjectIcon from './SubjectIcon';
 
 const status = (v: number | null) => (v == null ? '' : v < PASS_MARK ? 'bad' : v >= SAFE_MARK ? 'ok' : 'warn');
 
@@ -57,7 +56,6 @@ export default function SubjectTiles({
                 <span className="tile-txt">
                   <b className="tile-name" data-sg={subjectGroup(x.code)}>
                     {x.short}
-                    <SubjectIcon code={x.code} />
                   </b>
                   <span className="tile-full">{x.name}</span>
                 </span>
@@ -105,7 +103,6 @@ export default function SubjectTiles({
                     <span className="tile-txt">
                       <b className="tile-name" data-sg={subjectGroup(x.code)}>
                         {x.short}
-                        <SubjectIcon code={x.code} />
                       </b>
                       <span className="tile-full">{x.name}</span>
                     </span>
@@ -128,7 +125,7 @@ const Legend = () => (
       <i className="tile-key-ring" /> questions seen
     </span>
     <span>
-      <i className="tile-key-col" /> one column per topic, as high as its score
+      <i className="tile-key-col" /> a topic’s score
     </span>
     <span>
       <i className="tile-key bad" /> below {PASS_MARK} %

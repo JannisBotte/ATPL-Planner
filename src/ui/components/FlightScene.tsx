@@ -36,7 +36,7 @@ const CLOUD = { day: '255 255 255', low: '255 214 196', night: '96 116 160' };
 const SUN: Record<keyof typeof CLOUD, Vec> = { day: [0.35, 0.8, 0.55], low: [0.8, 0.3, 0.55], night: [0.1, 0.8, 0.5] };
 
 /**
- * The aircraft of a flight above the clouds. It is drawn once; only the browser's compositor moves the pictures, so the
+ * The aircraft of a flight above the clouds. It is drawn once its model is there; only the browser's compositor moves the pictures, so the
  * page stays as light as before.
  */
 export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof typeof CLOUD }) {
@@ -48,7 +48,7 @@ export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof 
     clouds(near.current!, 4711, CLOUD[sky]);
   }, [sky]);
   useEffect(() => {
-    const models = makeModels();
+    const models = makeModels(() => draw());
     if (!models) return;
     const { width: w, height: h } = plane.current!;
     const g = plane.current!.getContext('2d')!;
@@ -57,13 +57,16 @@ export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof 
     const left = unit(cross([-0.05, 0.94, 0.3], nose));
     const top = cross(nose, left);
     const metres = Math.max(type.length * 1.12, type.span * 0.98);
-    g.clearRect(0, 0, w, h);
-    g.drawImage(
-      models.draw(type, { nose, left, top }, { metres, pixels: w, sun: unit(SUN[sky]), night: sky === 'night' ? 0.55 : 0 }),
-      0,
-      (h - w) / 2 + h * 0.06,
-    );
-    models.free();
+    const draw = () => {
+      g.clearRect(0, 0, w, h);
+      g.drawImage(
+        models.draw(type, { nose, left, top }, { metres, pixels: w, sun: unit(SUN[sky]), night: sky === 'night' ? 0.55 : 0 }),
+        0,
+        (h - w) / 2 + h * 0.06,
+      );
+    };
+    draw();
+    return models.free;
   }, [type, sky]);
   return (
     <>

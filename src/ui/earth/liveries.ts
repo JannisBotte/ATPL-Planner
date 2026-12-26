@@ -1,5 +1,6 @@
 import type { Aircraft } from '../../engine/fleet';
 import type { Vec } from '../../engine/globe';
+import { sectionAt, type Profile } from './models';
 import { bodyAt, SHAPES } from './shapes';
 
 /** The liveries of the fleet, painted in code after press photos of the real aircraft; no picture of an airline is used. */
@@ -523,12 +524,12 @@ function canvasOf(): [HTMLCanvasElement, Pen] {
 }
 
 /** A livery in metres: `x` from the nose, `z` above the middle of the body. */
-function paint(type: Aircraft, l: Livery): HTMLCanvasElement {
+function paint(type: Aircraft, l: Livery, body?: Profile): HTMLCanvasElement {
   const s = SHAPES[type.id];
   const [canvas, g] = canvasOf();
   const px = ART.wide / type.length;
   const rowOf = (x: number, z: number) => {
-    const b = bodyAt(s, type.length, x);
+    const b = body ? sectionAt(body, type.length, x) : bodyAt(s, type.length, x);
     const up = z - b.mid;
     return ART.side * (0.5 - 0.5 * Math.max(-1, Math.min(1, up / (b.rz + (up > 0 ? b.top : 0)))));
   };
@@ -776,4 +777,5 @@ function paintFin(g: Pen, type: Pick<Aircraft, 'id'>) {
   drawCrane(g, size / 2 / (type.id === 'AT76' ? 360 : 328));
 }
 
-export const pictureOf = (type: Aircraft) => (type.id === 'A388' ? paintJubilee() : paint(type, LIVERIES[type.id]));
+/** `body`: the shape of the model it is painted for, where that comes from a file. */
+export const pictureOf = (type: Aircraft, body?: Profile) => (type.id === 'A388' ? paintJubilee() : paint(type, LIVERIES[type.id], body));

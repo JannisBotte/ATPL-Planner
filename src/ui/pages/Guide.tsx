@@ -360,10 +360,10 @@ export default function Guide() {
                 <Link to="/calendar">Calendar</Link>
               </dt>
               <dd>
-                The coming 2, 4 or 8 weeks: exams, lessons, phase and load per day. Click a day to see its plan; there, swipe sideways for
-                the next or previous day. Under each week: its planned and done questions. Days of this week already behind you show what
-                you did and your score; open one to see its results next to what was planned. With <b>Plan rest days</b> you tap days off;
-                the planner moves their work to other days.
+                The plan for 2, 4 or 8 weeks: exams, lessons and load per day, with a sum under each week. Swipe sideways, or press the
+                arrow keys or buttons, for later weeks and for the ones behind you: those show what you did and your score. Tap a day for
+                its plan and results; there the same moves go from day to day. With <b>Plan rest days</b> you tap days off; the planner
+                moves their work to other days.
               </dd>
               <dt>
                 <Link to="/subjects">Progress</Link>
