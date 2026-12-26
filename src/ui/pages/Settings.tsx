@@ -20,6 +20,7 @@ import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import ReviewCard from '../components/ReviewCard';
 import SetCard from '../components/SetCard';
+import DateInput from '../components/DateInput';
 import { usePartFromLink, usePlanner } from '../hooks';
 import { BANK_LABEL } from '../labels';
 import { ATPLQ_COUNTRIES, ATPLQ_QUESTION_FILTERS } from '../atplqOptions';
@@ -523,11 +524,11 @@ export default function SettingsPage() {
               </label>
               <label className="f">
                 Plan starts
-                <input type="date" value={st.planStart} onChange={(e) => set({ planStart: e.target.value })} />
+                <DateInput value={st.planStart} onChange={(planStart) => set({ planStart })} />
               </label>
               <label className="f">
                 Last day of lessons
-                <input type="date" value={st.courseEnd} onChange={(e) => set({ courseEnd: e.target.value })} />
+                <DateInput value={st.courseEnd} onChange={(courseEnd) => set({ courseEnd })} />
               </label>
               <Num label="Mock weeks: days before the LBA" value={st.mockDays} min={7} max={42} onChange={(v) => set({ mockDays: v })} />
               <Num

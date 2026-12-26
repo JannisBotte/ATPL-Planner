@@ -10,6 +10,7 @@ import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
 import { scoreClass } from '../components/SyncPrompt';
+import DateInput from '../components/DateInput';
 import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
 import { logsWithSubtopics, partsWithSubtopics } from '../../domain/subtopicParts';
@@ -542,7 +543,7 @@ export default function AddResult() {
               <div className="nums two">
                 <label className="f">
                   Date
-                  <input type="date" value={d.date} max={today()} onChange={(e) => set({ date: e.target.value, taskId: '' })} />
+                  <DateInput value={d.date} max={today()} onChange={(date) => set({ date, taskId: '' })} />
                 </label>
                 <label className="f">
                   Finished at
