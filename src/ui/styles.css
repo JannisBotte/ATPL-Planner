@@ -9154,3 +9154,125 @@ details.had-ask {
     display: none;
   }
 }
+
+/* the licence: 13 fields that fill with stamps */
+.licence ul {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.licence li a {
+  display: grid;
+  gap: 8px;
+  align-content: space-between;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.licence li a:hover {
+  background: var(--surface-2);
+}
+.licence .open a {
+  border-style: dashed;
+  color: var(--mut);
+}
+.lic-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lic-name svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.55;
+}
+.lic-stamp {
+  --c: var(--brand);
+  justify-self: center;
+  display: grid;
+  justify-items: center;
+  min-width: 74px;
+  padding: 3px 10px;
+  border: 2px solid var(--c);
+  outline: 1px solid color-mix(in oklab, var(--c) 45%, transparent);
+  outline-offset: 2px;
+  border-radius: 7px;
+  color: var(--c);
+  rotate: -4deg;
+  line-height: 1.2;
+}
+.licence li:nth-child(3n + 1) .lic-stamp {
+  rotate: 3deg;
+}
+.licence .ready .lic-stamp {
+  --c: var(--ok);
+}
+.licence .lba .lic-stamp {
+  --c: light-dark(#8f640a, #e6bd5c);
+  background: color-mix(in oklab, #e6bd5c 22%, transparent);
+}
+.lic-stamp b {
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+.lic-stamp small {
+  font-size: 12px;
+}
+.lic-way {
+  height: 5px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.lic-way i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--brand);
+  opacity: 0.6;
+}
+@media (max-width: 900px) {
+  .licence ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .licence ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .licence li a {
+    min-height: 84px;
+    padding: 9px;
+  }
+  .lic-stamp {
+    min-width: 0;
+    padding: 2px 8px;
+  }
+  .lic-stamp b {
+    font-size: 13px;
+  }
+}
+.climb > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  cursor: pointer;
+}
+.climb > summary h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.climb > summary .sm {
+  margin-left: auto;
+}
