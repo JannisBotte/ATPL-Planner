@@ -549,11 +549,11 @@ export default function Guide() {
             </p>
             <h3>Enter results on the iPad or iPhone</h3>
             <p>
-              Tap <Link to="/add">Add a result</Link> on Today or History, or <i>Enter full result</i> on a planned set. Pick the bank, the
-              kind of set, the subject and the topics you practised, then type what the bank shows at the end: the number of questions, the
-              correct answers (or the score in %), the questions left unanswered and the minutes. The score, wrong answers, the 75 % pass
-              mark and the seconds per question appear while you type. For a test over several topics you can enter the score per topic, so
-              weak topics show up on Progress. Tap the pencil on History to correct a result.
+              Tap <Link to="/add">Add a result</Link> on Today or History, or <i>Enter the full result</i> on a planned set. Pick the bank,
+              the kind of set, the subject and the topics you practised, then type what the bank shows at the end: the number of questions,
+              the correct answers (or the score in %), the questions left unanswered and the minutes. The score, wrong answers, the 75 %
+              pass mark and the seconds per question appear while you type. For a test over several topics you can enter the score per
+              topic, so weak topics show up on Progress. Tap the pencil on History to correct a result.
             </p>
             <h3>Reminders</h3>
             <p>

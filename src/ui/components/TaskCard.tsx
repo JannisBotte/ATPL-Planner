@@ -539,9 +539,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           ) : null}
           {canSave && !preview ? (
             <p className="sm">
-              <Link to={`/add?task=${encodeURIComponent(task.id)}&date=${date}`}>
-                Enter full result (correct answers, unanswered, time)
-              </Link>
+              <Link to={`/add?task=${encodeURIComponent(task.id)}&date=${date}`}>Enter the full result</Link>
             </p>
           ) : !canSave ? (
             <p className="sm mut">You can save the result on that day.</p>

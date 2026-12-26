@@ -12,13 +12,17 @@ const subLabel = (id: string) => {
   return s ? `${s.subtopic.id} ${s.subtopic.title}` : id;
 };
 
-/** Doing more than planned is fine: whatever you answer is counted. */
-export const MORE = 'Want more? Keep going: every question you answer counts, and tomorrow’s plan adjusts';
-
 /** The colour flags in ATPLQ (My markings), set while answering new questions. */
 export const FLAGS = 'Flag as you go: red guessed · yellow unsure or slow · green trap';
 const red = (topics: string[]) => `Then · My markings: Red Flagged in ${topics.length > 1 ? 'these topics' : 'this topic'} (if any)`;
 const YELLOW_GREEN = 'Afterwards · My markings: Yellow Flagged, then Green Flagged (questions to look at once more)';
+
+/** The second test of a review. When the wrong answers fill the whole set, it is only there in case there are fewer. */
+const secondTest = (what: string, questions: number, wrong: number) =>
+  questions > wrong
+    ? `Test 2 · ${what}, the rest (about ${questions - wrong})`
+    : `Test 2 · Only if Test 1 has fewer than ${questions}: ${what[0].toLowerCase()}${what.slice(1)}, the rest`;
+const ONLY_IF = /^Test 2 · Only if Test 1 has fewer than \d+: (.)(.*)$/;
 
 /** Step-by-step instructions for one task in the bank's interface. */
 export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, wrongEstimate = 0): string[] {
@@ -38,13 +42,12 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
       return [
         ...base,
         `Test 1 · Only questions you answered wrong${w ? ` (about ${w})` : ' (maybe none yet)'}`,
-        `Test 2 · New questions, the rest (about ${Math.max(0, task.questions - w)})`,
+        secondTest('New questions', task.questions, w),
       ];
     }
     return [
       ...base,
       `${task.questions} new questions${task.more ? ` (${task.more} more in this pool)` : ''}, read every explanation you got wrong`,
-      MORE,
     ];
   }
 
@@ -97,7 +100,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         where,
         filters,
         `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
-        `Test 2 · My progress: Previously unseen questions, the rest (about ${Math.max(0, task.questions - w)})`,
+        secondTest('My progress: Previously unseen questions', task.questions, w),
         red(task.topics),
       ];
     }
@@ -109,7 +112,6 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         'My progress: Previously unseen questions',
         `${task.questions} questions, then read the explanation of every wrong one`,
         FLAGS,
-        MORE,
       ];
   }
 }
@@ -148,6 +150,7 @@ export const twoTests = (task: Pick<Task, 'bank' | 'mode'>) =>
  */
 export function secondTestSize(task: Pick<Task, 'questions'> & { steps?: string[] }, first?: number): number {
   if (first != null) return Math.max(1, task.questions - first);
+  if (task.steps?.some((s) => ONLY_IF.test(s))) return 1;
   const m = task.steps?.map((s) => /^Test 2 · .*about (\d+)/.exec(s)).find(Boolean);
   return Math.max(1, Math.min(task.questions, m ? +m[1] : task.questions));
 }
@@ -158,7 +161,9 @@ export const stepsAfter = (steps: string[], questions: number, first: number) =>
     s.startsWith('Test 1 · ')
       ? s.replace(/ \((about \d+|maybe none yet)\)$/, ` (done: ${first})`)
       : s.startsWith('Test 2 · ')
-        ? s.replace(/\(about \d+\)$/, `(${Math.max(1, questions - first)})`)
+        ? s
+            .replace(ONLY_IF, (_, a: string, rest: string) => `Test 2 · ${a.toUpperCase()}${rest} (about 0)`)
+            .replace(/\(about \d+\)$/, `(${Math.max(1, questions - first)})`)
         : s,
   );
 
