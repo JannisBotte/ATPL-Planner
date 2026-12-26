@@ -9,6 +9,8 @@ import { useTimer } from '../timer';
 import Icon from './Icon';
 
 export const START_MIN = 15;
+/** Exam days and the day before the LBA: nothing about what stayed open. */
+const CALM = ['pt', 'eve', 'lba'];
 
 /**
  * For the days it is hard to begin: "just 15 minutes" on the next set. After an empty study day it says so calmly
@@ -23,13 +25,14 @@ export function useStartSmall(plan: DayPlan, date: ISODate) {
   const missed = useMemo(() => missedInARow(s, date), [s, date]);
   const next = plan.tasks.find((t) => !doneOn(logs, date, t));
   const shown = !!next && !running && !logs.some((l) => l.date === date && l.mode !== 'preview');
-  return { next: shown ? next : undefined, missed, comeback: shown && missed > 0 };
+  return { next: shown ? next : undefined, missed, comeback: shown && missed > 0 && !CALM.includes(plan.phase) };
 }
 
 export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const why = useStore((x) => x.settings.motivation?.why);
   const start = useTimer((x) => x.start);
-  const { next, missed } = useStartSmall(plan, date);
+  const { next, missed: days, comeback } = useStartSmall(plan, date);
+  const missed = comeback ? days : 0;
   if (!next) return null;
   const catchUp = plan.notes.find(isCatchUpNote)?.replace(`${CATCH_UP_NOTE} about`, 'About');
   const go = () => {
@@ -60,7 +63,8 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
             </>
           ) : (
             <>
-              <b>{missed} study days stayed empty.</b> No need to catch up all at once: start small, the rest follows.
+              <b>{missed > 7 ? 'Good to have you back.' : `${missed} study days stayed empty.`}</b> No need to catch up all at once: start
+              small, the rest follows.
             </>
           )}
         </p>

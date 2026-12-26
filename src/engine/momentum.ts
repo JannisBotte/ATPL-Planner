@@ -22,8 +22,9 @@ function perDay(logs: ResultLog[]): Map<ISODate, number> {
   return m;
 }
 
-/** A rest day: one you marked, or a past day whose plan had no sets. */
-const isRest = (state: PlannerState, d: ISODate) => state.settings.restDays.includes(d) || state.plans[d]?.tasks.length === 0;
+/** A day without practice that is none of your doing: a rest day you marked, an exam day, or a past day whose plan had no sets. */
+const isRest = (state: PlannerState, d: ISODate) =>
+  state.settings.restDays.includes(d) || state.plans[d]?.tasks.length === 0 || state.exams.some((e) => d >= e.date && d <= e.endDate);
 
 /** The last `weeks` weeks, Monday to Sunday, up to the week of `date`. */
 export function studyChain(state: PlannerState, date: ISODate, weeks = 8): ChainDay[][] {
