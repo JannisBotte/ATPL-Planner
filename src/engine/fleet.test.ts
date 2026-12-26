@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AIRPORTS, roster } from './flights';
-import { FLEET, aircraftOf, codeLetter, enroute, hangar, heightText, wakeOf } from './fleet';
+import { FLEET, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from './fleet';
 
 const leg = (from: string, to: string) => ({ from: AIRPORTS.find((a) => a.code === from)!, to: AIRPORTS.find((a) => a.code === to)! });
 
@@ -15,6 +15,12 @@ describe('fleet', () => {
     expect(aircraftOf(leg('EDDM', 'VTBS')).id).toBe('A388');
     expect(aircraftOf(leg('KLAX', 'EDDF')).id).toBe('A388');
     expect(aircraftOf(leg('EDDM', 'KBOS')).id).toBe('A333');
+  });
+  it('takes the time of the aircraft: the Ju 52 to Berlin over two hours, the Super Star to New York half a day', () => {
+    expect(flightHours(leg('EDDM', 'EDDB'))).toBeGreaterThan(2.5);
+    expect(flightHours(leg('EDDF', 'KJFK'))).toBeGreaterThan(12);
+    expect(flightHours(leg('EDDF', 'KJFK'))).toBeLessThan(15);
+    expect(flightHours(leg('EDDF', 'KBOS'))).toBeLessThan(8);
   });
   it('sends each special type to its own destinations, all of them in its reach', () => {
     expect(aircraftOf(leg('EDDM', 'KIAD')).id).toBe('A346');

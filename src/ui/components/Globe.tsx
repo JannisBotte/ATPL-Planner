@@ -2,8 +2,8 @@ import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
-import { blockHours, distance, network, unproject } from '../../engine/flightMap';
-import { type Aircraft, aircraftOf, codeLetter, enroute, hangar, heightText, wakeOf } from '../../engine/fleet';
+import { distance, network, unproject } from '../../engine/flightMap';
+import { type Aircraft, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
 import { glide, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
@@ -134,6 +134,9 @@ function poseOf(ahead: Vec, up: Vec): Pose {
 }
 
 /** The aircraft you have flown, one of them turning slowly or by your finger, with what an exam asks about it. */
+/** Where the models come from, with their licence and how they were made. */
+const MODELS = 'https://github.com/JannisBotte/ATPL-Planner/tree/main/src/ui/earth/models';
+
 function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null) => void }) {
   const all = useMemo(() => hangar(legs), [legs]);
   const have = all.filter((x) => x.flights).length;
@@ -147,14 +150,14 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
   const spin = useRef({ angle: 0, held: null as number | null });
   useEffect(() => {
     if (!open) return;
-    const models = makeModels();
+    let shown = NaN;
+    const models = makeModels(() => (shown = NaN));
     const g = canvas.current!.getContext('2d')!;
     if (!models) return;
     let frame = 0;
     // from its left side, the nose a little towards you
     spin.current.angle = Math.PI + 0.45;
     let last = performance.now();
-    let shown = NaN;
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
       if (!still() && spin.current.held === null) spin.current.angle += Math.min(100, now - last) / 6500;
@@ -805,7 +808,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       wake.current();
     });
     setPlain(!ball.current);
-    models.current = makeModels();
+    models.current = makeModels(() => wake.current());
     void Promise.all([import('../borders'), import('../earth/names'), import('../earth/cities')]).then(([b, x, y]) => {
       cities.current = y.default.map((c) => ({ rank: c.rank, name: c.name, v: vecOf(c) }));
       borders.current = bordersOf(b.default);
@@ -1124,7 +1127,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
                   <br />
                   {there!.clock} there, {there!.day ? 'daylight' : 'night'}
                   {sel !== home &&
-                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(blockHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
+                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(flightHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
                 </span>
               </p>
               {wish?.to === sel ? (
@@ -1260,7 +1263,12 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
         <p className="gl-dim gl-by">
           {plain
             ? 'This browser cannot show the Earth itself, only the flights.'
-            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}
+            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}{' '}
+          Aircraft:{' '}
+          <a href={MODELS} target="_blank" rel="noreferrer">
+            models of the FlightGear project
+          </a>
+          , changed, GPL version 2.
         </p>
       </aside>
     </dialog>

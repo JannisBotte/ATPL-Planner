@@ -39,6 +39,7 @@ npm run build      # production build in dist/
 | `src/sync/`            | Account sync (Firebase), the old gist sync and the merge of two devices' data                                                                                                                    |
 | `src/assistant/`       | The assistant: its service on the Cloudflare Worker (sign-in check, daily limits, open models), what it is told, and the call from the app. After a change to the Guide page run `npm run guide` |
 | `src/ui/`              | React pages: Today, Calendar, Subjects, Exams, Timetable, Settings                                                                                                                               |
+| `src/ui/earth/`        | Globe, map pictures and aircraft; `models/` holds changed FlightGear models under **GPL version 2** (see its README), made by `tools/aircraft/`                                                  |
 | `src/shared/schema.ts` | Data format between the extension and the app                                                                                                                                                    |
 | `extension/`           | Browser extension that reads ATPLQ and FreeTAS while you are logged in; `safari.mjs` builds the same scripts for Safari on iPad and iPhone                                                       |
 

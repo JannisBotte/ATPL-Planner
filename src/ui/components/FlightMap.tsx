@@ -1,18 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  along,
-  blockHours,
-  boxOf,
-  distance,
-  heading,
-  near,
-  network,
-  project,
-  route,
-  WORLD,
-  type Box,
-  type Point,
-} from '../../engine/flightMap';
+import { along, boxOf, distance, heading, near, network, project, route, WORLD, type Box, type Point } from '../../engine/flightMap';
+import { flightHours } from '../../engine/fleet';
 import europePhoto from '../earth/europe.webp';
 import flat from '../earth/flat.webp';
 import { HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
@@ -223,7 +211,7 @@ export default function FlightMap({ legs, today, part }: { legs: Leg[]; today: F
           [legs.length, legs.length === 1 ? 'flight' : 'flights'],
           [landed, landed === 1 ? 'airport' : 'airports'],
           [legs.reduce((a, l) => a + distance(l), 0), 'NM'],
-          [legs.reduce((a, l) => a + blockHours(l), 0), 'hours'],
+          [legs.reduce((a, l) => a + flightHours(l), 0), 'hours'],
         ].map(([x, what]) => (
           <div key={what}>
             <dt>{what}</dt>

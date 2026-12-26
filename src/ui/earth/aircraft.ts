@@ -1,13 +1,14 @@
 import type { Aircraft } from '../../engine/fleet';
 import type { Vec } from '../../engine/globe';
 import { ART, FIN, pictureOf } from './liveries';
+import { modelOf, type Model } from './models';
 import { bodyAt, SHAPES } from './shapes';
 
 /**
- * The aircraft as small 3D models, built from their measures and drawn by the graphics chip into a picture of their
- * own. Metres; x to the nose, y to the left wing, z up, the middle of the body at 0.
+ * The aircraft as small 3D models, drawn by the graphics chip into a picture of their own. Most come from a file (see
+ * `models.ts`), the others, and all without a network, are built from their measures. Metres; x to the nose, y to the left wing, z up, the middle of the body at 0.
  */
-/** What a surface is painted like: 0 body, 1 wing, 2 tail, 3 engine, 4 dark, 5 propeller. */
+/** What a surface is painted like: 0 body, 1 wing, 2 tail, 3 engine, 4 fan, 5 propeller, 6 glass. */
 type Paint = 0 | 1 | 2 | 3 | 4 | 5;
 const RAD = Math.PI / 180;
 
@@ -281,12 +282,12 @@ function build(type: Aircraft): Float32Array {
 }
 
 const VERTEX = `#version 300 es
-in vec3 p; in vec3 n; in float paint; in vec2 spot; uniform mat3 turn; uniform float size;
+in vec3 p; in vec3 n; in float paint; in vec2 spot; uniform mat3 turn; uniform float size, unit;
 out vec3 at; out vec3 face; out vec2 on; flat out int kind;
-void main() { at = p; face = turn * n; on = spot; kind = int(paint + .5); vec3 q = turn * p / size; gl_Position = vec4(q.xy, -q.z * .5, 1.); }`;
+void main() { at = p * unit; face = turn * n; on = spot; kind = int(paint + .5); vec3 q = turn * at / size; gl_Position = vec4(q.xy, -q.z * .5, 1.); }`;
 const FRAGMENT = `#version 300 es
 precision highp float; in vec3 at; in vec3 face; in vec2 on; flat in int kind; out vec4 color;
-uniform vec3 sun; uniform float night, half_, wide, r, fine; uniform bool shade;
+uniform vec3 sun; uniform float night, half_, wide, r, fine; uniform bool shade, panes;
 // the livery: its picture, how coarse to read it, the picture on the fin (x, z, half its size), the fin's colour, its
 // front edge where that is white (x at the foot, slope), and the cockpit windows (lower and upper edge, length)
 uniform sampler2D art; uniform float lod; uniform vec3 mark, fin, glass; uniform vec2 edge; uniform int type;
@@ -307,6 +308,7 @@ void main() {
     float pane = step(glass.x * r, at.z) * step(at.z, glass.y * r) * step(nose, glass.z * r);
     float turned = atan(abs(at.y), glass.z * r * 1.05 - nose);
     float post = min(abs(turned), min(abs(turned - .75), abs(turned - 1.5)));
+    pane *= panes ? 1. : 0.;
     pane *= 1. - .8 * fine * (1. - smoothstep(.025, .045, post));
     c = mix(c, type == 1 ? vec3(.30, .33, .36) : vec3(.07, .09, .13), pane);
     // the outlet of the auxiliary power unit
@@ -345,6 +347,11 @@ void main() {
     // the fan
     float blade = .5 + .5 * sin(atan(on.y, on.x) * 22.);
     c = mix(vec3(.13, .14, .17), vec3(.13 + .22 * blade), fine); gloss = .1;
+    // its cone, with the white mark that shows it turning
+    float cone = length(on);
+    if (cone < .3) c = mix(vec3(.24, .25, .28), vec3(.9), fine * (1. - smoothstep(.02, .05, abs(cone - .06 - .16 * fract(atan(on.y, on.x) / 6.2832)))));
+  } else if (kind == 6) {
+    c = type == 1 ? vec3(.30, .33, .36) : vec3(.09, .115, .16); gloss = .9;
   } else { color = vec4(vec3(.75, .8, .88) * .28, .28); return; }
   float light = max(dot(n, sun), 0.);
   float sky = .38 + .20 * n.z;
@@ -373,8 +380,8 @@ export interface Models {
 }
 export const wideOf = (t: Aircraft) => Math.hypot(t.span, t.length) * 1.02;
 
-/** Null where the browser cannot draw them. */
-export function makeModels(): Models | null {
+/** Null where the browser cannot draw them. A type whose file still loads is drawn as nothing; `ready` once it is there. */
+export function makeModels(ready: () => void = () => {}): Models | null {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return null;
@@ -401,51 +408,98 @@ export function makeModels(): Models | null {
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const at = Object.fromEntries(
-    ['turn', 'size', 'sun', 'night', 'half_', 'wide', 'r', 'fine', 'shade', 'lod', 'mark', 'fin', 'glass', 'edge', 'type'].map((x) => [
-      x,
-      gl.getUniformLocation(program, x),
-    ]),
+    [
+      'turn',
+      'size',
+      'unit',
+      'panes',
+      'sun',
+      'night',
+      'half_',
+      'wide',
+      'r',
+      'fine',
+      'shade',
+      'lod',
+      'mark',
+      'fin',
+      'glass',
+      'edge',
+      'type',
+    ].map((x) => [x, gl.getUniformLocation(program, x)]),
   );
-  const made = new Map<string, { vao: WebGLVertexArrayObject; art: WebGLTexture; n: number }>();
-  const get = (type: Aircraft) => {
-    let m = made.get(type.id);
-    if (!m) {
-      const data = build(type);
-      const art = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, art);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pictureOf(type));
-      gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      const vao = gl.createVertexArray();
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      for (const [name, size, from] of [
-        ['p', 3, 0],
-        ['n', 3, 12],
-        ['paint', 1, 24],
-        ['spot', 2, 28],
-      ] as const) {
-        const a = gl.getAttribLocation(program, name);
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 36, from);
-      }
-      made.set(type.id, (m = { vao, art, n: data.length / 9 }));
+  let gone = false;
+  type Made = { vao: WebGLVertexArrayObject; art: WebGLTexture; n: number; unit: number; panes: boolean; indexed: boolean };
+  const made = new Map<string, Made | null>();
+  const make = (type: Aircraft, model: Model | null): Made => {
+    const art = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, art);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pictureOf(type, model?.body));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    const [F, B] = [gl.FLOAT, gl.BYTE];
+    const parts: [string, number, number, boolean, number][] = model
+      ? [
+          ['p', 3, gl.SHORT, false, 0],
+          ['n', 3, B, true, 6],
+          ['paint', 1, gl.UNSIGNED_BYTE, false, 9],
+          ['spot', 2, B, true, 10],
+        ]
+      : [
+          ['p', 3, F, false, 0],
+          ['n', 3, F, false, 12],
+          ['paint', 1, F, false, 24],
+          ['spot', 2, F, false, 28],
+        ];
+    const data = model ? model.points : build(type);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    for (const [name, size, kind, whole, from] of parts) {
+      const a = gl.getAttribLocation(program, name);
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, size, kind, whole, model ? 12 : 36, from);
     }
-    return m;
+    if (model) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, model.triangles, gl.STATIC_DRAW);
+    }
+    return {
+      vao,
+      art,
+      n: model ? model.triangles.length : data.length / 9,
+      unit: model?.step ?? 1,
+      panes: !model?.glass,
+      indexed: !!model,
+    };
+  };
+  const get = (type: Aircraft) => {
+    const m = made.get(type.id);
+    if (m !== undefined) return m;
+    made.set(type.id, null);
+    void modelOf(type.id).then((model) => {
+      if (gone) return;
+      made.set(type.id, make(type, model));
+      ready();
+    });
+    return null;
   };
   return {
     draw(type, { nose, left, top }, { metres, pixels, sun, night, shade = false }) {
       const px = Math.max(16, Math.min(1024, Math.round(pixels)));
       if (canvas.width !== px) canvas.width = canvas.height = px;
-      const { vao, art, n } = get(type);
-      gl.bindTexture(gl.TEXTURE_2D, art);
+      const m = get(type);
+      gl.bindTexture(gl.TEXTURE_2D, m?.art ?? null);
       gl.viewport(0, 0, px, px);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.bindVertexArray(vao);
+      if (!m) return canvas;
+      gl.bindVertexArray(m.vao);
+      gl.uniform1f(at.unit, m.unit);
+      gl.uniform1i(at.panes, m.panes ? 1 : 0);
       gl.uniformMatrix3fv(at.turn, false, [...nose, ...left, ...top]);
       gl.uniform1f(at.size, metres / 2);
       gl.uniform3fv(at.sun, sun);
@@ -456,17 +510,24 @@ export function makeModels(): Models | null {
       const s = SHAPES[type.id];
       gl.uniform1f(at.wide, type.span / 2);
       gl.uniform1f(at.lod, Math.max(0, Math.log2((ART.wide / type.length / px) * metres) - 0.5));
-      gl.uniform3fv(at.glass, s.glass);
+      const file = m.indexed ? s.file : undefined;
+      gl.uniform3fv(at.glass, file?.glass ?? s.glass);
       gl.uniform3fv(at.fin, FIN[type.id]);
       // only the anniversary livery has a white front edge
       const back = Math.tan(s.fin.sweep * RAD);
-      gl.uniform2f(at.edge, type.id === 'A388' ? -type.length / 2 + s.fin.root + s.r * 0.75 + s.r * 0.7 * back : 1e4, back);
-      gl.uniform3f(at.mark, -type.length / 2 + s.fin.mark[0], s.fin.mark[1], s.fin.mark[2]);
+      const [foot, slope] = file?.edge ?? [s.fin.root + s.r * 0.75 + s.r * 0.7 * back, back];
+      gl.uniform2f(at.edge, type.id === 'A388' ? foot - type.length / 2 : 1e4, slope);
+      const mark = file?.mark ?? s.fin.mark;
+      gl.uniform3f(at.mark, mark[0] - type.length / 2, mark[1], mark[2]);
       gl.uniform1i(at.type, type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : type.id === 'JU52' ? 3 : type.id === 'CONI' ? 4 : 0);
       gl.uniform1i(at.shade, shade ? 1 : 0);
-      gl.drawArrays(gl.TRIANGLES, 0, n);
+      if (m.indexed) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
+      else gl.drawArrays(gl.TRIANGLES, 0, m.n);
       return canvas;
     },
-    free: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
+    free: () => {
+      gone = true;
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
   };
 }
