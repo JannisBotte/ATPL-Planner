@@ -26,6 +26,7 @@ import { offerUndo } from '../undo';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
 import { PaceRow } from '../components/CourseCard';
+import DateInput from '../components/DateInput';
 import { subjectGroup } from '../labels';
 
 const blank = (kind: ExamKind): Exam => ({
@@ -78,15 +79,11 @@ function ExamForm({ initial, onDone }: { initial: Exam; onDone: () => void }) {
         </label>
         <label className="f">
           From
-          <input
-            type="date"
-            value={e.date}
-            onChange={(x) => set({ date: x.target.value, endDate: x.target.value > e.endDate ? x.target.value : e.endDate })}
-          />
+          <DateInput value={e.date} onChange={(d) => set({ date: d, endDate: d > e.endDate ? d : e.endDate })} />
         </label>
         <label className="f">
           To
-          <input type="date" value={e.endDate} min={e.date} onChange={(x) => set({ endDate: x.target.value })} />
+          <DateInput value={e.endDate} min={e.date} onChange={(d) => set({ endDate: d })} />
         </label>
         {e.kind === 'pt' && (
           <>
@@ -524,11 +521,11 @@ function LbaForm({ p, onDone }: { p?: LbaPeriod; onDone: () => void }) {
       <div className="grid">
         <label className="f">
           First day
-          <input type="date" value={from} onChange={(x) => setFrom(x.target.value)} />
+          <DateInput value={from} onChange={setFrom} />
         </label>
         <label className="f">
           Last day
-          <input type="date" value={to} min={from} onChange={(x) => setTo(x.target.value)} />
+          <DateInput value={to} min={from} onChange={setTo} />
         </label>
       </div>
       <div className="field" style={{ marginTop: 14 }}>

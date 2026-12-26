@@ -15,6 +15,7 @@ import { offerUndo } from '../undo';
 import Icon from '../components/Icon';
 import ImportReview from '../components/ImportReview';
 import TopicPicker from '../components/TopicPicker';
+import DateInput from '../components/DateInput';
 import { usePlanner } from '../hooks';
 import { LESSON_LABEL, subjectGroup } from '../labels';
 
@@ -49,7 +50,7 @@ function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDon
       <div className="grid" style={{ marginTop: 12 }}>
         <label className="f">
           Date
-          <input type="date" required value={e.date} onChange={(x) => set({ date: x.target.value })} />
+          <DateInput value={e.date} onChange={(d) => set({ date: d })} />
         </label>
         <label className="f">
           Type
@@ -567,7 +568,7 @@ export default function Timetable() {
               </button>
               <label className="tt-go">
                 <span className="sm mut">Go to</span>
-                <input type="date" aria-label="Go to date" value={anchor} onChange={(e) => e.target.value && setAnchor(e.target.value)} />
+                <DateInput label="Go to date" value={anchor} onChange={setAnchor} />
               </label>
             </div>
           )}
