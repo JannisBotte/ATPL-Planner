@@ -340,7 +340,10 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   // started, not done: one test of two read, or a test stopped early
   const started = !!log && !finished;
   const kept = finished ? log : undefined;
-  const [n, setN] = useState(String(kept?.questions ?? task.questions));
+  const rounds = finished ? null : roundsOf(task);
+  // a long set is saved round by round: the next one, or what is left
+  const roundSize = (answered: number) => String(rounds ? Math.max(1, Math.min(rounds.each, task.questions - answered)) : task.questions);
+  const [n, setN] = useState(kept ? String(kept.questions) : roundSize(log?.questions ?? 0));
   const [pct, setPct] = useState(kept?.pct != null ? String(kept.pct) : '');
   const [min, setMin] = useState(kept?.minutes ? String(kept.minutes) : '');
   const sub = SUBJECT[task.subject];
@@ -364,7 +367,9 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
     const t = useTimer.getState().timer;
     const timed = t && t.date === date && t.taskId === task.id ? minutesOf(elapsedMs(t, Date.now())) : undefined;
     if (timed) useTimer.getState().stop();
-    const before = replacedBy(useStore.getState().logs, { taskId: task.id, date });
+    const last = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'last';
+    const round = rounds ? { round: true, ...(last ? { closed: true } : {}) } : {};
+    const before = replacedBy(useStore.getState().logs, { taskId: task.id, date, ...round });
     const id = addLog({
       date,
       bank: task.bank,
@@ -377,8 +382,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       minutes: min === '' ? timed : Math.max(1, +min),
       taskId: task.id,
       source: 'manual',
+      ...round,
     });
-    offerUndo(finished ? 'Result changed.' : `${sub.short} set marked as done.`, () => {
+    if (rounds) {
+      setN(roundSize((log?.questions ?? 0) + q));
+      setPct('');
+      setMin('');
+    }
+    offerUndo(finished ? 'Result changed.' : rounds && !last ? `${sub.short} round saved.` : `${sub.short} set marked as done.`, () => {
       const { removeLogs, restoreLogs } = useStore.getState();
       removeLogs([id]);
       restoreLogs(before);
@@ -387,7 +398,6 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   };
 
   const id = `task-${task.id}-${date}`;
-  const rounds = roundsOf(task);
   const Head = onToggle ? 'button' : 'div';
   const steps = (
     <ol className="steps">
@@ -483,7 +493,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       {open && (
         <div className="task-body" id={id}>
           {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
-          {rounds && !finished && (
+          {rounds && (
             <p className="rounds">
               <b>A long set:</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a break in between.
             </p>
@@ -511,7 +521,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           {canSave ? (
             <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
               <label>
-                Questions done
+                {rounds ? 'Questions in it' : 'Questions done'}
                 <input type="number" inputMode="numeric" min={0} max={999} value={n} onChange={(e) => setN(e.target.value)} />
               </label>
               {!preview && (
@@ -542,9 +552,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
               </label>
               <button className={finished ? '' : 'pri'} type="submit">
                 <Icon name="check" />
-                {finished ? 'Update' : 'Mark as done'}
+                {finished ? 'Update' : rounds ? 'Save round' : 'Mark as done'}
               </button>
-              {started && (
+              {rounds && (
+                <button type="submit" value="last" className="link save-note">
+                  Save it and finish the set
+                </button>
+              )}
+              {started && !rounds && (
                 <p className="sm mut save-note">Mark as done saves the whole set with these figures, in place of what was read so far.</p>
               )}
             </form>

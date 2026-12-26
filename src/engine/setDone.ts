@@ -1,5 +1,5 @@
 /**
- * When a planned set counts as done. A result you entered or marked yourself closes it, also once the bank's own
+ * When a planned set counts as done. A round of a long set only adds to it. Any other result you entered or marked yourself closes it, also once the bank's own
  * record has taken its place (`closed`). Results the
  * extension read close it once they reach the set's questions, or when the bank's test(s) were finished:
  * one test with nothing left unanswered, two for a review done as two tests (wrong answers, then new
@@ -15,12 +15,12 @@ type SetOf = Pick<Task, 'id' | 'bank' | 'mode' | 'questions' | 'tests'>;
 export const testsFor = (t: Pick<Task, 'bank' | 'mode' | 'tests'>) => (twoTests(t) ? 2 : (t.tests ?? 1));
 
 /** A set in rounds is done from this share of its questions on, in however few tests. */
-const MOST = 0.75;
+const MOST = 0.9;
 
 /** Done, from the results saved for this set (all of them belong to it). */
 export function setDone(task: Omit<SetOf, 'id'>, logs: ResultLog[]): boolean {
   if (!logs.length) return false;
-  if (logs.some((l) => l.source !== 'extension' || l.closed)) return true;
+  if (logs.some((l) => (l.source !== 'extension' && !l.round) || l.closed)) return true;
   if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions * (task.tests ? MOST : 1)) return true;
   // a mock the clock ended is done, with some questions open
   if (isExamMode(task.mode) && logs.some((l) => !stoppedEarly(l))) return true;

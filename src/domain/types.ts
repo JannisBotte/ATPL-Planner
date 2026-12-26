@@ -109,6 +109,8 @@ export interface ResultLog {
   taskId?: string;
   /** You had marked the set done yourself before the extension read this result of it: the set stays done. */
   closed?: boolean;
+  /** One round of a long set, entered by hand: it adds to the set instead of standing for all of it. */
+  round?: boolean;
   source: 'manual' | 'extension';
   /** When it was done (a quiz from the bank's history), saved, or when the bank was read (ISO timestamp). */
   at?: string;

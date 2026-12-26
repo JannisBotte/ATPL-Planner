@@ -56,7 +56,7 @@ export const takenFrom = (own: ResultLog, quiz: { questions: number; minutes?: n
   mode: own.mode,
   minutes: quiz.minutes ?? (own.minutes ? Math.max(1, Math.round((own.minutes * quiz.questions) / own.questions)) : undefined),
   taskId: own.taskId,
-  ...(own.taskId ? { closed: true } : {}),
+  ...(own.taskId && (!own.round || own.closed) ? { closed: true } : {}),
 });
 
 /** Saved results that are in twice. */

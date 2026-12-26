@@ -5,9 +5,9 @@ type Results = Pick<PlannerState, 'logs' | 'deletedLogs'>;
 
 const mark = (s: Results, ids: string[]) => [...new Set([...s.deletedLogs, ...ids])];
 
-/** Results the new one takes the place of: those of the same set on that day. */
-export const replacedBy = (logs: ResultLog[], l: Pick<ResultLog, 'taskId' | 'date'>) =>
-  l.taskId ? logs.filter((x) => x.taskId === l.taskId && x.date === l.date) : [];
+/** Results the new one takes the place of: those of the same set on that day. A round of a long set comes on top of them. */
+export const replacedBy = (logs: ResultLog[], l: Pick<ResultLog, 'taskId' | 'date' | 'round'>) =>
+  l.taskId && !l.round ? logs.filter((x) => x.taskId === l.taskId && x.date === l.date) : [];
 
 /** Saves a result; the ones it replaces count as deleted, or a sync would bring them back next to it. */
 export function saveResult(s: Results, l: ResultLog): Results {
