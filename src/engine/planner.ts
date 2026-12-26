@@ -644,9 +644,13 @@ function ptFreetas(ctx: Ctx, win: PtWindow, minutes: number) {
     if (!open.has(p.subject)) open.set(p.subject, new Set(availableTopics(state, p.subject, date, phase)));
     return open.get(p.subject)!.has(p.topic);
   };
-  // a topic already on FreeTAS today (after a lesson) is not planned twice
-  const planned = new Set(ctx.tasks.filter((t) => t.bank === 'freetas').flatMap((t) => t.topics));
+  // a topic already on FreeTAS today (after a lesson) is not planned twice; a review of it only takes some of its questions
+  const today = ctx.tasks.filter((t) => t.bank === 'freetas');
+  const planned = new Set(today.filter((t) => t.mode !== 'review' && t.mode !== 'wrong').flatMap((t) => t.topics));
+  const reviewed = (topic: string) =>
+    today.filter((t) => t.mode === 'review' && t.topics.includes(topic)).reduce((a, t) => a + t.questions / t.topics.length, 0);
   const todo = win.pool
+    .map((p) => ({ ...p, left: Math.floor(p.left - reviewed(p.topic)) }))
     .filter((p) => p.left >= 1 && !planned.has(p.topic) && (win.prep ? subjectStatusOn(state, p.subject, date) !== 'notStarted' : ready(p)))
     .sort((a, b) => Number(ready(b)) - Number(ready(a)) || b.left / b.count - a.left / a.count);
   const bySubject = new Map<SubjectCode, PoolTopic[]>();
@@ -955,13 +959,36 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   lessonsFirst(ctx);
 }
 
+/** However much of the test is still open, this much of a prep day at most is FreeTAS: the LBA subjects keep a short review. */
+export const PREP_MOST = 0.85;
+
+/**
+ * The share of a prep day for FreeTAS: your setting, or more when what the test still needs would not be done by then
+ * (the questions not answered yet, with room for reviews; the open wrong answers when it asks all tests).
+ */
+function prepShare(ctx: Ctx, win: PtWindow): number {
+  const { state, date } = ctx;
+  const set = state.settings.ptPrepShare;
+  let time = ctx.budget;
+  for (let d = addDays(date, 1); d < win.pt.date; d = addDays(d, 1)) time += minutesAvailable(d, state);
+  const need = win.cumulative
+    ? win.pool.reduce((a, p) => a + p.wrong * minutesPerQuestion(state, p.subject, 'freetas', { topics: [p.topic], mode: 'wrong' }), 0)
+    : win.need / (1 - PREP_REVIEW);
+  return Math.max(set, Math.min(PREP_MOST, need / Math.max(1, time)));
+}
+
 function ptPrepDay(ctx: Ctx) {
   const win = windowOf(ctx)!;
   const pt = win.pt;
   lessonFreetas(ctx);
   ptDebrief(ctx);
-  const ft = ctx.budget * ctx.state.settings.ptPrepShare;
+  const share = prepShare(ctx, win);
+  const ft = ctx.budget * share;
   ptNote(ctx, win);
+  if (share >= ctx.state.settings.ptPrepShare + 0.05)
+    ctx.notes.push(
+      `More FreeTAS than usual today (${Math.round(share * 100)} % of the day): at your usual ${Math.round(ctx.state.settings.ptPrepShare * 100)} % you would not get through the test’s ${win.cumulative ? 'open wrong answers' : 'questions'} in time.`,
+    );
   const before = ctx.budget;
   const subjects = [...new Set(win.pool.map((p) => p.subject))];
   if (win.cumulative) ptCumulative(ctx, win, ft);
