@@ -99,7 +99,7 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
       <div className="shd">
         <h2>This week</h2>
         <span className="sm mut">
-          {w.streak >= 2 ? (
+          {w.streak >= 2 && !compact ? (
             <>
               <b className="streak">{w.streak} days</b> in a row
             </>

@@ -39,43 +39,39 @@ export default function TomorrowCard({ date }: { date: string }) {
           ))}
         </p>
       )}
-      <p className="tomorrow-sum">
-        {n ? (
-          <>
+      {n > 0 ? (
+        <details className="tomorrow-fold">
+          <summary>
             <b>
               {n} {n === 1 ? 'set' : 'sets'}
             </b>
             , about <b>{fmtMinutes(p.minutes)}</b>
-          </>
-        ) : p.rest ? (
-          'No sets: a day off from studying.'
-        ) : (
-          'No sets planned.'
-        )}
-      </p>
-      {n > 0 && (
-        <ul className="tomorrow-sets">
-          {p.plan.tasks.map((t) => (
-            <li key={t.id}>
-              <b data-sg={subjectGroup(t.subject)}>{SUBJECT[t.subject].short}</b>
-              <span>
-                {MODE_LABEL[t.mode]}
-                {t.topics.length > 0 && (
-                  <span className="mut">
-                    {' '}
-                    {t.topics.slice(0, 2).join(', ')}
-                    {t.topics.length > 2 && ` +${t.topics.length - 2}`}
-                  </span>
-                )}
-              </span>
-              <span className="mut nw">{fmtMinutes(t.minutes)}</span>
-            </li>
-          ))}
-        </ul>
+          </summary>
+          <ul className="tomorrow-sets">
+            {p.plan.tasks.map((t) => (
+              <li key={t.id}>
+                <b data-sg={subjectGroup(t.subject)}>{SUBJECT[t.subject].short}</b>
+                <span>
+                  {MODE_LABEL[t.mode]}
+                  {t.topics.length > 0 && (
+                    <span className="mut">
+                      {' '}
+                      {t.topics.slice(0, 2).join(', ')}
+                      {t.topics.length > 2 && ` +${t.topics.length - 2}`}
+                    </span>
+                  )}
+                </span>
+                <span className="mut nw">{fmtMinutes(t.minutes)}</span>
+              </li>
+            ))}
+          </ul>
+          <Link to={`/day/${p.date}`} className="sm">
+            See tomorrow’s plan
+          </Link>
+        </details>
+      ) : (
+        <p className="tomorrow-sum">{p.rest ? 'No sets: a day off from studying.' : 'No sets planned.'}</p>
       )}
-      <Link to={`/day/${p.date}`} className="sm">
-        See tomorrow’s plan
-      </Link>
     </section>
   );
 }

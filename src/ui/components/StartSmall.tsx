@@ -45,10 +45,9 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
   );
   if (!missed)
     return (
-      <div className="start-small quiet">
-        <span className="sm mut">Hard to start?</span>
-        {button}
-      </div>
+      <button type="button" className="link" onClick={go}>
+        Hard to start? Just {START_MIN} minutes
+      </button>
     );
   return (
     <section className="callout start-small comeback" role="status">

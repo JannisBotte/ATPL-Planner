@@ -20,12 +20,11 @@ import DayTime from '../components/DayTime';
 import DayFocus from '../components/DayFocus';
 import TomorrowCard from '../components/TomorrowCard';
 import WeekCard from '../components/WeekCard';
-import MomentumCard from '../components/MomentumCard';
+import FlightCard, { SetGain } from '../components/FlightCard';
 import HadAsk from '../components/HadAsk';
 import HolidayAsk from '../components/HolidayAsk';
 import StartSmall, { useStartSmall } from '../components/StartSmall';
 import { isCatchUpNote, isPtNote } from '../../engine/planner';
-import NewBadges from '../components/NewBadges';
 import DayCard from '../components/DayCard';
 import Icon from '../components/Icon';
 import PlanView, { SchoolLine } from '../components/PlanView';
@@ -271,11 +270,10 @@ export default function Today() {
         </p>
       </Hero>
 
-      {!blank && <DayPanel state={s} plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />}
+      {!blank && <DayPanel plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />}
 
-      <NewBadges />
-      {!blank && <MomentumCard plan={plan} date={t} />}
       <Setup />
+      {!blank && <SetGain plan={plan} date={t} />}
       {!blank && (
         <div className="today-grid">
           <div className="today-main">
@@ -287,7 +285,7 @@ export default function Today() {
             <ExamDayCard date={t} />
             <div className="sets-top">
               <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
-              <StartSmall plan={plan} date={t} />
+              {comeback && <StartSmall plan={plan} date={t} />}
             </div>
             <PlanView
               plan={plan}
@@ -296,9 +294,14 @@ export default function Today() {
               hideNote={(n) => isExamNote(n) || (!!comeback && isCatchUpNote(n)) || (isPtNote(n) && !!ptStatus(s, t)?.on)}
             />
             {allDone ? (
-              <MoreToDo plan={plan} date={t} />
+              <>
+                {/* a full day's reward stands right under it */}
+                <FlightCard plan={plan} date={t} />
+                <MoreToDo plan={plan} date={t} />
+              </>
             ) : (
               <div className="day-tools">
+                {!comeback && <StartSmall plan={plan} date={t} />}
                 <DayTime date={t} folded />
                 <DayFocus date={t} folded />
                 <MoreToDo plan={plan} date={t} folded />
@@ -313,6 +316,7 @@ export default function Today() {
             <PreviewCard date={t} />
           </div>
           <aside className="today-side" aria-label="Tomorrow and this week">
+            {!allDone && <FlightCard plan={plan} date={t} />}
             <DayCard date={t} />
             {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
             <WeekCard compact />

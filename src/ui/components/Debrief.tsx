@@ -64,20 +64,14 @@ export default function Debrief() {
       {text ? (
         <p className="sm">{text}</p>
       ) : (
-        <dl className="sm">
-          <div>
-            <dt>Going well</dt>
-            <dd>{d.good}</dd>
-          </div>
-          <div>
-            <dt>Needs work</dt>
-            <dd>{d.work}</dd>
-          </div>
-          <div>
-            <dt>Last two weeks</dt>
-            <dd>{d.pace}</dd>
-          </div>
-        </dl>
+        <>
+          <p className="sm">{d.work}</p>
+          <details className="sm">
+            <summary>What goes well, and your pace</summary>
+            <p>{d.good}</p>
+            <p>{d.pace}</p>
+          </details>
+        </>
       )}
       {user && on && have && !text && (
         <p className="sm mut">The assistant had no good answer this time. It tries again with the next one.</p>

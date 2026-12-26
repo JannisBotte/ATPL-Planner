@@ -2,7 +2,7 @@
  * Short explanations shown when you hover over (or tap) a term with a dotted underline.
  * Put `data-tip={TIP.x}` on an element; the one tooltip in App shows it.
  */
-import type { Bank, Mode, Phase } from '../domain/types';
+import type { Bank, Mode } from '../domain/types';
 
 export const MODE_TIP: Record<Mode, string> = {
   unseen: 'Questions you have not answered yet. They count most for coverage. Flag what you guessed or found hard.',
@@ -21,23 +21,10 @@ export const BANK_TIP: Record<Bank, string> = {
   freetas: 'FreeTAS, for progress test prep: its questions follow what your school asks in the PTs.',
 };
 
-export const PHASE_TIP: Record<Phase, string> = {
-  before: 'Your plan has not started yet (Settings › You and your dates).',
-  course: 'Lessons are running: new questions follow what class covered, and reviews keep earlier topics alive.',
-  ptPrep: 'The days before a progress test: its subjects come first, with FreeTAS sets for the test.',
-  pt: 'Progress test day.',
-  sprint: 'Lessons are over: the whole question bank, subject by subject, until the mock weeks.',
-  mock: 'The weeks before the LBA: mock exams and wrong answers, to get exam-ready.',
-  eve: 'The day before an LBA exam: a short, light set only. Rest well.',
-  lba: 'Your LBA exams are on.',
-  after: 'All exams done.',
-};
-
 export const TIP = {
   progressToday: 'Sets done of today’s plan. Doing more than planned is fine: every answer counts.',
   timeLeft: 'Study time still open today: what you set for this kind of day in Settings, minus the sets done, plus any catch-up.',
   nextExam: 'Your next progress test or LBA exam (Exams page).',
-  phase: 'Where you are in the course; the plan works differently in each phase. The bar shows the way to the LBA.',
   inClass: 'How far your school is with the subject. It decides when the subject gets new questions.',
   seen: 'Coverage: share of the bank’s questions you have answered at least once, from your results in History.',
   score:
