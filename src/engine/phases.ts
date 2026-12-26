@@ -1,4 +1,5 @@
 import { addDays, daysBetween, weekday } from '../domain/dates';
+import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
 import { PASS_MARK, SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { DayType, Exam, ISODate, Phase, PlannerState, ResultLog, Settings, SubjectCode, TimetableEntry } from '../domain/types';
 import { partsByTopic } from './model';
@@ -9,12 +10,17 @@ const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1
  * The subjects of an exam. When they are not known yet (none entered): a progress test takes the
  * subjects taught since the test before it (from the timetable), else the ones in class now; an LBA
  * day takes every subject not set for another LBA day, so all of them are ready for the first day.
+ * The last progress test asks all the tests before it, so its subjects are known without entering them.
  */
 export function examSubjects(state: PlannerState, exam: Exam): { subjects: SubjectCode[]; estimated: boolean } {
   if (exam.subjects.length) return { subjects: exam.subjects, estimated: false };
   if (exam.kind === 'lba') {
     const taken = new Set(state.exams.filter((e) => e.kind === 'lba' && e.id !== exam.id).flatMap((e) => e.subjects));
     return { subjects: SUBJECTS.map((x) => x.code).filter((c) => !taken.has(c)), estimated: true };
+  }
+  if (isCumulativePt(exam.name)) {
+    const asked = new Set(Object.keys(ptPoolOf(exam.name) ?? {}).map((t) => t.slice(0, 3)));
+    return { subjects: SUBJECTS.map((x) => x.code).filter((c) => asked.has(c)), estimated: false };
   }
   const before = state.exams
     .filter((e) => e.kind === 'pt' && e.id !== exam.id && e.endDate < exam.date)
@@ -589,7 +595,7 @@ export function ptBlocks(state: PlannerState): PtBlock[] {
   for (const b of blocks) {
     b.name = b.days.length > 1 ? blockName(b.days.map((d) => d.name)) : b.days[0].name;
     b.subjects = [...new Set(b.days.flatMap((d) => d.subjects))];
-    b.guessed = b.days.some((d) => !set.get(d.id));
+    b.guessed = b.days.some((d) => !set.get(d.id) && !isCumulativePt(d.name));
   }
   return blocks;
 }
