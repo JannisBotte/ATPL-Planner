@@ -1,3 +1,4 @@
+import { examPct, isExamMode } from '../../engine/mockResult';
 import { reviewYear } from '../../domain/season';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -152,6 +153,9 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
                       </span>
                       {l.correct != null && <span className="nw">, {l.correct} right</span>}
                       {!!l.skipped && <span className="nw">, {l.skipped} unanswered</span>}
+                      {!!l.skipped && isExamMode(l.mode) && examPct(l) != null && (
+                        <span className="nw">, {Math.round(examPct(l)!)} % in the exam</span>
+                      )}
                       {set && set.questions !== l.questions && <span className="nw">, {set.questions} planned</span>}
                     </span>
                     {l.source === 'extension' && l.bank === 'atplq' && !l.parts?.some((x) => x.id.split('-').length === 3) && (

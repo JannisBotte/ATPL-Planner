@@ -3,10 +3,11 @@
  * record has taken its place (`closed`). Results the
  * extension read close it once they reach the set's questions, or when the bank's test(s) were finished:
  * one test with nothing left unanswered, two for a review done as two tests (wrong answers, then new
- * ones). Until then the set is started, not done: one test of two, or a test stopped early. Pure.
+ * ones). A mock the clock ended counts as finished too, unless more was left open than answered. Until then the set is started, not done: one test of two, or a test stopped early. Pure.
  */
 import type { ISODate, ResultLog, Task } from '../domain/types';
 import { twoTests } from './clickpath';
+import { isExamMode, stoppedEarly } from './mockResult';
 
 type SetOf = Pick<Task, 'id' | 'bank' | 'mode' | 'questions'>;
 
@@ -15,6 +16,8 @@ export function setDone(task: Omit<SetOf, 'id'>, logs: ResultLog[]): boolean {
   if (!logs.length) return false;
   if (logs.some((l) => l.source !== 'extension' || l.closed)) return true;
   if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions) return true;
+  // a mock the clock ended is done, with some questions open
+  if (isExamMode(task.mode) && logs.some((l) => !stoppedEarly(l))) return true;
   const finished = logs.filter((l) => !l.skipped).length;
   return finished >= (twoTests(task) ? 2 : 1);
 }
