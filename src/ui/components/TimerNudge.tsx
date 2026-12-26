@@ -25,7 +25,9 @@ export default function TimerNudge() {
         [key, title, body] = [
           `goal:${timer.taskId}:${timer.startedAt}`,
           `${timer.goalMin} minutes done`,
-          'Today counts. Stop here, or keep going while it runs.',
+          useStore.getState().plans[timer.date]?.tasks.some((t) => t.id === timer.taskId && t.timed)
+            ? 'The exam would end now. Finish the open questions, then read the explanations.'
+            : 'Today counts. Stop here, or keep going while it runs.',
         ];
       } else if (every > 0 && breakDue(timer, now, every)) {
         const len = BREAK_MIN[every as 25 | 50];

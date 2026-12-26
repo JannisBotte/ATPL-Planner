@@ -36,7 +36,7 @@ import { dueOn, reviewSize, type DueReview } from './review';
 import { PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
-import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, logHabits, weekdayShare, type DayPart } from './habits';
+import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 import { paceFor, type PaceSet } from './pace';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
@@ -160,7 +160,14 @@ function addTask(ctx: Ctx, set: Omit<Task, 'id' | 'steps' | 'minutes'> & { minut
   const minutes = t.minutes ?? minutesFor(ctx.state, t);
   // the same set twice (a second pass on the same topic) becomes one bigger set
   const same = ctx.tasks.find(
-    (x) => x.bank === t.bank && x.subject === t.subject && x.mode === t.mode && x.mode !== 'mock' && x.topics.join() === t.topics.join(),
+    (x) =>
+      x.bank === t.bank &&
+      x.subject === t.subject &&
+      x.mode === t.mode &&
+      x.mode !== 'mock' &&
+      !x.timed &&
+      !t.timed &&
+      x.topics.join() === t.topics.join(),
   );
   if (same) {
     same.questions += t.questions;
@@ -874,6 +881,44 @@ function focusPart(ctx: Ctx, f: FocusDay): boolean {
   return true;
 }
 
+/** Subjects that take you this much longer than the exam gives, from this many timed sets, get sets against the clock. */
+export const TIMED_OVER = 1.15;
+const TIMED_SETS = 3;
+/** Questions seen in a subject before it is worth going against the clock. */
+const TIMED_SEEN = 150;
+export const TIMED_QUESTIONS = 20;
+
+/**
+ * Between the lessons and the mocks, one short set a day in the exam's own time, in a subject you are too slow in for it.
+ * They take turns by the date, the slowest ones first in the round; only subjects you have done enough in.
+ */
+function timedSet(ctx: Ctx) {
+  const { state, date } = ctx;
+  if (!learnSwitches(state).pace || ctx.budget < 90) return;
+  // today's is done: no second one in another subject
+  const done = new Set(state.logs.filter((l) => l.date === date).map((l) => l.taskId));
+  if (state.plans[date]?.tasks.some((t) => t.timed && done.has(t.id))) return;
+  const h = logHabits(state);
+  const slow = SUBJECTS.map((s) => s.code)
+    .filter((c) => c !== ctx.exclude && (h.subjects.atplq?.[c]?.sets ?? 0) >= TIMED_SETS)
+    .filter((c) => ctx.atplq.subjects[c].seen >= Math.min(TIMED_SEEN, 0.4 * ctx.atplq.subjects[c].total))
+    .map((c) => ({ c, pace: learnedPace(state, c, 'atplq')! }))
+    .filter((x) => x.pace >= TIMED_OVER)
+    .sort((a, b) => b.pace - a.pace);
+  if (!slow.length) return;
+  const { c } = slow[daysBetween('2020-01-01', date) % slow.length];
+  const seconds = (x: number) => `${Math.floor(x / 60)} min ${String(Math.round(x % 60)).padStart(2, '0')} s`;
+  addTask(ctx, {
+    bank: 'atplq',
+    subject: c,
+    mode: 'mixed',
+    topics: wholeSubject(state, c, date),
+    questions: TIMED_QUESTIONS,
+    timed: true,
+    reason: `Exam pace: a ${SUBJECT[c].short} question takes you about ${seconds(60 * minutesPerQuestion(state, c, 'atplq'))} with its explanation, the exam gives ${seconds(60 * examMinutesPerQuestion(c))}. A short set against the clock now, so the mocks do not run out of time.`,
+  });
+}
+
 function standardDay(ctx: Ctx, sprint: boolean) {
   const focus = focusDayOf(ctx.state, ctx.date);
   if (focus) {
@@ -903,6 +948,7 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   }
   reviewsFor(ctx, Math.min(cap, ctx.budget * 0.8));
   if (!afterLesson) todaysLessons(ctx, 0.6);
+  if (sprint) timedSet(ctx);
   // a second pass hands minutes a subject could not use (few questions left) to the next ones
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   mixedFill(ctx);
@@ -1331,7 +1377,7 @@ function onlyOpen(t: Task, had: Had, answered: number, state: PlannerState): Tas
   return { ...next, steps: stepsFor(next, state.settings, answered) };
 }
 
-const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}`;
+const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}${t.timed ? '|timed' : ''}`;
 const sameDay = (a: DayPlan, b: DayPlan) =>
   JSON.stringify({ ...a, createdAt: '', changes: undefined }) === JSON.stringify({ ...b, createdAt: '', changes: undefined });
 

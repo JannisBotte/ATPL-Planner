@@ -1,4 +1,4 @@
-import { SUBJECT, subtopicById, topicById } from '../domain/syllabus';
+import { SUBJECT, examTime, subtopicById, topicById } from '../domain/syllabus';
 import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 import type { PreparedSet } from '../shared/schema';
@@ -78,6 +78,15 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
     case 'wrong':
       return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, red(task.topics)];
     case 'mixed':
+      if (task.timed)
+        return [
+          open,
+          where,
+          filters,
+          'No filter under My progress (seen and unseen mixed)',
+          `${task.questions} questions against the clock: ${examTime(task.subject, task.questions)} min, as in the exam`,
+          'Stuck? Best guess, red flag, move on. Explanations only at the end',
+        ];
       return [open, where, filters, 'No filter under My progress (seen and unseen mixed)', `${task.questions} questions`];
     case 'review':
     case 'afterLesson': {
