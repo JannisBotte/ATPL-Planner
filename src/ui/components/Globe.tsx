@@ -210,12 +210,8 @@ function Hangar({ legs }: { legs: Leg[] }) {
           Span {type.span} m, length {type.length} m, MTOM {type.mtow} t
           <br />
           Wake category {wakeOf(type)}, code letter {codeLetter(type)}
-          {type.id === 'A388' && (
-            <>
-              <br />
-              In the 2026 livery for 100 years of Lufthansa
-            </>
-          )}
+          <br />
+          Livery: {type.livery}
         </span>
       </p>
     </details>

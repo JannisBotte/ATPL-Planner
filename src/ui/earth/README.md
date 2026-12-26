@@ -13,10 +13,11 @@ Loaded only when the map or the globe is opened. Public domain unless said other
   `day.webp`, sharpened, open sea filled in. The credit line at the end of the globe's side panel has to stay.
 - `fields.ts`: runways of the airports and where their pictures lie. Runways from OurAirports, as of October 2022 (in the
   PyPI package `ourairports`).
-- `aircraft.ts`: the aircraft, built from their measures in code; the livery is made up, except for
-  the A380: Lufthansa's 2026 anniversary livery, redrawn in code after the airline's press photos of D-AIMH. No image of the
-  airline is included; name and crane are trademarks of Deutsche Lufthansa AG, which has nothing to do with this app.
-  Measures and masses in `src/engine/fleet.ts` are from the makers' data sheets.
+- `aircraft.ts`, `shapes.ts`, `liveries.ts`: the aircraft, built from their measures and painted in code. The liveries are redrawn
+  after press photos of Lufthansa Group (A320neo, A350-900, 747-8, A380 in the 2026 anniversary livery, A330 of Discover
+  Airlines); that of the ATR 72 is Lufthansa Regional's of 2004 to 2018, from memory. No image of an airline is included; names
+  and signs are trademarks of Deutsche Lufthansa AG and Discover Airlines, which have nothing to do with this app. Measures and
+  masses in `src/engine/fleet.ts` are from the makers' data sheets.
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.
 - `flat.webp`, `europe.webp`: the same picture on the Miller projection of `src/engine/flightMap.ts` for the map.
 - `names.ts`: countries and seas with a place for their name, from Natural Earth.

@@ -1,0 +1,109 @@
+import type { Aircraft } from '../../engine/fleet';
+import type { Vec } from '../../engine/globe';
+
+/** The measures the aircraft are built from. Metres; x to the nose, y to the left wing, z up, the middle of the body at 0. */
+export interface Shape {
+  /** Radius of the body. */
+  r: number;
+  /** The wing: where its root starts (share of the length from the nose), chords at root, kink and tip, sweep. */
+  wing: { at: number; root: number; kink: [number, number]; tip: number; sweep: number; up: number; dihedral: number; let: number };
+  engines: { y: number; r: number; long: number; ahead: number }[];
+  /** What is painted on the fin sits here: metres before the tail's end, height above the middle, half its size. */
+  fin: { high: number; root: number; tip: number; sweep: number; mark: Vec };
+  tail: { span: number; root: number; tip: number; sweep: number; top?: boolean };
+  props?: boolean;
+  /** Height of the body, as a multiple of its width. */
+  tall?: number;
+  /** How far the nose sits below the middle of the body and the tail above it, in radii. */
+  droop: number;
+  rise: number;
+  /** The cockpit windows: lower and upper edge, and how far back they reach, in radii. */
+  glass: Vec;
+  /** The upper deck of the 747: how long, as a share of the length. */
+  deck?: number;
+}
+export const SHAPES: Record<Aircraft['id'], Shape> = {
+  AT76: {
+    r: 1.4,
+    droop: 0.35,
+    rise: 0.72,
+    glass: [0.2, 0.58, 1.75],
+    wing: { at: 0.41, root: 2.75, kink: [0.36, 2.75], tip: 1.55, sweep: 2, up: 1.3, dihedral: 0, let: 0 },
+    engines: [{ y: 4.05, r: 0.62, long: 4.4, ahead: 2.1 }],
+    fin: { high: 4.7, root: 4.6, tip: 2.3, sweep: 32, mark: [3.1, 3.5, 1] },
+    tail: { span: 7.3, root: 2, tip: 1.2, sweep: 9, top: true },
+    props: true,
+  },
+  A20N: {
+    r: 2.03,
+    droop: 0.4,
+    rise: 0.6,
+    glass: [0.1, 0.46, 1.7],
+    wing: { at: 0.32, root: 7.2, kink: [0.36, 3.9], tip: 1.6, sweep: 27, up: -1.1, dihedral: 5, let: 2.4 },
+    engines: [{ y: 5.75, r: 1.15, long: 3.6, ahead: 2.5 }],
+    fin: { high: 6.5, root: 5.9, tip: 1.9, sweep: 40, mark: [3.4, 3.9, 1.4] },
+    tail: { span: 12.45, root: 3.8, tip: 1.4, sweep: 32 },
+  },
+  A333: {
+    r: 2.82,
+    droop: 0.45,
+    rise: 0.62,
+    glass: [0.04, 0.34, 1.35],
+    wing: { at: 0.335, root: 12, kink: [0.33, 7], tip: 2.4, sweep: 32, up: -1.5, dihedral: 5, let: 2.2 },
+    engines: [{ y: 9.35, r: 1.6, long: 5.4, ahead: 3.6 }],
+    fin: { high: 9.1, root: 8.6, tip: 3, sweep: 44, mark: [5.6, 6, 6] },
+    tail: { span: 19.4, root: 5.6, tip: 2.1, sweep: 34 },
+  },
+  B748: {
+    r: 3.25,
+    droop: 0.34,
+    rise: 0.6,
+    glass: [0.92, 1.14, 2.55],
+    wing: { at: 0.27, root: 16, kink: [0.36, 8.4], tip: 2.6, sweep: 41, up: -1.7, dihedral: 6, let: 0.8 },
+    engines: [
+      { y: 11.7, r: 1.6, long: 5.4, ahead: 4 },
+      { y: 20.8, r: 1.6, long: 5.4, ahead: 4 },
+    ],
+    fin: { high: 10.8, root: 11.5, tip: 3.9, sweep: 46, mark: [5.9, 7.2, 2.4] },
+    tail: { span: 22.2, root: 8, tip: 2.4, sweep: 40 },
+    deck: 0.42,
+  },
+  A359: {
+    r: 3.02,
+    droop: 0.6,
+    rise: 0.6,
+    glass: [-0.12, 0.22, 1.1],
+    wing: { at: 0.33, root: 13, kink: [0.33, 7.6], tip: 2.2, sweep: 35, up: -1.6, dihedral: 6, let: 2.8 },
+    engines: [{ y: 10.5, r: 1.9, long: 5.8, ahead: 4 }],
+    fin: { high: 10.2, root: 8.6, tip: 3.2, sweep: 43, mark: [4.9, 6.3, 2.15] },
+    tail: { span: 18.9, root: 5.8, tip: 2.1, sweep: 36 },
+  },
+  A388: {
+    r: 3.57,
+    tall: 1.18,
+    droop: 0.62,
+    rise: 0.5,
+    glass: [-0.02, 0.17, 1.12],
+    wing: { at: 0.3, root: 18.5, kink: [0.36, 11.2], tip: 3.8, sweep: 36, up: -2.2, dihedral: 6, let: 1 },
+    engines: [
+      { y: 14.9, r: 1.75, long: 6, ahead: 4.6 },
+      { y: 25.7, r: 1.75, long: 6, ahead: 4.6 },
+    ],
+    fin: { high: 15.2, root: 12.8, tip: 4.4, sweep: 44, mark: [6.2, 8.2, 3.25] },
+    tail: { span: 30.4, root: 10.4, tip: 3.9, sweep: 38 },
+  },
+};
+
+/** The body at `x` metres from the nose: the height of its middle, half its width and height, and the upper deck. */
+export function bodyAt(s: Shape, L: number, x: number): { mid: number; ry: number; rz: number; top: number } {
+  const front = Math.min(1, x / (s.r * 3.1));
+  const rear = Math.max(0, (x - (L - s.r * 6.6)) / (s.r * 6.6));
+  const k = Math.sqrt(Math.max(0, 1 - (1 - front) ** 2.1)) * (1 - rear ** 1.7 * 0.9);
+  const d = s.deck ? x / L / s.deck : 0;
+  return {
+    mid: -s.r * s.droop * (1 - front) ** 2 + s.r * s.rise * rear ** 1.7,
+    ry: s.r * k + 0.01,
+    rz: s.r * (s.tall ?? 1) * k + 0.01,
+    top: s.deck ? s.r * 0.42 * Math.max(0, Math.min(1, (d - 0.02) / 0.22)) * Math.max(0, Math.min(1, (1.12 - d) / 0.3)) : 0,
+  };
+}

@@ -19,13 +19,24 @@ export interface Aircraft {
   only?: string[];
   /** Highest cruising level, in thousands of feet, eastbound; westbound one lower. */
   level: number;
+  /** What it is painted like, for the hangar. */
+  livery: string;
 }
 export const FLEET: Aircraft[] = [
-  { id: 'AT76', name: 'ATR 72-600', span: 27.05, length: 27.17, mtow: 23, upTo: 300, level: 21 },
-  { id: 'A20N', name: 'Airbus A320neo', span: 35.8, length: 37.57, mtow: 79, upTo: 2000, level: 37 },
-  { id: 'A333', name: 'Airbus A330-300', span: 60.3, length: 63.66, mtow: 242, upTo: 3900, level: 39 },
-  { id: 'B748', name: 'Boeing 747-8', span: 68.4, length: 76.3, mtow: 447.7, upTo: 5000, level: 37 },
-  { id: 'A359', name: 'Airbus A350-900', span: 64.75, length: 66.8, mtow: 283, upTo: Infinity, level: 41 },
+  {
+    id: 'AT76',
+    name: 'ATR 72-600',
+    span: 27.05,
+    length: 27.17,
+    mtow: 23,
+    upTo: 300,
+    level: 21,
+    livery: 'Lufthansa Regional, as Contact Air flew it',
+  },
+  { id: 'A20N', name: 'Airbus A320neo', span: 35.8, length: 37.57, mtow: 79, upTo: 2000, level: 37, livery: 'Lufthansa' },
+  { id: 'A333', name: 'Airbus A330-300', span: 60.3, length: 63.66, mtow: 242, upTo: 3900, level: 39, livery: 'Discover Airlines' },
+  { id: 'B748', name: 'Boeing 747-8', span: 68.4, length: 76.3, mtow: 447.7, upTo: 5000, level: 37, livery: 'Lufthansa' },
+  { id: 'A359', name: 'Airbus A350-900', span: 64.75, length: 66.8, mtow: 283, upTo: Infinity, level: 41, livery: 'Lufthansa' },
   // the long legs Lufthansa flies with it from Munich (winter 2025/26, summer 2026)
   {
     id: 'A388',
@@ -36,6 +47,7 @@ export const FLEET: Aircraft[] = [
     upTo: 0,
     only: ['VTBS', 'VIDP', 'VABB', 'KLAX', 'KSFO'],
     level: 39,
+    livery: 'Lufthansa, 100 years',
   },
 ];
 export const aircraftOf = (leg: Leg): Aircraft =>
