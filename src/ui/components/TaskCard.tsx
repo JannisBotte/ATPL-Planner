@@ -3,7 +3,7 @@ import PaceLine from './PaceLine';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
-import { SUBJECT, topicById } from '../../domain/syllabus';
+import { SUBJECT, examTime, topicById } from '../../domain/syllabus';
 import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL } from '../labels';
@@ -217,7 +217,7 @@ function GoBar({
 }
 
 /** Start, pause and resume a timer for this set; its minutes go into the result when you mark it done. */
-function TimerRow({ date, taskId }: { date: string; taskId: string }) {
+function TimerRow({ date, taskId, exam }: { date: string; taskId: string; exam?: number }) {
   const { timer, start, pause, resume, stop, takeBreak, skipBreak, keepGoing } = useTimer();
   const every = useStore((s) => s.settings.timerBreaks ?? 50);
   const mine = timer && timer.date === date && timer.taskId === taskId ? timer : null;
@@ -226,9 +226,9 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
   if (!mine)
     return (
       <div className="timer-row">
-        <button type="button" className="tool" title="Its minutes go into the result" onClick={() => start(date, taskId)}>
+        <button type="button" className="tool" title="Its minutes go into the result" onClick={() => start(date, taskId, exam)}>
           <Icon name="timer" />
-          Start timer
+          {exam ? `Start the ${exam} min` : 'Start timer'}
         </button>
         {timer && <span className="sm mut">Stops the timer of your other set.</span>}
       </div>
@@ -275,7 +275,15 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
         (goalReached(mine, now) ? (
           <div className="timer-due goal" role="status">
             <span>
-              <b>{mine.goalMin} minutes done.</b> Today counts. Stop here and enter what you did, or keep going.
+              {exam === mine.goalMin ? (
+                <>
+                  <b>Time’s up.</b> In the exam you would hand in now. Finish the open questions, then read the explanations.
+                </>
+              ) : (
+                <>
+                  <b>{mine.goalMin} minutes done.</b> Today counts. Stop here and enter what you did, or keep going.
+                </>
+              )}
             </span>
             <button type="button" className="pri" onClick={keepGoing}>
               Keep going
@@ -283,7 +291,8 @@ function TimerRow({ date, taskId }: { date: string; taskId: string }) {
           </div>
         ) : (
           <span className="sm mut timer-note">
-            Just {mine.goalMin} minutes: {Math.max(1, Math.ceil((mine.goalMin * 60000 - elapsedMs(mine, now)) / 60000))} min to go
+            {exam === mine.goalMin ? 'Exam pace' : `Just ${mine.goalMin} minutes`}:{' '}
+            {Math.max(1, Math.ceil((mine.goalMin * 60000 - elapsedMs(mine, now)) / 60000))} min to go
           </span>
         ))}
       {due && (
@@ -401,7 +410,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           <b>When:</b> {DAY_PART_LABEL[task.when].toLowerCase()} ({DAY_PART_HOURS[task.when]}), learned from when you score best.
         </>
       )}
-      <PaceLine task={task} />
+      {!task.timed && <PaceLine task={task} />}
     </p>
   );
   return (
@@ -418,6 +427,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             <span className="tag bank" data-tip={BANK_TIP[task.bank]}>
               {BANK_LABEL[task.bank]}
             </span>
+            {task.timed && <span className="tag">Exam pace</span>}
             {task.when && (
               <span className="tag when" title={`Planned for the ${DAY_PART_LABEL[task.when].toLowerCase()}, ${DAY_PART_HOURS[task.when]}`}>
                 {DAY_PART_LABEL[task.when]}
@@ -475,7 +485,9 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             steps
           )}
           <div className="task-tools">
-            {canSave && !finished && <TimerRow date={date} taskId={task.id} />}
+            {canSave && !finished && (
+              <TimerRow date={date} taskId={task.id} exam={task.timed ? examTime(task.subject, task.questions) : undefined} />
+            )}
             <TopicNotes topics={task.topics} />
             {!(note && !log) && (
               <details className="why-fold">

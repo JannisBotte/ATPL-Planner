@@ -52,6 +52,7 @@ import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
 import { FLAGS, stepsFor } from './clickpath';
+import { TIMED_QUESTIONS } from './planner';
 import { lessonPreview } from './preview';
 import { OVERVIEWS } from '../domain/overviews';
 import { atplqCountriesOf } from '../domain/defaults';
@@ -1925,5 +1926,58 @@ describe('a day with everything open seen', () => {
       s.settings.dayMinutes = { [D]: min };
       for (const t of planDay(D, s).tasks) if (t.mode === 'review') expect(t.questions, `${min} min`).toBeGreaterThanOrEqual(10);
     }
+  });
+});
+
+describe('exam pace before the mocks', () => {
+  const day = '2027-05-03';
+  /** Three timed sets in a subject that cover it, at `pace` times the exam's time. */
+  const seen = (code: SubjectCode, pace: number): ResultLog[] =>
+    [1, 2, 3].map((i) => {
+      const n = Math.ceil(subjectTotalOf(fixture(), code, 'atplq').v / 4);
+      return {
+        id: `${code}${i}`,
+        date: `2027-04-0${i}`,
+        bank: 'atplq',
+        subject: code,
+        topics: [],
+        mode: 'unseen',
+        questions: n,
+        pct: 85,
+        minutes: Math.round((n * SUBJECT[code].examMinutes * pace) / SUBJECT[code].examQuestions),
+        source: 'manual',
+      } as ResultLog;
+    });
+  const state = (...logs: ResultLog[][]) => fixture((s) => void (s.logs = logs.flat()));
+  const timed = (s: PlannerState, d = day) => planDay(d, s).tasks.filter((t) => t.timed);
+
+  it('gives one short set against the clock where you are slower than the exam', () => {
+    const s = state(seen('081', 1.8), seen('050', 0.7));
+    expect(phaseOf(day, s).phase).toBe('sprint');
+    const [t, ...more] = timed(s);
+    expect(more).toEqual([]);
+    expect(t).toMatchObject({ subject: '081', mode: 'mixed', questions: TIMED_QUESTIONS });
+    const min = Math.round((TIMED_QUESTIONS * SUBJECT['081'].examMinutes) / SUBJECT['081'].examQuestions);
+    expect(t.steps.join()).toContain(`against the clock: ${min} min`);
+    expect(t.reason).toContain('Exam pace');
+  });
+  it('takes turns between the slow subjects', () => {
+    const s = state(seen('081', 1.8), seen('050', 1.6));
+    expect(new Set([0, 1].map((i) => timed(s, addDays(day, i))[0].subject))).toEqual(new Set(['081', '050']));
+  });
+  it('is not there during the lessons, when you are quick enough or when learning your pace is off', () => {
+    const s = state(seen('081', 1.8));
+    expect(timed(s, '2027-04-12')).toEqual([]);
+    expect(timed(state(seen('081', 0.9)))).toEqual([]);
+    s.settings.learn = { ...s.settings.learn, pace: false };
+    expect(timed(s)).toEqual([]);
+  });
+  it('comes once a day: done, no second one follows in another subject', () => {
+    const s = state(seen('081', 1.8), seen('050', 1.6));
+    const old = planDay(day, s);
+    const t = old.tasks.find((x) => x.timed)!;
+    s.plans = { [day]: old };
+    s.logs.push({ ...s.logs[0], id: 'x', date: day, subject: t.subject, mode: 'mixed', questions: 20, minutes: 30, taskId: t.id });
+    expect(refreshPlan(old, s, planDay(day, s)).tasks.filter((x) => x.timed)).toHaveLength(1);
   });
 });

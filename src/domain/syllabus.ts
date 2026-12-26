@@ -523,6 +523,8 @@ export const subtopicById = (id: string) => SUBTOPIC_INDEX.get(id);
 export const allTopics = () => [...TOPIC_INDEX.values()];
 
 /** Minutes per question in the real exam, the planner's base pace. */
+/** Whole minutes the exam would give for this many of its questions. */
+export const examTime = (code: SubjectCode, questions: number) => Math.max(1, Math.round(questions * examMinutesPerQuestion(code)));
 export const examMinutesPerQuestion = (code: SubjectCode) => SUBJECT[code].examMinutes / SUBJECT[code].examQuestions;
 
 export const PASS_MARK = 75;

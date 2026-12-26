@@ -137,6 +137,8 @@ export interface Task {
   more?: number;
   /** Part of the day it fits best, learned from when you score best. */
   when?: 'morning' | 'afternoon' | 'evening' | 'late';
+  /** To be answered in the exam's own time, against the clock. */
+  timed?: boolean;
 }
 
 export interface DayPlan {
