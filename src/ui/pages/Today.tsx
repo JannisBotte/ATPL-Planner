@@ -287,7 +287,6 @@ export default function Today() {
           <div className="today-main">
             <div className="today-top">
               <SchoolLine date={t} />
-              {!calm && <HadAsk date={t} untold={plan.notes.flatMap(untoldSubjects)} />}
             </div>
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} />
@@ -306,7 +305,6 @@ export default function Today() {
                 (isPtNote(n) && !!ptStatus(s, t)?.on)
               }
             />
-            {!allDone && addResult}
             {allDone ? (
               <>
                 {/* a full day's reward stands right under it */}
@@ -315,6 +313,7 @@ export default function Today() {
               </>
             ) : (
               <div className="day-tools">
+                {addResult}
                 {!comeback && !calm && <StartSmall plan={plan} date={t} />}
                 <DayTime date={t} folded />
                 <DayFocus date={t} folded />
@@ -322,6 +321,7 @@ export default function Today() {
               </div>
             )}
             {allDone && addResult}
+            {!calm && <HadAsk date={t} untold={plan.notes.flatMap(untoldSubjects)} />}
             <PtProgress date={t} show="coming" />
             <HolidayAsk date={t} />
             <PreviewCard date={t} />

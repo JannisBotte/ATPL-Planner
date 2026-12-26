@@ -585,11 +585,6 @@ details > summary {
   display: grid;
   gap: 4px;
 }
-.task-title .tags {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
 .task-title h3 {
   font-size: 16px;
   font-weight: 600;
@@ -1528,19 +1523,6 @@ tr:last-child > td {
   font-size: 13px;
   font-weight: 700;
 }
-.card.hist {
-  gap: 0;
-  padding-top: 10px;
-}
-.card.hist.shut {
-  padding-block: 4px;
-}
-.hist.shut + .hist.shut {
-  margin-top: -8px;
-}
-.card.hist.shut h2 {
-  font-size: 16px;
-}
 .hist-list {
   list-style: none;
   margin: 8px 0 0;
@@ -2158,30 +2140,6 @@ html:has(.save-bar) {
   .brand .name {
     display: none;
   }
-}
-/* the page of the current group and its icon in the page head */
-.page-head.with-icon {
-  grid-template-columns: auto 1fr;
-  column-gap: 12px;
-  align-items: center;
-}
-.page-head.with-icon > :not(.page-icon) {
-  grid-column: 1 / -1;
-}
-.page-head.with-icon > h1:not(.page-icon) {
-  grid-column: 2;
-}
-.page-head.with-icon > .eyebrow {
-  justify-self: start;
-}
-.page-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--brand-soft);
-  color: var(--brand);
 }
 .grp-title {
   font-size: 13px;
@@ -3160,10 +3118,6 @@ html[data-theme='dark'] {
 .menu .icon {
   color: var(--mut);
 }
-.page-icon {
-  background: var(--neutral-soft);
-  color: var(--ink);
-}
 .cell .sub b {
   color: var(--ink);
 }
@@ -3239,84 +3193,16 @@ html[data-theme='dark'] {
   --tone: var(--c-school);
 }
 
-/* where you are: each page in its colour, in the bar, the tab bar and the page head */
-.nav a,
-.tabbar a,
-.page-head {
-  --tone: var(--brand);
-}
-:is(.nav, .tabbar) a[href='#/'],
-.page-head[data-page='/'] {
-  --tone: var(--c-plan);
-}
-:is(.nav, .tabbar) a[href='#/calendar'],
-.page-head[data-page='/calendar'],
-.page-head[data-page='/timetable'] {
-  --tone: var(--c-school);
-}
-:is(.nav, .tabbar) a[href='#/subjects'],
-.page-head[data-page='/subjects'] {
-  --tone: var(--c-ok);
-}
-:is(.nav, .tabbar) a[href='#/history'],
-.page-head[data-page='/history'] {
-  --tone: var(--c-hist);
-}
-:is(.nav, .tabbar) a[href='#/setup'],
-.page-head[data-page='/setup'],
-.page-head[data-page='/exams'] {
-  --tone: var(--c-pt);
-}
-.page-head[data-page='/settings'],
-.page-head[data-page='/counts'],
-.page-head[data-page='/guide'] {
-  --tone: var(--c-hist);
-}
+/* where you are, in the bar, the tab bar and the page head: the brand's blue on every page */
 .nav a.active {
-  color: color-mix(in oklab, var(--tone) 85%, var(--ink));
-  background: color-mix(in oklab, var(--tone) 12%, var(--surface));
+  color: var(--brand);
+  background: var(--brand-soft);
 }
 .tabbar a.active {
-  color: color-mix(in oklab, var(--tone) 74%, var(--ink));
-}
-.page-icon {
-  background: color-mix(in oklab, var(--tone) 13%, var(--surface));
-  color: var(--tone);
+  color: var(--brand);
 }
 .page-head .eyebrow {
-  color: color-mix(in oklab, var(--tone) 62%, var(--ink));
-}
-
-/* subjects by family */
-[data-sg] {
-  --sg: var(--ink);
-}
-[data-sg='law'] {
-  --sg: light-dark(#4f46e5, #a5b4fc);
-}
-[data-sg='aircraft'] {
-  --sg: light-dark(#0f766e, #5eead4);
-}
-[data-sg='perf'] {
-  --sg: light-dark(#c2410c, #fdba74);
-}
-[data-sg='human'] {
-  --sg: light-dark(#be185d, #f9a8d4);
-}
-[data-sg='met'] {
-  --sg: light-dark(#0369a1, #7dd3fc);
-}
-[data-sg='nav'] {
-  --sg: light-dark(#4d7c0f, #bef264);
-}
-b[data-sg],
-.cell .sub b[data-sg] {
-  color: var(--sg);
-}
-.exam-subjects .subj[data-sg] {
-  color: color-mix(in oklab, var(--sg) 85%, var(--ink));
-  background: color-mix(in oklab, var(--sg) 10%, var(--surface));
-  border-color: color-mix(in oklab, var(--sg) 28%, var(--line));
+  color: var(--mut);
 }
 
 /* exams: progress tests amber, the LBA red */
@@ -6816,18 +6702,6 @@ a.panel-part:hover .panel-v {
   background: color-mix(in oklab, var(--tone, var(--brand)) 13%, var(--surface));
   color: var(--tone, var(--brand));
 }
-.menu a[href='#/timetable'] {
-  --tone: var(--c-school);
-}
-.menu a[href='#/exams'] {
-  --tone: var(--c-pt);
-}
-.menu a[href='#/counts'] {
-  --tone: var(--c-review);
-}
-.menu a[href='#/guide'] {
-  --tone: var(--c-ok);
-}
 @media (min-width: 900px) {
   .menu[aria-label='Setup'] {
     grid-template-columns: 1fr 1fr;
@@ -8285,13 +8159,6 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 }
 
 /* Subject icons: quiet, next to the name */
-.subj-icon {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--mut);
-  opacity: 0.75;
-}
 .tile-name {
   display: flex;
   align-items: center;
@@ -9465,4 +9332,540 @@ details.had-ask {
 .figures > .big {
   flex: none;
   white-space: nowrap;
+}
+
+/* ---------- one system: white cards on a pale ground, lists as rows in one card, blue for where you are and what you
+ * can tap, green for what is next and done, amber and red only for something to look at ---------- */
+:root {
+  --bg: light-dark(#f5f6f8, #0b0f16);
+  --surface: light-dark(#ffffff, #141a24);
+  --surface-2: light-dark(#f3f5f8, #1b2330);
+  --line: light-dark(#e6e9ee, #26303f);
+  --mut: light-dark(#5d6777, #98a4b6);
+  --brand-soft: light-dark(#eaf1fd, #17294a);
+  --neutral-soft: light-dark(#f3f5f8, #1b2330);
+  --radius: 18px;
+  --shadow: 0 1px 2px var(--shadow-1);
+  /* the kinds of set: one blue in three strengths, wrong answers in rose */
+  --m-unseen: light-dark(#2563eb, #7ea6ff);
+  --m-afterLesson: light-dark(#0d8a7c, #4fd1bf);
+  --m-review: light-dark(#7b8ff0, #98a6f5);
+  --m-mixed: light-dark(#b3c3e6, #56678f);
+}
+main {
+  gap: 20px;
+}
+
+/* the app bar: everything as high, nothing in a frame */
+.nav a {
+  padding: 8px 12px;
+}
+.nav .setup-link {
+  margin-left: 0;
+  border: 0;
+}
+.nav .icon {
+  display: none;
+}
+.appbar .bar {
+  gap: 10px;
+}
+.appbar .theme-toggle,
+.appbar .streak-chip {
+  border-color: transparent;
+  background: none;
+}
+.appbar .streak-chip.up {
+  background: color-mix(in oklab, #e3b34f 14%, var(--surface));
+}
+.appbar .theme-toggle:hover {
+  background: var(--surface-2);
+}
+
+/* the head of a page */
+.page-head h1 {
+  font-size: clamp(26px, 3.4vw, 34px);
+  letter-spacing: -0.025em;
+}
+.card h2,
+.shd h2 {
+  font-size: 18px;
+  letter-spacing: -0.015em;
+}
+
+/* Today: the day in one card, its sets as rows of the next */
+.panel {
+  border-radius: var(--radius);
+}
+.panel-day {
+  background: none;
+}
+.tasks {
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.task,
+.task.next {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.task + .task {
+  border-top: 1px solid var(--line);
+}
+.task-head {
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 0;
+}
+.task-head:hover {
+  background: var(--surface-2);
+}
+.task-head[aria-expanded='true'],
+.task-head[aria-expanded='true']:hover {
+  background: none;
+  padding-bottom: 12px;
+}
+.num {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+  background: var(--surface-2);
+  color: var(--mut);
+}
+.task.next .num {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+.task-title {
+  gap: 1px;
+}
+.task-title h3 {
+  font-size: 17px;
+}
+.task-where {
+  font-size: 15px;
+  color: var(--mut);
+}
+.task-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.task-kind [data-tip] {
+  text-decoration: none;
+}
+.task-kind .kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.task-kind .kind::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc);
+}
+.task-body {
+  gap: 16px;
+  padding: 0 18px 20px 64px;
+}
+.task-body .steps li {
+  font-size: 15px;
+}
+.steps li::before {
+  border-radius: 50%;
+}
+.save {
+  border-top: 0;
+  padding-top: 0;
+}
+.more-todo .tasks {
+  box-shadow: none;
+}
+.day-tools {
+  align-items: center;
+  margin: 0;
+}
+.day-why {
+  margin: 12px 2px 0;
+}
+@media (max-width: 560px) {
+  .task-head {
+    padding: 14px;
+  }
+  .task-body {
+    padding: 0 14px 18px;
+  }
+}
+
+/* figures: plain numbers on one line, no frames of their own */
+.week .wf {
+  padding-left: 0;
+  border-left: 0;
+}
+.week dt {
+  font-weight: 500;
+  color: var(--mut);
+}
+.week .progress i {
+  background: var(--go);
+}
+.kpis.three {
+  gap: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.kpis.three .kpi {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.kpis.three .kpi + .kpi {
+  border-left: 1px solid var(--line);
+}
+
+/* History: the days as rows of one card */
+.hist-days {
+  padding: 0;
+  overflow: hidden;
+}
+.hist-days .hist {
+  padding: 14px 18px;
+}
+.hist-days .hist.shut {
+  padding-block: 4px;
+}
+.hist-days .hist.shut:hover {
+  background: var(--surface-2);
+}
+.hist-days .hist + .hist {
+  border-top: 1px solid var(--line);
+}
+.hist h2 {
+  font-size: 16px;
+}
+.hist-subs b {
+  font-weight: 500;
+  color: var(--mut);
+}
+
+/* subjects: their names in ink; the colour belongs to the score */
+[data-sg] {
+  --sg: var(--ink);
+}
+
+/* the globe and the maps fill their card */
+.net {
+  overflow: hidden;
+}
+/* the licence: one sheet with fields, not thirteen cards */
+.licence ul {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.licence li:not(.lic-key) a {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.lic-key {
+  padding: 8px 12px;
+}
+.lic-way i {
+  opacity: 1;
+}
+
+/* the parts of the course and the time studied: the same blues, amber and red only for exams */
+:root {
+  --c-school: light-dark(#5b8def, #6f9bf0);
+  --c-review: light-dark(#7b8ff0, #98a6f5);
+  --c-hist: light-dark(#2563eb, #7ea6ff);
+  --c-pt: light-dark(#d98a1f, #f0b45a);
+  --c-lba: light-dark(#d14343, #f08080);
+}
+/* the calendar: one sheet, a day is a field of it */
+.cal {
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.wd {
+  padding: 10px 12px;
+  font-weight: 600;
+}
+.cell {
+  min-height: 124px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.cell:hover {
+  background: var(--surface-2);
+}
+.cell.today {
+  border: 0;
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+.cell .q {
+  color: var(--mut);
+  font-weight: 500;
+}
+.cell .sub b,
+.cell .sub b[data-sg] {
+  font-weight: 600;
+  color: var(--ink);
+}
+.cell .stack {
+  margin-top: auto;
+}
+.cal .wk {
+  margin: 0;
+  padding: 9px 12px;
+  background: var(--surface-2);
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+
+/* scores as columns: soft, so that a low one is what you see */
+:is(.tile-topics, .tile-legend, .weak-bar) i.ok {
+  background: light-dark(#8cc9a5, #4d9a6e);
+}
+:is(.tile-topics, .tile-legend, .weak-bar) i.warn {
+  background: light-dark(#f0c67a, #b98a35);
+}
+:is(.tile-topics, .tile-legend, .weak-bar) i.bad {
+  background: light-dark(#e07a72, #d9625b);
+}
+/* Progress: the subjects as one sheet; an open one takes the full width */
+.tile-grid {
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.tile,
+.tile:hover {
+  padding: 16px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px var(--line);
+  transform: none;
+}
+.tile:hover {
+  background: var(--surface-2);
+}
+.tile.on {
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.tile-detail {
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+
+.net .globe:not([open]),
+.net .globe-soon {
+  width: auto;
+  max-width: none;
+}
+.save label {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.day-tools > .add-btn {
+  flex: none !important;
+  margin-right: 6px;
+}
+.pt-progress .progress {
+  background: var(--line);
+}
+
+.lic-name {
+  flex-direction: row;
+}
+/* Setup: a list in one card */
+.menu {
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.menu[aria-label='Setup'] {
+  gap: 0;
+}
+.menu a,
+.menu a:hover {
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 0.5px var(--line);
+  transform: none;
+}
+.menu a:hover {
+  background: var(--surface-2);
+}
+/* the globe and the maps reach the edges of their card */
+.card.net {
+  padding: 0;
+}
+.net .mo-head {
+  align-items: center;
+  margin: 0;
+  padding: 14px 18px;
+}
+.net :is(.globe:not([open]), .globe-soon) {
+  border-radius: 0;
+}
+
+/* Settings: a group of parts is one sheet; an open part unfolds in it */
+.set-body {
+  gap: 0;
+}
+.set-group {
+  margin: 26px 4px 8px;
+}
+.set-body > .card {
+  border-radius: 0;
+  box-shadow: none;
+}
+.set-body > .card + .card {
+  border-top: 0;
+}
+.set-body > .set-group + .card,
+.set-body > .card:first-child {
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+}
+.set-body > .card:last-child,
+.set-body > .card:has(+ .set-group) {
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+}
+.set-body > .card.shut:hover {
+  background: var(--surface-2);
+}
+
+/* a list to pick from: rows with a hairline between them, up to the edges of the card */
+.pick-list,
+.pr-list {
+  gap: 0;
+  margin: 8px calc(var(--card-x, 18px) * -1) 14px;
+}
+.pr-list {
+  margin-bottom: 0;
+}
+:is(.pick-list, .pr-list) .pick {
+  padding: 13px var(--card-x, 18px);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+:is(.pick-list, .pr-list) .pick:hover {
+  background: var(--surface-2);
+}
+.pick-top {
+  display: block;
+  margin: 0;
+}
+
+/* Exams: figures in columns, no boxes in a box */
+.stand-grid {
+  gap: 18px 28px;
+}
+.stand-it {
+  gap: 7px 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.stand-it:hover b[data-sg] {
+  color: var(--brand);
+}
+.stand-bar {
+  background: var(--line);
+}
+.stand-it.lv-ready .stand-bar i {
+  background: var(--go);
+}
+.stand-it:not(.lv-ready) .stand-bar i {
+  background: var(--brand);
+}
+.exam-subjects {
+  gap: 4px 12px;
+}
+.exam-subjects .subj {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.exam-unknown {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.countdown,
+.exam-item.kind-lba .countdown {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.fp-next {
+  gap: 0 28px;
+}
+.fp-next li,
+.fp-next li.first {
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+/* a day behind you: what you asked under the subject, at any width */
+.day-done-list li {
+  gap: 2px 12px;
+  padding: 10px 0;
+}
+.day-refs {
+  grid-column: 1 / -2;
+  grid-row: 2;
+}
+.day-done-list .btn {
+  grid-column: 4;
+  grid-row: 1 / span 2;
+}
+
+/* Timetable: the subject's short name plain, as everywhere else */
+.entry .what .tag.subj {
+  min-width: 42px;
+  padding: 0;
+  background: none;
+  color: var(--mut);
 }

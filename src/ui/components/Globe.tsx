@@ -1181,7 +1181,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
           )}
           {!ride && !sel && leg && !still() && (
             <button type="button" className="gl-show" onClick={() => board(leg)}>
-              Ride along: {leg.from.city} to {leg.to.city}
+              Ride along
             </button>
           )}
         </div>

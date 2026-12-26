@@ -83,7 +83,7 @@ function Day({ date, items, open: first }: { date: string; items: ResultLog[]; o
   const s = avg(items);
   const subjects = [...new Set(items.map((l) => l.subject))];
   return (
-    <section className={`card hist${open ? '' : ' shut'}`}>
+    <section className={`hist${open ? '' : ' shut'}`}>
       <h2>
         <button type="button" className="hist-day" aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="hist-date">{dayTitle(date)}</span>
@@ -299,9 +299,13 @@ export default function History() {
 
             {!byDay.length && <div className="callout">No results for this selection. Try a longer period or all subjects.</div>}
 
-            {byDay.map(([date, items], i) => (
-              <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
-            ))}
+            {byDay.length > 0 && (
+              <div className="card hist-days">
+                {byDay.map(([date, items], i) => (
+                  <Day key={`${date}-${all}`} date={date} items={items} open={all || i < OPEN_DAYS} />
+                ))}
+              </div>
+            )}
             {byDay.length > OPEN_DAYS && (
               <button type="button" className="link sm hist-all" onClick={() => setAll(!all)}>
                 {all ? 'Fold the older days' : 'Open all days'}

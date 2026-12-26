@@ -268,13 +268,13 @@ export default function AddResult() {
                   }}
                 >
                   <span className="grow">
-                    <span className="pick-top">
-                      <b>{SUBJECT[task.subject].name}</b>
-                      <span className="tag">{MODE_LABEL[task.mode]}</span>
-                    </span>
+                    <b className="pick-top">{SUBJECT[task.subject].name}</b>
                     <span className="sm mut">
                       {date === today() ? '' : 'Yesterday · '}
                       {setLine(task)}
+                    </span>
+                    <span className="task-kind">
+                      <span className="kind">{MODE_LABEL[task.mode]}</span>
                     </span>
                   </span>
                   <Icon name="right" />
@@ -295,7 +295,7 @@ export default function AddResult() {
 
   return (
     <main className="add">
-      <Hero icon={editing ? 'pencil' : 'plus'}>
+      <Hero>
         <h1>{editing ? 'Edit result' : 'Add a result'}</h1>
         {!picked && <p className="lede">A set, a quiz or a mock exam you did in ATPLQ or FreeTAS. The plan adapts to it.</p>}
       </Hero>

@@ -134,8 +134,8 @@ function DoneThatDay({ date }: { date: string }) {
             <li key={l.id}>
               <span>
                 <b data-sg={subjectGroup(l.subject)}>{SUBJECT[l.subject].short}</b> {MODE_LABEL[l.mode]}
-                {refs.length > 0 && <span className="sm mut"> · {refs.map(refLabel).join(' · ')}</span>}
               </span>
+              {refs.length > 0 && <span className="sm mut day-refs">{refs.map(refLabel).join(' · ')}</span>}
               <span className="sm">{l.questions} Q</span>
               <b className={scoreClass(l.pct)}>{l.pct == null ? '–' : <>{l.pct}&nbsp;%</>}</b>
               <Link className="btn ghost sm" to={`/add?edit=${l.id}`} aria-label="Edit this result" title="Edit">

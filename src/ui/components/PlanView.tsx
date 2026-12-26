@@ -104,10 +104,9 @@ export function SchoolLine({ date }: { date: ISODate }) {
 /** Notes that ask something of you. */
 const ASKS = /^(No new questions yet|Nothing to practise yet)/;
 
-/** What is to do or to know stands in a box; how a day with sets was planned is one quiet line to open, so the sets stay in view. */
+/** What is to do or to know stands in a box above the sets; how a day with sets was planned is a quiet line under them. */
 function Notes({ notes, fold }: { notes: string[]; fold: boolean }) {
   const shown = fold ? notes.filter((n) => ASKS.test(n)) : notes;
-  const why = fold ? notes.filter((n) => !ASKS.test(n)) : [];
   return (
     <>
       {shown.length > 0 && (
@@ -120,15 +119,20 @@ function Notes({ notes, fold }: { notes: string[]; fold: boolean }) {
           </div>
         </div>
       )}
-      {why.length > 0 && (
-        <details className="day-why">
-          <summary>How this day was planned</summary>
-          {why.map((n) => (
-            <p key={n}>{n}</p>
-          ))}
-        </details>
-      )}
     </>
+  );
+}
+
+function Planned({ notes }: { notes: string[] }) {
+  const why = notes.filter((n) => !ASKS.test(n));
+  if (!why.length) return null;
+  return (
+    <details className="day-why">
+      <summary>How this day was planned</summary>
+      {why.map((n) => (
+        <p key={n}>{n}</p>
+      ))}
+    </details>
   );
 }
 
@@ -156,16 +160,13 @@ export default function PlanView({
   const allDone = canSave && plan.tasks.length > 0 && doneSet.size === plan.tasks.length;
   const [showDone, setShowDone] = useState(false);
   const folded = allDone && !showDone;
+  const notes = plan.notes.filter((n) => !hideNote?.(n));
+  const fold = plan.tasks.length > 0 && !['pt', 'eve', 'lba'].includes(plan.phase);
   return (
     <section aria-label="Sets">
       <h2 className="unseen">Sets</h2>
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
-      {!folded && (
-        <Notes
-          notes={plan.notes.filter((n) => !hideNote?.(n))}
-          fold={plan.tasks.length > 0 && !['pt', 'eve', 'lba'].includes(plan.phase)}
-        />
-      )}
+      {!folded && <Notes notes={notes} fold={fold} />}
       {allDone && (
         <button type="button" className="done-fold" aria-expanded={!folded} onClick={() => setShowDone(!showDone)}>
           <span className="tick">
@@ -196,6 +197,7 @@ export default function PlanView({
           ))}
         </ol>
       )}
+      {fold && !folded && <Planned notes={notes} />}
     </section>
   );
 }

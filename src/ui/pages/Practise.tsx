@@ -69,7 +69,7 @@ export default function Practise() {
 
   return (
     <main className="practise">
-      <Hero icon="play">
+      <Hero>
         <h1>Practise</h1>
         <p className="lede">Any topic, whenever you like. It counts like a planned set, and the next days adjust.</p>
       </Hero>

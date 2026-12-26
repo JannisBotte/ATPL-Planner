@@ -437,34 +437,25 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           {finished ? <Icon name="check" /> : index + 1}
         </span>
         <span className="task-title">
-          <span className="tags">
-            <span className="tag" data-tip={MODE_TIP[task.mode]}>
+          <h3>{sub.name}</h3>
+          <span className="task-where">
+            {where}
+            {/* one topic: its name too, so a folded set says what it is about */}
+            {task.topics.length === 1 && ` ${topicById(task.topics[0])?.topic.title ?? ''}`}
+          </span>
+          <span className="task-kind">
+            <span className="kind" data-tip={MODE_TIP[task.mode]}>
               {MODE_LABEL[task.mode]}
             </span>
-            <span className="tag bank" data-tip={BANK_TIP[task.bank]}>
-              {BANK_LABEL[task.bank]}
-            </span>
-            {task.timed && <span className="tag">Exam pace</span>}
+            <span data-tip={BANK_TIP[task.bank]}>{BANK_LABEL[task.bank]}</span>
+            {task.timed && <span>Exam pace</span>}
             {task.when && (
-              <span className="tag when" title={`Planned for the ${DAY_PART_LABEL[task.when].toLowerCase()}, ${DAY_PART_HOURS[task.when]}`}>
+              <span title={`Planned for the ${DAY_PART_LABEL[task.when].toLowerCase()}, ${DAY_PART_HOURS[task.when]}`}>
                 {DAY_PART_LABEL[task.when]}
               </span>
             )}
             {!finished && <TimerChip date={date} taskId={task.id} />}
-            {next && (
-              <span className="tag" style={{ ['--mc' as string]: 'var(--accent)' }}>
-                Up next
-              </span>
-            )}
           </span>
-          <h3>
-            {sub.name}{' '}
-            <span className="mut sm">
-              · {where}
-              {/* one topic: its name too, so a folded set says what it is about */}
-              {task.topics.length === 1 && ` ${topicById(task.topics[0])?.topic.title ?? ''}`}
-            </span>
-          </h3>
           <span className="task-qm">
             <b>{task.questions} questions</b> · {fmtMinutes(task.minutes)}
           </span>

@@ -46,7 +46,7 @@ export default function Setup() {
   const order = ['/settings', '/timetable', '/exams', '/counts'];
   return (
     <main>
-      <Hero icon="setup">
+      <Hero>
         <h1>Setup</h1>
         <p className="lede">What you set once, or now and then.</p>
       </Hero>
