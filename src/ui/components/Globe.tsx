@@ -154,7 +154,7 @@ function Hangar({ legs }: { legs: Leg[] }) {
       const a = still() ? 0.7 : now / 4200;
       const [w, h] = [canvas.current!.width, canvas.current!.height];
       // seen from a little above
-      const tip = 0.42;
+      const tip = 0.34;
       const flat = (x: number, y: number, z: number): Vec => [
         x,
         y * Math.sin(tip) + z * Math.cos(tip),
@@ -164,7 +164,7 @@ function Hangar({ legs }: { legs: Leg[] }) {
       g.clearRect(0, 0, w, h);
       // all to one scale, so the small one looks small, but not lost
       const wide = Math.sqrt(wideOf(type) * wideOf(all[3].type));
-      g.drawImage(models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 14);
+      g.drawImage(models.draw(type, pose, { metres: wide * 0.8, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 42);
       g.globalAlpha = 1;
       if (!still()) frame = requestAnimationFrame(draw);
     };
@@ -196,7 +196,7 @@ function Hangar({ legs }: { legs: Leg[] }) {
           </button>
         ))}
       </div>
-      <canvas ref={canvas} width={560} height={330} role="img" aria-label={type.name} />
+      <canvas ref={canvas} width={840} height={570} role="img" aria-label={type.name} />
       <p>
         <b>{type.name}</b>
         <br />
