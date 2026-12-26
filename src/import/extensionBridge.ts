@@ -176,7 +176,7 @@ const isSub = (id: string) => id.split('-').length === 3;
 /**
  * A result added from a quiz, corrected by a fuller record of the same quiz: its answers, score and what was
  * left, and its subtopics when the record has them and the result does not. The set it counts as, its day
- * and mode stay. Undefined when nothing changes (or the result is not the extension's).
+ * and mode stay, and so do figures you changed by hand. Undefined when nothing changes (or the result is not the extension's).
  */
 function upgraded(log: ResultLog | undefined, a: Attempt): ResultLog | undefined {
   if (!log || log.source !== 'extension' || !plausibleAttempt(a)) return undefined;
@@ -186,6 +186,8 @@ function upgraded(log: ResultLog | undefined, a: Attempt): ResultLog | undefined
   const moreSubs = !!parts?.some((x) => isSub(x.id)) && !log.parts?.some((x) => isSub(x.id));
   // a dashboard line (partial) never corrects a result's figures, it may only bring its subtopics
   if (a.partial && !(moreSubs && a.questions === log.questions)) return undefined;
+  // nor does the bank take back what you corrected by hand; its subtopics still come where the figures agree
+  if (log.edited && !(moreSubs && a.questions === log.questions && (correct == null || correct === log.correct))) return undefined;
   if (log.questions === a.questions && (correct == null || log.correct === correct) && log.skipped === skipped && !moreSubs)
     return undefined;
   const subs = (a.subtopics ?? []).filter((t) => subtopicById(t)?.subject.code === a.subject);
@@ -197,7 +199,7 @@ function upgraded(log: ResultLog | undefined, a: Attempt): ResultLog | undefined
     pct: correct != null ? Math.round((correct / a.questions) * 100) : log.questions === a.questions ? log.pct : undefined,
     ...(parts && (moreSubs || !log.parts?.some((x) => isSub(x.id))) ? { parts } : {}),
     ...(subs.length ? { subtopics: subs } : {}),
-    minutes: a.minutes ?? log.minutes,
+    minutes: log.edited ? (log.minutes ?? a.minutes) : (a.minutes ?? log.minutes),
   };
 }
 
