@@ -89,7 +89,7 @@ export default function FlightMap({ legs, today, part }: { legs: Leg[]; today: F
   const far = europe.length < ports.length;
   const view = far ? part : 'europe';
   const [ratio, setRatio] = useState(2);
-  useEffect(() => setRatio(view === 'europe' && width < 560 ? 1.25 : 2), [view, width]);
+  useEffect(() => setRatio(view !== 'europe' ? 2 : width < 560 ? 1.1 : 1.7), [view, width]);
   const box = useGlide(boxOf(view === 'europe' ? europe : ports, ratio));
   const height = width / ratio;
 
