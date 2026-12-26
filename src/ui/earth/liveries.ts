@@ -217,8 +217,8 @@ interface Livery {
   /** The small crane by the nose: from the nose, height, radius. */
   crane?: Vec;
   belly?: string;
-  /** Everything on the side drawn by itself: `at` draws in metres around a place, z down. */
-  own?: (g: Pen, at: (x: number, z: number, draw: () => void) => void, left: boolean) => void;
+  /** Everything on the side drawn by itself: `at` draws in metres around a place, z down; `windows` where the model has none. */
+  own?: (g: Pen, at: (x: number, z: number, draw: () => void) => void, left: boolean, windows: boolean) => void;
   /** The blue anniversary livery: white shapes, x in metres and down the side from 0 to 1, then the number on each side. */
   jubilee?: { white: string; left: [number, number, number]; right: [number, number, number] };
 }
@@ -438,7 +438,7 @@ const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
     title: { text: '', at: 0, z: 0, tall: 1, long: 1, colour: '' },
     name: '',
     reg: ['D-ALAN', 0, 0],
-    own: (g, at, left) => {
+    own: (g, at, left, windows) => {
       const [CREAM, SILVER, BLUE, GOLD] = ['#f3f1ea', '#b9c0ca', '#10479c', '#f2a81d'];
       const px = ART.wide / 35.41;
       /** A path in metres from the nose and shares of the way from the top to the belly. */
@@ -461,7 +461,7 @@ const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
       g.fillStyle = '#1c2330';
       g.fill(path('M0 0L0.75 0L0.95 0.5L0.75 1L0 1Z'));
       g.fillStyle = '#26303d';
-      for (let x = 7.6; x < 28; x += 1.02)
+      for (let x = 7.6; windows && x < 28; x += 1.02)
         if (Math.abs(x - 24.9) > 0.9) {
           g.beginPath();
           g.roundRect(x * px, ART.side * 0.385, 0.42 * px, ART.side * 0.105, 5);
@@ -553,7 +553,7 @@ function paint(type: Aircraft, l: Livery, body?: Profile): HTMLCanvasElement {
     };
   };
   const side = (left: boolean) => {
-    if (l.own) return l.own(g, near, left);
+    if (l.own) return l.own(g, near, left, !body);
     g.fillStyle = PAINT;
     g.fillRect(0, 0, ART.wide, ART.side);
     if (l.jubilee) {

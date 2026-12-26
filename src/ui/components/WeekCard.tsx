@@ -88,8 +88,8 @@ function LeftOpen({ open }: { open: OpenSet[] }) {
   );
 }
 
-/** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. */
-export default function WeekCard({ compact = false }: { compact?: boolean }) {
+/** This week so far: sets done of those planned, questions, score, study days and the streak, against last week. `running`: today is not over, so fewer questions is no news yet. */
+export default function WeekCard({ compact = false, running = false }: { compact?: boolean; running?: boolean }) {
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
   const g = useMemo(() => goalProgress(s, today()), [s]);
@@ -109,38 +109,47 @@ export default function WeekCard({ compact = false }: { compact?: boolean }) {
         </span>
       </div>
       {g && <Goal g={g} />}
-      <dl className="week-figs">
-        <div className="wf sets">
-          <dt>Sets done</dt>
-          <dd>
-            <b>
-              {w.done} / {w.planned}
-            </b>
-            <div className="progress" aria-hidden="true">
-              <i style={{ width: `${w.planned ? (w.done / w.planned) * 100 : 0}%` }} />
+      {(w.planned > 0 || w.questions > 0) && (
+        <dl className="week-figs">
+          {w.planned > 0 && (
+            <div className="wf sets">
+              <dt>Sets done</dt>
+              <dd>
+                <b>
+                  {w.done} / {w.planned}
+                </b>
+                <div className="progress" aria-hidden="true">
+                  <i style={{ width: `${w.planned ? (w.done / w.planned) * 100 : 0}%` }} />
+                </div>
+              </dd>
             </div>
-          </dd>
-        </div>
-        <div className="wf qs">
-          <dt>Questions</dt>
-          <dd>
-            <b>{w.questions}</b> <Delta now={w.questions} before={w.prev.questions} />
-          </dd>
-        </div>
-        <div className="wf score">
-          <dt>Score</dt>
-          <dd>
-            <b>{w.avg != null ? `${w.avg} %` : '–'}</b>{' '}
-            {w.avg != null && w.prev.avg != null && <Delta now={w.avg} before={w.prev.avg} unit=" %" />}
-          </dd>
-        </div>
-        <div className="wf days">
-          <dt>Study days</dt>
-          <dd>
-            <b>{w.studyDays}</b> <Delta now={w.studyDays} before={w.prev.studyDays} />
-          </dd>
-        </div>
-      </dl>
+          )}
+          {w.questions > 0 && (
+            <>
+              <div className="wf qs">
+                <dt>Questions</dt>
+                <dd>
+                  <b>{w.questions}</b>{' '}
+                  {(!running || w.questions > w.prev.questions) && <Delta now={w.questions} before={w.prev.questions} />}
+                </dd>
+              </div>
+              <div className="wf score">
+                <dt>Score</dt>
+                <dd>
+                  <b>{w.avg != null ? `${w.avg} %` : '–'}</b>{' '}
+                  {w.avg != null && w.prev.avg != null && <Delta now={w.avg} before={w.prev.avg} unit=" %" />}
+                </dd>
+              </div>
+              <div className="wf days">
+                <dt>Study days</dt>
+                <dd>
+                  <b>{w.studyDays}</b> <Delta now={w.studyDays} before={w.prev.studyDays} />
+                </dd>
+              </div>
+            </>
+          )}
+        </dl>
+      )}
       <LeftOpen open={w.open} />
       {compact && phaseOf(today(), s).phase !== 'after' && <Debrief />}
       {!compact && w.prev.questions > 0 && (

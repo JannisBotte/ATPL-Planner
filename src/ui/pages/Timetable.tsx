@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { addDays, fmtDate, today, weekday } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
@@ -16,8 +16,10 @@ import Icon from '../components/Icon';
 import ImportReview from '../components/ImportReview';
 import TopicPicker from '../components/TopicPicker';
 import DateInput from '../components/DateInput';
+import Unfold from '../components/Unfold';
 import { usePlanner } from '../hooks';
-import { LESSON_LABEL, subjectGroup } from '../labels';
+import { LESSON_LABEL } from '../labels';
+import { usePaging } from '../motion';
 
 const lessonKind = (k: LessonKind) => k === 'class' || k === 'selfStudy';
 
@@ -46,8 +48,8 @@ function EntryForm({ initial, onDone, inline }: { initial: TimetableEntry; onDon
         onDone();
       }}
     >
-      {!inline && <h2>{initial.title || initial.subject ? 'Edit entry' : 'New entry'}</h2>}
-      <div className="grid" style={{ marginTop: 12 }}>
+      {!inline && <h2>{exists ? 'Edit entry' : 'New entry'}</h2>}
+      <div className="grid entry-grid" style={{ marginTop: 12 }}>
         <label className="f">
           Date
           <DateInput value={e.date} onChange={(d) => set({ date: d })} />
@@ -162,9 +164,6 @@ function EntryRow({
         <span className="what">
           {e.subject ? (
             <>
-              <span className="tag subj" data-sg={subjectGroup(e.subject)}>
-                {SUBJECT[e.subject].short}
-              </span>{' '}
               <b>{SUBJECT[e.subject].name}</b>
               {e.kind === 'selfStudy' && <span className="mut"> · self-study</span>}
             </>
@@ -232,15 +231,7 @@ const dayRange = (a: string, b: string) =>
 
 type Way = 'link' | 'ics' | 'pdf';
 
-function ImportCard({
-  onRows,
-  folded: startFolded,
-}: {
-  onRows: (rows: ImportRow[], source: ImportSource, url?: string) => void;
-  /** lessons are there already: the import waits behind one line */
-  folded?: boolean;
-}) {
-  const [folded, setFolded] = useState(!!startFolded);
+function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSource, url?: string) => void }) {
   const settings = useStore((s) => s.settings);
   const update = useStore((s) => s.updateSettings);
   const [way, setWay] = useState<Way>('link');
@@ -315,15 +306,6 @@ function ImportCard({
       </section>
     );
 
-  if (folded)
-    return (
-      <button type="button" className="card tt-import-fold" onClick={() => setFolded(false)} aria-expanded={false}>
-        <Icon name="refresh" />
-        <span>Import or replace your timetable</span>
-        <span className="sm mut">calendar link, file or PDF</span>
-      </button>
-    );
-
   return (
     <section className="card">
       <h2>Import your timetable</h2>
@@ -333,8 +315,8 @@ function ImportCard({
       <div className="seg" role="group" aria-label="Import from" style={{ marginTop: 12 }}>
         {(
           [
-            ['link', 'Calendar link'],
-            ['ics', 'Calendar file (.ics)'],
+            ['link', 'Link'],
+            ['ics', 'Calendar file'],
             ['pdf', 'PDF'],
           ] as const
         ).map(([k, l]) => (
@@ -431,7 +413,7 @@ const SPANS: [Span, string][] = [
   ['week', 'Week'],
   ['2weeks', '2 weeks'],
   ['month', 'Month'],
-  ['all', 'All ahead'],
+  ['all', 'All'],
 ];
 const SPAN_KEY = 'atplPlanner.timetableSpan';
 
@@ -494,7 +476,15 @@ export default function Timetable() {
   const { from, to } = rangeOf(span, anchor, lastDate);
   const days: string[] = [];
   for (let d = from; d <= to && days.length < 800; d = addDays(d, 1)) days.push(d);
-  const step = (dir: 1 | -1) => setAnchor(span === 'month' ? addMonths(from, dir) : addDays(anchor, dir * (span === 'week' ? 7 : 14)));
+  const page = useRef<HTMLElement>(null);
+  const step = usePaging(page, `${from}/${span}`, (dir) => {
+    if (span === 'all') return false;
+    setAnchor(span === 'month' ? addMonths(from, dir) : addDays(anchor, dir * (span === 'week' ? 7 : 14)));
+    return true;
+  });
+  const linked = !!s.settings.calendarUrl;
+  // the import waits behind a button once lessons are there
+  const [importing, setImporting] = useState(!s.timetable.length);
   const est = estimatedTopics(s);
   const on = (d: string) => s.timetable.filter((e) => e.date === d).sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
   const blank = (): TimetableEntry => ({ id: uid('t'), date: today(), kind: 'class', subject: '050', topics: [], source: 'manual' });
@@ -529,86 +519,102 @@ export default function Timetable() {
       ) : editing && !s.timetable.some((x) => x.id === editing.id) ? (
         <EntryForm initial={editing} onDone={() => setEditing(null)} />
       ) : (
-        <ImportCard
-          folded={s.timetable.length > 0}
-          onRows={(rows, source, url) => {
-            setDone('');
-            setReview({ rows, source, url });
-          }}
-        />
+        <>
+          <div className="row">
+            <button className="pri" onClick={() => setEditing(blank())}>
+              <Icon name="plus" /> Lesson or day off
+            </button>
+            {s.timetable.length > 0 && (
+              <button aria-expanded={importing} onClick={() => setImporting(!importing)}>
+                <Icon name={linked ? 'link' : 'upload'} /> {linked ? 'School calendar' : 'Import'}
+              </button>
+            )}
+          </div>
+          <Unfold open={importing || !s.timetable.length}>
+            {() => (
+              <ImportCard
+                onRows={(rows, source, url) => {
+                  setDone('');
+                  setReview({ rows, source, url });
+                }}
+              />
+            )}
+          </Unfold>
+        </>
       )}
 
-      <section className="card tt-card">
-        <div className="shd">
-          <h2>
+      <section ref={page}>
+        <div className="cal-go">
+          {span !== 'all' && (
+            <button type="button" onClick={() => step(-1)} aria-label="Earlier" title="Earlier (←)">
+              ‹
+            </button>
+          )}
+          <b className="cal-when">
             {span === 'month'
               ? fmtDate(from, { month: 'long', year: 'numeric' })
-              : `${fmtDate(from, { day: 'numeric', month: 'short' })} – ${fmtDate(to, { day: 'numeric', month: 'short', year: 'numeric' })}`}
-          </h2>
-          <button className="pri tt-add" onClick={() => setEditing(blank())}>
-            + Add entry
-          </button>
-        </div>
-        <div className="row tt-nav">
-          <div className="seg" role="group" aria-label="Show">
-            {SPANS.map(([k, l]) => (
-              <button key={k} aria-pressed={span === k} onClick={() => setSpan(k)}>
-                {l}
-              </button>
-            ))}
-          </div>
+              : span === 'all'
+                ? 'From this week on'
+                : `${fmtDate(from, { day: 'numeric', month: 'short' })} – ${fmtDate(to, { day: 'numeric', month: 'short' })}`}
+          </b>
           {span !== 'all' && (
-            <div className="row tt-step">
-              <button onClick={() => step(-1)} aria-label="Earlier">
-                ‹
-              </button>
-              <button onClick={() => setAnchor(today())}>Today</button>
-              <button onClick={() => step(1)} aria-label="Later">
-                ›
-              </button>
-              <label className="tt-go">
-                <span className="sm mut">Go to</span>
-                <DateInput label="Go to date" value={anchor} onChange={setAnchor} />
-              </label>
-            </div>
+            <button type="button" onClick={() => step(1)} aria-label="Later" title="Later (→)">
+              ›
+            </button>
           )}
+          {span !== 'all' && (today() < from || today() > to) && (
+            <button type="button" className="ghost cal-back" onClick={() => setAnchor(today())}>
+              Today
+            </button>
+          )}
+          <select value={span} onChange={(e) => setSpan(e.target.value as Span)} aria-label="Shown">
+            {SPANS.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
         </div>
-        {weeksOf(days)
-          .filter((wdays) => span !== 'all' || wdays.some((d) => on(d).length))
-          .map((wdays) => (
-            <div key={wdays[0]} className="tt-week">
-              <h3 className="tt-wk">{weekName(wdays[0])}</h3>
-              {rowsOf(wdays, on).map((r) => (
-                <div
-                  key={r.from}
-                  className={`day${r.from <= today() && today() <= r.to ? ' today' : ''}${r.kind !== 'days' ? ' quiet' : ''}`}
-                >
-                  <div className="dlabel">{dayRange(r.from, r.to)}</div>
-                  <div className="entries">
-                    {r.kind === 'days' ? (
-                      r.entries.map((e) => (
-                        <EntryRow
-                          key={e.id}
-                          e={e}
-                          est={est.get(e.id) ?? []}
-                          editing={editing?.id === e.id}
-                          onEdit={() => setEditing(e)}
-                          onDone={() => setEditing(null)}
-                        />
-                      ))
-                    ) : (
-                      <span className="sm mut">{r.kind === 'weekend' ? 'Weekend' : 'Nothing entered'}</span>
-                    )}
+        <div className="card tt-card">
+          {weeksOf(days)
+            .filter((wdays) => span !== 'all' || wdays.some((d) => on(d).length))
+            .map((wdays) => (
+              <div key={wdays[0]} className="tt-week">
+                <h3 className="tt-wk">{weekName(wdays[0])}</h3>
+                {rowsOf(wdays, on).map((r) => (
+                  <div
+                    key={r.from}
+                    className={`day${r.from <= today() && today() <= r.to ? ' today' : ''}${r.kind !== 'days' ? ' quiet' : ''}`}
+                  >
+                    <div className="dlabel">{dayRange(r.from, r.to)}</div>
+                    <div className="entries">
+                      {r.kind === 'days' ? (
+                        r.entries.map((e) => (
+                          <EntryRow
+                            key={e.id}
+                            e={e}
+                            est={est.get(e.id) ?? []}
+                            editing={editing?.id === e.id}
+                            onEdit={() => setEditing(e)}
+                            onDone={() => setEditing(null)}
+                          />
+                        ))
+                      ) : (
+                        <span className="sm mut">{r.kind === 'weekend' ? 'Weekend' : 'Nothing entered'}</span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          ))}
-        {span === 'all' && !days.some((d) => on(d).length) && <p className="sm mut">Nothing entered from this week on.</p>}
-        <p className="sm mut" style={{ marginTop: 10 }}>
-          Tap an entry to change it. <span className="tchip est">≈ 050-07</span> is only a guess from the order of the lessons: no questions
-          are planned on it. Set the real topics here or with “Set topics” on Today.
-        </p>
+                ))}
+              </div>
+            ))}
+          {span === 'all' && !days.some((d) => on(d).length) && <p className="sm mut">Nothing entered from this week on.</p>}
+        </div>
+        {[...est.keys()].some((id) => days.includes(s.timetable.find((e) => e.id === id)?.date ?? '')) && (
+          <p className="sm mut">
+            <span className="tchip est">≈ 050-07</span> is a guess from the order of the lessons: no questions are planned on it until you
+            set the topics.
+          </p>
+        )}
       </section>
     </main>
   );

@@ -1,7 +1,7 @@
 /** The Guide page as text, for the assistant. Made by `npm run guide`; do not edit by hand. */
 export const GUIDE = "‹ Setup\n\
-How to use the ATPL Planner\n\
-What to practise, which filter to click and how many questions: how the planner decides, and how to use it.\n\
+Guide\n\
+How the planner decides, and how you use it.\n\
 \n\
 ## 1. Set up in 10 minutes\n\
 \n\
@@ -56,6 +56,7 @@ With a link, the timetable updates by itself each time you open the planner (at 
 - After a progress test, enter your results on Exams. The next days bring one ATPLQ set on your lowest subject (its wrong answers), until you have practised it once; then the plan goes on as usual.\n\
 - How it’s going, in the week card on Today, is new every Sunday and Wednesday: what is solid, what needs work and how much you do. Signed in, you can let the assistant write it; it then gets only these figures, never your name.\n\
 - Missed a day or two? Nothing piles up: the time left open is spread over the next days, at most a quarter more a day, and Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me. A single set you did not get to comes back through its topics in a later set; once you have practised them, “Sets done” counts it too.\n\
+- After an exam, enter your scores under Exams. A weak subject then gets more room in the plan. From three subject scores on, the planner also compares them with your practice in the four weeks before: if exams go less well than practice, the LBA estimate counts your practice lower, by 10 points at most.\n\
 - Doing more than planned is fine: every question you answer counts, and the next days adjust. When all sets are done, Today shows what comes next.\n\
 - The evening before: Tomorrow in class on the Today page, a 2-minute read with no questions: what each topic of the next lessons is about, a few key points, and the subtopics FreeTAS asks most about (from its figures, or your question counts). On a Friday it shows Monday’s lessons.\n\
 - Long school days leave less time than short ones: the plan uses the lesson times (6 hours of class or more count as a full school day).\n\

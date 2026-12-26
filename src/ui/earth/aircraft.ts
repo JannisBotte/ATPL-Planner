@@ -11,6 +11,12 @@ import { bodyAt, SHAPES } from './shapes';
 /** What a surface is painted like: 0 body, 1 wing, 2 tail, 3 engine, 4 fan, 5 propeller, 6 glass. */
 type Paint = 0 | 1 | 2 | 3 | 4 | 5;
 const RAD = Math.PI / 180;
+const cross = (a: Vec, b: Vec): Vec => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: Vec, b: Vec) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: Vec): Vec => {
+  const l = Math.hypot(...a) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+};
 
 /** All triangles of a type: position, normal, paint, and where on its part a point lies (see `put`). */
 function build(type: Aircraft): Float32Array {
@@ -282,21 +288,43 @@ function build(type: Aircraft): Float32Array {
 }
 
 const VERTEX = `#version 300 es
-in vec3 p; in vec3 n; in float paint; in vec2 spot; uniform mat3 turn; uniform float size, unit;
-out vec3 at; out vec3 face; out vec2 on; flat out int kind;
-void main() { at = p * unit; face = turn * n; on = spot; kind = int(paint + .5); vec3 q = turn * at / size; gl_Position = vec4(q.xy, -q.z * .5, 1.); }`;
+in vec3 p; in vec3 n; in float paint; in vec2 spot; uniform mat3 turn; uniform float size, unit, near, deep; uniform vec3 mid;
+out vec3 at; out vec3 face; out vec2 on; out float over; out vec3 eye; flat out int kind;
+void main() {
+  at = p * unit; face = turn * n; over = n.z; on = spot; kind = int(paint + .5);
+  vec3 q = (turn * at - mid) / size;
+  // near: how strongly what is closer looks larger; the middle keeps its size
+  eye = vec3(-q.xy * near, 1.);
+  gl_Position = vec4(q.xy, -q.z * .5 * deep, 1. - q.z * near);
+}`;
 const FRAGMENT = `#version 300 es
-precision highp float; in vec3 at; in vec3 face; in vec2 on; flat in int kind; out vec4 color;
-uniform vec3 sun; uniform float night, half_, wide, r, fine; uniform bool shade, panes;
+precision highp float; precision highp sampler2DShadow; in vec3 at; in vec3 face; in vec2 on; in float over; in vec3 eye; flat in int kind; out vec4 color;
+// the light: where the sun and the sky are, and what the sun sees (its depth picture)
+uniform vec3 sun, sky; uniform bool shaded; uniform mat3 toSun; uniform float reach; uniform sampler2DShadow seen;
+uniform float night, half_, wide, r, fine; uniform bool shade, panes;
 // the livery: its picture, how coarse to read it, the picture on the fin (x, z, half its size), the fin's colour, its
 // front edge where that is white (x at the foot, slope), and the cockpit windows (lower and upper edge, length)
 uniform sampler2D art; uniform float lod; uniform vec3 mark, fin, glass; uniform vec2 edge; uniform int type;
 /** Corrugated metal; the waves fade before they are finer than the picture. */
 vec3 sheet(vec3 c, float v) { float w = v * 5.5; return c * (1. - .2 * (1. - smoothstep(.15, .5, fwidth(w))) * (.5 + .5 * sin(w * 6.2832))); }
+/** 1 in the sun, 0 where another part of the aircraft is in between. */
+float lit(float slant) {
+  if (!shaded) return 1.;
+  vec3 q = toSun * at / reach;
+  vec3 w = vec3(q.xy * .5 + .5, .5 - q.z * .25 - .0012 - .002 * slant);
+  float sum = 0.;
+  for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) sum += texture(seen, w + vec3(float(i), float(j), 0.) * .0008);
+  return sum / 9.;
+}
+/** What is seen in a mirror: the ground, the bright haze above the horizon, the blue overhead. */
+vec3 around(float up) {
+  vec3 air = mix(vec3(.90, .94, 1.), vec3(.30, .50, .82), smoothstep(0., .75, up));
+  return mix(vec3(.34, .36, .38), air, smoothstep(-.12, .06, up));
+}
 void main() {
   if (shade) { if (kind == 5) discard; color = vec4(0., 0., 0., 1.); return; }
-  vec3 n = normalize(face); if (n.z < 0.) n = -n;
-  vec3 c = vec3(.957, .961, .973); float gloss = .35;
+  vec3 look = normalize(eye), n = normalize(face); float under = dot(n, look) < 0. ? -over : over; if (dot(n, look) < 0.) n = -n;
+  vec3 c = vec3(.957, .961, .973); float gloss = 1., metal = 0.;
   if (kind == 0) {
     float nose = half_ - at.x;
     // seen from the side: 0 at the top, 1 at the belly; not over the edge into the other row
@@ -312,10 +340,10 @@ void main() {
     pane *= 1. - .8 * fine * (1. - smoothstep(.025, .045, post));
     c = mix(c, type == 1 ? vec3(.30, .33, .36) : vec3(.07, .09, .13), pane);
     // the outlet of the auxiliary power unit
-    if (type == 3) { if (at.z > -.5) c = sheet(c, at.z); gloss = .25; } else if (type < 3 && nose > 2. * half_ - .25) c = vec3(.2);
+    if (type == 3) { if (at.z > -.5) c = sheet(c, at.z); gloss = .4; } else if (type < 3 && nose > 2. * half_ - .25) c = vec3(.2);
   } else if (kind == 1) {
     // grey, the front edge bright metal, a line where the flaps begin
-    c = mix(vec3(.90, .91, .93), vec3(.70, .73, .78), smoothstep(.05, .09, on.x));
+    c = mix(vec3(.90, .91, .93), vec3(.66, .69, .74), smoothstep(.05, .09, on.x)); metal = 1. - smoothstep(.05, .09, on.x);
     c *= 1. - .22 * fine * (1. - smoothstep(.008, .02, abs(on.x - .74)));
     if (type == 3) {
       // bare metal, black behind the engines, the registration across both wings
@@ -326,8 +354,8 @@ void main() {
       if (at.x > -3. && y > 4.8 && y < 12.4 && q.y > 0. && q.y < 1.) c = mix(c, vec3(.09), textureLod(art, vec2(BADGE.x + (1. - BADGE.x) * (q.x + (at.y > 0. ? 0. : 1.)) * .5, 2. * SIDE + q.y * BADGE.y), lod).r);
     }
     if (type == 4) {
-      vec2 q = vec2((-9. - at.y) / 9., (on.x - .22) / .42);
-      if (at.x > -4. && q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = mix(c, vec3(.05, .07, .16), textureLod(art, vec2(BADGE.x + (1. - BADGE.x) * q.x, 2. * SIDE + q.y * BADGE.y), lod).r);
+      vec2 q = vec2((-13.4 - at.y) / 7.6, (on.x - .22) / .42);
+      if (under > 0. && at.x > -4. && q.x > 0. && q.x < 1. && q.y > 0. && q.y < 1.) c = mix(c, vec3(.05, .07, .16), textureLod(art, vec2(BADGE.x + (1. - BADGE.x) * q.x, 2. * SIDE + q.y * BADGE.y), lod).r);
     }
     float tip = smoothstep(.972, .976, abs(at.y) / wide);
     if (type == 2) c = mix(c, at.z > 2.9 ? vec3(.91, .70, .11) : vec3(.29, .51, .81), tip); else if (type != 3) c = mix(c, vec3(.93, .94, .96), tip);
@@ -340,25 +368,29 @@ void main() {
     if (at.x > edge.x - at.z * edge.y - .62) c = vec3(.95, .96, .98);
   } else if (kind == 3) {
     // the cowling: a lip of bare metal, the hot end dark
-    c = mix(vec3(.66, .69, .73), c, smoothstep(.05, .06, on.x));
+    c = mix(vec3(.66, .69, .73), c, smoothstep(.05, .06, on.x)); metal = 1. - smoothstep(.05, .06, on.x);
     c = mix(c, vec3(.36, .36, .38), smoothstep(.735, .745, on.x));
-    if (type == 3) c = vec3(.09); else if (type == 4) { c = vec3(.74, .76, .79); gloss = .7; }
+    if (type == 3) c = vec3(.09); else if (type == 4) { c = on.x > .8 ? vec3(.3, .27, .25) : vec3(.70, .72, .75); metal = on.x > .8 ? 0. : .6; }
   } else if (kind == 4) {
     // the fan
     float blade = .5 + .5 * sin(atan(on.y, on.x) * 22.);
-    c = mix(vec3(.13, .14, .17), vec3(.13 + .22 * blade), fine); gloss = .1;
+    c = mix(vec3(.13, .14, .17), vec3(.13 + .22 * blade), fine); gloss = .3;
     // its cone, with the white mark that shows it turning
     float cone = length(on);
     if (cone < .3) c = mix(vec3(.24, .25, .28), vec3(.9), fine * (1. - smoothstep(.02, .05, abs(cone - .06 - .16 * fract(atan(on.y, on.x) / 6.2832)))));
   } else if (kind == 6) {
-    c = type == 1 ? vec3(.30, .33, .36) : vec3(.09, .115, .16); gloss = .9;
+    c = type == 1 ? vec3(.30, .33, .36) : vec3(.05, .065, .09); gloss = 2.;
   } else { color = vec4(vec3(.75, .8, .88) * .28, .28); return; }
-  float light = max(dot(n, sun), 0.);
-  float sky = .38 + .20 * n.z;
-  vec3 up = reflect(vec3(0., 0., -1.), n);
-  // the paint shines: the sun, and the brighter sky at a flat angle
-  vec3 day = c * (sky + .56 * light) + pow(max(dot(reflect(-sun, n), vec3(0., 0., 1.)), 0.), 40.) * gloss;
-  day += vec3(.55, .68, .85) * pow(1. - n.z, 3.) * max(up.y, 0.) * gloss;
+  float facing = dot(n, sun), light = facing > 0. ? facing * lit(1. - facing) : 0.;
+  // the sky lights from above, the ground a little from below
+  float up = dot(n, sky);
+  vec3 day = c * (mix(vec3(.26, .26, .27), vec3(.50, .54, .61), up * .5 + .5) + vec3(.62, .59, .53) * light);
+  // the paint mirrors the sky at a flat angle, bare metal always
+  float flat_ = pow(1. - clamp(dot(n, look), 0., 1.), 5.);
+  vec3 mirror = around(dot(reflect(-look, n), sky));
+  day = mix(day, mirror * mix(vec3(1.), c, metal), clamp((.035 + .55 * flat_) * gloss + .5 * metal, 0., .85));
+  float glint = max(dot(reflect(-sun, n), look), 0.);
+  day += vec3(1., .96, .88) * (pow(glint, 220.) * .9 + pow(glint, 26.) * .10) * min(gloss, 1.) * step(.001, light);
   vec3 dark = c * (.40 + .26 * n.z) * vec3(.72, .82, 1.);
   color = vec4(mix(day, dark, night), 1.);
 }`;
@@ -374,7 +406,15 @@ export interface Models {
   draw: (
     type: Aircraft,
     pose: Pose,
-    options: { metres: number; pixels: number; sun: Vec; night: number; shade?: boolean },
+    options: {
+      metres: number;
+      pixels: number;
+      sun: Vec;
+      night: number;
+      shade?: boolean;
+      /** Seen from close by, `up` pointing to the sky: what is nearer looks larger, and its parts throw shadows on each other. */
+      close?: { up: Vec; /** What is in the middle of the picture, in metres from that of the aircraft, as seen by you. */ mid?: Vec };
+    },
   ) => HTMLCanvasElement;
   free: () => void;
 }
@@ -399,6 +439,7 @@ export function makeModels(ready: () => void = () => {}): Models | null {
         .replaceAll('BADGE', `vec2(${(ART.badge / ART.wide).toFixed(6)}, ${(ART.badge / (ART.side * 2 + ART.badge)).toFixed(6)})`),
     );
     gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x));
     gl.attachShader(program, x);
   }
   gl.linkProgram(program);
@@ -426,8 +467,32 @@ export function makeModels(ready: () => void = () => {}): Models | null {
       'glass',
       'edge',
       'type',
+      'near',
+      'deep',
+      'mid',
+      'sky',
+      'shaded',
+      'toSun',
+      'reach',
+      'seen',
     ].map((x) => [x, gl.getUniformLocation(program, x)]),
   );
+  // what the sun sees: only how far away it is
+  const SEEN = 2048;
+  const depth = (size: number) => {
+    const x = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, x);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, size, size);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    return x;
+  };
+  gl.activeTexture(gl.TEXTURE1);
+  const none = depth(1);
+  let seen: { map: WebGLTexture; into: WebGLFramebuffer } | null = null;
+  gl.uniform1i(at.seen, 1);
+  gl.activeTexture(gl.TEXTURE0);
   let gone = false;
   type Made = { vao: WebGLVertexArrayObject; art: WebGLTexture; n: number; unit: number; panes: boolean; indexed: boolean };
   const made = new Map<string, Made | null>();
@@ -488,7 +553,7 @@ export function makeModels(ready: () => void = () => {}): Models | null {
     return null;
   };
   return {
-    draw(type, { nose, left, top }, { metres, pixels, sun, night, shade = false }) {
+    draw(type, { nose, left, top }, { metres, pixels, sun, night, shade = false, close }) {
       const px = Math.max(16, Math.min(1024, Math.round(pixels)));
       if (canvas.width !== px) canvas.width = canvas.height = px;
       const m = get(type);
@@ -520,9 +585,48 @@ export function makeModels(ready: () => void = () => {}): Models | null {
       const mark = file?.mark ?? s.fin.mark;
       gl.uniform3f(at.mark, mark[0] - type.length / 2, mark[1], mark[2]);
       gl.uniform1i(at.type, type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : type.id === 'JU52' ? 3 : type.id === 'CONI' ? 4 : 0);
+      const all = () => (m.indexed ? gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0) : gl.drawArrays(gl.TRIANGLES, 0, m.n));
+      gl.uniform3fv(at.sky, close?.up ?? [0, 0, 1]);
+      gl.uniform1i(at.shaded, 0);
+      gl.uniform1f(at.near, 0);
+      gl.uniform1f(at.deep, 1);
+      gl.uniform3f(at.mid, 0, 0, 0);
+      if (close) {
+        // first from the sun
+        const reach = wideOf(type) / 2 + 2;
+        const side = unit(cross(Math.abs(sun[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], sun));
+        const over = cross(sun, side);
+        const from = [nose, left, top].flatMap((v) => [dot(side, v), dot(over, v), dot(sun, v)]);
+        gl.activeTexture(gl.TEXTURE1);
+        if (!seen) {
+          seen = { map: depth(SEEN), into: gl.createFramebuffer() };
+          gl.bindFramebuffer(gl.FRAMEBUFFER, seen.into);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, seen.map, 0);
+          gl.drawBuffers([gl.NONE]);
+        }
+        gl.bindTexture(gl.TEXTURE_2D, none);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, seen.into);
+        gl.viewport(0, 0, SEEN, SEEN);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.uniform1i(at.shade, 1);
+        gl.uniformMatrix3fv(at.turn, false, from);
+        gl.uniform1f(at.size, reach);
+        all();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, px, px);
+        gl.bindTexture(gl.TEXTURE_2D, seen.map);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniformMatrix3fv(at.turn, false, [...nose, ...left, ...top]);
+        gl.uniform1f(at.size, metres / 2);
+        gl.uniformMatrix3fv(at.toSun, false, from);
+        gl.uniform1f(at.reach, reach);
+        gl.uniform1i(at.shaded, 1);
+        gl.uniform1f(at.near, 0.16);
+        gl.uniform1f(at.deep, Math.min(1, metres / 2 / reach));
+        gl.uniform3fv(at.mid, close.mid ?? [0, 0, 0]);
+      }
       gl.uniform1i(at.shade, shade ? 1 : 0);
-      if (m.indexed) gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
-      else gl.drawArrays(gl.TRIANGLES, 0, m.n);
+      all();
       return canvas;
     },
     free: () => {

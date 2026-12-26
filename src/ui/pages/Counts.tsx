@@ -101,7 +101,7 @@ export default function Counts() {
     <main>
       <Hero page="/counts">
         <h1>Question counts</h1>
-        <p className="lede">How many questions each subject has in {BANK_LABEL[bank]}, with your filters. The planner counts with these.</p>
+        <p className="lede">How many questions each bank has, with your filters. The plan is worked out from these.</p>
       </Hero>
 
       <section className="card">
@@ -117,22 +117,19 @@ export default function Counts() {
             {done} of {SUBJECTS.length} subjects entered
           </span>
         </div>
-        <p className="sm mut" style={{ maxWidth: '75ch' }}>
-          Enter the number {BANK_LABEL[bank]} shows for each subject
-          {bank === 'atplq' ? (
-            <>
-              {' '}
-              with the filters from <Link to="/settings#set-atplq">Settings</Link> (
-              {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
-            </>
-          ) : null}
-          . An empty field uses an estimate (≈).
-        </p>
         <details className="sm">
-          <summary>Topics, sums and estimates</summary>
+          <summary>How to fill this in</summary>
           <p className="mut" style={{ maxWidth: '75ch' }}>
-            Topics and subtopics are optional: open a subject to enter them. Once every topic has a count, the subject is their sum; a
-            subject count is then not needed. Estimates come from the syllabus weights. Clear a field to go back to the estimate.
+            Enter the number {BANK_LABEL[bank]} shows for each subject
+            {bank === 'atplq' ? (
+              <>
+                {' '}
+                with the filters from <Link to="/settings#set-atplq">Settings</Link> (
+                {[...atplqCountriesOf(store.settings), store.settings.atplqFilter].join(', ')})
+              </>
+            ) : null}
+            . An empty field uses an estimate (≈) from the syllabus weights. Topics and subtopics are optional: once every topic has a
+            count, the subject is their sum.
           </p>
         </details>
 
@@ -267,22 +264,20 @@ function FromList({ bank }: { bank: Bank }) {
     () => bankTotalChanges(state, bank, bank === 'atplq' ? atplqListRows() : freetasListRows()),
     [store.settings, bank],
   );
-  const pick = useTotalsPick(changes, bank === 'atplq' ? 'ATPLQ' : 'FreeTAS');
+  const pick = useTotalsPick(changes, bank === 'atplq' ? 'ATPLQ' : 'FreeTAS', true);
   if (!changes.length) return null;
   return (
-    <div className="callout from-bank">
-      <Icon name="upload" />
+    <div className="from-bank">
       <div className="grow">
         {bank === 'atplq' ? (
           <p className="sm" style={{ margin: '0 0 6px' }}>
-            <b>ATPLQ’s own counts are ready to use:</b> {Object.keys(ATPLQ_LIST_SUBJECTS).length} subjects with their topics and subtopics,
-            from its overview of {fmtDate(ATPLQ_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} ({ATPLQ_LIST_FILTER}).
+            <b>ATPLQ’s own counts</b> for all {Object.keys(ATPLQ_LIST_SUBJECTS).length} subjects, of{' '}
+            {fmtDate(ATPLQ_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} ({ATPLQ_LIST_FILTER})
           </p>
         ) : (
           <p className="sm" style={{ margin: '0 0 6px' }}>
-            From the FreeTAS question bank of {fmtDate(FREETAS_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} (
-            {FREETAS_LIST_PTS.join(', ')}): the questions per topic, each subject as the sum of its topics. Subjects that none of these
-            tests had stay estimated.
+            <b>FreeTAS’s own counts</b> of {fmtDate(FREETAS_LIST_DATE, { day: 'numeric', month: 'short', year: 'numeric' })} (
+            {FREETAS_LIST_PTS.join(', ')}). Subjects that none of these tests had stay estimated.
           </p>
         )}
         {pick.view}
@@ -302,7 +297,7 @@ function FromList({ bank }: { bank: Bank }) {
               )
             }
           >
-            Take over ticked ({pick.chosen.length})
+            Take over {pick.chosen.length}
           </button>
         </div>
       </div>
@@ -328,8 +323,7 @@ function FromFreetas() {
   const pick = useTotalsPick(changes);
   if (!changes.length) return null;
   return (
-    <div className="callout from-bank">
-      <Icon name="upload" />
+    <div className="from-bank">
       <div className="grow">
         {pick.view}
         <div className="row">
@@ -348,7 +342,7 @@ function FromFreetas() {
               )
             }
           >
-            Take over ticked ({pick.chosen.length})
+            Take over {pick.chosen.length}
           </button>
         </div>
       </div>

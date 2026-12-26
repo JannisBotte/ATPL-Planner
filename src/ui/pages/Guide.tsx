@@ -13,8 +13,8 @@ export default function Guide() {
   return (
     <main className="guide">
       <Hero page="/guide">
-        <h1>How to use the ATPL Planner</h1>
-        <p className="lede">What to practise, which filter to click and how many questions: how the planner decides, and how to use it.</p>
+        <h1>Guide</h1>
+        <p className="lede">How the planner decides, and how you use it.</p>
       </Hero>
 
       <div className="set-folds">
@@ -251,6 +251,11 @@ export default function Guide() {
                 <b>Missed a day or two?</b> Nothing piles up: the time left open is spread over the next days, at most a quarter more a day,
                 and Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me. A single set you did not get to
                 comes back through its topics in a later set; once you have practised them, “Sets done” counts it too.
+              </li>
+              <li>
+                <b>After an exam</b>, enter your scores under <Link to="/exams">Exams</Link>. A weak subject then gets more room in the
+                plan. From three subject scores on, the planner also compares them with your practice in the four weeks before: if exams go
+                less well than practice, the LBA estimate counts your practice lower, by 10 points at most.
               </li>
               <li>
                 <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,

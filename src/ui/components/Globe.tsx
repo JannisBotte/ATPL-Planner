@@ -133,10 +133,13 @@ function poseOf(ahead: Vec, up: Vec): Pose {
   return { nose, left, top: cross(nose, left) };
 }
 
-/** The aircraft you have flown, one of them turning slowly or by your finger, with what an exam asks about it. */
 /** Where the models come from, with their licence and how they were made. */
 const MODELS = 'https://github.com/JannisBotte/ATPL-Planner/tree/main/src/ui/earth/models';
 
+/**
+ * The aircraft you have flown, with what an exam asks about them. One turns slowly; drag it to see it from any side, two
+ * fingers or a double tap bring you to its cockpit.
+ */
 function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null) => void }) {
   const all = useMemo(() => hangar(legs), [legs]);
   const have = all.filter((x) => x.flights).length;
@@ -146,39 +149,49 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
   const { type, flights, hours } = all[at];
   const from = at ? all[at - 1].type.upTo : 0;
   const canvas = useRef<HTMLCanvasElement>(null);
-  /** How far it is turned, and where a finger holds it. */
-  const spin = useRef({ angle: 0, held: null as number | null });
+  /** How far it is turned, how much of its top you see, how close you are; `to`: where that is going. */
+  const spin = useRef({ angle: 0, tip: 0.34, zoom: 1, to: 1 });
+  const held = useRef(new Map<number, { x: number; y: number }>());
+  const closer = (to: number) => (spin.current.to = Math.max(1, Math.min(4, to)));
   useEffect(() => {
     if (!open) return;
-    let shown = NaN;
-    const models = makeModels(() => (shown = NaN));
+    let shown = '';
+    const models = makeModels(() => (shown = ''));
     const g = canvas.current!.getContext('2d')!;
     if (!models) return;
     let frame = 0;
     // from its left side, the nose a little towards you
-    spin.current.angle = Math.PI + 0.45;
+    spin.current = { angle: Math.PI + 0.45, tip: 0.34, zoom: 1, to: 1 };
     let last = performance.now();
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
-      if (!still() && spin.current.held === null) spin.current.angle += Math.min(100, now - last) / 6500;
+      const s = spin.current;
+      const ms = Math.min(100, now - last);
       last = now;
-      const a = spin.current.angle;
-      if (a === shown || !canvas.current) return;
-      shown = a;
+      // it turns by itself until you hold it or come closer
+      if (!still() && !held.current.size && s.to === 1) s.angle += ms / 6500;
+      s.zoom = still() || Math.abs(s.to - s.zoom) < 0.004 ? s.to : s.zoom + (s.to - s.zoom) * (1 - Math.exp(-ms / 110));
+      const key = `${s.angle} ${s.tip} ${s.zoom}`;
+      if (key === shown || !canvas.current) return;
+      shown = key;
       const [w, h] = [canvas.current.width, canvas.current.height];
-      // seen from a little above
-      const tip = 0.34;
       const flat = (x: number, y: number, z: number): Vec => [
         x,
-        y * Math.sin(tip) + z * Math.cos(tip),
-        z * Math.sin(tip) - y * Math.cos(tip),
+        y * Math.sin(s.tip) + z * Math.cos(s.tip),
+        z * Math.sin(s.tip) - y * Math.cos(s.tip),
       ];
-      const pose = { nose: flat(Math.cos(a), Math.sin(a), 0), left: flat(-Math.sin(a), Math.cos(a), 0), top: flat(0, 0, 1) };
+      const [cos, sin] = [Math.cos(s.angle), Math.sin(s.angle)];
+      const up = flat(0, 0, 1);
+      const pose = { nose: flat(cos, sin, 0), left: flat(-sin, cos, 0), top: up };
       g.clearRect(0, 0, w, h);
       // as large as it fits; the small ones a little smaller
       const long = Math.max(type.span, type.length);
-      const metres = long * 1.03 * (80 / long) ** 0.12;
-      g.drawImage(models.draw(type, pose, { metres, pixels: w, sun: unit([-0.4, 0.75, 0.6]), night: 0 }), 0, (h - w) / 2 + 24);
+      const metres = (long * (1.1 + 0.4 * Math.sin(s.tip) ** 4) * (80 / long) ** 0.12) / s.zoom;
+      // closer means towards the cockpit
+      const k = type.length * 0.42 * (1 - 1 / s.zoom);
+      const mid: Vec = [pose.nose[0] * k, pose.nose[1] * k, pose.nose[2] * k];
+      const picture = models.draw(type, pose, { metres, pixels: w, sun: unit([-0.45, 0.8, 0.5]), night: 0, close: { up, mid } });
+      g.drawImage(picture, 0, (h - w) / 2 + 24 / s.zoom);
     };
     frame = requestAnimationFrame(draw);
     return () => {
@@ -224,16 +237,27 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
         role="img"
         aria-label={type.name}
         onPointerDown={(e) => {
-          spin.current.held = e.clientX;
+          held.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
           e.currentTarget.setPointerCapture(e.pointerId);
         }}
         onPointerMove={(e) => {
-          if (spin.current.held === null) return;
-          spin.current.angle += (e.clientX - spin.current.held) / 90;
-          spin.current.held = e.clientX;
+          const was = held.current.get(e.pointerId);
+          if (!was) return;
+          const s = spin.current;
+          const [dx, dy] = [e.clientX - was.x, e.clientY - was.y];
+          const n = held.current.size;
+          const other = n === 2 ? [...held.current].find(([id]) => id !== e.pointerId)![1] : null;
+          if (other) {
+            const far = (p: { x: number; y: number }) => Math.hypot(p.x - other.x, p.y - other.y) || 1;
+            s.zoom = closer((s.to * far({ x: e.clientX, y: e.clientY })) / far(was));
+          }
+          s.angle += dx / 90 / s.zoom / n;
+          s.tip = Math.max(-0.5, Math.min(1.45, s.tip + dy / 140 / n));
+          held.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
         }}
-        onPointerUp={() => (spin.current.held = null)}
-        onPointerCancel={() => (spin.current.held = null)}
+        onPointerUp={(e) => held.current.delete(e.pointerId)}
+        onPointerCancel={(e) => held.current.delete(e.pointerId)}
+        onDoubleClick={() => closer(spin.current.to > 1 ? 1 : 2.6)}
       />
       <p>
         <b>{type.name}</b>

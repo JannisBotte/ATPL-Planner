@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import { doneExtras } from '../../engine/extra';
 import { addDays, fmtDate, isISODate, today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
@@ -84,7 +84,13 @@ function draftFrom(log: ResultLog | undefined, task: Task | undefined, date: str
  * where and what, subject and topics, the figures of the result (correct answers or the score), time
  * taken, when, and which planned set it counts as. Optionally split by topic.
  */
+/** A fresh form for every way here, also from this page itself: a result saved, then another one opened. */
 export default function AddResult() {
+  const { key, search } = useLocation();
+  return <AddForm key={key + search} />;
+}
+
+function AddForm() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   // opened straight from a link there is no page to go back to
@@ -130,6 +136,8 @@ export default function AddResult() {
     ),
   );
   const [msg, setMsg] = useState('');
+  // open from the start when a value stands there, and not shut again while you clear it
+  const [moreOpen] = useState(() => !!(d.skipped.trim() || d.name.trim()));
   const [saved, setSaved] = useState<string | null>(null);
   const set = (p: Partial<Draft>) => {
     setD({ ...d, ...p });
@@ -330,7 +338,7 @@ export default function AddResult() {
         ) : (
           <div className="add-col">
             <section className="card">
-              <h2>Where and what</h2>
+              <h2>What did you do?</h2>
               <div className="field">
                 <span className="lbl">Question bank</span>
                 <div className="seg" role="group" aria-label="Question bank">
@@ -341,26 +349,6 @@ export default function AddResult() {
                   ))}
                 </div>
               </div>
-              <div className="field">
-                <span className="lbl">Kind of set</span>
-                <div className="seg kinds" role="group" aria-label="Kind of set">
-                  {MODES.map((m) => (
-                    <button key={m} type="button" aria-pressed={d.mode === m} onClick={() => set({ mode: m })}>
-                      {MODE_LABEL[m]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <label className="f">
-                <span>
-                  Name <span className="sm">(optional)</span>
-                </span>
-                <input value={d.name} maxLength={80} placeholder="e.g. PT 2 simulation" onChange={(e) => set({ name: e.target.value })} />
-              </label>
-            </section>
-
-            <section className="card">
-              <h2>Subject and topics</h2>
               <label className="f">
                 Subject
                 <select
@@ -374,13 +362,23 @@ export default function AddResult() {
                   ))}
                 </select>
               </label>
+              <label className="f">
+                Kind of set
+                <select value={d.mode} onChange={(e) => set({ mode: e.target.value as Draft['mode'] })}>
+                  {MODES.map((m) => (
+                    <option key={m} value={m}>
+                      {MODE_LABEL[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <TopicPicker d={d} set={set} />
             </section>
           </div>
         )}
         <div className="add-col">
           <section className="card">
-            <h2>{picked ? 'How did it go?' : 'Result'}</h2>
+            <h2>How did it go?</h2>
             <div className="field">
               <span className="lbl">I know</span>
               <div className="seg" role="group" aria-label="Result as">
@@ -423,18 +421,6 @@ export default function AddResult() {
                 </label>
               )}
               <label className="f">
-                Unanswered
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={999}
-                  placeholder="0"
-                  value={d.skipped}
-                  onChange={(e) => set({ skipped: e.target.value })}
-                />
-              </label>
-              <label className="f">
                 Minutes
                 <input
                   type="number"
@@ -458,7 +444,7 @@ export default function AddResult() {
                   <span>
                     {fig.correct} correct · {fig.wrong} wrong{input.skipped ? ` · ${input.skipped} unanswered` : ''}
                     <br />
-                    <span className={fig.pct >= PASS ? 'ok' : 'bad'}>{fig.pct >= PASS ? 'Pass' : 'Below'} the 75 % pass mark</span>
+                    <span className={fig.pct >= PASS ? 'ok' : 'bad'}>{fig.pct >= PASS ? 'Over' : 'Below'} the 75 % pass mark</span>
                     {input.minutes ? ` · ${Math.round((input.minutes * 60) / fig.answered)} s per question` : ''}
                   </span>
                 </>
@@ -521,6 +507,27 @@ export default function AddResult() {
               value={subScores}
               set={setSubScores}
             />
+            <details className="split" open={moreOpen}>
+              <summary>Unanswered and name (optional)</summary>
+              <div className="nums two">
+                <label className="f">
+                  Unanswered
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={999}
+                    placeholder="0"
+                    value={d.skipped}
+                    onChange={(e) => set({ skipped: e.target.value })}
+                  />
+                </label>
+                <label className="f">
+                  Name
+                  <input value={d.name} maxLength={80} placeholder="e.g. PT 2 simulation" onChange={(e) => set({ name: e.target.value })} />
+                </label>
+              </div>
+            </details>
           </section>
 
           {picked ? (
@@ -625,7 +632,7 @@ function TopicPicker({ d, set }: { d: Draft; set: (p: Partial<Draft>) => void })
     <>
       <div className="field">
         <span className="lbl">
-          Topics <span className="sm">{d.topics.length ? `${d.topics.length} chosen` : 'none chosen: the whole subject'}</span>
+          Topics <span className="sm">{d.topics.length ? `· ${d.topics.length} chosen` : '· none chosen: the whole subject'}</span>
         </span>
         <div className="chips" role="group" aria-label="Topics">
           {topics.map((t) => (
