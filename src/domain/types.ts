@@ -139,6 +139,8 @@ export interface Task {
   when?: 'morning' | 'afternoon' | 'evening' | 'late';
   /** To be answered in the exam's own time, against the clock. */
   timed?: boolean;
+  /** Finished tests it takes when that is more than one: a long set in rounds. Missing: one. */
+  tests?: number;
 }
 
 export interface DayPlan {

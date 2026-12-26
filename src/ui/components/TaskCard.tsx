@@ -12,6 +12,7 @@ import { isApple, standalone } from '../push';
 import { offerUndo } from '../undo';
 import { replacedBy } from '../../engine/results';
 import TopicNotes from './TopicNotes';
+import { roundsOf } from '../../engine/rounds';
 import { preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
@@ -80,7 +81,7 @@ function useCanPrepare(task: Task) {
 }
 
 function GoBar({
-  task,
+  task: whole,
   date,
   answered,
 }: {
@@ -90,7 +91,10 @@ function GoBar({
 }) {
   const started = answered != null;
   const settings = useStore((x) => x.settings);
-  const two = twoTests(task);
+  const two = twoTests(whole);
+  // a long set is prepared round by round
+  const rounds = two ? null : roundsOf(whole);
+  const task = rounds ? { ...whole, questions: Math.max(5, Math.min(rounds.each, whole.questions - (answered ?? 0))) } : whole;
   // test 1 already read for this set: test 2 is next
   const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
   // until the result of test 1 is in, you can say how many questions it had, so test 2 gets the rest
@@ -145,7 +149,9 @@ function GoBar({
             ? part === 1
               ? 'Prepare test 1 of 2: wrong answers'
               : `Prepare test 2 of 2: ${secondTestSize(task, first)} new`
-            : 'Prepare in ATPLQ'}
+            : rounds
+              ? `Prepare a round: ${task.questions} questions`
+              : 'Prepare in ATPLQ'}
         </button>
       )}
       {canPrepare && two && (
@@ -381,6 +387,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   };
 
   const id = `task-${task.id}-${date}`;
+  const rounds = roundsOf(task);
   const Head = onToggle ? 'button' : 'div';
   const steps = (
     <ol className="steps">
@@ -476,6 +483,11 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       {open && (
         <div className="task-body" id={id}>
           {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
+          {rounds && !finished && (
+            <p className="rounds">
+              <b>A long set:</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a break in between.
+            </p>
+          )}
           {canPrepare && !finished ? (
             <details className="why-fold steps-fold">
               <summary>What it fills in, step by step</summary>

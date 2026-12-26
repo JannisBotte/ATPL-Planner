@@ -9298,3 +9298,12 @@ details.had-ask {
 .today-main > * {
   margin-block: 0;
 }
+
+/* a long set: how to split it, before its steps */
+.rounds {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 14.5px;
+}
