@@ -11,7 +11,8 @@ import {
   examBoost,
   examSubjects,
   lbaEntries,
-  lbaPeriod,
+  lbaPeriods,
+  type LbaPeriod,
   progressTests,
   ptBlocks,
   withScores,
@@ -420,11 +421,21 @@ function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Mode
   );
 }
 
-function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model }; onEdit: () => void }) {
+function LbaCard({
+  p,
+  name,
+  models,
+  onEdit,
+}: {
+  p: LbaPeriod;
+  name: string;
+  models: { atplq: Model; freetas: Model };
+  onEdit: () => void;
+}) {
   const s = usePlanner();
-  const p = lbaPeriod(s);
-  if (!p) return null;
-  const entries = s.exams.filter((e) => e.kind === 'lba').sort((a, b) => (a.date < b.date ? -1 : 1));
+  const entries = p.days;
+  // a later sitting whose subjects are not set asks what is still open
+  const open = [...new Set(entries.flatMap((e) => examSubjects(s, e).subjects))];
   const all = [...new Set(entries.flatMap((e) => e.subjects))].sort();
   // one entry per day once the days are set; one entry over the period while they are not
   const known = Object.keys(p.perDay).length ? entries.map((e) => e.date) : [];
@@ -434,7 +445,7 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
       <DateBlock d={p.from} kind="lba" />
       <div className="exam-main">
         <div className="exam-title">
-          <h3>LBA exams</h3>
+          <h3>{name}</h3>
           <span className="sm mut">
             {range(p.from, p.to)} · <Countdown days={daysBetween(today(), p.from)} />
             {known.length ? ` · ${known.length} exam day${known.length === 1 ? '' : 's'}` : ''}
@@ -449,7 +460,8 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
           <p className="exam-unknown">
             <Icon name="info" />
             <span>
-              <b>Which subject on which day is not set.</b> The plan gets every subject ready for the start of the LBA.{' '}
+              <b>Which subject on which day is not set.</b> The plan gets{' '}
+              {open.length === SUBJECTS.length ? 'every subject' : shorts(open) || 'nothing'} ready for the first day.{' '}
               <button type="button" className="link" onClick={onEdit}>
                 Set the days
               </button>
@@ -477,12 +489,13 @@ function LbaCard({ models, onEdit }: { models: { atplq: Model; freetas: Model };
   );
 }
 
-/** The LBA edited as one period; which subjects on which day is a sub-option. */
-function LbaForm({ onDone }: { onDone: () => void }) {
+/** One LBA sitting edited as a period; which subjects on which day is a sub-option. Without `p` it is a new one. */
+function LbaForm({ p, onDone }: { p?: LbaPeriod; onDone: () => void }) {
   const s = usePlanner();
   const setLba = useStore((x) => x.setLba);
-  const p = lbaPeriod(s);
-  const start = p?.from ?? addDays(today(), 120);
+  const others = s.exams.filter((e) => e.kind === 'lba' && !p?.days.some((d) => d.id === e.id));
+  const last = others.reduce((m, e) => (e.endDate > m ? e.endDate : m), '');
+  const start = p?.from ?? (last ? addDays(last > today() ? last : today(), 42) : addDays(today(), 120));
   const [from, setFrom] = useState(start);
   const [to, setTo] = useState(p?.to ?? addDays(start, 3));
   const [perDay, setPerDay] = useState<Record<string, SubjectCode[]>>(p?.perDay ?? {});
@@ -496,13 +509,17 @@ function LbaForm({ onDone }: { onDone: () => void }) {
       className="card exam-form"
       onSubmit={(ev) => {
         ev.preventDefault();
-        setLba(lbaEntries(from, end, byDay ? perDay : null, (i) => uid(`lba${i}`)));
+        const days = lbaEntries(from, end, byDay ? perDay : null, (i) => uid(`lba${i}`));
+        // scores entered before stay with the sitting
+        setLba([...others, ...(p ? withScores(days, blockScores(p.days)) : days)]);
         onDone();
       }}
     >
-      <h2>{p ? 'Edit the LBA' : 'Add the LBA'}</h2>
+      <h2>{p ? 'Edit the LBA' : others.length ? 'Another LBA sitting' : 'Add the LBA'}</h2>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        The first and last day of your LBA exams. The weeks before hold mock exams and the last-100 sets.
+        {others.length
+          ? 'More exam days on another date, or a resit. Until then the plan works on what is still open.'
+          : 'The first and last day of your LBA exams. The weeks before hold mock exams and the last-100 sets.'}
       </p>
       <div className="grid">
         <label className="f">
@@ -555,7 +572,11 @@ function LbaForm({ onDone }: { onDone: () => void }) {
             </li>
           </ul>
         ) : (
-          <p className="sm mut">The plan gets every subject ready for the first day. Set the days once the authority has sent them.</p>
+          <p className="sm mut">
+            {others.length
+              ? 'The plan takes the subjects no other sitting asks, and those you did not pass.'
+              : 'The plan gets every subject ready for the first day. Set the days once the authority has sent them.'}
+          </p>
         )}
       </div>
       <div className="row" style={{ marginTop: 12 }}>
@@ -570,9 +591,8 @@ function LbaForm({ onDone }: { onDone: () => void }) {
             type="button"
             className="danger ghost push"
             onClick={() => {
-              const was = useStore.getState().exams.filter((x) => x.kind === 'lba');
-              setLba([]);
-              offerUndo('LBA exams removed.', () => was.forEach(useStore.getState().upsertExam));
+              setLba(others);
+              offerUndo('LBA exams removed.', () => p.days.forEach(useStore.getState().upsertExam));
               onDone();
             }}
           >
@@ -588,11 +608,11 @@ export default function Exams() {
   const exams = useStore((s) => s.exams);
   const planner = usePlanner();
   const models = useMemo(() => ({ atplq: buildModel(planner, null, 'atplq'), freetas: buildModel(planner, null, 'freetas') }), [planner]);
-  const [edit, setEdit] = useState<Exam | 'lba' | null>(null);
+  const [edit, setEdit] = useState<Exam | LbaPeriod | 'lba' | null>(null);
   const t = today();
   const pts = ptBlocks(planner).filter((b) => b.to >= t);
-  const lba = lbaPeriod(planner);
-  const lbaAhead = !!lba && lba.to >= t;
+  const lba = lbaPeriods(planner);
+  const ahead = lba.filter((x) => x.to >= t);
   const unknown = pts.filter(
     (b) => !isCumulativePt(b.name) && b.days.every((d) => !exams.find((x) => x.id === d.id)?.subjects.length),
   ).length;
@@ -604,6 +624,8 @@ export default function Exams() {
       </Hero>
       {edit === 'lba' ? (
         <LbaForm onDone={() => setEdit(null)} />
+      ) : edit && 'perDay' in edit ? (
+        <LbaForm key={edit.from} p={edit} onDone={() => setEdit(null)} />
       ) : edit ? (
         <ExamForm key={edit.id} initial={edit} onDone={() => setEdit(null)} />
       ) : (
@@ -612,7 +634,7 @@ export default function Exams() {
             <Icon name="plus" /> Progress test
           </button>
           <button onClick={() => setEdit('lba')}>
-            <Icon name={lba ? 'exams' : 'plus'} /> {lba ? 'Edit the LBA' : 'Add the LBA'}
+            <Icon name="plus" /> {lba.length ? 'LBA sitting' : 'Add the LBA'}
           </button>
         </div>
       )}
@@ -637,15 +659,23 @@ export default function Exams() {
         <div className="shd">
           <h2 id="lba-h">LBA</h2>
         </div>
-        {lbaAhead ? (
+        {ahead.length ? (
           <ul className="exam-list">
-            <LbaCard models={models} onEdit={() => setEdit('lba')} />
+            {ahead.map((p) => (
+              <LbaCard
+                key={p.from}
+                p={p}
+                name={lba.length > 1 ? `LBA ${lba.indexOf(p) + 1}` : 'LBA exams'}
+                models={models}
+                onEdit={() => setEdit(p)}
+              />
+            ))}
           </ul>
         ) : (
           <p className="card mut">
-            {exams.some((e) => e.kind === 'lba') ? 'The LBA is behind you.' : 'No LBA dates yet.'}{' '}
+            {lba.length ? 'The LBA is behind you.' : 'No LBA dates yet.'}{' '}
             <button type="button" className="link" onClick={() => setEdit('lba')}>
-              {exams.some((e) => e.kind === 'lba') ? 'Change its dates' : 'Add the first and last day'}
+              {lba.length ? 'Add a resit' : 'Add the first and last day'}
             </button>
           </p>
         )}
@@ -725,10 +755,9 @@ function ScoreForm({ past, onDone }: { past: Past; onDone: () => void }) {
 function PastExams() {
   const s = usePlanner();
   const remove = useStore((x) => x.removeExam);
-  const setLba = useStore((x) => x.setLba);
   const [open, setOpen] = useState<string | null>(null);
   const t = today();
-  const lba = lbaPeriod(s);
+  const lba = lbaPeriods(s);
   const past: Past[] = [
     ...ptBlocks(s)
       .filter((b) => b.to < t)
@@ -740,18 +769,24 @@ function PastExams() {
         days: b.days.map((d) => s.exams.find((x) => x.id === d.id) ?? d),
         subjects: b.subjects,
       })),
-    ...(lba && lba.to < t
-      ? [
-          {
-            key: 'lba',
-            name: 'LBA',
-            from: lba.from,
-            to: lba.to,
-            days: s.exams.filter((e) => e.kind === 'lba'),
-            subjects: SUBJECTS.map((x) => x.code),
-          },
-        ]
-      : []),
+    ...lba.flatMap((x, i) =>
+      x.to < t
+        ? [
+            {
+              key: `lba${x.from}`,
+              name: lba.length > 1 ? `LBA ${i + 1}` : 'LBA',
+              from: x.from,
+              to: x.to,
+              days: x.days,
+              // with several sittings only what this one asked, where that is set
+              subjects:
+                lba.length > 1 && x.days.every((d) => d.subjects.length)
+                  ? [...new Set(x.days.flatMap((d) => d.subjects))]
+                  : SUBJECTS.map((y) => y.code),
+            },
+          ]
+        : [],
+    ),
   ].sort((a, b) => (a.from < b.from ? 1 : -1));
   if (!past.length) return null;
   const withScoresCount = past.filter((p) => Object.keys(blockScores(p.days)).length).length;
@@ -789,8 +824,7 @@ function PastExams() {
                     className="ghost sm"
                     aria-label={`Remove ${p.name}`}
                     onClick={() => {
-                      if (p.key === 'lba') setLba([]);
-                      else for (const d of p.days) remove(d.id);
+                      for (const d of p.days) remove(d.id);
                       offerUndo(`${p.name} removed.`, () => p.days.forEach(useStore.getState().upsertExam));
                     }}
                   >

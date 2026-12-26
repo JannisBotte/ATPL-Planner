@@ -6,7 +6,7 @@ import type { ISODate, PlannerState } from '../domain/types';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import { buildModel } from '../engine/model';
 import { weakTopics, weekSummary } from '../engine/insights';
-import { lbaWindow, phaseOf, ptBlocks } from '../engine/phases';
+import { lbaSittings, phaseOf, ptBlocks } from '../engine/phases';
 import { doneIds } from '../engine/setDone';
 import { MAX_STUDY } from './protocol';
 
@@ -41,8 +41,11 @@ export function studySummary(s: PlannerState, date: ISODate): string {
         (b) => `progress test ${b.from}${b.guessed ? ' (subjects guessed)' : ''}: ${b.subjects.map((c) => SUBJECT[c].short).join(', ')}`,
       ),
   ].slice(0, 3);
-  const lba = lbaWindow(s);
-  if (lba && lba.end >= date) exams.push(`LBA exams ${lba.start} to ${lba.end}`);
+  for (const x of lbaSittings(s))
+    if (x.end >= date)
+      exams.push(
+        `LBA exams ${x.start} to ${x.end}: ${[...new Set(x.days.flatMap((e) => e.subjects))].map((c) => SUBJECT[c].short).join(', ')}`,
+      );
   if (exams.length) lines.push(`Coming exams: ${exams.join('; ')}.`);
   const w = weekSummary(s, date);
   lines.push(`This week so far: ${w.questions} questions, ${w.avg == null ? 'no score' : `${w.avg} %`}, ${w.studyDays} study days.`);

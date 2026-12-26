@@ -9,7 +9,7 @@ Do this once on the device you use most (normally your laptop).\n\
 - Settings → You and your dates: your name, the day you start planning and the last day of the course.\n\
 - Settings → Study time: how long you can study on a school day, a day off and a full study day. Be honest; the plan fills exactly this time.\n\
 - Settings → ATPLQ: the country and question filter you use in ATPLQ (for example Germany (LBA) and Only real exam questions). The click instructions use them.\n\
-- Exams: add every progress test with + Progress test and every LBA day with + LBA exam day, each with its subjects. For a progress test, say how many prep days you get and whether there is school during them.\n\
+- Exams: add every progress test with + Progress test and the LBA with its first and last day. LBA exams on dates weeks apart, or a resit, are one LBA sitting each: in between, the plan works only on the subjects still to come. For a progress test, say how many prep days you get and whether there is school during them.\n\
 - Timetable: import your timetable: paste the calendar link from FreeTAS (best, it stays up to date), or upload a calendar file or a PDF. Check the entries and press Import. See Your timetable and the course.\n\
 - Progress: tap a subject (or choose Table) and mark those you have already finished as Finished. Subjects with lessons in the timetable count as In class by themselves.\n\
 - Optional but recommended: install the browser extension and set up sync with your iPad.\n\

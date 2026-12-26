@@ -14,6 +14,7 @@ import {
   lbaWindow,
   minutesAvailable,
   mockStart,
+  writtenSubjects,
   hadSoFar,
   notHadYet,
   progressTests,
@@ -256,8 +257,9 @@ function paceRows(
  * the study days to go and your pace of new questions over the last two weeks.
  */
 export function courseForecast(state: PlannerState, date: ISODate, model?: Model): CourseForecast | null {
-  const w = lbaWindow(state);
-  const deadline = mockStart(state) ?? w?.start;
+  const w = lbaWindow(state, date);
+  const written = writtenSubjects(state, date);
+  const deadline = mockStart(state, date) ?? w?.start;
   if (!deadline || deadline <= date) return null;
   const m = model ?? buildModel(state, date, 'atplq');
   const { days, rows } = paceRows(
@@ -266,7 +268,7 @@ export function courseForecast(state: PlannerState, date: ISODate, model?: Model
     deadline,
     w ? w.start : addDays(date, 365),
     'atplq',
-    SUBJECTS.map((s) => s.code),
+    SUBJECTS.map((s) => s.code).filter((c) => !written.has(c)),
     m,
     true,
   );
@@ -480,10 +482,11 @@ export function restingSubjects(state: PlannerState, date: ISODate, planned: Sub
   for (const l of state.logs)
     if (l.mode !== 'preview' && l.date <= date && (last.get(l.subject) ?? '') < l.date) last.set(l.subject, l.date);
   let m = model;
+  const written = writtenSubjects(state, date);
   const out: RestingSubject[] = [];
   for (const { code } of SUBJECTS) {
     const at = last.get(code);
-    if (!at || planned.includes(code) || subjectStatusOn(state, code, date) !== 'finished') continue;
+    if (!at || planned.includes(code) || subjectStatusOn(state, code, date) !== 'finished' || written.has(code)) continue;
     const days = daysBetween(at, date);
     if (days < RESTING_DAYS) continue;
     m ??= buildModel(state, addDays(date, 1));
@@ -764,7 +767,8 @@ const WEEK_RISK_COVERAGE = 0.4;
 export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): WeekAdvice[] {
   const m = model ?? buildModel(state, date, 'atplq');
   const out: WeekAdvice[] = [];
-  const lbaSubjects = [...new Set(lbaExams(state).flatMap((e) => e.subjects))];
+  const written = writtenSubjects(state, date);
+  const lbaSubjects = [...new Set(lbaExams(state).flatMap((e) => e.subjects))].filter((c) => !written.has(c));
   const risk = lbaForecast(state, lbaSubjects.length ? lbaSubjects : SUBJECTS.map((s) => s.code), m)
     // early on every subject estimates low for want of questions seen: that is the pace advice below
     .filter((r) => r.outlook === 'risk' && r.est != null && r.coverage >= WEEK_RISK_COVERAGE)

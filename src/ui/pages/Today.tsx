@@ -199,7 +199,7 @@ export default function Today() {
   const t = today();
   const plan = s.plans[t] ?? planDay(t, s, [], t);
   const info = phaseOf(t, s);
-  const w = lbaWindow(s);
+  const w = lbaWindow(s, t);
   // the next exam: a progress test as one block over its days, or the LBA as one period
   const lbaP = w ? { name: 'LBA', date: w.start, endDate: w.end } : null;
   const next = [...ptBlocks(s).map((b) => ({ name: b.name, date: b.from, endDate: b.to })), ...(lbaP ? [lbaP] : [])]

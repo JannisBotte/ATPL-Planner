@@ -6,7 +6,9 @@ import type { Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
   lbaEntries,
-  lbaPeriod,
+  lbaPeriods,
+  lbaSittings,
+  writtenSubjects,
   ptBlocks,
   blockScores,
   withScores,
@@ -296,7 +298,7 @@ describe('daily plan', () => {
       x.settings.learn = { ...x.settings.learn, pace: false };
       for (const e of SUBJECTS) x.subjectStatus[e.code] = 'finished';
     });
-    const w = lbaWindow(s)!;
+    const w = lbaWindow(s, D0)!;
     const checked: Task[] = [];
     for (let d = addDays(w.start, -s.settings.last100Days); d < addDays(w.start, -1); d = addDays(d, 1)) {
       const plan = planDay(d, s);
@@ -1676,21 +1678,99 @@ describe('the LBA as one period', () => {
 
   it('reads the days back, also from entries made one by one', () => {
     const s = fixture();
-    expect(lbaPeriod(s)).toEqual({
-      from: '2027-06-07',
-      to: '2027-06-09',
-      perDay: {
-        '2027-06-07': ['010', '050', '081', '061', '090'],
-        '2027-06-08': ['021', '022', '031', '032', '033'],
-        '2027-06-09': ['040', '062', '070'],
+    expect(lbaPeriods(s)).toMatchObject([
+      {
+        from: '2027-06-07',
+        to: '2027-06-09',
+        perDay: {
+          '2027-06-07': ['010', '050', '081', '061', '090'],
+          '2027-06-08': ['021', '022', '031', '032', '033'],
+          '2027-06-09': ['040', '062', '070'],
+        },
       },
-    });
+    ]);
     // one entry without subjects: the period, no days
     const one = fixture(
       (x) => (x.exams = [...x.exams.filter((e) => e.kind !== 'lba'), ...lbaEntries('2027-06-07', '2027-06-10', null, id)]),
     );
-    expect(lbaPeriod(one)).toEqual({ from: '2027-06-07', to: '2027-06-10', perDay: {} });
+    expect(lbaPeriods(one)).toMatchObject([{ from: '2027-06-07', to: '2027-06-10', perDay: {} }]);
     expect(phaseOf('2027-06-10', one).phase).toBe('lba');
+  });
+});
+
+describe('the LBA in several sittings', () => {
+  const ALL = SUBJECTS.map((x) => x.code);
+  const day = (id: string, date: string, subjects: SubjectCode[] = [], scores?: Partial<Record<SubjectCode, number>>) => ({
+    id,
+    kind: 'lba' as const,
+    name: id,
+    date,
+    endDate: date,
+    subjects,
+    prepDays: 0,
+    ...(scores ? { scores } : {}),
+  });
+  const FIRST: SubjectCode[] = ['010', '050', '081', '090'];
+  const rest = ALL.filter((c) => !FIRST.includes(c));
+  const sat = (exams: PlannerState['exams']) =>
+    fixture((x) => {
+      x.exams = exams;
+      for (const c of ALL) x.subjectStatus[c] = 'finished';
+      x.logs = ALL.flatMap((c) =>
+        SUBJECT[c].topics.map((t) => log({ subject: c, topics: [t.id], pct: 60, date: '2027-04-20', questions: 20 })),
+      );
+    });
+  const two = () => sat([day('a', '2027-05-10', FIRST), day('b', '2027-05-14', []), day('c', '2027-07-12', rest)]);
+
+  it('takes days close together as one sitting, each with its own mock weeks and eve', () => {
+    const s = two();
+    expect(lbaSittings(s).map((x) => [x.start, x.end])).toEqual([
+      ['2027-05-10', '2027-05-14'],
+      ['2027-07-12', '2027-07-12'],
+    ]);
+    const phases = ['2027-05-09', '2027-05-12', '2027-05-15', '2027-07-05', '2027-07-11', '2027-07-12', '2027-07-13'];
+    expect(phases.map((d) => phaseOf(d, s).phase)).toEqual(['eve', 'lba', 'sprint', 'mock', 'eve', 'lba', 'after']);
+    expect(timeline(s)!.marks.map((m) => m.name)).toEqual(expect.arrayContaining(['LBA 1', 'LBA 2']));
+  });
+
+  it('plans full days between them, only on the subjects still to come', () => {
+    const s = two();
+    for (const d of ['2027-05-15', '2027-05-20', '2027-06-10', '2027-07-01', '2027-07-09', '2027-07-11']) {
+      const p = planDay(d, s);
+      expect(p.tasks.length).toBeGreaterThan(0);
+      for (const t of p.tasks) expect(FIRST).not.toContain(t.subject);
+      if (phaseOf(d, s).phase === 'sprint')
+        expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeGreaterThan(0.7 * minutesAvailable(d, s));
+    }
+    // before the first sitting nothing is left out
+    expect(writtenSubjects(s, '2027-05-01').size).toBe(0);
+    // its mock weeks are for its own subjects
+    const own = sat([day('a', '2027-05-10', FIRST), day('c', '2027-07-12', rest)]);
+    const mocks = planDay('2027-05-01', own).tasks.filter((t) => t.mode === 'mock' || t.mode === 'last100');
+    expect(mocks.length).toBeGreaterThan(0);
+    for (const t of mocks) expect(FIRST).toContain(t.subject);
+  });
+
+  it('a resit without subjects set asks what was not passed', () => {
+    const scores = Object.fromEntries(ALL.map((c) => [c, c === '081' || c === '050' ? 60 : 85])) as Record<SubjectCode, number>;
+    const s = sat([day('a', '2027-05-10', [], scores), day('b', '2027-08-02')]);
+    expect(examSubjects(s, s.exams[1]).subjects).toEqual(['050', '081']);
+    const p = planDay('2027-06-15', s);
+    expect(p.tasks.length).toBeGreaterThan(0);
+    for (const t of p.tasks) expect(['050', '081']).toContain(t.subject);
+    // the same with the subjects of the first days set
+    const days = sat([
+      day('a', '2027-05-10', FIRST, { '081': 60, '010': 90, '050': 80, '090': 80 }),
+      day('b', '2027-05-11', rest),
+      day('c', '2027-08-02'),
+    ]);
+    expect(examSubjects(days, days.exams[2]).subjects).toEqual(['081']);
+  });
+
+  it('leaves the plan alone once everything is written, and while there is one sitting', () => {
+    const s = fixture();
+    expect(lbaSittings(s)).toHaveLength(1);
+    for (const d of ['2027-05-20', '2027-06-08', '2027-06-20']) expect(writtenSubjects(s, d).size).toBe(d === '2027-06-08' ? 5 : 0);
   });
 });
 

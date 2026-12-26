@@ -9,13 +9,19 @@ const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1
 /**
  * The subjects of an exam. When they are not known yet (none entered): a progress test takes the
  * subjects taught since the test before it (from the timetable), else the ones in class now; an LBA
- * day takes every subject not set for another LBA day, so all of them are ready for the first day.
+ * day takes every subject not set for another LBA day nor passed on an earlier one, so all of them are ready for the
+ * first day and a later sitting asks what is still open.
  * The last progress test asks all the tests before it, so its subjects are known without entering them.
  */
 export function examSubjects(state: PlannerState, exam: Exam): { subjects: SubjectCode[]; estimated: boolean } {
   if (exam.subjects.length) return { subjects: exam.subjects, estimated: false };
   if (exam.kind === 'lba') {
-    const taken = new Set(state.exams.filter((e) => e.kind === 'lba' && e.id !== exam.id).flatMap((e) => e.subjects));
+    const others = state.exams.filter((e) => e.kind === 'lba' && e.id !== exam.id).sort(byDate);
+    const taken = new Set(others.flatMap((e) => e.subjects));
+    for (const e of others.filter((x) => x.endDate < exam.date))
+      for (const [c, pct] of Object.entries(e.scores ?? {}) as [SubjectCode, number][])
+        if (pct >= PASS_MARK) taken.add(c);
+        else if (!others.some((x) => x.endDate >= exam.date && x.subjects.includes(c))) taken.delete(c);
     return { subjects: SUBJECTS.map((x) => x.code).filter((c) => !taken.has(c)), estimated: true };
   }
   if (isCumulativePt(exam.name)) {
@@ -39,11 +45,57 @@ export function examSubjects(state: PlannerState, exam: Exam): { subjects: Subje
 export const withSubjects = (state: PlannerState, e: Exam): Exam =>
   e.subjects.length ? e : { ...e, subjects: examSubjects(state, e).subjects };
 
-export const lbaExams = (state: PlannerState) =>
-  state.exams
+/** One go at the LBA: exam days close together. Subjects can be spread over several, and a resit is one more. */
+export interface Sitting {
+  start: ISODate;
+  end: ISODate;
+  /** Its exam days, with their subjects filled in. */
+  days: Exam[];
+}
+
+/** LBA days further apart than this belong to different sittings. */
+export const SITTING_GAP = 4;
+
+const LBA = new WeakMap<Exam[], { exams: Exam[]; sittings: Sitting[]; written: Map<ISODate, Set<SubjectCode>> }>();
+
+/** The LBA days, kept while the exams stand (asked for thousands of times while planning). */
+function lbaOf(state: PlannerState) {
+  const known = LBA.get(state.exams);
+  if (known) return known;
+  const exams = state.exams
     .filter((e) => e.kind === 'lba')
     .map((e) => withSubjects(state, e))
     .sort(byDate);
+  const sittings: Sitting[] = [];
+  for (const e of exams) {
+    const last = sittings.at(-1);
+    if (!last || daysBetween(last.end, e.date) > SITTING_GAP) sittings.push({ start: e.date, end: e.endDate, days: [e] });
+    else {
+      last.days.push(e);
+      if (e.endDate > last.end) last.end = e.endDate;
+    }
+  }
+  const v = { exams, sittings, written: new Map<ISODate, Set<SubjectCode>>() };
+  LBA.set(state.exams, v);
+  return v;
+}
+
+export const lbaExams = (state: PlannerState) => lbaOf(state).exams;
+export const lbaSittings = (state: PlannerState) => lbaOf(state).sittings;
+
+/** Subjects the LBA has asked by a date and does not ask again: behind you, so nothing is planned in them. */
+export function writtenSubjects(state: PlannerState, date: ISODate): Set<SubjectCode> {
+  const { exams, written } = lbaOf(state);
+  let v = written.get(date);
+  if (!v) {
+    const ahead = exams.filter((e) => e.endDate >= date).flatMap((e) => e.subjects);
+    v = new Set(ahead.length ? exams.filter((e) => e.endDate < date).flatMap((e) => e.subjects) : []);
+    for (const c of ahead) v.delete(c);
+    written.set(date, v);
+  }
+  return v;
+}
+
 const PTS = new WeakMap<Exam[], WeakMap<TimetableEntry[], WeakMap<object, Exam[]>>>();
 
 /**
@@ -67,14 +119,15 @@ export function progressTests(state: PlannerState): Exam[] {
   return v;
 }
 
-export function lbaWindow(state: PlannerState): { start: ISODate; end: ISODate } | null {
-  const l = lbaExams(state);
-  if (!l.length) return null;
-  return { start: l[0].date, end: l.reduce((m, e) => (e.endDate > m ? e.endDate : m), l[0].endDate) };
+/** The LBA sitting that is on or comes next on a date, or the last one when all are over. */
+export function lbaWindow(state: PlannerState, date: ISODate): Sitting | null {
+  const l = lbaSittings(state);
+  return l.find((x) => x.end >= date) ?? l.at(-1) ?? null;
 }
 
-export const mockStart = (state: PlannerState) => {
-  const w = lbaWindow(state);
+/** The first day of the mock weeks before the sitting that comes next on a date. */
+export const mockStart = (state: PlannerState, date: ISODate) => {
+  const w = lbaWindow(state, date);
   return w ? addDays(w.start, -state.settings.mockDays) : null;
 };
 
@@ -86,7 +139,7 @@ export interface PhaseInfo {
 }
 
 export function phaseOf(date: ISODate, state: PlannerState): PhaseInfo {
-  const w = lbaWindow(state);
+  const w = lbaWindow(state, date);
   if (w) {
     if (date > w.end) return { phase: 'after' };
     if (date >= w.start) {
@@ -274,7 +327,7 @@ export const onlyTaught = (state: PlannerState, code: SubjectCode, date: ISODate
 
 /** What of a subject in class you have had, where that is not simply whole topics. */
 export interface Had {
-  /** Topics nothing is planned on: those you unticked as not had yet, and the unsure ones. */
+  /** Topics nothing is planned on: those you unticked as not had yet, the unsure ones, and subjects the LBA is done with. */
   closed: Set<string>;
   /** Practised, but nothing says class covered them: only a set of the planner's own or a broad test. You are asked. */
   unsure: Set<string>;
@@ -335,6 +388,7 @@ const lessonSubs = (e: TimetableEntry, topic: string) => {
  */
 export function hadSoFar(state: PlannerState, date: ISODate): Had {
   const had: Had = { closed: new Set(), unsure: new Set(), partial: new Map() };
+  for (const c of writtenSubjects(state, date)) for (const t of SUBJECT[c].topics) had.closed.add(t.id);
   const ticked = state.settings.taughtTopics ?? {};
   const not = state.settings.notTaught ?? {};
   const lessons = state.timetable.filter((e) => isLesson(e) && e.date <= date && e.topics?.length);
@@ -479,6 +533,8 @@ export interface TimelineMark {
   /** The last day of a progress test that runs over several days. */
   endDate?: ISODate;
   name: string;
+  /** What an LBA sitting asks, when there are several. */
+  subjects?: SubjectCode[];
 }
 export interface Timeline {
   start: ISODate;
@@ -500,8 +556,8 @@ const SECTION: Partial<Record<Phase, SectionKind>> = {
 /** The whole course from the plan start to the last LBA day (or the last exam or lesson day), in sections, with its exams. */
 export function timeline(state: PlannerState): Timeline | null {
   const start = state.settings.planStart;
-  const lba = lbaWindow(state);
-  const last = [lba?.end, ...state.exams.map((e) => e.endDate), state.settings.courseEnd]
+  const lba = lbaSittings(state);
+  const last = [...state.exams.map((e) => e.endDate), state.settings.courseEnd]
     .filter((d): d is ISODate => !!d)
     .sort()
     .at(-1);
@@ -518,7 +574,13 @@ export function timeline(state: PlannerState): Timeline | null {
     ...ptBlocks(state)
       .filter((b) => b.to >= start)
       .map((b) => ({ kind: 'pt' as const, date: b.from < start ? start : b.from, endDate: b.to, name: b.name })),
-    ...(lba ? [{ kind: 'lba' as const, date: lba.start, endDate: lba.end, name: 'LBA' }] : []),
+    ...lba.map((x, i) => ({
+      kind: 'lba' as const,
+      date: x.start,
+      endDate: x.end,
+      name: lba.length > 1 ? `LBA ${i + 1}` : 'LBA',
+      ...(lba.length > 1 ? { subjects: [...new Set(x.days.flatMap((e) => e.subjects))] } : {}),
+    })),
   ];
   return { start, end: last, sections, marks };
 }
@@ -545,15 +607,23 @@ export function lbaEntries(from: ISODate, to: ISODate, perDay: Record<ISODate, S
   }));
 }
 
-/** The LBA exam entries read back as one period, with the subjects of each day where they are set. */
-export function lbaPeriod(state: PlannerState): { from: ISODate; to: ISODate; perDay: Record<ISODate, SubjectCode[]> } | null {
-  const l = lbaExams(state);
-  if (!l.length) return null;
-  const perDay: Record<ISODate, SubjectCode[]> = {};
-  for (const e of state.exams.filter((x) => x.kind === 'lba'))
-    if (e.subjects.length) for (let d = e.date; d <= e.endDate; d = addDays(d, 1)) perDay[d] = [...(perDay[d] ?? []), ...e.subjects];
-  return { from: l[0].date, to: l.reduce((m, e) => (e.endDate > m ? e.endDate : m), l[0].endDate), perDay };
+/** One LBA sitting read back as a period, with the subjects of each day where they are set. */
+export interface LbaPeriod {
+  from: ISODate;
+  to: ISODate;
+  perDay: Record<ISODate, SubjectCode[]>;
+  /** Its exam entries as they are saved. */
+  days: Exam[];
 }
+
+export const lbaPeriods = (state: PlannerState): LbaPeriod[] =>
+  lbaSittings(state).map((x) => {
+    const days = x.days.map((d) => state.exams.find((e) => e.id === d.id) ?? d);
+    const perDay: Record<ISODate, SubjectCode[]> = {};
+    for (const e of days)
+      if (e.subjects.length) for (let d = e.date; d <= e.endDate; d = addDays(d, 1)) perDay[d] = [...(perDay[d] ?? []), ...e.subjects];
+    return { from: x.start, to: x.end, perDay, days };
+  });
 
 /** A progress test as one exam: its days (one exam entry each, as the timetable import makes them) taken together. */
 export interface PtBlock {

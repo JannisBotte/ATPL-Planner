@@ -79,7 +79,7 @@ export const PREVIEW_EXAM_DAYS = 21;
 
 /** The next progress test or the LBA that has not ended by `date`, as the Today page shows it. */
 function nextExam(state: PlannerState, date: ISODate): { name: string; date: ISODate } | null {
-  const w = lbaWindow(state);
+  const w = lbaWindow(state, date);
   const all = [
     ...ptBlocks(state).map((b) => ({ name: b.name, date: b.from, end: b.to })),
     ...(w ? [{ name: 'LBA', date: w.start, end: w.end }] : []),
