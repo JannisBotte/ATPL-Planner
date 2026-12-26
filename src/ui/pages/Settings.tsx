@@ -684,7 +684,7 @@ export default function SettingsPage() {
                 onChange={(e) => set({ learn: { ...st.learn, timeOfDay: e.target.checked } })}
               />
               <span>
-                <b>My best time of day</b> <span className="mut">New and hard topics when I score best</span>
+                <b>My best time of day</b> <span className="mut">New and hard topics when I score best and am still fresh</span>
               </span>
             </label>
             <label className="chk learn">

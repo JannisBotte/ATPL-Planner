@@ -40,6 +40,7 @@ import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
 import { paceFor, type PaceSet } from './pace';
+import { stamina } from './stamina';
 
 const down5 = (x: number) => Math.floor(x / 5) * 5;
 const weakFactor = (score: number | null) =>
@@ -1223,6 +1224,32 @@ function lbaDay(ctx: Ctx, asked: SubjectCode[], label: string) {
 
 /* ---------- time of day ---------- */
 
+/** New questions, sets after a lesson and weak topics: what needs a clear head. */
+function hardSets(ctx: Ctx): (t: Task) => boolean {
+  const keep = ctx.state.settings.review?.keepMark ?? 75;
+  const ids = new Set(logHabits(ctx.state).hard.map((t) => t.id));
+  return (t) =>
+    t.mode === 'unseen' ||
+    t.mode === 'afterLesson' ||
+    t.topics.some((id) => {
+      const m = (t.bank === 'atplq' ? ctx.atplq : ctx.freetas).topics[id];
+      return ids.has(id) || (m?.score != null && m.score < keep);
+    });
+}
+
+/** On a day longer than you stay sharp: new and hard topics first, what you know already after them. */
+function sharpFirst(ctx: Ctx) {
+  const s = stamina(ctx.state);
+  if (!s || ctx.tasks.reduce((a, t) => a + t.minutes, 0) <= s.after) return;
+  const hard = hardSets(ctx);
+  const order = [...ctx.tasks.filter(hard), ...ctx.tasks.filter((t) => !hard(t))];
+  if (order.every((t, i) => t === ctx.tasks[i])) return;
+  ctx.tasks = order;
+  ctx.notes.push(
+    `Learned from you: after about ${fmtMinutes(s.after)} of study a day your score falls by ${s.drop} %, so new and hard topics come first.`,
+  );
+}
+
 /**
  * Hard work at the time of day you score best: new questions, sets after a lesson and weak topics there,
  * reviews and the rest at your other usual times. The school's sets right after a lesson stay first.
@@ -1231,24 +1258,16 @@ function byTimeOfDay(ctx: Ctx) {
   const { state, date } = ctx;
   if (!ctx.tasks.length || !learnSwitches(state).timeOfDay) return;
   const h = logHabits(state);
-  if (!h.best || h.average == null) return;
+  if (!h.best || h.average == null) return sharpFirst(ctx);
   const pctOf = (p: DayPart) => h.parts.find((x) => x.part === p)?.pct ?? 0;
   // before school only if the lessons leave the morning free
   const school = state.timetable.some((e) => e.date === date && isLesson(e) && (!e.start || e.start < '12:00'));
   const usable = (p: DayPart) => !(school && p === 'morning');
   const order = [...new Set([h.best, ...h.usual])].filter(usable).sort((a, b) => pctOf(b) - pctOf(a));
   const best = order[0];
-  if (!best) return;
+  if (!best) return sharpFirst(ctx);
   const other = order[1] ?? best;
-  const keep = state.settings.review?.keepMark ?? 75;
-  const hardIds = new Set(h.hard.map((t) => t.id));
-  const hard = (t: Task) =>
-    t.mode === 'unseen' ||
-    t.mode === 'afterLesson' ||
-    t.topics.some((id) => {
-      const m = (t.bank === 'atplq' ? ctx.atplq : ctx.freetas).topics[id];
-      return hardIds.has(id) || (m?.score != null && m.score < keep);
-    });
+  const hard = hardSets(ctx);
   ctx.tasks.forEach((t) => (t.when = hard(t) ? best : other));
   ctx.tasks.sort((a, b) => DAY_PARTS.indexOf(a.when!) - DAY_PARTS.indexOf(b.when!));
   if (ctx.tasks.some((t) => t.when === best))
