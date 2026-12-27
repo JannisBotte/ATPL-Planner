@@ -4541,6 +4541,7 @@ html.xmas .week.year {
 .logbook,
 .card.fly,
 .mo-gain,
+.promo,
 .callout.new-badge {
   --gold: #e6bd5c;
   --board: #16233f;
@@ -10305,4 +10306,94 @@ body:has(.save-bar) .timer-pill {
   background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
   font-size: 13px;
   font-weight: 600;
+}
+
+/* a new rank, once */
+.promo {
+  width: min(400px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 22px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgb(5 15 40 / 40%);
+}
+.promo::backdrop {
+  background: rgb(8 16 36 / 55%);
+}
+.promo .fly-sky {
+  height: 200px;
+}
+.promo-text {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 20px 22px 22px;
+  text-align: center;
+}
+.promo-text > * {
+  margin: 0;
+}
+.promo-text h2 {
+  display: grid;
+  font-size: 26px;
+}
+.promo-text h2 small {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.promo-text .pri {
+  width: 100%;
+  margin-top: 4px;
+}
+/* the board you wore makes way for the new one */
+.promo-boards {
+  display: grid;
+}
+.promo-boards > span {
+  grid-area: 1 / 1;
+}
+.promo-boards .mo-epaulette {
+  width: 52px;
+  height: 85px;
+}
+.promo-boards > span:first-child {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .promo[open] {
+    animation: promo-in 0.35s cubic-bezier(0.16, 0.8, 0.3, 1);
+  }
+  .promo-boards > span:first-child {
+    animation: promo-off 1.3s ease-in;
+  }
+  .promo-boards > span:last-child {
+    animation: promo-on 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) 1.2s backwards;
+  }
+}
+@keyframes promo-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes promo-off {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+@keyframes promo-on {
+  from {
+    opacity: 0;
+    translate: 0 -26px;
+  }
 }

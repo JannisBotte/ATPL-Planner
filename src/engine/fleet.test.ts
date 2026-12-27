@@ -38,6 +38,7 @@ describe('fleet', () => {
   });
   it('knows the wake category and code letter of each type', () => {
     expect(FLEET.map((x) => `${wakeOf(x)} ${codeLetter(x)}`)).toEqual([
+      'Light A',
       'Medium C',
       'Medium C',
       'Heavy E',

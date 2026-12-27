@@ -90,8 +90,8 @@ describe('the journey', () => {
   it('flies what the rank allows: small and near at first, the whole world as captain', () => {
     const days = Array.from({ length: 30 }, (_, i) => sets(day(i), 4)).flat();
     const cadet = journey(state(days.slice(0, 20)), day(4));
-    expect(cadet.legs.every((l) => ['AT76', 'JU52'].includes(l.by!) && distance(l) <= reachOf(1))).toBe(true);
-    expect(cadet.today!.reach).toBe(825);
+    expect(cadet.legs.every((l) => ['SR20', 'JU52'].includes(l.by!) && distance(l) <= reachOf(1))).toBe(true);
+    expect(cadet.today!.reach).toBe(620);
     const captain = journey(state([log(D0, 't1', 60000), ...days.slice(1)]), day(29));
     const flown = captain.legs.slice(1);
     // every type once before the usual ones, and some long-haul
@@ -111,14 +111,16 @@ describe('the journey', () => {
     const exam = [pt(day(12))];
     const logs = Array.from({ length: 12 }, (_, i) => sets(day(i), 4)).flat();
     const s = state(logs, { restDays: [day(8)] }, exam);
-    s.logs = logs.filter((l) => l.date !== day(8));
+    // with aircraft that go far: close to home there are few airports for a small one
+    s.logs = [log(D0, 't9', 6000), ...logs.filter((l) => l.date !== day(8))];
     const j = journey(s, day(11));
     expect(j.legs.at(-1)!.to.code).toBe('EDDF');
     expect(j.trip).toEqual({ exam: 'PT 6', date: day(12), day: 11, of: 11 });
     expect(journey({ ...s, logs: [] }, D0).trip).toMatchObject({ day: 1, of: 11 });
-    // closer to home on the last days
+    // on the last days ever closer to home, or a short flight away
     const home = AIRPORTS[0];
     const far = j.legs.slice(-4).map((l) => distance({ from: l.to, to: home }));
-    expect([...far].sort((a, b) => b - a)).toEqual(far);
+    for (const [i, d] of far.entries()) expect(i > 0 && d <= far[i - 1] ? 0 : d, `${far}`).toBeLessThan(900);
+    expect(far.at(-1)).toBe(0);
   });
 });

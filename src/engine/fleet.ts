@@ -7,7 +7,7 @@ import { HUB_CODES, type Leg } from './flights';
 import { legNav } from './legNav';
 
 export interface Aircraft {
-  id: 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI';
+  id: 'SR20' | 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI';
   name: string;
   /** Metres and tonnes, from the makers' data sheets. */
   span: number;
@@ -29,9 +29,23 @@ export interface Aircraft {
   livery: string;
 }
 export const FLEET: Aircraft[] = [
+  // where every cadet starts: on legs of any kind, but only when the rank decides (`ratedFor`)
+  {
+    id: 'SR20',
+    rank: 1,
+    range: 620,
+    name: 'Cirrus SR20',
+    span: 11.68,
+    length: 7.92,
+    mtow: 1.4,
+    upTo: 0,
+    level: 9,
+    knots: 145,
+    livery: 'Training aircraft',
+  },
   {
     id: 'AT76',
-    rank: 1,
+    rank: 2,
     range: 825,
     name: 'ATR 72-600',
     span: 27.05,
