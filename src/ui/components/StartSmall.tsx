@@ -1,6 +1,7 @@
+import { addDays } from '../../domain/dates';
 import { useMemo } from 'react';
 import type { DayPlan, ISODate } from '../../domain/types';
-import { missedInARow } from '../../engine/momentum';
+import { missedInARow, runOf } from '../../engine/momentum';
 import { CATCH_UP_NOTE, isCatchUpNote } from '../../engine/planner';
 import { doneOn } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
@@ -33,6 +34,11 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
   const start = useTimer((x) => x.start);
   const { next, missed: days, comeback } = useStartSmall(plan, date);
   const missed = comeback ? days : 0;
+  const s = usePlanner();
+  const kept = useMemo(
+    () => missed === 1 && s.settings.motivation?.game !== false && runOf(s, date).saved.has(addDays(date, -1)),
+    [s, date, missed],
+  );
   if (!next) return null;
   const catchUp = plan.notes.find(isCatchUpNote)?.replace(`${CATCH_UP_NOTE} about`, 'About');
   const go = () => {
@@ -59,7 +65,8 @@ export default function StartSmall({ plan, date }: { plan: DayPlan; date: ISODat
         <p>
           {missed === 1 ? (
             <>
-              <b>Yesterday stayed empty.</b> Never miss twice: one short set today keeps you going.
+              <b>{kept ? 'Yesterday stayed empty, but a joker kept your run.' : 'Yesterday stayed empty.'}</b> Never miss twice: one short
+              set today keeps you going.
             </>
           ) : (
             <>

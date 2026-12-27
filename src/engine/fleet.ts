@@ -13,6 +13,10 @@ export interface Aircraft {
   span: number;
   length: number;
   mtow: number;
+  /** You fly it from this rank on (1 is Cadet). */
+  rank: number;
+  /** How far it flies without a stop, in nautical miles, rounded. */
+  range: number;
   /** Flies legs up to this many nautical miles, the smallest type that can. */
   upTo: number;
   /** Flies to and from these airports whatever the distance, and nowhere else. */
@@ -27,6 +31,8 @@ export interface Aircraft {
 export const FLEET: Aircraft[] = [
   {
     id: 'AT76',
+    rank: 1,
+    range: 825,
     name: 'ATR 72-600',
     span: 27.05,
     length: 27.17,
@@ -36,13 +42,59 @@ export const FLEET: Aircraft[] = [
     knots: 270,
     livery: 'Lufthansa Regional, as Contact Air flew it',
   },
-  { id: 'A20N', name: 'Airbus A320neo', span: 35.8, length: 37.57, mtow: 79, upTo: 2000, level: 37, livery: 'Lufthansa' },
-  { id: 'A333', name: 'Airbus A330-300', span: 60.3, length: 63.66, mtow: 242, upTo: 3900, level: 39, livery: 'Discover Airlines' },
-  { id: 'B748', name: 'Boeing 747-8', span: 68.4, length: 76.3, mtow: 447.7, upTo: 5000, level: 37, livery: 'Lufthansa' },
-  { id: 'A359', name: 'Airbus A350-900', span: 64.75, length: 66.8, mtow: 283, upTo: Infinity, level: 41, livery: 'Lufthansa' },
+  {
+    id: 'A20N',
+    rank: 3,
+    range: 3400,
+    name: 'Airbus A320neo',
+    span: 35.8,
+    length: 37.57,
+    mtow: 79,
+    upTo: 2000,
+    level: 37,
+    livery: 'Lufthansa',
+  },
+  {
+    id: 'A333',
+    rank: 5,
+    range: 6300,
+    name: 'Airbus A330-300',
+    span: 60.3,
+    length: 63.66,
+    mtow: 242,
+    upTo: 3900,
+    level: 39,
+    livery: 'Discover Airlines',
+  },
+  {
+    id: 'B748',
+    rank: 9,
+    range: 7700,
+    name: 'Boeing 747-8',
+    span: 68.4,
+    length: 76.3,
+    mtow: 447.7,
+    upTo: 5000,
+    level: 37,
+    livery: 'Lufthansa',
+  },
+  {
+    id: 'A359',
+    rank: 10,
+    range: 8300,
+    name: 'Airbus A350-900',
+    span: 64.75,
+    length: 66.8,
+    mtow: 283,
+    upTo: Infinity,
+    level: 41,
+    livery: 'Lufthansa',
+  },
   // the long legs Lufthansa flies with it from Munich (winter 2025/26, summer 2026)
   {
     id: 'A388',
+    rank: 11,
+    range: 8000,
     name: 'Airbus A380-800',
     span: 79.75,
     length: 72.72,
@@ -54,6 +106,8 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'A21N',
+    rank: 4,
+    range: 4000,
     name: 'Airbus A321neo',
     span: 35.8,
     length: 44.51,
@@ -65,6 +119,8 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'B789',
+    rank: 6,
+    range: 7600,
     name: 'Boeing 787-9',
     span: 60.12,
     length: 62.81,
@@ -77,6 +133,8 @@ export const FLEET: Aircraft[] = [
   // retired in 2026; its last flight on the schedule came from Washington
   {
     id: 'A346',
+    rank: 7,
+    range: 7500,
     name: 'Airbus A340-600',
     span: 63.45,
     length: 75.36,
@@ -88,6 +146,8 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'B77F',
+    rank: 8,
+    range: 4900,
     name: 'Boeing 777F',
     span: 64.8,
     length: 63.73,
@@ -100,6 +160,8 @@ export const FLEET: Aircraft[] = [
   // new in the fleet since November 2026, from Munich to these first
   {
     id: 'A35K',
+    rank: 10,
+    range: 8700,
     name: 'Airbus A350-1000',
     span: 64.75,
     length: 73.79,
@@ -112,6 +174,8 @@ export const FLEET: Aircraft[] = [
   // the old lady of the museum; low, as its cabin has no pressure
   {
     id: 'JU52',
+    rank: 2,
+    range: 540,
     name: 'Junkers Ju 52/3m',
     span: 29.25,
     length: 18.9,
@@ -125,6 +189,8 @@ export const FLEET: Aircraft[] = [
   // from 1957 the way across the Atlantic without a stop, up to 17 hours
   {
     id: 'CONI',
+    rank: 8,
+    range: 5300,
     name: 'Lockheed L-1649A Super Star',
     span: 45.72,
     length: 35.41,
@@ -137,10 +203,29 @@ export const FLEET: Aircraft[] = [
   },
 ];
 export const aircraftOf = (leg: Leg): Aircraft =>
+  FLEET.find((x) => x.id === leg.by) ??
   FLEET.find((x) => {
     const [out, home] = HUB_CODES.includes(leg.from.code) ? [leg.to, leg.from] : [leg.from, leg.to];
     return HUB_CODES.includes(home.code) && x.only?.includes(out.code);
-  }) ?? FLEET.find((x) => distance(leg) <= x.upTo)!;
+  }) ??
+  FLEET.find((x) => distance(leg) <= x.upTo)!;
+/**
+ * The aircraft of a leg among those your rank lets you fly: one you never flew goes first, the largest before the
+ * others, then the usual one of the route. Null when none reaches that far.
+ */
+export function ratedFor(leg: Leg, level: number, flown: Set<string>): Aircraft | null {
+  const far = distance(leg);
+  const mine = FLEET.filter((x) => x.rank <= level && far <= x.range);
+  const fresh = mine.filter((x) => !flown.has(x.id)).sort((a, b) => b.rank - a.rank)[0];
+  if (fresh) return fresh;
+  const usual = aircraftOf({ from: leg.from, to: leg.to });
+  if (mine.includes(usual)) return usual;
+  const plain = mine.filter((x) => !x.only);
+  return plain.find((x) => far <= x.upTo) ?? [...mine].sort((a, b) => b.range - a.range)[0] ?? null;
+}
+/** How far the aircraft of a rank reach, in nautical miles. */
+export const reachOf = (level: number) => Math.max(...FLEET.filter((x) => x.rank <= level).map((x) => x.range));
+
 /** Hours of a leg in the aircraft that flies it. */
 export const flightHours = (leg: Leg) => blockHours(leg, aircraftOf(leg).knots);
 

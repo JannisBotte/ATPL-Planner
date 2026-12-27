@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
 import { journey } from '../../engine/journey';
-import { currentRun, studyChain } from '../../engine/momentum';
+import { runOf, studyChain } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import { PLANE } from './plane';
@@ -14,7 +14,7 @@ export default function StreakChip() {
   const on = s.settings.motivation?.game !== false && s.logs.length > 0;
   const { run, kind } = useMemo(
     () =>
-      on ? { run: currentRun(s, date), kind: studyChain(s, date, 1)[0].find((d) => d.date === date)?.kind } : { run: 0, kind: undefined },
+      on ? { run: runOf(s, date).now, kind: studyChain(s, date, 1)[0].find((d) => d.date === date)?.kind } : { run: 0, kind: undefined },
     [on, s, date],
   );
   // on every page: the flights the logbook keeps for good, so a later change of the plan takes none away

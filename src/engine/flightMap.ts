@@ -55,7 +55,8 @@ export function network(legs: Leg[]): Route[] {
   for (const l of legs) {
     const key = [l.from.code, l.to.code].sort().join();
     const r = all.get(key);
-    if (r) r.times++;
+    // with the aircraft that flew it last
+    if (r) Object.assign(r, { times: r.times + 1, by: l.by });
     else all.set(key, { ...l, times: 1 });
   }
   return [...all.values()].sort((a, b) => a.times - b.times);

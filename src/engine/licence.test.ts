@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
-import { gainOf, licence } from './licence';
+import { licence, madeReady } from './licence';
 import { subjectTotalOf } from './model';
 
 const exam = (kind: 'pt' | 'lba', date: string, scores: Record<string, number>) => ({
@@ -54,11 +54,12 @@ describe('licence', () => {
     expect(of(s, '050').stage).toBe('ready');
     expect(of({ ...s, logs: [{ ...s.logs[0], pct: 60 }] }, '050').stage).toBe('started');
   });
-  it('says what a result changed for its subject', () => {
-    const more = { ...log('050', 30, 100), id: 'b', date: '2027-01-11' };
-    const s = state({ logs: [log('050', 30, 60), more] });
-    const g = gainOf(s, more);
-    expect(g.before).toBeCloseTo(60);
-    expect(g.after!).toBeGreaterThan(g.before!);
+  it('says when a result made its subject exam-ready', () => {
+    const s = state({});
+    const all = subjectTotalOf(s, '050', 'atplq').v;
+    const [first, more] = [log('050', Math.round(all / 2), 90), { ...log('050', all, 90), id: 'b', date: '2027-01-11' }];
+    s.logs = [first, more];
+    expect(madeReady(s, more)).toBe(true);
+    expect(madeReady({ ...s, logs: [first] }, first)).toBe(false);
   });
 });

@@ -4,7 +4,8 @@ import { fmtDate } from '../../domain/dates';
 import { distance, network, unproject } from '../../engine/flightMap';
 import { type Aircraft, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Leg } from '../../engine/flights';
-import { inReach, type Journey } from '../../engine/journey';
+import type { Journey } from '../../engine/journey';
+import { RANKS } from '../../engine/momentum';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
 import { carry, glide, groundAt, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
 import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
@@ -90,6 +91,8 @@ function timeAt(a: Airport) {
 }
 
 interface Props {
+  /** Your rank, 1 for Cadet: it says which aircraft are yours. */
+  level: number;
   way: Journey;
   /** Another destination for today, before its first set. */
   onChoose: (to: Airport) => void;
@@ -165,14 +168,14 @@ const MODELS = 'https://github.com/JannisBotte/ATPL-Planner/tree/main/src/ui/ear
  * The aircraft you have flown, with what an exam asks about them. One turns slowly; drag it to see it from any side, two
  * fingers or a double tap bring you to its cockpit.
  */
-function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null) => void }) {
-  const all = useMemo(() => hangar(legs), [legs]);
+function Hangar({ legs, level, onPick }: { legs: Leg[]; level: number; onPick: (type: Aircraft | null) => void }) {
+  // in the order your ranks bring them
+  const all = useMemo(() => hangar(legs).sort((a, b) => a.type.rank - b.type.rank), [legs]);
   const have = all.filter((x) => x.flights).length;
   const [open, setOpen] = useState(false);
   const [id, setId] = useState(() => ([...all].reverse().find((x) => x.flights) ?? all[0]).type.id);
   const at = all.findIndex((x) => x.type.id === id);
   const { type, flights, hours } = all[at];
-  const from = at ? all[at - 1].type.upTo : 0;
   const canvas = useRef<HTMLCanvasElement>(null);
   /** How far it is turned, how much of its top you see, how close you are; `to`: where that is going. */
   const spin = useRef({ angle: 0, tip: 0.34, zoom: 1, to: 1 });
@@ -290,11 +293,11 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
         <span className="gl-dim">
           {flights
             ? `${count(flights, 'flight')}, ${count(Math.round(hours), 'hour')}`
-            : type.only
-              ? `Not flown yet: it flies to ${type.only.map((code) => AIRPORTS.find((x) => x.code === code)!.city).join(', ')}`
-              : `Not flown yet: it flies legs of more than ${n(from)} NM`}
+            : level >= type.rank
+              ? 'Yours to fly: it takes one of your next flights'
+              : `Yours from the rank ${RANKS[type.rank - 1].name}`}
           <br />
-          Span {type.span} m, length {type.length} m, MTOM {type.mtow} t
+          Range about {n(type.range)} NM, span {type.span} m, length {type.length} m, MTOM {type.mtow} t
           <br />
           Wake category {wakeOf(type)}, code letter {codeLetter(type)}
           <br />
@@ -309,7 +312,7 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
  * The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. It lies in
  * the page; the same globe fills the screen when you ask for it, and only there it keeps the wheel and every swipe.
  */
-export default function Globe({ way, onChoose }: Props) {
+export default function Globe({ way, level, onChoose }: Props) {
   const { legs, days, today, trip } = way;
   const dialog = useRef<HTMLDialogElement>(null);
   /** On the whole screen: the dialog is open. Closed, it stands in the page like any other box. */
@@ -1502,14 +1505,14 @@ export default function Globe({ way, onChoose }: Props) {
               {today?.leg.to === sel && !today.landed ? (
                 <p>Today’s flight goes here.</p>
               ) : today?.options.length && sel !== today.leg.from ? (
-                inReach({ from: today.leg.from, to: sel }, today.hours, today.long) ? (
+                distance({ from: today.leg.from, to: sel }) <= today.reach ? (
                   <button type="button" className="gl-go" onClick={() => onChoose(sel)}>
                     Fly there today
                   </button>
                 ) : (
                   <p className="gl-dim">
-                    {hoursOf({ from: today.leg.from, to: sel })} from {today.leg.from.city}: farther than today’s {hoursOf(today.hours)} of
-                    study carry you.
+                    {n(distance({ from: today.leg.from, to: sel }))} NM from {today.leg.from.city}: too far for your aircraft yet. The next
+                    ranks take you farther.
                   </p>
                 )
               ) : null}
@@ -1544,9 +1547,7 @@ export default function Globe({ way, onChoose }: Props) {
                     : today.first && !today.first.landed
                       ? 'Still in the air: your first set today lands it.'
                       : today.landed
-                        ? way.toLong
-                          ? `Landed. ${way.toLong} more to a long-haul flight.`
-                          : 'Landed. Next time you may fly long-haul.'
+                        ? 'Landed, well flown.'
                         : today.done
                           ? `${count(today.sets - today.done, 'set')} to go.`
                           : `${count(today.sets, 'set')}, about ${hoursOf(today.hours)} of study.`}
@@ -1576,7 +1577,7 @@ export default function Globe({ way, onChoose }: Props) {
             {legs.length > 0 ? 'Hangar and passport' : 'Passport'}
           </button>
         )}
-        {full && legs.length > 0 && <Hangar legs={legs} onPick={trace} />}
+        {full && legs.length > 0 && <Hangar legs={legs} level={level} onPick={trace} />}
         {full && (
           <>
             <h3>Passport</h3>

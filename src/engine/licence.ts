@@ -57,12 +57,8 @@ export function licence(state: PlannerState): Endorsement[] {
   });
 }
 
-/** What a result changed for its subject: the score before and with it, and whether it is exam-ready since. */
-export function gainOf(
-  state: PlannerState,
-  log: ResultLog,
-): { code: SubjectCode; before: number | null; after: number | null; ready: boolean } {
-  const old = { ...state, logs: state.logs.filter((l) => l !== log) };
-  const [a, b] = [old, state].map((s) => readiness(s).find((r) => r.code === log.subject)!);
-  return { code: log.subject, before: a.score, after: b.score, ready: b.level === 'ready' && a.level !== 'ready' };
+/** Whether this result made its subject exam-ready. */
+export function madeReady(state: PlannerState, log: ResultLog): boolean {
+  const ready = (s: PlannerState) => readiness(s).find((r) => r.code === log.subject)!.level === 'ready';
+  return ready(state) && !ready({ ...state, logs: state.logs.filter((l) => l !== log) });
 }

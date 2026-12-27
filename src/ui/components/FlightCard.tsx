@@ -1,17 +1,20 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { fmtDate } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { DayPlan, ISODate, ResultLog } from '../../domain/types';
 import { aircraftOf, flightHours } from '../../engine/fleet';
 import { distance } from '../../engine/flightMap';
 import type { Airport } from '../../engine/flights';
 import { journey, type Journey } from '../../engine/journey';
-import { gainOf } from '../../engine/licence';
-import { badges, currentRun, longestRun, nextGoals, rankOf, studyChain } from '../../engine/momentum';
+import { madeReady } from '../../engine/licence';
+import { missionOf, type Mission } from '../../engine/mission';
+import { badges, goldDay, JOKER_EVERY, nextGoals, RANKS, rankOf, runOf, studyChain } from '../../engine/momentum';
 import { sunHeight } from '../../engine/globe';
 import { doneIds } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
+import Epaulette from './Epaulette';
 import Icon from './Icon';
 import { useFreshBadges } from './NewBadges';
 import { PLANE } from './plane';
@@ -40,8 +43,7 @@ export function useMomentum(plan: DayPlan, date: ISODate) {
       way,
       rank: rankOf(s),
       weeks: studyChain(s, date, 4),
-      run: currentRun(s, date),
-      best: longestRun(s, date),
+      run: runOf(s, date),
       all: badges(s, date),
       goals: nextGoals(s, date),
       /** Questions still to come in today's sets. */
@@ -50,7 +52,7 @@ export function useMomentum(plan: DayPlan, date: ISODate) {
   }, [s, date, way, plan]);
 }
 
-/** Said for a moment when a result of today comes in: what it changed for its subject, and where the flight is now. */
+/** Said for a moment when a result of today comes in: what it added, and where the flight is now. */
 export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const s = usePlanner();
   const way = useJourney(plan, date);
@@ -70,28 +72,26 @@ export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
     const id = setTimeout(() => setGain(null), 6000);
     return () => clearTimeout(id);
   }, [gain]);
-  const what = useMemo(() => (gain && s.logs.includes(gain.log) ? gainOf(s, gain.log) : null), [s, gain]);
+  const said = useMemo(() => {
+    if (!gain || !s.logs.includes(gain.log)) return null;
+    const rank = rankOf(s);
+    if (rank.questions - gain.questions < RANKS[rank.level - 1].at) return `New rank: ${rank.name}`;
+    if (madeReady(s, gain.log)) return `${SUBJECT[gain.log.subject].short} is exam-ready`;
+    const old = { ...s, logs: s.logs.filter((l) => l !== gain.log) };
+    if (missionOf(s, date)?.done && !missionOf(old, date)?.done) return 'Mission done';
+    const [now, was] = [runOf(s, date), runOf(old, date)];
+    if (now.jokers > was.jokers) return `${now.now} days in a row: a joker for you`;
+    return goldDay(s, date) && !goldDay(old, date) ? 'A golden day: every set done' : null;
+  }, [s, gain, date]);
   if (!way) return null;
   const f = way.today;
-  const name = what && SUBJECT[what.code].short;
-  const [a, b] = [what?.before, what?.after].map((x) => (x == null ? null : Math.round(x)));
   return (
     <div className="mo-gain-wrap" role="status">
       {gain && (
         <p className="mo-gain" onClick={() => setGain(null)}>
-          <Icon name={what?.ready ? 'wings' : 'plane'} />
+          <Icon name={said ? 'wings' : 'plane'} />
           <span>
-            <b>
-              {what?.ready ? (
-                `${name} is exam-ready`
-              ) : a != null && b != null && b > a ? (
-                <>
-                  {name} {a} → {b} %
-                </>
-              ) : (
-                `+${n(gain.questions)} ${name ? `${name} ` : ''}questions`
-              )}
-            </b>
+            <b>{said ?? `+${n(gain.questions)} questions`}</b>
             {f && (
               <span>
                 {f.landed
@@ -124,10 +124,15 @@ function useSky(port: Airport | undefined) {
 
 /**
  * Beside the sets on Today: the flight of this study day, with its aircraft under the sky as it is there now, and how
- * far the sets done have brought it. Before the first set you may fly somewhere else. The rest (globe, rank, badges)
- * is on the Logbook page it opens.
+ * far the sets done have brought it, and the way to the next rank. Before the first set you may fly somewhere else.
+ * The rest (globe, licence, badges) is on the Logbook page it opens.
  */
 export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODate }) {
+  const s = usePlanner();
+  const { rank, week, run, mission } = useMemo(
+    () => ({ rank: rankOf(s), week: studyChain(s, date, 1)[0], run: runOf(s, date), mission: missionOf(s, date) }),
+    [s, date],
+  );
   const way = useJourney(plan, date);
   const { fresh } = useFreshBadges();
   const add = useStore((x) => x.addToLogbook);
@@ -193,10 +198,10 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
               : landing
                 ? `Still in the air: your first set lands it${f.own ? `, then on to ${f.leg.to.city}` : ''}`
                 : f.landed
-                  ? `Landed. ${way.toLong ? `${way.toLong} more ${way.toLong === 1 ? 'landing earns' : 'landings earn'} a long-haul flight` : 'Next time you may fly long-haul'}`
+                  ? 'Landed, well flown.'
                   : f.done
                     ? `${n(toGo(f.leg, f.share))} NM to go: ${sets(f.sets - f.done).toLowerCase()}`
-                    : `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there${f.tail ? ', with a tailwind from your extra set' : ''}`}
+                    : `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there`}
           </small>
           {news && (
             <small>
@@ -219,6 +224,63 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
             ))}
         </div>
       )}
+      <Link className="fly-run" to="/logbook" aria-label="Your days in a row">
+        <span className="fly-days" aria-hidden="true">
+          {week.map((d) => (
+            <span key={d.date} className={`${d.kind}${d.gold ? ' gold' : ''}${d.date === date ? ' today' : ''}`}>
+              {fmtDate(d.date, { weekday: 'narrow' })}
+              <i>{(d.kind === 'study' || d.kind === 'saved') && <Icon name={d.kind === 'saved' ? 'refresh' : 'check'} />}</i>
+            </span>
+          ))}
+        </span>
+        <span className="fly-line">
+          <b>{run.now ? `${days(run.now)} in a row` : 'One set starts a new run'}</b>
+          <small>
+            {run.jokers
+              ? `${run.jokers} ${run.jokers === 1 ? 'joker' : 'jokers'}`
+              : `joker in ${days(JOKER_EVERY - (run.now % JOKER_EVERY))}`}
+          </small>
+        </span>
+      </Link>
+      <Link className="fly-rank" to="/logbook" aria-label={`Your rank: ${rank.name}`}>
+        <Epaulette level={rank.level} />
+        <Goal
+          name={rank.name}
+          left={rank.next ? `${n(rank.next.left)} questions to ${rank.next.name}` : 'The top of the ladder'}
+          share={rank.progress}
+        />
+      </Link>
+      {mission && <MissionLine m={mission} />}
     </div>
+  );
+}
+
+/** A name, what is left and a bar: the same for the rank and the mission. */
+function Goal({ name, left, share }: { name: string; left: string; share: number }) {
+  return (
+    <span className="fly-goal">
+      <b>{name}</b>
+      <small>{left}</small>
+      <i aria-hidden="true">
+        <i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} />
+      </i>
+    </span>
+  );
+}
+
+/** The one mission of this week. */
+function MissionLine({ m }: { m: Mission }) {
+  const score = m.kind === 'score';
+  return (
+    <Link className={`fly-rank fly-mission${m.done ? ' done' : ''}`} to={score ? `/subjects?open=${m.code}` : '/logbook'}>
+      <span className="fly-mark" aria-hidden="true">
+        <Icon name={m.done ? 'check' : 'progress'} />
+      </span>
+      <Goal
+        name={score ? `Mission: ${SUBJECT[m.code].short} to ${m.to} %` : `Mission: ${m.to} golden ${m.to === 1 ? 'day' : 'days'}`}
+        left={m.done ? 'Done, well flown' : score ? `${m.now} % now` : `${m.now} of ${m.to} this week`}
+        share={m.done ? 1 : (m.now - m.from) / (m.to - m.from)}
+      />
+    </Link>
   );
 }
