@@ -695,6 +695,8 @@ export interface LbaEstimate {
    */
   outlook: 'pass' | 'close' | 'risk' | 'early' | 'open';
   gain: LbaGain | null;
+  /** Every topic worth a point or more, the most first; `gain` is the first. */
+  gains: LbaGain[];
 }
 
 /** Questions you have not seen yet score lower: 60 % of the way from guessing one of four answers (25 %) to your level. */
@@ -741,23 +743,27 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
       ? Math.max(GUESS, Math.min(100, (pSum + (wSum - parts.reduce((a, x) => a + x.w, 0)) * GUESS) / wSum + gap))
       : null;
     let est: number | null = practiced;
+    // how much of the estimate is practice: a topic learned moves only that part
+    let share = 1;
     if (mocks != null) {
       // mocks draw from the whole bank like the exam does: the best evidence there is
       const k = last2.length >= 2 ? 0.7 : 0.5;
       est = practiced == null ? mocks : (1 - k) * practiced + k * mocks;
+      share = 1 - k;
     }
-    if (est == null) return { code, est: null, low: 0, high: 0, coverage, mocks, outlook: 'open' as const, gain: null };
+    if (est == null) return { code, est: null, low: 0, high: 0, coverage, mocks, outlook: 'open' as const, gain: null, gains: [] };
     const half = 3 + 12 * (1 - coverage) + (mocks == null ? 3 : 0);
     const low = Math.max(0, Math.round(est - half));
     const high = Math.min(100, Math.round(est + half));
     const early = coverage < RISK_COVERAGE && mocks == null && sm.score != null && sm.score + gap >= PASS_MARK;
     const outlook = est < PASS_MARK ? (early ? 'early' : 'risk') : low >= PASS_MARK ? 'pass' : 'close';
-    let gain: LbaGain | null = null;
-    for (const x of parts) {
-      const points = (x.w / wSum) * (GAIN_TARGET - x.p);
-      if (points >= 1 && (!gain || points > gain.points)) gain = { topic: x.id, title: x.title, points: Math.round(points) };
-    }
-    return { code, est: Math.round(est), low, high, coverage, mocks, outlook, gain };
+    const gains = parts
+      .map((x) => ({ topic: x.id, title: x.title, points: share * (x.w / wSum) * (GAIN_TARGET - x.p) }))
+      .filter((x) => x.points >= 1)
+      .sort((a, b) => b.points - a.points)
+      .map((x) => ({ ...x, points: Math.round(x.points) }));
+    const gain = gains[0] ?? null;
+    return { code, est: Math.round(est), low, high, coverage, mocks, outlook, gain, gains };
   });
 }
 
@@ -784,12 +790,15 @@ export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): W
     // early on every subject estimates low for want of questions seen: that is the pace advice below
     .filter((r) => r.outlook === 'risk' && r.est != null && r.coverage >= RISK_COVERAGE)
     .sort((a, b) => a.est! - b.est!)[0];
+  // only a topic you have had
+  const had = new Set(risk ? availableTopics(state, risk.code, date) : []);
+  const gain = risk?.gains.find((g) => had.has(g.topic));
   if (risk)
     out.push({
       text: `${SUBJECT[risk.code].short}: LBA estimate ${risk.est} %, under the ${PASS_MARK} % pass mark.${
-        risk.gain ? ` ${risk.gain.title} (${risk.gain.topic}) gains the most.` : ''
+        gain ? ` ${gain.title} (${gain.topic}) gains the most.` : ''
       }`,
-      link: '/exams',
+      link: '/subjects',
     });
   const course = courseForecast(state, date, m);
   const behind = (course?.rows ?? [])

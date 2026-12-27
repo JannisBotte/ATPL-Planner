@@ -263,7 +263,11 @@ export default function Guide() {
               <li>
                 <b>After an exam</b>, enter your scores under <Link to="/exams">Exams</Link>. A weak subject then gets more room in the
                 plan. From three subject scores on, the planner also compares them with your practice in the four weeks before: if exams go
-                less well than practice, the LBA estimate counts your practice lower, by 10 points at most.
+                less well than practice, the LBA estimate counts your practice lower, by 10 % at most.
+              </li>
+              <li>
+                <b>If the LBA were today</b>, at the top of <Link to="/subjects">Progress</Link>, says how many subjects you would likely
+                pass and which topic helps most now.
               </li>
               <li>
                 <b>Doing more than planned</b> is fine: every question you answer counts, and the next days adjust. When all sets are done,
