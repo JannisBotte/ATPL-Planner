@@ -2200,7 +2200,45 @@ textarea:focus {
   button.link {
     position: relative;
   }
-  button.link::after {
+  :where(
+    .page-head .back,
+    .hist-plan,
+    .fp-name,
+    .pt-progress,
+    .exam-subjects .subj,
+    .lba-fc > a,
+    .lede a,
+    .flag-how,
+    .sm > a,
+    .day-why > summary,
+    .tomorrow-fold > summary,
+    .sm > summary,
+    .lt-how > summary,
+    .pt-pace > summary,
+    .lba-days > summary,
+    .climb > summary
+  ) {
+    position: relative;
+  }
+  button.link::after,
+  :is(
+    .page-head .back,
+    .hist-plan,
+    .fp-name,
+    .pt-progress,
+    .exam-subjects .subj,
+    .lba-fc > a,
+    .lede a,
+    .flag-how,
+    .sm > a,
+    .day-why > summary,
+    .tomorrow-fold > summary,
+    .sm > summary,
+    .lt-how > summary,
+    .pt-pace > summary,
+    .lba-days > summary,
+    .climb > summary
+  )::after {
     content: '';
     position: absolute;
     inset: -10px -4px;
@@ -10456,5 +10494,12 @@ body:has(.save-bar) .timer-pill {
   from {
     opacity: 0;
     translate: 0 -26px;
+  }
+}
+
+/* the exams under the flight plan on a phone: air before the next line */
+@media (max-width: 700px) {
+  .fp-next li:not(:last-child) {
+    padding-bottom: 10px;
   }
 }
