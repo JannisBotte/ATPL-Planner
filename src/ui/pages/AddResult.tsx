@@ -276,13 +276,11 @@ function AddForm() {
                   }}
                 >
                   <span className="grow">
+                    <span className="tag">{MODE_LABEL[task.mode]}</span>
                     <b className="pick-top">{SUBJECT[task.subject].name}</b>
                     <span className="sm mut">
                       {date === today() ? '' : 'Yesterday · '}
                       {setLine(task)}
-                    </span>
-                    <span className="task-kind">
-                      <span className="kind">{MODE_LABEL[task.mode]}</span>
                     </span>
                   </span>
                   <Icon name="right" />

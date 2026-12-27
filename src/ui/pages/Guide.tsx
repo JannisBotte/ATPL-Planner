@@ -248,6 +248,10 @@ export default function Guide() {
                 much you do. Signed in, you can let the assistant write it; it then gets only these figures, never your name.
               </li>
               <li>
+                <b>How long you stay sharp.</b> When your results show on several days that your score falls after so many hours of study,
+                longer days start with new and hard topics. Progress › Your pace says so.
+              </li>
+              <li>
                 <b>Missed a day or two?</b> Nothing piles up: the time left open is spread over the next days, at most a quarter more a day,
                 and Today says so (“Catching up”). Switch it off under Setup › Settings › Learn from me. A single set you did not get to
                 comes back through its topics in a later set; once you have practised them, “Sets done” counts it too.

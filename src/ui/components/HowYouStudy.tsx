@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { addDays, today } from '../../domain/dates';
+import { addDays, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../../domain/syllabus';
 import type { PlannerState, SubjectCode } from '../../domain/types';
 import {
@@ -18,6 +18,7 @@ import { examGap } from '../../engine/examGap';
 import { gapFor, holds, HOLD_NAMED } from '../../engine/memory';
 import { buildModel } from '../../engine/model';
 import { paceExtremes } from '../../engine/pace';
+import { stamina } from '../../engine/stamina';
 import { minutesPerQuestion } from '../../engine/planner';
 import { perQuestion } from '../time';
 
@@ -55,6 +56,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
     return all.length ? (all.length > 6 ? [...all.slice(0, 3), ...all.slice(-3)] : all) : null;
   }, [state]);
   const gap = useMemo(() => examGap(state), [state]);
+  const fresh = stamina(state);
   const off = (k: boolean) => (k ? '' : ' (not used: switched off in Settings)');
 
   return (
@@ -191,6 +193,18 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
                 </p>
               </>
             }
+          </div>
+        )}
+        {fresh && (
+          <div>
+            <h3>How long you stay sharp{off(on.timeOfDay)}</h3>
+            <p className="sm">
+              About <b>{fmtMinutes(fresh.after)}</b> of study a day. After that your score is <b>{fresh.drop} %</b> lower.
+            </p>
+            <p className="sm mut">
+              From {fresh.days} days, each set against your usual score in its subject.{' '}
+              {h.best ? 'The plan goes by your best time of day.' : 'Longer days start with new and hard topics.'}
+            </p>
           </div>
         )}
         {weeks.length > 0 && (

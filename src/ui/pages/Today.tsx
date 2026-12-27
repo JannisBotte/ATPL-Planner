@@ -330,7 +330,7 @@ export default function Today() {
             {!allDone && <FlightCard plan={plan} date={t} />}
             <DayCard date={t} running={!allDone} />
             {!allDone && info.phase !== 'after' && <TomorrowCard date={t} />}
-            {!calm && <WeekCard compact running={!allDone && plan.tasks.length > 0} />}
+            {!calm && <WeekCard compact running={(!allDone && plan.tasks.length > 0) || info.phase === 'after'} />}
             {!calm && info.phase !== 'after' && <RestingCard plan={plan} />}
           </aside>
         </div>
