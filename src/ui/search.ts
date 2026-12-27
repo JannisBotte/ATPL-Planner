@@ -66,6 +66,13 @@ export const PLACES: Place[] = [
     words: 'speed time per question slow quick topics weeks chart score',
   },
   { title: 'Coming reviews', where: 'Progress', to: '/subjects?show=work', id: 'find-reviews', words: 'spaced repetition due next week' },
+  {
+    title: 'If the LBA were today',
+    where: 'Progress',
+    to: '/subjects',
+    id: 'find-forecast',
+    words: 'forecast estimate pass score lba likely',
+  },
   { title: 'Your notes', where: 'Progress', to: '/subjects', id: 'find-notes', words: 'notes topic notes read before test' },
   { title: 'History', where: 'Page', to: '/history', words: 'results past sets scores correct delete log' },
   { title: 'Practise', where: 'Page', to: '/practise', words: 'practice own set topic choose pick train extra more ueben üben' },

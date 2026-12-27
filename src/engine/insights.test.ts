@@ -554,10 +554,13 @@ describe('week check-in', () => {
   };
 
   it('names a subject at risk in the LBA, with the topic that gains most', () => {
-    const [a] = weekAdvice(defaultState(), SUN, ready(80, 0.5));
+    const s: PlannerState = { ...defaultState(), subjectStatus: { '010': 'finished' } };
+    const [a] = weekAdvice(s, SUN, ready(80, 0.5));
     expect(a.text).toContain('LAW: LBA estimate 69 %');
     expect(a.text).toContain('gains the most');
-    expect(a.link).toBe('/exams');
+    expect(a.link).toBe('/subjects');
+    // no topic is named that you have not had yet
+    expect(weekAdvice(defaultState(), SUN, ready(80, 0.5))[0].text).not.toContain('gains the most');
     // with little seen yet, a low estimate is no news
     expect(weekAdvice(defaultState(), SUN, ready(80, 0.2)).some((x) => x.text.includes('LBA estimate'))).toBe(false);
   });

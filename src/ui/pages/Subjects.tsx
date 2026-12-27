@@ -12,6 +12,7 @@ import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import HowYouStudy from '../components/HowYouStudy';
+import LbaTodayCard from '../components/LbaTodayCard';
 import CourseCard from '../components/CourseCard';
 import WrongCard from '../components/WrongCard';
 import ProgressCharts from '../components/ProgressCharts';
@@ -413,6 +414,7 @@ export default function Subjects() {
       </div>
       {part === 'subjects' && (
         <>
+          <LbaTodayCard model={m} />
           <CourseCard model={cfModel} />
           <section className="subjects">
             <div className="shd">

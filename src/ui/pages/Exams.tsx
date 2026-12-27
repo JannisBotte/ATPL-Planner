@@ -23,7 +23,6 @@ import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import { offerUndo } from '../undo';
-import { examGap } from '../../engine/examGap';
 import Icon from '../components/Icon';
 import SubjectPicker from '../components/SubjectPicker';
 import { PaceRow } from '../components/CourseCard';
@@ -348,83 +347,32 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
   );
 }
 
-/** The LBA as one card: its period, all its subjects, and the days with their subjects folded away. */
-/** Where a score sits on the forecast strip, which runs from 20 % to 100 %. */
-const lfX = (v: number) => `${Math.max(0, Math.min(1, (v - 20) / 80)) * 100}%`;
-const OUTLOOK: Record<LbaEstimate['outlook'], string> = {
-  pass: 'likely pass',
-  close: 'close call',
-  risk: 'at risk',
-  early: 'too early to say',
-  open: 'no results yet',
-};
+const OUTLOOK = [
+  ['pass', 'likely pass'],
+  ['close', 'close call'],
+  ['risk', 'at risk'],
+  ['early', 'too early to say'],
+] as const;
 
-/** An estimated exam score per LBA subject, one line, the subjects folded away. */
+/** How the subjects of a sitting stand, in one line; the whole forecast is under Progress. */
 function LbaForecast({ subjects, model }: { subjects: SubjectCode[]; model: Model }) {
   const s = usePlanner();
   const rows = useMemo(() => lbaForecast(s, subjects, model), [s, subjects, model]);
-  const gap = useMemo(() => examGap(s), [s]);
-  const known = rows.filter((r) => r.est != null);
-  if (!known.length) return null;
+  if (!rows.some((r) => r.est != null)) return null;
   const count = (o: LbaEstimate['outlook']) => rows.filter((r) => r.outlook === o).length;
   return (
-    <details className="pt-pace lba-fc">
-      <summary>
-        Score forecast:{' '}
-        {(['pass', 'close', 'risk', 'early'] as const)
-          .filter((o) => count(o))
-          .map((o, i) => (
-            <span key={o}>
-              {i > 0 && ' · '}
-              <span className={`chip-s fc-${o}`}>
-                {count(o)} {OUTLOOK[o]}
-              </span>
-            </span>
-          ))}
-        {count('open') > 0 && <span className="sm mut"> · {count('open')} without results</span>}
-      </summary>
-      <p className="sm mut">
-        An estimate from your recent ATPLQ scores, how much of the bank you have seen and your last two mocks. Questions you have not seen
-        count lower than those you have seen, and mocks count most.{' '}
-        {gap && Math.abs(gap.by) >= 1
-          ? `Your past exams went ${gap.by < 0 ? 'less well' : 'better'} than the practice before them (${gap.scores} scores): it counts ${Math.round(Math.abs(gap.by))} points ${gap.by < 0 ? 'lower' : 'higher'}. `
-          : ''}{' '}
-        Grey: your scores pass, but too few questions are seen to tell. The bar shows the likely range; the line is the pass mark,{' '}
-        {PASS_MARK} %.
-      </p>
-      <ul className="cf-list">
-        {known.map((r) => (
-          <li key={r.code} className={`lf-row fc-${r.outlook}`}>
-            <b data-sg={subjectGroup(r.code)} title={SUBJECT[r.code].name}>
-              {SUBJECT[r.code].short}
-            </b>
-            {r.est != null && (
-              <>
-                <span className="lf-bar" aria-hidden="true" title={`${r.low}–${r.high} %`}>
-                  <i className="lf-range" style={{ left: lfX(r.low), right: `calc(100% - ${lfX(r.high)})` }} />
-                  <i className="lf-pass" style={{ left: lfX(PASS_MARK) }} />
-                  <i className="lf-dot" style={{ left: lfX(r.est) }} />
-                </span>
-                <span className="lf-est">
-                  <b>about {r.est} %</b>{' '}
-                  <span className="mut nw">
-                    ({r.low}–{r.high})
-                  </span>
-                </span>
-                {r.gain && (
-                  <span className="lf-gain sm mut">
-                    Most to gain: {r.gain.topic} {r.gain.title} (+{r.gain.points})
-                  </span>
-                )}
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-    </details>
+    <p className="pt-pace lba-fc sm">
+      <Link to="/subjects">If the LBA were today</Link>
+      {OUTLOOK.filter(([o]) => count(o)).map(([o, label]) => (
+        <span key={o} className={`chip-s fc-${o}`}>
+          {count(o)} {label}
+        </span>
+      ))}
+    </p>
   );
 }
 
+/** The LBA as one card: its period, all its subjects, and the days with their subjects folded away. */
 function LbaCard({
   p,
   name,

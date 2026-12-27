@@ -10158,3 +10158,99 @@ body:has(.save-bar) .timer-pill {
 .evening-line button {
   flex: none;
 }
+
+/* Progress: if the LBA were today */
+.lt-count {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 12px;
+}
+.lt-count > b {
+  flex: none;
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.lt-count small {
+  color: var(--mut);
+  font-size: 18px;
+  font-weight: 600;
+}
+.lt-strip {
+  display: flex;
+  gap: 3px;
+}
+.lt-strip i {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--fc);
+}
+.lba-today :is(.fc-early, .fc-open) {
+  --fc: color-mix(in oklab, var(--mut) 45%, var(--surface));
+}
+.lba-today .fc-open {
+  --fc: var(--surface-2);
+}
+.lba-today .fc-pass {
+  --fc: var(--c-ok);
+}
+.lba-today .fc-close {
+  --fc: var(--c-pt);
+}
+.lba-today .fc-risk {
+  --fc: var(--c-lba);
+}
+.lt-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 8px 0 14px;
+}
+.lt-key span::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--fc);
+}
+.lt-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  margin: 0 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.lt-next p {
+  margin: 0;
+}
+.lt-next .btn {
+  flex: none;
+}
+.lt-how {
+  margin-top: 10px;
+}
+.lt-how summary {
+  cursor: pointer;
+}
+.lt-how p {
+  margin: 6px 0 0;
+}
+.lba-fc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 560px) {
+  .lt-next {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
