@@ -10257,6 +10257,67 @@ body:has(.save-bar) .timer-pill {
   }
 }
 
+/* what the mocks of the day say */
+.mocks-today ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mocks-today li {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.mocks-today li:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+.mocks-today p {
+  margin: 0;
+}
+.mocks-today li p b {
+  display: block;
+}
+.mocks-today li p.sm {
+  margin-top: 4px;
+}
+.mt-pct {
+  font-size: 21px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.mt-lost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 6px 10px 6px 12px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: inherit;
+  font-size: 15px;
+  text-decoration: none;
+}
+.mt-lost > span:first-child {
+  flex: 1;
+}
+.mt-lost .icon,
+.mt-lost svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--mut);
+  transform: rotate(-90deg);
+}
+@media (max-width: 560px) {
+  .mt-lost {
+    margin-left: -74px;
+  }
+}
+
 /* the sheet for the evening before an exam */
 .sheet {
   max-width: 760px;

@@ -35,6 +35,7 @@ import {
 } from './phases';
 import { withTests } from './rounds';
 import { holdNote } from './memory';
+import { examPct, isExamMode } from './mockResult';
 import { dueOn, reviewSize, type DueReview } from './review';
 import { LESSON_FT_SHARE, PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { doneIds, setDone } from './setDone';
@@ -1199,8 +1200,15 @@ function mockDay(ctx: Ctx) {
   }
   // after the mocks: wrong answers in the weakest of today's subjects, then unseen where coverage is lowest
   const todays = [...new Set(ctx.tasks.map((t) => t.subject))];
+  // the mocks done today say it best: then the one that went worst
+  const taken = new Map<SubjectCode, number>();
+  for (const l of state.logs)
+    if (l.date === date && l.bank === 'atplq' && isExamMode(l.mode)) {
+      const pct = examPct(l);
+      if (pct != null) taken.set(l.subject, pct);
+    }
   const w2 = (todays.length ? todays : [...codes]).sort(
-    (a, b) => (ctx.atplq.subjects[a].score ?? 101) - (ctx.atplq.subjects[b].score ?? 101),
+    (a, b) => (taken.get(a) ?? 101) - (taken.get(b) ?? 101) || (ctx.atplq.subjects[a].score ?? 101) - (ctx.atplq.subjects[b].score ?? 101),
   )[0];
   if (ctx.budget >= 15 && w2)
     addTask(ctx, {
@@ -1209,7 +1217,9 @@ function mockDay(ctx: Ctx) {
       mode: 'wrong',
       topics: [],
       questions: Math.min(30, qForMinutes(ctx, w2, ctx.budget * 0.5, 'wrong')),
-      reason: 'Wrong answers of your weakest subject today, while the mock is fresh.',
+      reason: taken.has(w2)
+        ? `Your lowest mock today (${Math.round(taken.get(w2)!)} %): its wrong answers while they are fresh.`
+        : 'Wrong answers of your weakest subject today, while the mock is fresh.',
     });
   if (ctx.budget >= 15) unseenFor(ctx, ctx.budget);
 }

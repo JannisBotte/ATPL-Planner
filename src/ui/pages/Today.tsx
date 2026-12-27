@@ -34,6 +34,7 @@ import EveningLine from '../components/EveningLine';
 import Promotion from '../components/Promotion';
 import SheetLine from '../components/SheetLine';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
+import MockCard from '../components/MockCard';
 import DayPanel from '../components/DayPanel';
 import { cachedForecast, usePlanner } from '../hooks';
 import { MODE_LABEL } from '../labels';
@@ -312,6 +313,7 @@ export default function Today() {
                 (isPtNote(n) && !!ptStatus(s, t)?.on)
               }
             />
+            <MockCard date={t} />
             {!allDone && addResult}
             {allDone ? (
               <>
