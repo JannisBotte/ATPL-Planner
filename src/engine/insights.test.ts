@@ -511,6 +511,28 @@ describe('LBA forecast', () => {
     expect(e.gain).not.toBeNull();
   });
 
+  it('counts them by how your sets on new questions went, once there are some', () => {
+    const m = ready(80, 0.5);
+    for (const t of SUBJECT['010'].topics) m.topics[t.id].fresh = { questions: 60, pct: 76 };
+    const [e] = lbaForecast(defaultState(), ['010'], m);
+    // the unseen half near 73 instead of the assumed 58
+    expect(e.est!).toBeGreaterThanOrEqual(75);
+    expect(e.est!).toBeLessThan(78);
+    // bad at new questions: no better than assumed
+    for (const t of SUBJECT['010'].topics) m.topics[t.id].fresh = { questions: 60, pct: 45 };
+    expect(lbaForecast(defaultState(), ['010'], m)[0].est!).toBeLessThan(69);
+    // only this bank's sets on new questions count, the recent ones more
+    const logs = [
+      log('010-01', 40, 80),
+      log('010-01', 80, 80, { id: 'b', date: '2027-01-08' }),
+      log('010-01', 95, 80, { id: 'c', mode: 'review' }),
+    ];
+    const f = buildModel({ ...defaultState(), logs }, null, 'atplq').topics['010-01'].fresh!;
+    expect(f.pct).toBeGreaterThan(65);
+    expect(f.pct).toBeLessThan(80);
+    expect(buildModel({ ...defaultState(), logs }, null, 'freetas').topics['010-01'].fresh).toBeUndefined();
+  });
+
   it('says it is too early rather than at risk while little is seen and that little goes well', () => {
     expect(lbaForecast(defaultState(), ['010'], ready(88, 0.08))[0].outlook).toBe('early');
     expect(lbaForecast(defaultState(), ['010'], ready(60, 0.08))[0].outlook).toBe('risk');

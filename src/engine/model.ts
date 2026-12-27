@@ -42,6 +42,8 @@ export interface TopicModel {
   wrongOpen: number;
   /** Recent score: the last three practice days with a result, each question counting the same. */
   score: number | null;
+  /** How you do in this bank's questions of the topic at first sight (sets on unseen ones), the recent ones counting more. */
+  fresh?: { questions: number; pct: number };
   /** Factor on the gaps between reviews, from how long the topic stays with you (memory.ts); 1 when not set. */
   hold?: number;
 }
@@ -56,6 +58,9 @@ export interface Mock {
 
 /** From this many questions on a topic in a mock, they count as practice of it; fewer only add their wrong answers. */
 export const MOCK_PART = 5;
+
+/** First-sight answers fade as this many newer ones come in. */
+const FRESH_MEMORY = 80;
 
 export interface SubjectModel {
   code: SubjectCode;
@@ -315,6 +320,11 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
           const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
           addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * COVERAGE[log.mode]);
         }
+      }
+      if (counts && log.mode === 'unseen' && pct != null && per > 0) {
+        const old = m.fresh;
+        const kept = old ? old.questions * Math.exp(-per / FRESH_MEMORY) : 0;
+        m.fresh = { questions: kept + per, pct: ((old?.pct ?? 0) * kept + pct * per) / (kept + per) };
       }
       // practice history from every bank: reviews follow knowledge, not the bank
       if (log.mode === 'wrong') {
