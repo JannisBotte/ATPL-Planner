@@ -534,8 +534,8 @@ export default function Globe({ way, onChoose }: Props) {
             }
           }
           b.lineJoin = 'round';
-          b.strokeStyle = `rgba(255,255,255,${0.42 * strong})`;
-          b.lineWidth = Math.min(1.4, 0.6 + c.zoom * 0.12);
+          b.strokeStyle = `rgba(255,255,255,${0.26 * strong})`;
+          b.lineWidth = Math.min(1.1, 0.5 + c.zoom * 0.1);
           b.stroke();
           // the lines of the Earth, fine and dashed, below everything else
           b.beginPath();
@@ -547,8 +547,8 @@ export default function Globe({ way, onChoose }: Props) {
               on = p.seen;
             }
           }
-          b.setLineDash([5, 6]);
-          b.strokeStyle = `rgba(190,220,255,${0.4 * strong})`;
+          b.setLineDash([3, 7]);
+          b.strokeStyle = `rgba(190,220,255,${0.26 * strong})`;
           b.lineWidth = 1;
           b.stroke();
           b.setLineDash([]);
@@ -595,7 +595,7 @@ export default function Globe({ way, onChoose }: Props) {
         g.fill();
       }
       /** A name as a picture, with a dark edge so it can be read on any ground. */
-      const nameOf = (text: string, font: string, colour: string, edge = 'rgba(4,12,28,.8)', spacing = '0px'): Stamp => {
+      const nameOf = (text: string, font: string, colour: string, edge = 'rgba(6,18,40,.5)', spacing = '0px'): Stamp => {
         const id = [text, font, colour].join('|');
         const has = stamps.current.get(id);
         if (has) return has;
@@ -613,7 +613,7 @@ export default function Globe({ way, onChoose }: Props) {
         set();
         x.scale(full, full);
         x.lineJoin = 'round';
-        x.lineWidth = 3.2;
+        x.lineWidth = 2.6;
         x.strokeStyle = edge;
         x.strokeText(text, 5, 17);
         x.fillStyle = colour;
@@ -662,11 +662,8 @@ export default function Globe({ way, onChoose }: Props) {
         const on = !off && (sel || kind);
         const soft = thin * (x.late ? 1 : net);
         line(x.way);
-        g.strokeStyle = `rgba(150,205,255,${off ? 0.03 : on ? 0.22 * Math.min(1, thin * 4) : 0.13 * soft})`;
-        g.lineWidth = 4 + Math.min(4, x.times);
-        g.stroke();
-        g.strokeStyle = `rgba(205,232,255,${off ? 0.1 : on ? 0.95 * Math.min(1, thin * 4) : Math.min(0.9, 0.36 + x.times * 0.08) * soft})`;
-        g.lineWidth = 1 + Math.min(1.2, x.times * 0.15);
+        g.strokeStyle = `rgba(214,236,255,${off ? 0.05 : on ? 0.9 * Math.min(1, thin * 4) : x.late ? Math.min(0.75, 0.42 + x.times * 0.06) * thin : 0.3 * soft})`;
+        g.lineWidth = 1 + Math.min(0.8, x.times * 0.1);
         g.stroke();
       }
       if (replay == null)
@@ -686,7 +683,7 @@ export default function Globe({ way, onChoose }: Props) {
           g.globalAlpha = 1;
         }
 
-      // the airports: landed at, still to find (a ring), and the chosen one; then as many names as fit
+      // the airports: landed at, still to find (small and pale), and the chosen one; then as many names as fit
       const dots = ports
         .map(({ a, v }) => ({ a, ...at(v), been: visits.get(a.code) ?? 0 }))
         .filter((d) => d.seen && d.x > -8 && d.x < w + 8 && d.y > -22 && d.y < h + 8);
@@ -701,20 +698,20 @@ export default function Globe({ way, onChoose }: Props) {
         (labels.current.get(d.a.code)?.shown ? 0.5 : 0);
       dots.sort((p, q) => rank(q) - rank(p));
       for (const d of signs ? [] : [...dots].reverse()) {
+        // places still to find come with the first steps closer: from far away your own world stands clear
+        const faint = d.been || d.a === sel || stops.includes(d.a) || served.has(d.a) ? 1 : Math.max(0, Math.min(1, (c.zoom - 1.7) / 0.6));
+        if (!faint) continue;
         const gold = replay == null && stops.includes(d.a);
-        const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : c.zoom < 1.3 ? 2.2 : 3;
+        const s = HUB_CODES.includes(d.a.code) && d.been ? 4 : c.zoom < 1.3 ? 2 : 2.7;
         const big = d.a === sel ? s + 2 : s;
         if (d.been || gold) {
-          const light = lightOf(big, gold ? GOLD : '#fff', gold ? GOLD : '#9cd0ff', c.zoom < 1.3 && !gold ? 3 : 6);
+          const light = lightOf(big, gold ? GOLD : '#fff', gold ? GOLD : '#9cd0ff', gold ? 6 : 2);
           g.drawImage(light.pic, d.x - light.w / 2, d.y - light.h / 2, light.w, light.h);
         } else {
           g.beginPath();
-          g.arc(d.x, d.y, big, 0, 7);
-          g.fillStyle = 'rgba(8,20,40,.55)';
+          g.arc(d.x, d.y, d.a === sel ? big : 2, 0, 7);
+          g.fillStyle = `rgba(226,238,252,${(d.a === sel ? 0.95 : 0.55) * faint})`;
           g.fill();
-          g.strokeStyle = 'rgba(255,255,255,.75)';
-          g.lineWidth = 1.2;
-          g.stroke();
         }
         if (d.a === sel) {
           g.beginPath();
@@ -764,18 +761,18 @@ export default function Globe({ way, onChoose }: Props) {
         }
       for (const d of signs ? [] : dots) {
         const main = rank(d) >= 1e4;
-        if (!main && c.zoom < (d.been ? 1.15 : 2)) continue;
+        if (!main && c.zoom < (d.been ? 1.3 : 3)) continue;
         // from closer by the towns have their own names
         const text = c.zoom > 26 ? d.a.code : d.a.city;
         const stamp = nameOf(
           text,
           `${main ? 650 : 500} 13px Inter, system-ui, sans-serif`,
-          d.been || main ? '#fff' : 'rgba(255,255,255,.74)',
+          d.been || main ? '#fff' : 'rgba(236,243,252,.72)',
         );
         const wide = stamp.wide;
         const x = Math.max(wide / 2 + 6, Math.min(w - wide / 2 - 6, d.x));
         const y = d.y + 18;
-        if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 6 && Math.abs(t.y - y) < 17)) continue;
+        if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 12 && Math.abs(t.y - y) < 21)) continue;
         taken.push({ x, y, w: wide });
         put(d.a.code, vecOf(d.a), x - wide / 2 - d.x, 18, stamp);
       }
@@ -783,20 +780,20 @@ export default function Globe({ way, onChoose }: Props) {
       // countries and seas, where there is room between the airports
       if (c.zoom > 1.25 && c.zoom < 60) {
         for (const x of names.current) {
-          if (c.zoom < [0, 1.25, 1.6, 2.2, 3, 4.2, 7.5][x.rank]) continue;
+          if (c.zoom < [0, 1.6, 2, 2.8, 3.8, 5.5, 9][x.rank]) continue;
           const p = at(x.v);
           if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
           const stamp = x.water
-            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(170,208,255,.9)', 'rgba(4,18,44,.5)', '0.06em')
+            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(176,212,250,.7)', 'rgba(6,24,54,.3)', '0.06em')
             : nameOf(
                 x.name.toUpperCase(),
-                `600 ${x.rank <= 2 ? 13 : 12}px Inter, system-ui, sans-serif`,
-                'rgba(255,244,214,.92)',
-                'rgba(4,12,28,.6)',
-                '0.12em',
+                `600 ${x.rank <= 2 ? 12 : 11}px Inter, system-ui, sans-serif`,
+                'rgba(255,255,255,.62)',
+                'rgba(6,18,40,.35)',
+                '0.16em',
               );
           const wide = stamp.wide;
-          if (taken.some((t) => Math.abs(t.x - p.x) < (t.w + wide) / 2 + 8 && Math.abs(t.y - p.y) < 18)) continue;
+          if (taken.some((t) => Math.abs(t.x - p.x) < (t.w + wide) / 2 + 14 && Math.abs(t.y - p.y) < 24)) continue;
           taken.push({ x: p.x, y: p.y, w: wide });
           put(`=${x.name}`, x.v, -wide / 2, 0, stamp);
         }
@@ -824,10 +821,10 @@ export default function Globe({ way, onChoose }: Props) {
       // other cities, smaller, once you come closer
       if (c.zoom > 2.4) {
         for (const x of cities.current) {
-          if (c.zoom < [0, 2.4, 3.2, 4.4, 6, 16, 26][x.rank]) break;
+          if (c.zoom < [0, 3.4, 4.4, 6, 8, 16, 26][x.rank]) break;
           const p = at(x.v);
           if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
-          const stamp = nameOf(x.name, '500 11.5px Inter, system-ui, sans-serif', 'rgba(236,242,250,.86)');
+          const stamp = nameOf(x.name, '500 11.5px Inter, system-ui, sans-serif', 'rgba(236,242,250,.7)');
           const wide = stamp.wide + 9;
           const mid = p.x + wide / 2 - 3;
           if (taken.some((t) => Math.abs(t.x - mid) < (t.w + wide) / 2 + 14 && Math.abs(t.y - p.y) < 26)) continue;
@@ -858,7 +855,7 @@ export default function Globe({ way, onChoose }: Props) {
       // how far things are: a bar of a round number of nautical miles; one is a minute of arc
       if (c.zoom > 1.6) {
         const nm = (r * Math.PI) / 180 / 60;
-        const most = 120 / nm;
+        const most = (cov.now ? 84 : 120) / nm;
         const ten = 10 ** Math.floor(Math.log10(most));
         const far = [5, 2, 1].map((x) => x * ten).find((x) => x <= most)!;
         const [x, y] = [w - (cov.now ? 76 : 16), h - cov.now - 18];
@@ -917,7 +914,7 @@ export default function Globe({ way, onChoose }: Props) {
           const seen = (x: Vec): Vec => [dot(x, view.right), dot(x, view.up), dot(x, view.out)];
           const mine: Pose = { nose: seen(pose.nose), left: seen(pose.left), top: seen(pose.top) };
           const sun = vecOf(sunAt(new Date()));
-          const night = Math.max(0, Math.min(1, 0.4 - dot(unit(v), sun) * 5));
+          const night = Math.max(0, Math.min(1, 0.4 - dot(unit(v), sun) * 5)) * 0.45;
           // a small one far away, larger the closer you are; the larger types a little larger
           const near = on ? 1 : Math.max(0, Math.min(1, Math.log(c.zoom) / 3));
           const s = (46 + (on ? 84 : 44) * near) * (type.length / 37.57) ** 0.4;
@@ -943,7 +940,7 @@ export default function Globe({ way, onChoose }: Props) {
             g.fill();
           }
           // in the dark: red on the left, green on the right, white at the tail, and the beacon
-          if (night > 0.3) {
+          if (night > 0.3 && s > 64) {
             const light = (x: number, y: number, z: number, colour: string, size: number) => {
               const [q, r_] = [0, 1].map((i) => ((mine.nose[i] * x + mine.left[i] * y + mine.top[i] * z) / metres) * s);
               const [cx, cy] = [p.x + q, p.y - r_];
