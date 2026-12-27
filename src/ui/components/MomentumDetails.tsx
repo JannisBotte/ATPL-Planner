@@ -1,9 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtDate } from '../../domain/dates';
-import { SAFE_MARK, SUBJECT } from '../../domain/syllabus';
 import type { DayPlan, ISODate } from '../../domain/types';
-import { READY_SEEN } from '../../engine/insights';
 import { RANKS, type Badge, type BadgeKind, type ChainDay, type Goal, type Rank } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
@@ -15,7 +13,7 @@ import Icon, { type IconName } from './Icon';
 const Globe = lazy(() => import('./Globe'));
 
 const n = (x: number) => x.toLocaleString('en-GB');
-const BADGE_ICON: Record<BadgeKind, IconName> = { rank: 'wings', run: 'plane', days: 'calendar', clean: 'check' };
+const BADGE_ICON: Record<BadgeKind, IconName> = { rank: 'wings', run: 'plane', days: 'calendar', questions: 'today', clean: 'check' };
 const SHOWN = 6;
 
 function dayTip(d: ChainDay): string {
@@ -49,7 +47,7 @@ function Ladder({ rank }: { rank: Rank }) {
               {state === 'next' && <i style={{ height: `${Math.max(6, rank.progress * 100)}%` }} />}
             </span>
             <b>{r.name}</b>
-            <span className="sm mut">{state === 'now' ? 'You are here' : r.at}</span>
+            <span className="sm mut">{state === 'now' ? 'You are here' : n(r.at)}</span>
           </li>
         );
       })}
@@ -137,10 +135,13 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
         )}
       </p>
     );
-  const { rank, nearest, weeks, run, best, all, goals, way } = data;
+  const { rank, ahead, weeks, run, best, all, goals, way } = data;
   const week = weeks[weeks.length - 1];
   const today = week.find((d) => d.date === date);
   const pct = rank.progress * 100;
+  const span = rank.next ? rank.next.at - RANKS[rank.level - 1].at : 1;
+  const aheadPct = Math.min(100 - pct, (ahead / span) * 100);
+  const promoted = !!rank.next && ahead >= rank.next.left;
   return (
     <div className="logbook">
       {(way.today || way.legs.length > 0) && (
@@ -169,22 +170,14 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
         <span className="mo-way">
           <span className="mo-bar" aria-hidden="true">
             <i style={{ width: `${pct}%` }} />
+            <i className="ahead" style={{ width: `${aheadPct}%` }} />
           </span>
           <small>
             {rank.next ? (
               <>
-                <b>{rank.next.left}</b> {rank.next.left === 1 ? 'stamp' : 'stamps'} to {rank.next.name}
-                {nearest && (
-                  <span className="mo-plus">
-                    {' '}
-                    · closest: {SUBJECT[nearest.code].name},{' '}
-                    {[
-                      nearest.coverage < READY_SEEN && `${Math.round(nearest.coverage * 100)} % seen, needs ${READY_SEEN * 100}`,
-                      nearest.score < SAFE_MARK && `${Math.floor(nearest.score)} % right, needs ${SAFE_MARK}`,
-                    ]
-                      .filter(Boolean)
-                      .join('; ')}
-                  </span>
+                <b>{n(rank.next.left)}</b> questions to {rank.next.name}
+                {ahead > 0 && (
+                  <span className="mo-plus">{promoted ? ' · today’s sets take you there' : ` · today’s sets add ${n(ahead)}`}</span>
                 )}
               </>
             ) : (
@@ -240,7 +233,7 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
       <details className="card climb">
         <summary>
           <h2>All ranks</h2>
-          <span className="sm mut">by the stamps in your licence, {rank.stamps} of 39</span>
+          <span className="sm mut">{n(rank.questions)} questions answered</span>
         </summary>
         <Ladder rank={rank} />
       </details>

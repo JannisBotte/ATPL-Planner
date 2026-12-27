@@ -58,8 +58,7 @@ export default function Licence() {
         ))}
         <li className="lic-key sm mut">
           <span>
-            A progress test, being exam-ready and the LBA stamp a subject, and stamps make your rank. Scores go under{' '}
-            <Link to="/exams">Exams</Link>.
+            Stamps for a progress test, for being exam-ready and for the LBA. Scores go under <Link to="/exams">Exams</Link>.
           </span>
         </li>
       </ul>

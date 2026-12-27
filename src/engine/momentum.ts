@@ -4,7 +4,6 @@
  */
 import { addDays, weekday } from '../domain/dates';
 import type { ISODate, PlannerState, ResultLog } from '../domain/types';
-import { stampsOf } from './licence';
 import { doneIds } from './setDone';
 
 /** study: a result that day; rest: a rest day; missed: a study day without a result; open: today, nothing yet. */
@@ -89,47 +88,47 @@ export function longestRun(state: PlannerState, date: ISODate): number {
   return best;
 }
 
-/** On the way to the captain's seat, by what you master: the stamps in your licence, up to three for each subject. */
+/** On the way to the captain's seat, by questions answered. */
 export const RANKS: { name: string; at: number }[] = [
   { name: 'Cadet', at: 0 },
-  { name: 'Student pilot', at: 1 },
-  { name: 'First solo', at: 3 },
-  { name: 'Cross-country', at: 6 },
-  { name: 'Night rating', at: 9 },
-  { name: 'Instrument rated', at: 13 },
-  { name: 'Multi-engine', at: 17 },
-  { name: 'Second officer', at: 22 },
-  { name: 'First officer', at: 27 },
-  { name: 'Senior first officer', at: 33 },
-  { name: 'Captain', at: 39 },
+  { name: 'Student pilot', at: 500 },
+  { name: 'First solo', at: 1500 },
+  { name: 'Cross-country', at: 3000 },
+  { name: 'Night rating', at: 5000 },
+  { name: 'Instrument rated', at: 8000 },
+  { name: 'Multi-engine', at: 12000 },
+  { name: 'Second officer', at: 17000 },
+  { name: 'First officer', at: 25000 },
+  { name: 'Senior first officer', at: 35000 },
+  { name: 'Captain', at: 50000 },
 ];
 
 export interface Rank {
   name: string;
   /** 1 for the first rank. */
   level: number;
-  /** Stamps you have. */
-  stamps: number;
+  questions: number;
   next: { name: string; at: number; left: number } | null;
   /** Way from this rank to the next, 0..1 (1 at the top). */
   progress: number;
 }
 
-export function rankOf(state: PlannerState, stamps = stampsOf(state).reduce((a, s) => a + s.worth, 0)): Rank {
+export function rankOf(state: PlannerState): Rank {
+  const questions = counted(state).reduce((a, l) => a + l.questions, 0);
   let i = 0;
-  while (i + 1 < RANKS.length && stamps >= RANKS[i + 1].at) i++;
+  while (i + 1 < RANKS.length && questions >= RANKS[i + 1].at) i++;
   const cur = RANKS[i];
   const nx = RANKS[i + 1];
   return {
     name: cur.name,
     level: i + 1,
-    stamps,
-    next: nx ? { name: nx.name, at: nx.at, left: nx.at - stamps } : null,
-    progress: nx ? (stamps - cur.at) / (nx.at - cur.at) : 1,
+    questions,
+    next: nx ? { name: nx.name, at: nx.at, left: nx.at - questions } : null,
+    progress: nx ? (questions - cur.at) / (nx.at - cur.at) : 1,
   };
 }
 
-export type BadgeKind = 'run' | 'days' | 'clean' | 'rank';
+export type BadgeKind = 'questions' | 'run' | 'days' | 'clean' | 'rank';
 export interface Badge {
   id: string;
   kind: BadgeKind;
@@ -139,9 +138,11 @@ export interface Badge {
   date: ISODate;
 }
 
+const QUESTION_MARKS = [100, 1000, 2500, 5000, 10000, 25000, 50000];
 const RUN_MARKS = [3, 7, 14, 30, 60];
 const DAY_MARKS = [10, 25, 50, 100, 150];
 const CLEAN_MARKS = [1, 10, 25, 50];
+const n = (x: number) => x.toLocaleString('en-GB');
 
 /** Every badge reached up to `date`, in the order they came. */
 export function badges(state: PlannerState, date: ISODate): Badge[] {
@@ -150,17 +151,25 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
   const dates = [...days.keys()].sort();
   const out: Badge[] = [];
   const got = (b: Badge) => out.push(b);
+  let total = 0;
   let studyDays = 0;
   let run = 0;
   let clean = 0;
   let prev: ISODate | null = null;
   for (const d of dates) {
+    const before = total;
+    total += days.get(d)!;
     studyDays++;
     // the run goes on over rest days in between
     let gap = false;
     if (prev) for (let x = addDays(prev, 1); x < d; x = addDays(x, 1)) if (!isRest(state, x)) gap = true;
     run = prev && !gap ? run + 1 : 1;
     prev = d;
+    for (const m of QUESTION_MARKS)
+      if (before < m && total >= m)
+        got({ id: `q${m}`, kind: 'questions', title: `${n(m)} questions`, text: `${n(m)} questions answered.`, date: d });
+    for (const r of RANKS.slice(1))
+      if (before < r.at && total >= r.at) got({ id: `rank-${r.at}`, kind: 'rank', title: r.name, text: `New rank: ${r.name}.`, date: d });
     if (RUN_MARKS.includes(run) && !out.some((b) => b.id === `run${run}`))
       got({ id: `run${run}`, kind: 'run', title: `${run} days in a row`, text: `${run} study days in a row.`, date: d });
     if (DAY_MARKS.includes(studyDays))
@@ -178,14 +187,7 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
         });
     }
   }
-  let stamps = 0;
-  for (const s of stampsOf(state).filter((x) => x.date <= date)) {
-    stamps += s.worth;
-    for (const r of RANKS.slice(1))
-      if (stamps >= r.at && stamps - s.worth < r.at)
-        got({ id: `rank-of-${r.at}`, kind: 'rank', title: r.name, text: `New rank: ${r.name}.`, date: s.date });
-  }
-  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  return out;
 }
 
 /** Days with every planned set done, up to `date`. */
@@ -209,11 +211,14 @@ export interface Goal {
 /** The next badge of each kind still ahead, with how far there is to go. */
 export function nextGoals(state: PlannerState, date: ISODate): Goal[] {
   const logs = counted(state).filter((l) => l.date <= date);
+  const total = logs.reduce((a, l) => a + l.questions, 0);
   const studyDays = new Set(logs.map((l) => l.date)).size;
   const run = currentRun(state, date);
   const best = longestRun(state, date);
   const full = fullDays(state, date);
   const out: Goal[] = [];
+  const q = QUESTION_MARKS.find((m) => m > total);
+  if (q) out.push({ kind: 'questions', title: `${n(q)} questions`, left: `${n(q - total)} to go`, have: total, need: q });
   const r = RUN_MARKS.find((m) => m > Math.max(run, best));
   if (r)
     out.push({ kind: 'run', title: `${r} days in a row`, left: `${r - run} more ${r - run === 1 ? 'day' : 'days'}`, have: run, need: r });
