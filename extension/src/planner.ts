@@ -2,16 +2,21 @@
  * Runs on the planner page: hands the pending payloads to the page and clears them once the page confirms.
  */
 import { FETCH_TYPE, MESSAGE_TYPE, PREPARE_TYPE, type FetchRequest, type PrepareRequest, type SyncMessage } from '../../src/shared/schema';
+import type { Bank } from '../../src/domain/types';
 import { clearPending, getPending, lastChecked } from './storage';
 
 /** Built as the Safari user script (extension/safari.mjs), not as the extension. */
 declare const __SAFARI__: boolean | undefined;
 const safari = typeof __SAFARI__ !== 'undefined' && !!__SAFARI__;
 
+/** What the page was given last, per bank, by the time it was read. */
+let sent: Partial<Record<Bank, string>> = {};
+
 async function send() {
   const pending = await getPending();
   const payloads = Object.values(pending).filter(Boolean);
   if (!payloads.length) return;
+  sent = Object.fromEntries(payloads.map((p) => [p!.source, p!.capturedAt]));
   const msg: SyncMessage = { type: MESSAGE_TYPE, payloads: payloads as SyncMessage['payloads'] };
   window.postMessage(msg, location.origin);
 }
@@ -29,7 +34,7 @@ window.addEventListener('message', (ev) => {
     void hello();
     void send();
   }
-  if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending();
+  if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending(sent);
   if (ev.data.type === MESSAGE_TYPE + '/refresh') {
     chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number; woken?: number }) => {
       void chrome.runtime.lastError;

@@ -11,7 +11,7 @@ export async function getPending(): Promise<Partial<Record<Bank, SyncPayload>>> 
 }
 
 /** Merges new rows into the pending payload of a source (newer rows replace older ones by id). */
-export async function queue(p: SyncPayload) {
+export async function queue(p: SyncPayload, again = false) {
   const all = await getPending();
   const old = all[p.source];
   const rows = new Map((old?.stats ?? []).map((r) => [r.id, r]));
@@ -24,10 +24,19 @@ export async function queue(p: SyncPayload) {
     attempts: mergeAttempts(old?.attempts, p.attempts),
   };
   await chrome.storage.local.set({ [KEY]: all, lastCapture: { ...(await lastCapture()), [p.source]: p.capturedAt } });
+  if (again) return;
+  // ATPLQ and FreeTAS save at the same moment ("Update now" asks both): the later one wrote without this one's figures
+  const other: Bank = p.source === 'atplq' ? 'freetas' : 'atplq';
+  await new Promise((r) => setTimeout(r, 300));
+  const now = await getPending();
+  if (!now[p.source] && now[other] && now[other]!.capturedAt !== all[other]?.capturedAt) await queue(p, true);
 }
 
-export async function clearPending() {
-  await chrome.storage.local.set({ [KEY]: {} });
+/** Takes out what the planner confirmed; figures that came in after they were sent stay for the next time. */
+export async function clearPending(sent: Partial<Record<Bank, string>>) {
+  const all = await getPending();
+  for (const b of Object.keys(all) as Bank[]) if (all[b]?.capturedAt === sent[b]) delete all[b];
+  await chrome.storage.local.set({ [KEY]: all });
 }
 
 export async function lastCapture(): Promise<Partial<Record<Bank, string>>> {

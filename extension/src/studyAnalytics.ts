@@ -40,6 +40,9 @@ export function analyticsPanel(doc: Document): HTMLElement | null {
 /** The test's id from the address, e.g. /study/53870156. */
 export const studyIdOf = (path: string) => /\/(?:study|exam|test)\/(\d{4,})\b/i.exec(path)?.[1] ?? null;
 
+/** A test on this page that still has questions to answer: nothing leads away from it by itself. */
+export const inOpenTest = (path: string, words: string) => !!studyIdOf(path) && !/\b100\s*%\s*answered\b/i.test(words);
+
 /** The panel's rows, by EASA id. Each topic or subtopic once, as it shows. */
 export function readPanel(panel: Element): StudyBreakdown['rows'] {
   const out = new Map<string, StudyBreakdown['rows'][number]>();
