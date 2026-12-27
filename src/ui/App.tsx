@@ -3,7 +3,7 @@ import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react
 import { useTopOfPage } from './hooks';
 import { useChoices, useFolds, useMark } from './motion';
 import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
-import { usePending, useStore } from '../store/useStore';
+import { followOtherTabs, usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
 import Icon from './components/Icon';
 import { DAILY, isSetupPage } from './pages';
@@ -207,6 +207,7 @@ export default function App() {
   useChoices();
   usePreload();
   useEffect(() => startAutoSync(), []);
+  useEffect(() => followOtherTabs(), []);
   useEffect(() => startAccountIfUsed(), []);
   // a renewed push subscription goes to the gist, so reminders keep arriving
   useEffect(() => {

@@ -1,8 +1,8 @@
 /** Shared bits of the account UI: running an account action with its message, and signing out. */
 import { useState } from 'react';
-import { useStore } from '../store/useStore';
+import { usePending, useStore } from '../store/useStore';
 import { setDataOwner } from '../sync/accountSync';
-import { syncNow } from '../sync/autoSync';
+import { syncNow, useSyncStatus } from '../sync/autoSync';
 
 export type AccountApi = typeof import('../sync/firebase');
 
@@ -34,9 +34,13 @@ export function useAccountRun() {
 export async function signOutHere(a: AccountApi): Promise<string> {
   const wipe = confirm('Sign out. Also remove your data from this browser? (OK: remove it, for a shared computer. Cancel: keep it here.)');
   await syncNow();
+  // what has not reached the account yet would be gone for good
+  if (wipe && useSyncStatus.getState().state !== 'ok')
+    throw new Error('The last sync did not work, so your data stays here for now. Try again when you are online.');
   await a.signOutAccount();
   if (wipe) {
     useStore.getState().reset();
+    usePending.getState().clear();
     setDataOwner(null);
   }
   return wipe ? 'Signed out, and your data was removed from this browser.' : 'Signed out. Your data stays in this browser.';

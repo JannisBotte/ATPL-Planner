@@ -16,7 +16,7 @@ export default function AccountChip() {
   const user = useAccount((s) => s.user);
   const nick = useStore((s) => s.settings.name);
   const status = useSyncStatus();
-  const { run } = useAccountRun();
+  const { run, err, busy } = useAccountRun();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -108,9 +108,14 @@ export default function AccountChip() {
           <Link to="/guide" className="btn" onClick={close}>
             <Icon name="guide" /> Guide
           </Link>
-          <button type="button" onClick={() => (close(), void run(signOutHere))}>
+          <button type="button" disabled={busy} onClick={() => void run(signOutHere)}>
             <Icon name="right" /> Sign out
           </button>
+          {err && (
+            <p className="sm bad" role="alert">
+              {err}
+            </p>
+          )}
         </div>
       )}
     </div>

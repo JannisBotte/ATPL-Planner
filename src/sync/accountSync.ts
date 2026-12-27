@@ -36,8 +36,12 @@ export const setDataOwner = (uid: string | null) => (uid ? localStorage.setItem(
 
 export interface CloudStore {
   read(): Promise<CloudDoc | null>;
-  write(doc: CloudDoc): Promise<void>;
+  /** Writes the copy only if the account still holds the one written at `seen` (none: no copy yet); false when another device was faster. */
+  write(doc: CloudDoc, seen: string | undefined): Promise<boolean>;
 }
+
+/** Rounds tried when another device writes in between; then the next sync goes on. */
+const TRIES = 4;
 
 export interface AccountRound {
   cfg: AccountConfig;
@@ -48,7 +52,8 @@ export interface AccountRound {
 
 /**
  * One round. `adopt`: this browser's data belongs to someone else (another account used it last), so the
- * account's copy replaces it instead of being merged with it.
+ * account's copy replaces it instead of being merged with it. When another device writes between reading and writing,
+ * the round starts over with its copy, so neither overwrites the other.
  */
 export async function accountRound(
   cfgIn: AccountConfig,
@@ -56,26 +61,31 @@ export async function accountRound(
   current: () => PlannerState,
   adopt = false,
 ): Promise<AccountRound> {
-  const doc = await store.read();
-  const now = new Date().toISOString();
-  const local = current();
-  if (!adopt && doc && doc.writtenAt === cfgIn.seenWrittenAt && local.updatedAt === cfgIn.syncedUpdatedAt)
-    return { cfg: { ...cfgIn, syncedAt: now }, state: null, pushed: false };
+  for (let left = TRIES; ; left--) {
+    const doc = await store.read();
+    const now = new Date().toISOString();
+    const local = current();
+    if (!adopt && doc && doc.writtenAt === cfgIn.seenWrittenAt && local.updatedAt === cfgIn.syncedUpdatedAt)
+      return { cfg: { ...cfgIn, syncedAt: now }, state: null, pushed: false };
 
-  const remote = doc ? await unpackState(doc) : null;
-  const base = adopt ? (remote ?? defaultState()) : local;
-  const merged = remote && !adopt ? mergeStates(local, remote) : base;
-  let seen = doc?.writtenAt;
-  let pushed = false;
-  if (!remote || !sameData(merged, remote)) {
-    const out = await packState(merged);
-    await store.write(out);
-    seen = out.writtenAt;
-    pushed = true;
+    const remote = doc ? await unpackState(doc) : null;
+    const base = adopt ? (remote ?? defaultState()) : local;
+    const merged = remote && !adopt ? mergeStates(local, remote) : base;
+    let seen = doc?.writtenAt;
+    let pushed = false;
+    if (!remote || !sameData(merged, remote)) {
+      const out = await packState(merged);
+      if (!(await store.write(out, seen))) {
+        if (left > 1) continue;
+        throw new Error('Another device is syncing at the same time: it goes on in a few minutes.');
+      }
+      seen = out.writtenAt;
+      pushed = true;
+    }
+    return {
+      cfg: { ...cfgIn, syncedAt: now, syncedUpdatedAt: merged.updatedAt, seenWrittenAt: seen },
+      state: sameData(local, merged) ? null : merged,
+      pushed,
+    };
   }
-  return {
-    cfg: { ...cfgIn, syncedAt: now, syncedUpdatedAt: merged.updatedAt, seenWrittenAt: seen },
-    state: sameData(local, merged) ? null : merged,
-    pushed,
-  };
 }

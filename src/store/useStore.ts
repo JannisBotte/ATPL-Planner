@@ -101,6 +101,8 @@ const pick = (s: Store): PlannerState => ({
   ...(s.changed ? { changed: s.changed } : {}),
 });
 export const snapshot = pick;
+/** The parts not every copy has: taken out when a copy replaces the data, or those of the one before would stay. */
+const NONE = { historyFrom: undefined, notes: undefined, lessonTopics: undefined, changed: undefined };
 
 /** Future plans are recalculated from the data; past and today's plans stay as they were fixed. */
 const dropFuturePlans = (plans: PlannerState['plans']) => Object.fromEntries(Object.entries(plans).filter(([d]) => d <= today()));
@@ -273,10 +275,10 @@ export const useStore = create<Store>()(
         },
         applyExtension: (p) => set((s) => ({ ...applySync(pick(s), p, today()), ...stamp() })),
         acceptProposal: (p, c) => set((s) => ({ ...acceptSync(pick(s), p, c), ...stamp() })),
-        replaceAll: (state) => rawSet({ ...state }),
-        restore: (text) => set({ ...importState(text), changed: undefined, ...stamp() }),
+        replaceAll: (state) => rawSet({ ...NONE, ...state }),
+        restore: (text) => set({ ...NONE, ...importState(text), changed: undefined, ...stamp() }),
         // this device starts like a new one: with sync on, the data of your other devices comes back
-        reset: () => rawSet({ ...defaultState(), changed: undefined }),
+        reset: () => rawSet({ ...NONE, ...defaultState() }),
       };
     },
     {
@@ -284,6 +286,7 @@ export const useStore = create<Store>()(
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: pick,
+      merge: (saved, now) => ({ ...now, ...NONE, ...(saved as PlannerState) }),
     },
   ),
 );
@@ -331,3 +334,17 @@ export const usePending = create<PendingStore>()(
     },
   ),
 );
+
+/**
+ * Another tab of the planner saved something: this one takes it over, or its next change would write the older data back.
+ * Everything a tab changes is saved at once, so there is nothing of its own to lose. Returns a function that stops it.
+ */
+export function followOtherTabs(): () => void {
+  const on = (e: StorageEvent) => {
+    if (e.newValue == null) return;
+    if (e.key === useStore.persist.getOptions().name) void useStore.persist.rehydrate();
+    if (e.key === usePending.persist.getOptions().name) void usePending.persist.rehydrate();
+  };
+  window.addEventListener('storage', on);
+  return () => window.removeEventListener('storage', on);
+}
