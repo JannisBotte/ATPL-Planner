@@ -1,5 +1,4 @@
 import { look, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
-import clouds from './clouds.webp';
 import day from './day.webp';
 import fields from './fields';
 import lights from './lights.webp';
@@ -69,7 +68,7 @@ in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 const fragment = (slots: number, near: number) => `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 uniform vec2 mid; uniform float r, dpr, ready, close; uniform vec3 right, up, front, sun;
-uniform sampler2D day, lights, clouds; uniform float sky; uniform sampler2DArray sharp;
+uniform sampler2D day, lights; uniform sampler2DArray sharp;
 uniform int slot[${COLS * ROWS}]; uniform float shown[${slots}];
 // the satellite pictures: how many, coarse ones first, each with its place, edges and how far it has faded in
 uniform sampler2DArray near; uniform int many; uniform vec4 box[${near}]; uniform vec4 rim[${near}]; uniform vec2 which[${near}];
@@ -80,8 +79,8 @@ float hash(vec3 p) { p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz
 // a sky that turns with the Earth
 vec3 stars(vec3 dir) {
   vec3 p = dir * 70.; vec3 id = floor(p); float h = hash(id);
-  if (h < .94) return vec3(0.);
-  float glow = smoothstep(.2, 0., length(fract(p) - .5)) * (.25 + .75 * hash(id + 7.));
+  if (h < .975) return vec3(0.);
+  float glow = smoothstep(.16, 0., length(fract(p) - .5)) * (.12 + .5 * hash(id + 7.));
   return glow * mix(vec3(.75, .86, 1.), vec3(1., .9, .78), hash(id + 3.));
 }
 void main() {
@@ -89,11 +88,10 @@ void main() {
   float d = length(q);
   vec3 air = vec3(.30, .58, 1.);
   float inside = 1. - smoothstep(1. - 1.5 / r, 1. + .5 / r, d);
-  // the thin blue line around the ball, brighter towards the sun
-  vec3 edge = normalize(right * q.x + up * q.y);
-  float lit = smoothstep(-.5, .6, dot(edge, sun));
+  // the air around the ball: a fine bright line and a soft glow, a little stronger where the light comes from
+  float lit = smoothstep(-1.2, 1.2, dot(vec2(-.45, .7), q));
   float out1 = max(d - 1., 0.);
-  float halo = (exp(-out1 * 60.) * .55 + exp(-out1 * 13.) * .45) * (.16 + .7 * lit);
+  float halo = exp(-out1 * 70.) * (.35 + .4 * lit) + exp(-out1 * 11.) * (.10 + .22 * lit);
   if (inside == 0.) {
     vec3 dir = normalize(right * (gl_FragCoord.x - mid.x) + up * (gl_FragCoord.y - mid.y) - front * dpr * 900.);
     vec3 s = stars(dir) * (1. - halo);
@@ -130,29 +128,29 @@ void main() {
       land = mix(land, textureGrad(near, vec3(k, which[i].x), ox * size, oy * size).rgb, which[i].y * e.x * e.y * e.z * e.w);
     }
   }
-  // clouds, only from far away: over them the light, under them a soft shadow
-  float cloud = 0.;
-  if (sky > 0.) {
-    vec2 drift = vec2(.04, 0.);
-    cloud = textureGrad(clouds, vec2(u, v) + drift, dx, dy).r * sky;
-    vec2 away = vec2(dot(sun, vec3(-n.y, n.x, 0.)), dot(sun, vec3(n.x * n.z, n.y * n.z, n.z * n.z - 1.))) * .003;
-    land *= 1. - .38 * sky * textureGrad(clouds, vec2(u, v) + drift + away, dx, dy).r;
-  }
   float city = textureGrad(lights, vec2(u, v), dx, dy).r;
-  float water = smoothstep(.02, .16, land.b - land.r);
-  float s = dot(n, sun);
-  float light = smoothstep(-.12, .22, s);
-  vec3 byDay = land * mix(.66 + .58 * max(s, 0.), 1.08, low * .8);
-  byDay = mix(byDay, vec3(.96, .97, 1.) * (.62 + .42 * max(s, 0.)), cloud);
-  byDay += (1. - cloud) * (1. - low) * water * pow(max(dot(reflect(-sun, n), front), 0.), 24.) * vec3(.38, .36, .30);
-  // dusk: a warm band where the sun is low
-  byDay *= mix(vec3(1.), vec3(1.16, .96, .82), smoothstep(.3, .02, s) * .8);
-  // from close by the ground can be made out at night too
-  vec3 byNight = land * mix(mix(vec3(.30, .38, .56), vec3(.42, .50, .68), close), vec3(.60, .66, .80), low) + vec3(.008, .016, .035) + city * vec3(1., .76, .42) * (1. - .6 * cloud) * glow;
-  byNight = mix(byNight, vec3(.20, .25, .36), cloud * .5);
-  vec3 c = mix(byNight, byDay, light);
-  c = mix(vec3(.05, .13, .27) * (.4 + .6 * light), c, ready);
-  c = mix(c, air * (.25 + .75 * light), pow(1. - z, 3.) * .62 * (1. - .5 * close));
+  float far = 1. - low;
+  // the sea: one calm blue, lighter over the shallows, instead of every ridge on its floor
+  float water = smoothstep(.0, .10, land.b - max(land.r, land.g * .82));
+  // seen blurred, so the coasts get a soft light seam and the ridges go
+  vec2 wide = vec2(max(length(dx), .0035), 0.);
+  vec3 around = textureGrad(day, vec2(u, v), wide, wide.yx * 2.).rgb;
+  float deep = smoothstep(.06, .40, dot(around, vec3(.25, .45, .3)));
+  vec3 sea = mix(vec3(.040, .165, .340), vec3(.130, .400, .590), deep);
+  // the land: lighter in the shadows, its colours a little closer together
+  vec3 soft = pow(land, vec3(.80));
+  soft = mix(vec3(dot(soft, vec3(.3, .59, .11))), soft, 1.08) * vec3(.99, 1., .95);
+  vec3 ground = mix(land, mix(soft, sea, water), .88 * far);
+  // the light comes from over your left shoulder, so the ball is round and no part of it is lost in the dark
+  float shape = max(dot(vec3(q, z), normalize(vec3(-.42, .52, .85))), 0.);
+  vec3 c = ground * mix(.56 + .52 * shape, 1.05, max(low, close * .7));
+  c += far * (1. - close) * water * pow(shape, 26.) * vec3(.10, .13, .16);
+  // where it is night now: a blue veil and the lights of the towns
+  float night = 1. - smoothstep(-.20, .16, dot(n, sun));
+  vec3 veil = c * mix(vec3(.52, .62, .80), vec3(.64, .70, .84), low) + vec3(.004, .010, .030);
+  c = mix(c, veil + pow(city, 1.25) * vec3(1., .80, .50) * glow * 1.1, night);
+  c = mix(vec3(.05, .15, .31) * (.5 + .6 * shape), c, ready);
+  c = mix(c, air * (.55 + .45 * lit), pow(1. - z, 3.2) * .60 * (1. - .6 * close));
   color = vec4(mix(air * halo, c, inside), mix(halo, 1., inside));
 }`;
 
@@ -191,7 +189,6 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
   const at = (name: string) => gl.getUniformLocation(program, name);
   const where = Object.fromEntries(
     [
-      'sky',
       'mid',
       'r',
       'dpr',
@@ -224,11 +221,8 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
     };
     img.src = url;
   };
-  let cloudy = 0;
-  [day, lights, clouds].forEach((url, i) => {
-    // the third place is the sharp pieces'
-    const unit = i === 2 ? 3 : i;
-    gl.uniform1i(at(['day', 'lights', 'clouds'][i]), unit);
+  [day, lights].forEach((url, unit) => {
+    gl.uniform1i(at(['day', 'lights'][unit]), unit);
     gl.activeTexture(gl.TEXTURE0 + unit);
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -238,21 +232,20 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       gl.bindTexture(gl.TEXTURE_2D, t);
       // on a phone, or where the chip takes no larger picture, the lights at half their size
       let from: TexImageSource = img;
-      if (i === 1 && (phone || gl.getParameter(gl.MAX_TEXTURE_SIZE) < img.width)) {
+      if (unit && (phone || gl.getParameter(gl.MAX_TEXTURE_SIZE) < img.width)) {
         const c = document.createElement('canvas');
         [c.width, c.height] = [img.width / 2, img.height / 2];
         c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
         from = c;
       }
-      if (i) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, from);
+      if (unit) gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, from);
       else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, from);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       crisp(gl.TEXTURE_2D);
-      if (!i) ready = 1;
-      if (i === 2) cloudy = 1;
+      if (!unit) ready = 1;
       onReady();
     });
   });
@@ -352,11 +345,8 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(where.mid, mid[0], canvas.height - mid[1]);
       gl.uniform1f(where.r, r);
-      gl.uniform1f(where.dpr, Math.min(2, window.devicePixelRatio || 1));
+      gl.uniform1f(where.dpr, Math.min(3, window.devicePixelRatio || 1));
       gl.uniform1f(where.ready, ready);
-      // the sky clears as you come closer
-      const size = r / Math.min(canvas.width, canvas.height);
-      gl.uniform1f(where.sky, cloudy * 0.85 * Math.max(0, Math.min(1, (0.85 - size) / 0.35)));
       gl.uniform1f(where.close, Math.max(0, Math.min(1, r / Math.min(canvas.width, canvas.height) - 0.5)));
       gl.uniform3fv(where.right, view.right);
       gl.uniform3fv(where.up, view.up);
@@ -392,7 +382,7 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       const tilt = (spot.lat * Math.PI) / 180;
       gl.uniform2f(where.tilt, Math.cos(tilt), Math.sin(tilt));
       // the lights are a coarse picture: from close by they would be blots
-      gl.uniform1f(where.glow, 1 - Math.max(0, Math.min(1, Math.log(r / 2200) / 1.8)) * 0.93);
+      gl.uniform1f(where.glow, 1 - Math.max(0, Math.min(1, Math.log(r / 1300) / 1.25)) * 0.97);
       gl.uniform1f(where.low, Math.max(0, Math.min(1, Math.log(r / 9000) / 2.4)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },

@@ -26,5 +26,3 @@ Loaded only when the globe is opened. Public domain unless said otherwise:
 
 NASA's pictures were taken in the copies that come with the npm package `three-globe` (MIT), the rest from
 naturalearthdata.com.
-
-`clouds.webp` was computed for this app from noise (bands by latitude, a few turned lows). It has no outside source and does not show real weather.
