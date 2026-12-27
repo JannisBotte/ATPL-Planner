@@ -235,7 +235,8 @@ export default function Guide() {
               <li>
                 <b>PT6 asks all progress tests.</b> Before it, FreeTAS goes to your wrong answers from all of them first, then their
                 reviews, then questions you have not seen, in the share of the day set for FreeTAS. It starts early enough for your wrong
-                answers, at the latest in its prep days.
+                answers, at the latest in its prep days. The last day before a test brings only its subjects and four hours at most, unless
+                you set another time.
               </li>
               <li>
                 <b>After a progress test</b>, enter your results on Exams. The next days bring one ATPLQ set on your lowest subject (its

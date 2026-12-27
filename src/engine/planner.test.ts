@@ -1423,6 +1423,32 @@ describe('FreeTAS only before a progress test', () => {
     for (const t of ft) for (const id of t.topics) expect(inPool(id)).toBe(true);
   });
 
+  it('gives the last day before a test to its subjects alone and ends it early', () => {
+    const eve = addDays(PT3, -1);
+    const s = pt3((x) => {
+      x.settings.dayProfiles = { school: 420, off: 420, study: 420 };
+      // an open lesson and an LBA subject due for review, neither in the test
+      x.logs = [log({ bank: 'atplq', subject: '010', topics: ['010-05'], questions: 60, pct: 55, date: addDays(PT3, -12) })];
+    });
+    const asked = new Set(
+      ptPool(
+        s,
+        s.exams.find((e) => e.date === PT3)!,
+        buildModel(s, eve, 'freetas'),
+      ).map((p) => p.subject),
+    );
+    const p = planDay(eve, s);
+    expect(p.minutesAvailable).toBe(240);
+    expect(p.tasks.length).toBeGreaterThan(0);
+    for (const t of p.tasks) expect(asked.has(t.subject)).toBe(true);
+    expect(p.tasks.reduce((a, t) => a + t.minutes, 0)).toBeLessThanOrEqual(255);
+    expect(p.notes.join(' ')).toContain('the evening stays free');
+    // the day before that stays full, and a time you set yourself wins
+    expect(planDay(addDays(PT3, -2), s).minutesAvailable).toBe(420);
+    const own = { ...s, settings: { ...s.settings, dayMinutes: { [eve]: 300 } } };
+    expect(planDay(eve, own).minutesAvailable).toBe(300);
+  });
+
   it('leaves no time of a prep day unused while the test’s questions are open', () => {
     const d = addDays(PT3, -2);
     for (let m = 100; m <= 200; m += 10) {

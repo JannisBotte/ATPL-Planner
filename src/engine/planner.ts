@@ -19,6 +19,7 @@ import {
   LESSONS_OVER,
   isLesson,
   lessonTopicsOn,
+  isPtEve,
   minutesAvailable,
   mockStart,
   writtenSubjects,
@@ -1033,12 +1034,17 @@ function prepShare(ctx: Ctx, win: PtWindow): number {
 function ptPrepDay(ctx: Ctx) {
   const win = windowOf(ctx)!;
   const pt = win.pt;
-  lessonFreetas(ctx);
-  ptDebrief(ctx);
-  const share = prepShare(ctx, win);
+  // the last day belongs to the test alone: lessons and older tests wait
+  const eve = isPtEve(ctx.date, phaseOf(ctx.date, ctx.state));
+  if (!eve) {
+    lessonFreetas(ctx);
+    ptDebrief(ctx);
+  }
+  const share = eve ? 1 : prepShare(ctx, win);
   const ft = ctx.budget * share;
   ptNote(ctx, win);
-  if (share >= ctx.state.settings.ptPrepShare + 0.05)
+  if (eve) ctx.notes.push(`Last day before ${pt.name}: only what it asks, and the evening stays free.`);
+  else if (share >= ctx.state.settings.ptPrepShare + 0.05)
     ctx.notes.push(
       `More FreeTAS than usual today (${Math.round(share * 100)} % of the day): at your usual ${Math.round(ctx.state.settings.ptPrepShare * 100)} % you would not get through the test’s ${win.cumulative ? 'open wrong answers' : 'questions'} in time.`,
     );
@@ -1068,8 +1074,9 @@ function ptPrepDay(ctx: Ctx) {
       });
   }
   if (ctx.budget >= 20) {
-    reviewsFor(ctx, ctx.budget * 0.6);
-    unseenFor(ctx, ctx.budget);
+    const own = eve && subjects.length ? subjects : undefined;
+    reviewsFor(ctx, ctx.budget * 0.6, 'atplq', own);
+    unseenFor(ctx, ctx.budget, 'atplq', own);
   }
   topUp(ctx, win);
   lessonsFirst(ctx);

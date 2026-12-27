@@ -158,6 +158,11 @@ export function phaseOf(date: ISODate, state: PlannerState): PhaseInfo {
   return { phase: 'course' };
 }
 
+/** The most study time planned on the last day before a progress test, so the evening stays free; the prep days before take more. */
+export const PT_EVE = 240;
+/** The last prep day before a progress test. */
+export const isPtEve = (date: ISODate, info: PhaseInfo): boolean => info.phase === 'ptPrep' && info.exam?.date === addDays(date, 1);
+
 export const entriesOn = (state: PlannerState, date: ISODate): TimetableEntry[] => state.timetable.filter((e) => e.date === date);
 export const isLesson = (e: TimetableEntry) => e.kind === 'class' || e.kind === 'selfStudy';
 
@@ -219,6 +224,7 @@ export function usualMinutes(date: ISODate, state: PlannerState, info = phaseOf(
     base = Math.round(off - Math.max(0, off - school) * Math.min(1, cls / FULL_SCHOOL_DAY));
   }
   if (info.phase === 'eve') return Math.min(base, 45);
+  if (isPtEve(date, info)) return Math.min(base, PT_EVE);
   if (info.phase === 'lba') return Math.min(base, 30);
   return base;
 }
