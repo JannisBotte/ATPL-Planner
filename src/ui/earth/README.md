@@ -7,10 +7,10 @@ Loaded only when the globe is opened. Public domain unless said otherwise:
 - `tiles/`: the same picture at 16384 x 8192, cut into 16 x 8 pieces of 1024 pixels, numbered row by row from the north
   west. Pieces of open sea are left out. The globe loads the ones in view once you come closer.
 - `near/`: satellite pictures for closer views, 1024 pixels each: `a/` a 64 x 32 grid of the world (about 600 m a pixel;
-  Europe and around the airports), `b/` the surroundings of each airport (0.65 degrees, about 70 m), `c/` the airport
+  nearly all land north of 34° S up to 56° N in the Americas and Asia, Europe, and around the airports elsewhere), `b/` the surroundings of each airport (0.65 degrees, about 70 m), `c/` the airport
   itself (11 to 17 m). From the ESA WorldCover Sentinel-2 composite of 2021, **CC-BY 4.0**: © ESA WorldCover project 2021 /
   Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Changed: colours matched to
-  `day.webp`, sharpened, open sea filled in. The credit line at the end of the globe's side panel has to stay.
+  `day.webp`, sharpened, open sea filled in, snow and salt too bright to be measured painted white. The credit line at the end of the globe's side panel has to stay.
 - `fields.ts`: runways of the airports and where their pictures lie. Runways from OurAirports, as of October 2022 (in the
   PyPI package `ourairports`).
 - `models/`: the shapes of thirteen aircraft, changed copies of FlightGear's models, **GPL version 2**; see the README there.
