@@ -10155,8 +10155,9 @@ body:has(.save-bar) .timer-pill {
   background: var(--surface);
   font-size: 14px;
 }
-.evening-line button {
+.evening-line :is(button, .btn) {
   flex: none;
+  white-space: nowrap;
 }
 
 /* Progress: if the LBA were today */
@@ -10253,4 +10254,55 @@ body:has(.save-bar) .timer-pill {
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* the sheet for the evening before an exam */
+.sheet {
+  max-width: 760px;
+}
+.sheet-subj h2 b {
+  margin-right: 4px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  color: var(--sg);
+  background: color-mix(in oklab, var(--sg) 12%, var(--surface));
+  font-size: 0.85em;
+}
+.sheet-subj ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sheet-subj li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.sheet-subj li:first-child {
+  border-top: 0;
+}
+.sheet-subj li > p {
+  margin: 0;
+}
+.sheet-subj li .tnotes .tnote {
+  padding: 6px 10px;
+  color: inherit;
+  background: var(--surface-2);
+  font-size: 15px;
+}
+.sheet-topic {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheet-wrong {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: color-mix(in oklab, var(--c-pt) 75%, var(--ink));
+  background: color-mix(in oklab, var(--c-pt) 13%, var(--surface));
+  font-size: 13px;
+  font-weight: 600;
 }

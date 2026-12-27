@@ -31,6 +31,7 @@ import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
 import EveningLine from '../components/EveningLine';
+import SheetLine from '../components/SheetLine';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import DayPanel from '../components/DayPanel';
 import { cachedForecast, usePlanner } from '../hooks';
@@ -292,6 +293,7 @@ export default function Today() {
             </div>
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} />
+            <SheetLine date={t} />
             <div className="sets-top">
               <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
               {comeback && <StartSmall plan={plan} date={t} />}

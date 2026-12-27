@@ -63,6 +63,7 @@ const Logbook = lazy(() => page(import('./pages/Logbook')));
 const Setup = lazy(() => page(import('./pages/Setup')));
 const Practise = lazy(() => page(import('./pages/Practise')));
 const SettingsPage = lazy(() => page(import('./pages/Settings')));
+const Sheet = lazy(() => page(import('./pages/Sheet')));
 const Subjects = lazy(() => page(import('./pages/Subjects')));
 const Timetable = lazy(() => page(import('./pages/Timetable')));
 
@@ -283,6 +284,7 @@ export default function App() {
           <Route path="/timetable" element={<Timetable />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/guide" element={<Guide />} />
+          <Route path="/sheet" element={<Sheet />} />
           <Route path="/counts" element={<Counts />} />
           <Route path="/setup" element={<Setup />} />
           <Route path="/more" element={<Navigate to="/setup" replace />} />

@@ -81,6 +81,7 @@ export const PLACES: Place[] = [
   { title: 'Exams', where: 'Setup', to: '/exams', words: 'exam dates' },
   { title: 'Progress tests', where: 'Exams', to: '/exams', id: 'pt-h', words: 'pt progress test dates school exam' },
   { title: 'LBA exams', where: 'Exams', to: '/exams', id: 'lba-h', words: 'lba authority official exam dates booking' },
+  { title: 'Your exam sheet', where: 'Today', to: '/sheet', words: 'sheet notes evening before exam read wrong topics' },
   { title: 'Question counts', where: 'Setup', to: '/counts', words: 'number of questions totals atplq freetas topics subtopics' },
   { title: 'Setup', where: 'Page', to: '/setup', words: 'more menu all pages' },
   {
