@@ -138,9 +138,11 @@ p {
   align-items: center;
   gap: 6px;
 }
-.nav a:hover {
-  color: var(--ink);
-  background: var(--surface-2);
+@media (hover: hover) {
+  .nav a:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+  }
 }
 .nav a.active {
   color: var(--brand);
@@ -324,9 +326,11 @@ a.btn.pri {
   color: var(--go-ink);
   font-weight: 600;
 }
-button.pri:hover,
-a.btn.pri:hover {
-  filter: brightness(1.08);
+@media (hover: hover) {
+  button.pri:hover,
+  a.btn.pri:hover {
+    filter: brightness(1.08);
+  }
 }
 button.big,
 a.btn.big {
@@ -571,8 +575,10 @@ details > summary {
   min-height: 0;
   border-radius: var(--radius);
 }
-.task-head:hover {
-  background: none;
+@media (hover: hover) {
+  .task-head:hover {
+    background: none;
+  }
 }
 .task-head .chev {
   color: var(--mut);
@@ -720,10 +726,15 @@ details > summary {
   font-weight: 400;
   opacity: 0.6;
 }
-.tnote-mini:hover,
 .tnote-mini:focus-visible {
   opacity: 1;
   color: var(--brand);
+}
+@media (hover: hover) {
+  .tnote-mini:hover {
+    opacity: 1;
+    color: var(--brand);
+  }
 }
 .tnote-edit {
   display: grid;
@@ -818,9 +829,11 @@ details > summary {
   align-items: stretch;
   font-weight: 400;
 }
-.cell:hover {
-  border-color: var(--brand);
-  background: var(--surface);
+@media (hover: hover) {
+  .cell:hover {
+    border-color: var(--brand);
+    background: var(--surface);
+  }
 }
 .cell.today {
   border: 2px solid var(--brand);
@@ -1153,8 +1166,10 @@ tr:last-child > td {
   text-align: left;
   font-weight: 400;
 }
-.entry-main:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .entry-main:hover {
+    background: var(--surface-2);
+  }
 }
 .entry-main > svg {
   color: var(--mut);
@@ -1301,8 +1316,10 @@ tr:last-child > td {
   text-decoration: none;
   color: var(--ink);
 }
-.setup li a:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .setup li a:hover {
+    background: var(--surface-2);
+  }
 }
 .setup .dot {
   width: 24px;
@@ -1471,8 +1488,10 @@ tr:last-child > td {
 .hist-day[aria-expanded='true'] .icon {
   rotate: 180deg;
 }
-.hist-day:hover .hist-date {
-  color: var(--brand);
+@media (hover: hover) {
+  .hist-day:hover .hist-date {
+    color: var(--brand);
+  }
 }
 .hist-sum {
   grid-column: 3;
@@ -1538,8 +1557,10 @@ tr:last-child > td {
 .hist-list li {
   position: relative;
 }
-.hist-list li:hover {
-  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+@media (hover: hover) {
+  .hist-list li:hover {
+    background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  }
 }
 .hist-edit {
   display: grid;
@@ -1676,8 +1697,10 @@ fieldset.choice input {
   color: var(--brand);
   cursor: pointer;
 }
-.dl-refresh:hover {
-  background: var(--neutral-soft);
+@media (hover: hover) {
+  .dl-refresh:hover {
+    background: var(--neutral-soft);
+  }
 }
 .dl-refresh svg {
   width: 15px;
@@ -2151,9 +2174,11 @@ input::-webkit-date-and-time-value {
 input::placeholder {
   color: color-mix(in srgb, var(--mut) 75%, transparent);
 }
-input:hover:not(:focus),
-select:hover:not(:focus) {
-  border-color: color-mix(in srgb, var(--mut) 45%, var(--line));
+@media (hover: hover) {
+  input:hover:not(:focus),
+  select:hover:not(:focus) {
+    border-color: color-mix(in srgb, var(--mut) 45%, var(--line));
+  }
 }
 input:focus,
 select:focus,
@@ -2362,8 +2387,10 @@ textarea:focus {
 .pick-top b {
   margin-right: 2px;
 }
-.pick:hover {
-  border-color: var(--brand);
+@media (hover: hover) {
+  .pick:hover {
+    border-color: var(--brand);
+  }
 }
 .pick .grow,
 .picked .grow {
@@ -2691,8 +2718,10 @@ button.wide {
 .eyebrow.back {
   text-decoration: none;
 }
-.eyebrow.back:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .eyebrow.back:hover {
+    text-decoration: underline;
+  }
 }
 .ok-text {
   color: var(--ok);
@@ -3033,8 +3062,10 @@ html[data-theme='dark'] {
   color: var(--mut);
   flex: none;
 }
-.theme-toggle:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .theme-toggle:hover {
+    color: var(--ink);
+  }
 }
 @media (max-width: 760px) {
   .appbar .theme-toggle {
@@ -3816,11 +3847,15 @@ html[data-theme='dark'] {
 .st-hit {
   fill: transparent;
 }
-.st-day:hover .st-bar {
-  fill: color-mix(in oklab, var(--c-hist) 80%, var(--ink));
+@media (hover: hover) {
+  .st-day:hover .st-bar {
+    fill: color-mix(in oklab, var(--c-hist) 80%, var(--ink));
+  }
 }
-.st-day:hover .st-hit {
-  fill: color-mix(in oklab, var(--ink) 5%, transparent);
+@media (hover: hover) {
+  .st-day:hover .st-hit {
+    fill: color-mix(in oklab, var(--ink) 5%, transparent);
+  }
 }
 .st-key {
   margin: 6px 0 0;
@@ -4049,8 +4084,10 @@ html[data-theme='dark'] {
   box-shadow: var(--shadow);
   color: var(--ink);
 }
-.done-fold:hover {
-  background: var(--surface);
+@media (hover: hover) {
+  .done-fold:hover {
+    background: var(--surface);
+  }
 }
 .done-fold .tick {
   display: grid;
@@ -4180,8 +4217,10 @@ button.link.weak-go {
 button.link.weak-go b {
   white-space: nowrap;
 }
-button.link.weak-go:hover {
-  color: var(--brand);
+@media (hover: hover) {
+  button.link.weak-go:hover {
+    color: var(--brand);
+  }
 }
 .topic-focus > td {
   background: var(--brand-soft);
@@ -4934,7 +4973,7 @@ textarea.why-text {
   margin-top: 4px;
   min-height: 0;
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* just 15 minutes: a small way in on the hard days */
@@ -5354,8 +5393,10 @@ th span[data-tip] {
   text-align: left;
   width: 100%;
 }
-.account-menu > :is(a, button):hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .account-menu > :is(a, button):hover {
+    background: var(--surface-2);
+  }
 }
 @media (max-width: 760px) {
   .appbar .account-chip.out .txt {
@@ -5590,9 +5631,13 @@ button.linkish {
 .pc-col i.none {
   min-height: 0;
 }
-.pc-col.now i,
-.pc-col:hover i {
+.pc-col.now i {
   background: var(--brand);
+}
+@media (hover: hover) {
+  .pc-col:hover i {
+    background: var(--brand);
+  }
 }
 .pc-score svg {
   position: absolute;
@@ -5719,10 +5764,12 @@ button.linkish {
     border-color 0.15s,
     transform 0.15s;
 }
-.tile:hover {
-  background: var(--surface);
-  border-color: color-mix(in oklab, var(--brand) 45%, var(--line));
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .tile:hover {
+    background: var(--surface);
+    border-color: color-mix(in oklab, var(--brand) 45%, var(--line));
+    transform: translateY(-1px);
+  }
 }
 .tile.on {
   border-color: var(--brand);
@@ -6094,9 +6141,11 @@ a.panel-part {
   flex: 1;
   min-width: 0;
 }
-a.panel-part:hover .panel-v {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  a.panel-part:hover .panel-v {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 .panel-k {
   justify-self: start;
@@ -6418,9 +6467,11 @@ a.panel-part:hover .panel-v {
 .fp-name.lba b {
   color: var(--c-lba);
 }
-.fp-name:hover b {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) {
+  .fp-name:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .fp-sky {
   position: relative;
@@ -6923,8 +6974,10 @@ a.panel-part:hover .panel-v {
   text-decoration: none;
   list-style: none;
 }
-.task-tools :is(.tool, .tnote-add, .why-fold > summary):hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .task-tools :is(.tool, .tnote-add, .why-fold > summary):hover {
+    background: var(--surface-2);
+  }
 }
 .task-tools summary::-webkit-details-marker {
   display: none;
@@ -7334,8 +7387,10 @@ details[open] > summary::before {
   text-decoration: none;
   transition: border-color 0.15s;
 }
-.stand-it:hover {
-  border-color: var(--brand);
+@media (hover: hover) {
+  .stand-it:hover {
+    border-color: var(--brand);
+  }
 }
 .stand-it.lv-ready {
   --lv: var(--ok);
@@ -7525,9 +7580,11 @@ main [id^='subj-'] {
   width: 11px;
   height: 11px;
 }
-.pr-go:hover {
-  border-color: var(--go);
-  background: color-mix(in srgb, var(--go) 9%, transparent);
+@media (hover: hover) {
+  .pr-go:hover {
+    border-color: var(--go);
+    background: color-mix(in srgb, var(--go) 9%, transparent);
+  }
 }
 @media (pointer: coarse) {
   .pr-go {
@@ -7669,8 +7726,10 @@ main [id^='subj-'] {
   color: #9fd8ff;
   font-weight: 700;
 }
-.undo-toast button:hover {
-  background: rgb(255 255 255 / 0.2);
+@media (hover: hover) {
+  .undo-toast button:hover {
+    background: rgb(255 255 255 / 0.2);
+  }
 }
 @keyframes undo-in {
   from {
@@ -7960,9 +8019,13 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   font-size: 12px;
   color: var(--ink);
 }
-.course-col:hover,
 .course-col[aria-pressed='true'] {
   background: var(--surface-2);
+}
+@media (hover: hover) {
+  .course-col:hover {
+    background: var(--surface-2);
+  }
 }
 .course-col b {
   font-weight: 600;
@@ -8081,8 +8144,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   pointer-events: auto;
   animation: gag-in 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
-.gag:hover {
-  background: radial-gradient(120% 90% at 50% 0, #26468a, #0f1b33 75%);
+@media (hover: hover) {
+  .gag:hover {
+    background: radial-gradient(120% 90% at 50% 0, #26468a, #0f1b33 75%);
+  }
 }
 .gag-title {
   font-size: 32px;
@@ -8295,8 +8360,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.globe :is(.gl-tools button, .gl-close):hover {
-  background: rgb(36 62 104 / 0.95);
+@media (hover: hover) {
+  .globe :is(.gl-tools button, .gl-close):hover {
+    background: rgb(36 62 104 / 0.95);
+  }
 }
 .gl-close {
   position: absolute;
@@ -8513,8 +8580,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   outline-offset: 2px;
   color: #ffe2a0;
 }
-.globe .gl-stamps button:hover {
-  background: rgb(255 255 255 / 0.08);
+@media (hover: hover) {
+  .globe .gl-stamps button:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
 }
 .gl-stamps b {
   font-size: 15px;
@@ -8641,6 +8710,7 @@ html:has(.globe[open]) {
     position: absolute;
     right: 0;
     bottom: 0;
+    width: 46px;
     transform: translateY(-43px);
     border-radius: 12px 12px 0 0;
   }
@@ -8683,14 +8753,6 @@ html:has(.globe[open]) {
   /* two fingers do that here */
   .globe:not([open]) .gl-zoom {
     display: none;
-  }
-}
-@media (max-width: 760px) {
-  /* to the edges of the card */
-  .card.net > .globe,
-  .card.net > .globe-soon {
-    width: auto;
-    margin: 0 -10px -10px;
   }
 }
 
@@ -8773,8 +8835,10 @@ label.chk.learn {
   color: var(--ink);
   text-decoration: none;
 }
-.card.fly:hover {
-  border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
+@media (hover: hover) {
+  .card.fly:hover {
+    border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
+  }
 }
 .fly-trip {
   position: absolute;
@@ -8975,8 +9039,10 @@ label.chk.learn {
 .streak-chip.up svg {
   rotate: -32deg;
 }
-.streak-chip:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .streak-chip:hover {
+    color: var(--ink);
+  }
 }
 @media (max-width: 760px) {
   .appbar .streak-chip {
@@ -9081,8 +9147,10 @@ details.had-ask {
   color: var(--ink);
   text-decoration: none;
 }
-.licence li:not(.lic-key) a:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .licence li:not(.lic-key) a:hover {
+    background: var(--surface-2);
+  }
 }
 .licence .open a {
   border-style: dashed;
@@ -9274,8 +9342,10 @@ main {
 .appbar .streak-chip.up {
   background: color-mix(in oklab, #e3b34f 14%, var(--surface));
 }
-.appbar .theme-toggle:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .appbar .theme-toggle:hover {
+    background: var(--surface-2);
+  }
 }
 
 /* the head of a page */
@@ -9336,8 +9406,10 @@ main {
 .hist-days .hist.shut {
   padding-block: 4px;
 }
-.hist-days .hist.shut:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .hist-days .hist.shut:hover {
+    background: var(--surface-2);
+  }
 }
 .hist-days .hist + .hist {
   border-top: 1px solid var(--line);
@@ -9399,8 +9471,10 @@ main {
   border-radius: 0;
   box-shadow: 0 0 0 0.5px var(--line);
 }
-.cell:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .cell:hover {
+    background: var(--surface-2);
+  }
 }
 .cell.today {
   border: 0;
@@ -9444,16 +9518,26 @@ main {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.tile,
-.tile:hover {
+.tile {
   padding: 16px;
   border: 0;
   border-radius: 0;
   box-shadow: 0 0 0 0.5px var(--line);
   transform: none;
 }
-.tile:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .tile:hover {
+    padding: 16px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 0 0 0.5px var(--line);
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .tile:hover {
+    background: var(--surface-2);
+  }
 }
 .tile.on {
   background: var(--brand-soft);
@@ -9493,15 +9577,24 @@ main {
 .menu[aria-label='Setup'] {
   gap: 0;
 }
-.menu a,
-.menu a:hover {
+.menu a {
   border: 0;
   border-radius: 0;
   box-shadow: 0 0 0 0.5px var(--line);
   transform: none;
 }
-.menu a:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .menu a:hover {
+    border: 0;
+    border-radius: 0;
+    box-shadow: 0 0 0 0.5px var(--line);
+    transform: none;
+  }
+}
+@media (hover: hover) {
+  .menu a:hover {
+    background: var(--surface-2);
+  }
 }
 /* the globe and the maps reach the edges of their card */
 .card.net {
@@ -9540,8 +9633,10 @@ main {
   border-bottom-left-radius: var(--radius);
   border-bottom-right-radius: var(--radius);
 }
-.set-body > .card.shut:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  .set-body > .card.shut:hover {
+    background: var(--surface-2);
+  }
 }
 
 /* a list to pick from: rows with a hairline between them, up to the edges of the card */
@@ -9560,8 +9655,10 @@ main {
   border-radius: 0;
   background: none;
 }
-:is(.pick-list, .pr-list) .pick:hover {
-  background: var(--surface-2);
+@media (hover: hover) {
+  :is(.pick-list, .pr-list) .pick:hover {
+    background: var(--surface-2);
+  }
 }
 .pick-top {
   display: block;
@@ -9578,8 +9675,10 @@ main {
   border: 0;
   background: none;
 }
-.stand-it:hover b[data-sg] {
-  color: var(--brand);
+@media (hover: hover) {
+  .stand-it:hover b[data-sg] {
+    color: var(--brand);
+  }
 }
 .stand-bar {
   background: var(--line);
@@ -9806,5 +9905,68 @@ body:has(.paging) {
 @media (min-width: 900px) {
   .learn-list {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* iPhone: clear of the camera and the home bar, also on its side */
+main {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  padding-bottom: calc(64px + var(--tabbar) + env(safe-area-inset-bottom));
+}
+.search-back {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.search-box {
+  max-height: calc(100% - min(10vh, 80px));
+}
+@media (max-width: 760px) {
+  .search-box {
+    max-height: 100%;
+  }
+}
+/* the logo stands where the page begins */
+.appbar .bar {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+}
+.appbar {
+  padding-inline: 0;
+}
+@media (min-width: 761px) and (max-width: 960px) {
+  .appbar .bar {
+    gap: 6px;
+  }
+  .nav {
+    gap: 0;
+  }
+  .nav a {
+    padding-inline: 9px;
+    font-size: 14.5px;
+  }
+  .appbar .account-chip.out .txt {
+    display: none;
+  }
+}
+/* a phone on its side has little height: the bar scrolls away with the page */
+@media (max-height: 480px) and (min-width: 561px) {
+  .appbar {
+    position: relative;
+  }
+  .appbar .bar {
+    min-height: 52px;
+  }
+}
+/* the running timer stands above the save bar, not on its button */
+body:has(.save-bar) .timer-pill {
+  bottom: calc(80px + var(--tabbar) + env(safe-area-inset-bottom));
+}
+.day-time-seg {
+  margin-bottom: 14px;
+}
+@media (max-width: 379px) {
+  .panel-day,
+  .panel-part {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 }

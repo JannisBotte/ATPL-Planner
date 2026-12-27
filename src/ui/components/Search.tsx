@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { assistantAvailable } from '../../assistant/address';
 import { today } from '../../domain/dates';
@@ -40,7 +41,8 @@ export default function Search() {
       >
         <Icon name="search" />
       </button>
-      {open && <SearchDialog onClose={() => setOpen(false)} />}
+      {/* on the page itself: inside the app bar it would only cover the bar (its blur holds fixed boxes) */}
+      {open && createPortal(<SearchDialog onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
