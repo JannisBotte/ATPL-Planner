@@ -1,6 +1,6 @@
 # Pictures of the Earth
 
-Loaded only when the map or the globe is opened. Public domain unless said otherwise:
+Loaded only when the globe is opened. Public domain unless said otherwise:
 
 - `day.webp`: the whole world. Colours of NASA's Blue Marble, relief, rivers and land cover of Natural Earth II, coasts
   and lakes of Natural Earth 1:10m, towns a little lighter.
@@ -21,7 +21,6 @@ Loaded only when the map or the globe is opened. Public domain unless said other
   and signs are trademarks of Deutsche Lufthansa AG and Discover Airlines, which have nothing to do with this app. Measures and
   masses in `src/engine/fleet.ts` are from the makers' data sheets.
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.
-- `flat.webp`, `europe.webp`: the same picture on the Miller projection of `src/engine/flightMap.ts` for the map.
 - `names.ts`: countries and seas with a place for their name, from Natural Earth.
 - `cities.ts`: cities and towns, from Natural Earth.
 

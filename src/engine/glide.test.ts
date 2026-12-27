@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { look, vecOf, viewOf } from './globe';
-import { glide, zoomAt } from './glide';
+import { carry, glide, groundAt, zoomAt } from './glide';
 
 const FRA = { lat: 50.03, lon: 8.56 };
 const SYD = { lat: -33.95, lon: 151.18 };
@@ -39,5 +39,37 @@ describe('zoomAt', () => {
   });
   it('only grows when the point lies beside the ball', () => {
     expect(zoomAt({ lat: 10, lon: 20, zoom: 1 }, 2, 1.4, 0)).toEqual({ lat: 10, lon: 20, zoom: 2 });
+  });
+});
+
+describe('holding the ground', () => {
+  it('keeps what you take hold of exactly under the finger', () => {
+    let tried = 0;
+    for (const lat of [-50, -10, 20, 48, 65])
+      for (const zoom of [1, 4, 60])
+        for (const [x, y, u, v] of [
+          [0, 0, 0.3, 0.1],
+          [0.2, -0.3, -0.2, 0.3],
+          [-0.4, 0.2, 0.1, -0.1],
+        ]) {
+          const c = { lat, lon: 175, zoom };
+          const k = zoom > 1 ? 1 / zoom : 1;
+          const held = groundAt(c, x * k, y * k)!;
+          const d = carry(c, held, u * k, v * k);
+          if (!d || Math.abs(d.lat) === 85) continue;
+          tried++;
+          const p = look(held, viewOf(d));
+          expect(p.x).toBeCloseTo(u * k, 6);
+          expect(p.y).toBeCloseTo(v * k, 6);
+          expect(d.zoom).toBe(zoom);
+          // never the long way round
+          expect(Math.abs(d.lon - c.lon)).toBeLessThan(120);
+        }
+    expect(tried).toBeGreaterThan(38);
+  });
+  it('lets go beside the ball, at its rim and at the poles', () => {
+    expect(groundAt(FRA, 0.8, 0.8)).toBeNull();
+    expect(carry({ ...FRA, zoom: 1 }, vecOf(FRA), 0.9, 0)).toBeNull();
+    expect(carry({ lat: 80, lon: 0, zoom: 1 }, vecOf({ lat: 89, lon: 0 }), 0.3, 0)).toBeNull();
   });
 });

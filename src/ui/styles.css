@@ -7829,192 +7829,6 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   max-width: none;
 }
 
-/* the flight map: a moving map at night, the same in both themes */
-.fm {
-  position: relative;
-  overflow: hidden;
-  border-radius: 14px;
-  background: radial-gradient(120% 130% at 45% 25%, #17365f 0%, #0e2443 52%, #081529 100%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-  --gold: #f4c95d;
-}
-.fm svg.fm-draw {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.fm-draw path {
-  vector-effect: non-scaling-stroke;
-}
-.fm-grid {
-  fill: none;
-  stroke: rgb(170 200 240 / 0.07);
-  stroke-width: 1;
-}
-.fm-land {
-  fill: none;
-  stroke: rgb(190 215 245 / 0.4);
-  stroke-width: 0.7;
-}
-.fm-borders {
-  fill: none;
-  stroke: rgb(165 195 235 / 0.22);
-  stroke-width: 0.7;
-}
-.fm-net {
-  opacity: 0;
-  transition: opacity 0.7s;
-}
-.fm-net.in {
-  opacity: 1;
-}
-.fm-net > * {
-  transition: opacity 0.25s;
-}
-/* Europe: the routes that leave the picture step back */
-.fm-net .beyond {
-  opacity: 0.4;
-}
-.fm-net .off {
-  opacity: 0.12;
-}
-.fm-glow,
-.fm-leg {
-  fill: none;
-  stroke: #a9d2ff;
-  stroke-linecap: round;
-}
-.fm-glow {
-  opacity: 0.07;
-}
-.fm-leg {
-  opacity: var(--o, 1);
-}
-.fm-leg.now {
-  stroke: var(--gold);
-  stroke-width: 2;
-}
-.fm-leg.now.ahead {
-  stroke-dasharray: 1 6;
-}
-.fm button.fm-port {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  min-width: 0;
-  min-height: 0;
-  padding: 0;
-  translate: -50% -50%;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  box-shadow: none;
-  cursor: pointer;
-}
-.fm-port::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #e8f2ff;
-  box-shadow: 0 0 6px rgb(169 210 255 / 0.9);
-  transition: scale 0.2s;
-}
-.fm-port.hub::before {
-  width: 8px;
-  height: 8px;
-  background: #fff;
-  box-shadow:
-    0 0 0 3px rgb(169 210 255 / 0.28),
-    0 0 12px 2px rgb(169 210 255 / 0.8);
-}
-.fm-port.now::before {
-  background: var(--gold);
-}
-.fm-port:is(:hover, .on)::before {
-  scale: 1.6;
-}
-.fm-name {
-  position: absolute;
-  translate: -50% 7px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  color: #dbe8f8;
-  pointer-events: none;
-  text-shadow:
-    0 0 3px #0b1c36,
-    0 0 3px #0b1c36,
-    0 0 5px #0b1c36;
-}
-.fm-name.hub {
-  font-weight: 700;
-  color: #fff;
-}
-.fm-name.up {
-  translate: -50% calc(-100% - 7px);
-}
-.fm-name.right {
-  translate: 9px -50%;
-}
-.fm-name.left {
-  translate: calc(-100% - 9px) -50%;
-}
-.fm-plane {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  translate: -50% -50%;
-  fill: var(--gold);
-  stroke: #0b1c36;
-  stroke-width: 1.6;
-  paint-order: stroke;
-  pointer-events: none;
-}
-.fm-say {
-  min-height: 2.8em;
-  margin: 8px 0 0;
-}
-.fm-say b {
-  color: var(--ink);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fm :is(.fm-net, .fm-net > *, .fm-port::before) {
-    transition: none;
-  }
-}
-.fm-figs {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  justify-content: space-between;
-  gap: 12px 16px;
-  margin: 12px 0 0;
-}
-.fm-figs > div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-.fm-figs dt {
-  font-size: 13px;
-  color: var(--mut);
-}
-.fm-figs dd {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-@media (max-width: 760px) {
-  .fm-figs dd {
-    font-size: 17px;
-  }
-}
-
 /* Settings, and the Guide on phones: a list of parts, each opened by a tap */
 .set-folds .card.folds {
   padding-block: 4px 16px;
@@ -8370,13 +8184,6 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   }
 }
 
-/* the Earth from space under the flight map, dark enough for the routes on top */
-.fm-photo {
-  filter: brightness(0.72) saturate(0.9);
-}
-.fm-photo .sea {
-  opacity: 0.55;
-}
 /* The globe: a box in the page, or the whole screen; space around it */
 .globe {
   width: 100%;
@@ -8699,18 +8506,124 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 .gl-by {
   padding-top: 14px;
 }
+/* where to look: one tap, and the globe goes there */
+.gl-views {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: calc(16px + env(safe-area-inset-left));
+  display: flex;
+  padding: 3px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 13px;
+  background: rgb(12 25 48 / 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.globe .gl-views button {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #c7d6ee;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.globe .gl-views button[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.18);
+  color: #fff;
+}
+.globe:not([open]) .gl-views {
+  top: 12px;
+  left: 12px;
+}
+.gl-grip {
+  display: none;
+}
+.globe .gl-sum {
+  margin: -6px 0 14px;
+}
+html:has(.globe[open]) {
+  overflow: hidden;
+}
+/* a phone held upright: the globe fills the screen, the panel is a sheet over it to pull up */
 @media (max-width: 860px) and (orientation: portrait) {
-  .globe {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 56fr) minmax(0, 44fr);
+  .globe[open] {
+    display: block;
   }
-  .gl-tools {
-    bottom: calc(44dvh + 12px);
+  .globe[open] .gl-stage {
+    height: 100%;
   }
-  .gl-side {
-    padding-top: 16px;
-    border-top: 1px solid rgb(255 255 255 / 0.1);
-    border-left: 0;
+  .globe[open] .gl-side {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    height: 78dvh;
+    padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    background: rgb(10 20 40 / 0.95);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    transform: translateY(calc(100% - var(--low, 200px)));
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .globe[open] .gl-side.high {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    transform: none;
+  }
+  .globe[open] .gl-side > * {
+    flex: none;
+  }
+  .globe[open] .gl-side > .gl-card {
+    order: -1;
+    margin-bottom: 18px;
+    padding: 0;
+    background: none;
+  }
+  .globe[open] .gl-side > .gl-grip {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    order: -2;
+    display: grid;
+    place-items: center;
+    min-height: 34px;
+    margin: 0 -16px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    touch-action: none;
+    cursor: grab;
+  }
+  .gl-grip i {
+    width: 40px;
+    height: 5px;
+    border-radius: 99px;
+    background: rgb(255 255 255 / 0.4);
+  }
+  .globe[open] .gl-tools {
+    right: 16px;
+    bottom: calc(var(--low, 200px) + 14px);
+    align-items: flex-end;
+  }
+  .globe[open] .gl-zoom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    transform: translateY(-43px);
+    border-radius: 12px 12px 0 0;
+  }
+  .globe[open] .gl-zoom.out {
+    transform: none;
+    border-radius: 0 0 12px 12px;
   }
   .gl-side h2 {
     display: none;
@@ -8719,12 +8632,17 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
     right: 16px;
   }
 }
+@media (max-width: 860px) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
+  .globe[open] .gl-side {
+    transition: none;
+  }
+}
 
 /* in the page, one above the other: phones, and tablets held upright */
 @media (max-width: 760px), (max-width: 860px) and (orientation: portrait) {
   .globe:not([open]),
   .globe-soon {
-    --high: clamp(340px, 60vw, 480px);
+    --high: clamp(380px, 60vw, 480px);
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: var(--high) auto;
     height: auto;
@@ -8738,6 +8656,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   }
   .globe:not([open]) .gl-close {
     right: 12px;
+  }
+  /* two fingers do that here */
+  .globe:not([open]) .gl-zoom {
+    display: none;
   }
 }
 @media (max-width: 760px) {
