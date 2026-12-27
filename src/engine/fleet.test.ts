@@ -25,6 +25,7 @@ describe('fleet', () => {
   it('sends each special type to its own destinations, all of them in its reach', () => {
     expect(aircraftOf(leg('EDDM', 'KIAD')).id).toBe('A346');
     expect(aircraftOf(leg('UAAA', 'EDDF')).id).toBe('B77F');
+    expect(aircraftOf(leg('EDDF', 'VHHH')).id).toBe('B744');
     expect(aircraftOf(leg('EDDF', 'KJFK')).id).toBe('CONI');
     expect(aircraftOf(leg('EDDM', 'EDDB')).id).toBe('JU52');
     expect(aircraftOf(leg('KLAX', 'NTAA')).id).not.toBe('A388');
@@ -52,6 +53,7 @@ describe('fleet', () => {
       'Heavy E',
       'Medium C',
       'Medium D',
+      'Heavy E',
     ]);
   });
   it('counts every flight once in the hangar', () => {

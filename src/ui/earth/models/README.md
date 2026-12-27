@@ -12,6 +12,7 @@ repository. They are changed copies of the 3D models of
 | `A346.bin`             | A340-600    | [A340-600HGW](https://github.com/FGMEMBERS/A340-600HGW) |
 | `A359.bin`, `A35K.bin` | A350        | [A350XWB](https://github.com/FGMEMBERS/A350XWB)         |
 | `A388.bin`             | A380        | [A380-omega](https://github.com/FGMEMBERS/A380-omega)   |
+| `B744.bin`             | 747-400     | [747-400](https://github.com/FGMEMBERS/747-400)     |
 | `B748.bin`             | 747-8i      | [747-8i](https://github.com/FGMEMBERS/747-8i)           |
 | `B77F.bin`             | 777-200     | [777](https://github.com/FGMEMBERS/777)                 |
 | `B789.bin`             | 787-9       | [787-9](https://github.com/FGMEMBERS/787-9)             |

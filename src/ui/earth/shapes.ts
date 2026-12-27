@@ -129,6 +129,21 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
     tail: { span: 22.2, root: 8, tip: 2.4, sweep: 40 },
     deck: 0.42,
   },
+  B744: {
+    file: { mark: [7.4, 7.2, 2.4] },
+    r: 3.25,
+    droop: 0.34,
+    rise: 0.6,
+    glass: [0.92, 1.14, 2.55],
+    wing: { at: 0.27, root: 16, kink: [0.36, 8.4], tip: 2.6, sweep: 41, up: -1.7, dihedral: 6, let: 1.8, rake: 0 },
+    engines: [
+      { y: 12.6, r: 1.36, long: 5.4, ahead: 4 },
+      { y: 20.4, r: 1.36, long: 5.4, ahead: 4 },
+    ],
+    fin: { high: 10.8, root: 11.5, tip: 3.9, sweep: 46, mark: [5.9, 7.2, 2.4] },
+    tail: { span: 22.2, root: 8, tip: 2.4, sweep: 40 },
+    deck: 0.36,
+  },
   A359: {
     file: { mark: [5.5, 6.3, 2] },
     r: 3.02,

@@ -7,7 +7,7 @@ import { HUB_CODES, type Leg } from './flights';
 import { legNav } from './legNav';
 
 export interface Aircraft {
-  id: 'SR20' | 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI';
+  id: 'SR20' | 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI' | 'B744';
   name: string;
   /** Metres and tonnes, from the makers' data sheets. */
   span: number;
@@ -214,6 +214,20 @@ export const FLEET: Aircraft[] = [
     level: 23,
     knots: 260,
     livery: 'Lufthansa, 1957',
+  },
+  // the older jumbo, 1989 to today
+  {
+    id: 'B744',
+    rank: 6,
+    range: 7200,
+    name: 'Boeing 747-400',
+    span: 64.44,
+    length: 70.66,
+    mtow: 396.9,
+    upTo: 0,
+    only: ['ZBAA', 'RKSI', 'VHHH'],
+    level: 39,
+    livery: 'Lufthansa',
   },
 ];
 export function aircraftOf(leg: Leg): Aircraft {

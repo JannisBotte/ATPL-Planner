@@ -30,6 +30,7 @@ TYPES = {
     'A359': dict(l=66.8, s=64.75, f='a359', e=[(10.6, 0.95, 1.95, 11.5, 3.6)], glass='Windshield|Material_002', leave='sensors|wiper|Cube_007'),
     'A35K': dict(l=73.79, s=64.75, f='a359', e=[(10.6, 0.95, 1.95, 11.5, 3.6)], glass='Windshield|Material_002', leave='sensors|wiper|Cube_007', plug=(4.0, 3.0)),
     'A388': dict(l=72.72, s=79.75, f='a380', e=[(14.85, 1.6, 1.9, 14.1, 6.0), (25.4, 2.6, 1.9, 5.8, -2.0)], glass='windscreen', leave='extras'),
+    'B744': dict(l=70.66, s=64.44, f='b744', e=[(13.45, -2.6, 1.36, 10.0, 3.2), (21.3, -2.0, 1.36, 2.45, -4.4)], glass='cockpit_windows', leave='wiper|cockpitdoor|lav|wlg_left_door|fuselage_002_2'),
     'B748': dict(l=76.3, s=68.4, f='b748', e=[(12.0, 1.9, 1.75, 11.3, 2.0), (21.2, 3.0, 1.75, 2.7, -6.6)], glass='glass', leave='emit|DefaultWhite_006|rubber|DefaultWhite_007'),
     'B789': dict(l=62.81, s=60.12, f='b789', e=[(9.75, -0.8, 1.9, 11.3, 3.6)], glass='ac3dmat1_004', leave='Chrome_001wi:'),
     'B77F': dict(l=63.73, s=64.8, f='b772', e=[(9.9, 1.45, 1.85, 11.0, 2.5)], glass='Glass', leave='Fuselage_002|Fuselage_004|Wheelwell|wiper', rake=1),
@@ -130,7 +131,7 @@ def make(folder, id):
     front = slice(10, 17)
     top, low, wide = np.nanmedian(prof[front], 0)
     f = np.arange(65) / 64
-    deck = id == 'B748'
+    deck = id in ('B744', 'B748')
     # the fin, the wing and what covers its root are not the body
     cyl = (f > 0.17) & (f < 0.66)
     prof[cyl, 1] = low
