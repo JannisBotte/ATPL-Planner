@@ -45,7 +45,8 @@ function TotalsList({
             <b>Question counts from {source}</b>:{' '}
           </>
         )}
-        {changes.length} differ from yours, {n} ticked to take over
+        {changes.length} differ from yours
+        {n < changes.length && `, ${n} ticked to take over`}
         {mine
           ? mine > 1
             ? ` (${mine} you typed yourself stay as they are unless you tick them)`
