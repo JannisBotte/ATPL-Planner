@@ -117,7 +117,8 @@ export default function Guide() {
               <li>
                 Less time than usual? Under the sets, <b>Other time today</b> makes today a rest day or gives it 30 min, 1 h or more. The
                 sets shrink to fit, and the next days take up the rest. <b>As usual</b> undoes it. The same choice is on every coming day’s
-                page.
+                page. In the evening, when more is open than fits, one line offers to plan just what still does; when your day ends it
+                learns from your results.
               </li>
               <li>
                 Want a day for one subject? <b>Focus day</b> (also on every coming day’s page) is optional: pick the subject and{' '}
