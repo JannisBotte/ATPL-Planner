@@ -10141,3 +10141,20 @@ body:has(.save-bar) .timer-pill {
 .week-review li .mut {
   font-weight: 400;
 }
+
+/* Today in the evening: what still fits, one tap to plan just that */
+.evening-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 4px;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 14px;
+}
+.evening-line button {
+  flex: none;
+}
