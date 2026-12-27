@@ -216,13 +216,15 @@ export const FLEET: Aircraft[] = [
     livery: 'Lufthansa, 1957',
   },
 ];
-export const aircraftOf = (leg: Leg): Aircraft =>
-  FLEET.find((x) => x.id === leg.by) ??
-  FLEET.find((x) => {
-    const [out, home] = HUB_CODES.includes(leg.from.code) ? [leg.to, leg.from] : [leg.from, leg.to];
-    return HUB_CODES.includes(home.code) && x.only?.includes(out.code);
-  }) ??
-  FLEET.find((x) => distance(leg) <= x.upTo)!;
+export function aircraftOf(leg: Leg): Aircraft {
+  const said = leg.by && FLEET.find((x) => x.id === leg.by);
+  if (said) return said;
+  const [out, home] = HUB_CODES.includes(leg.from.code) ? [leg.to, leg.from] : [leg.from, leg.to];
+  const own = HUB_CODES.includes(home.code) && FLEET.find((x) => x.only?.includes(out.code));
+  if (own) return own;
+  const far = distance(leg);
+  return FLEET.find((x) => far <= x.upTo)!;
+}
 /**
  * The aircraft of a leg among those your rank lets you fly: one you never flew goes first, the largest before the
  * others, then the usual one of the route. Null when none reaches that far.

@@ -20,9 +20,14 @@ export const unproject = ({ x, y }: Point) => ({
   lon: x / 10 - 180,
 });
 
+const VEC = new WeakMap<Airport, readonly [number, number, number]>();
 const vec = (a: Airport) => {
-  const [p, l] = [a.lat * RAD, a.lon * RAD];
-  return [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)];
+  let v = VEC.get(a);
+  if (!v) {
+    const [p, l] = [a.lat * RAD, a.lon * RAD];
+    VEC.set(a, (v = [Math.cos(p) * Math.cos(l), Math.cos(p) * Math.sin(l), Math.sin(p)]));
+  }
+  return v;
 };
 const angle = (a: Airport, b: Airport) => {
   const [u, v] = [vec(a), vec(b)];

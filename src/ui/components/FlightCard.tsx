@@ -6,14 +6,14 @@ import type { DayPlan, ISODate, ResultLog } from '../../domain/types';
 import { aircraftOf, flightHours } from '../../engine/fleet';
 import { distance } from '../../engine/flightMap';
 import type { Airport } from '../../engine/flights';
-import { journey, type Journey } from '../../engine/journey';
+import type { Journey } from '../../engine/journey';
 import { madeReady } from '../../engine/licence';
 import { missionOf, type Mission } from '../../engine/mission';
 import { badges, goldDay, JOKER_EVERY, nextGoals, RANKS, rankOf, runOf, studyChain } from '../../engine/momentum';
 import { sunHeight } from '../../engine/globe';
 import { doneIds } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
-import { usePlanner } from '../hooks';
+import { cachedJourney, usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
 import Icon from './Icon';
 import { useFreshBadges } from './NewBadges';
@@ -29,7 +29,7 @@ export const days = (x: number) => `${x} ${x === 1 ? 'day' : 'days'}`;
 function useJourney(plan: DayPlan, date: ISODate): Journey | null {
   const s = usePlanner();
   const on = s.settings.motivation?.game !== false && s.logs.length > 0;
-  return useMemo(() => (on ? journey(s, date, plan) : null), [s, date, on, plan]);
+  return useMemo(() => (on ? cachedJourney(s, date, plan) : null), [s, date, on, plan]);
 }
 
 /** Everything about keeping going: journey, rank, run and badges; null when switched off or before the first result. */

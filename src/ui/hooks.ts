@@ -3,13 +3,29 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 import { addDays, today } from '../domain/dates';
 import { forecast } from '../engine/planner';
 import { snapshot, useStore } from '../store/useStore';
-import type { PlannerState } from '../domain/types';
+import type { DayPlan, PlannerState } from '../domain/types';
+import { journey, type Journey } from '../engine/journey';
 import { goToPart } from './scroll';
 
-/** The planner data without the actions; changes whenever anything is saved. */
+let shared: PlannerState | null = null;
+/** The planner data without the actions; changes whenever anything is saved, and is the same object for every component. */
 export function usePlanner(): PlannerState {
   const s = useStore();
-  return useMemo(() => snapshot(s), [s.updatedAt, s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => {
+    const had = shared;
+    const parts = ['updatedAt', 'settings', 'logs', 'exams', 'timetable', 'plans', 'subjectStatus', 'bankStats'] as const;
+    return had && parts.every((k) => had[k] === s[k]) ? had : (shared = snapshot(s));
+  }, [s.updatedAt, s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+const JOURNEYS = new WeakMap<PlannerState, { date: string; plan?: DayPlan; way: Journey }>();
+/** The journey, worked out once while the data stands: several cards and the run beside the account ask for it. */
+export function cachedJourney(s: PlannerState, date: string, plan: DayPlan | undefined = s.plans[date]): Journey {
+  const had = JOURNEYS.get(s);
+  if (had && had.date === date && had.plan === plan) return had.way;
+  const way = journey(s, date, plan);
+  JOURNEYS.set(s, { date, plan, way });
+  return way;
 }
 
 /** First day shown in forecasts: today, or the plan start if it lies ahead. */
@@ -20,8 +36,8 @@ const FORECASTS = new WeakMap<object, Map<string, Forecast>>();
 
 /**
  * The forecast from a day, shared by every page while the data stands: Today, the Calendar and a day's
- * page ask for the same days, and a longer one serves a shorter ask. Each component gets its own copy of
- * the state (usePlanner), so it is keyed by the parts the plan is made from, not by that copy.
+ * page ask for the same days, and a longer one serves a shorter ask. Keyed by the parts the plan is made
+ * from, so a change that touches none of them keeps it.
  */
 export function cachedForecast(s: PlannerState, from: string, days: number): Forecast {
   const parts: object[] = [s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats ?? FORECASTS];
