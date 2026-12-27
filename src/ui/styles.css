@@ -12,7 +12,7 @@
   --brand-soft: light-dark(#e3f2f6, #10303a);
   --accent: light-dark(#b45309, #fbbf24);
   --accent-soft: light-dark(#fdf3e2, #2d2310);
-  --ok: light-dark(#15803d, #4ade80);
+  --ok: light-dark(#13773a, #4ade80);
   --ok-soft: light-dark(#e7f6ec, #11291a);
   --bad: light-dark(#b91c1c, #f87171);
   --bad-soft: light-dark(#fdeceb, #2f1516);
@@ -3298,7 +3298,7 @@ html[data-theme='dark'] {
   background: var(--tone);
 }
 .week .streak {
-  color: var(--c-pt);
+  color: var(--warn);
 }
 .delta {
   font-size: 12px;
@@ -3306,7 +3306,7 @@ html[data-theme='dark'] {
   white-space: nowrap;
 }
 .delta.up {
-  color: var(--c-ok);
+  color: var(--ok);
 }
 .delta.down {
   color: var(--mut);
