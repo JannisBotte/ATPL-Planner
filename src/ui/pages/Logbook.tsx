@@ -13,7 +13,7 @@ export default function Logbook() {
     <main>
       <Hero back={{ to: '/', label: 'Today' }}>
         <h1>Logbook</h1>
-        <p className="lede">Every set you finish is a flight.</p>
+        <p className="lede">Every study day is a flight towards your exam.</p>
       </Hero>
       <NewBadges />
       <MomentumDetails plan={s.plans[t] ?? planDay(t, s, [], t)} date={t} />

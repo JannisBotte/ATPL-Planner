@@ -169,6 +169,15 @@ describe('parts with entries of their own', () => {
     }
   });
 
+  it('keeps the destinations and exam-ready days of both devices', () => {
+    const ipad = set(start, T(3), { flights: { '2027-01-12': 'LPPT' }, ready: { '010': '2027-01-12' } });
+    const laptop = set(start, T(4), { flights: { '2027-01-12': 'ENGM', '2027-01-13': 'EFHK' } });
+    for (const m of both(ipad, laptop)) {
+      expect(m.settings.flights).toEqual({ '2027-01-12': 'ENGM', '2027-01-13': 'EFHK' });
+      expect(m.settings.ready).toEqual({ '010': '2027-01-12' });
+    }
+  });
+
   it('keeps an exam added on one device and a score entered on the other', () => {
     const exam = (id: string, date: string) =>
       ({ id, kind: 'pt', name: id, date, endDate: date, prepDays: 3, subjects: ['050'] }) as unknown as PlannerState['exams'][number];

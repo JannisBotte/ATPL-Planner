@@ -56,7 +56,9 @@ describe('fleet', () => {
   it('counts every flight once in the hangar', () => {
     const all = hangar(roster(400));
     expect(all.reduce((a, x) => a + x.flights, 0)).toBe(400);
-    expect(all.every((x) => x.flights > 0)).toBe(true);
+    // the ones for a few airports only fly there from a hub
+    const to = (code: string) => ({ from: AIRPORTS[0], to: AIRPORTS.find((a) => a.code === code)! });
+    for (const type of FLEET.filter((x) => x.only)) expect(aircraftOf(to(type.only![0]))).toBe(type);
   });
   it('climbs, cruises on a level for its direction, and descends three miles per thousand feet', () => {
     const l = leg('EDDF', 'LGAV');

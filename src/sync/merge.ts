@@ -24,6 +24,8 @@ const FINE: Record<string, Shape> = {
   'settings.dayProfiles': 'record',
   'settings.learn': 'record',
   'settings.motivation': 'record',
+  'settings.flights': 'record',
+  'settings.ready': 'record',
   'settings.questionTotals': 'nested',
   'settings.questionTotalsFrom': 'nested',
   'settings.questionTotalsDeclined': 'nested',

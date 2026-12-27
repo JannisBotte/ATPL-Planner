@@ -4850,6 +4850,7 @@ html.xmas .week.year {
   display: flex;
   align-items: center;
   gap: 14px;
+  max-width: calc(100% - 32px);
   margin: 0;
   padding: 10px 22px 10px 16px;
   border-radius: 16px;
@@ -4866,12 +4867,15 @@ html.xmas .week.year {
   color: #c3cfe6;
 }
 .mo-gain b {
-  font-size: 18px;
+  font-size: 17px;
+  line-height: 1.25;
   color: var(--gold);
 }
-.mo-gain .mo-epaulette {
+.mo-gain svg {
+  flex: none;
   width: 26px;
-  height: 42px;
+  height: 26px;
+  color: var(--gold);
 }
 @keyframes mo-up {
   from {
@@ -8319,6 +8323,25 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 .gl-side p {
   margin: 0;
 }
+.gl-card .gl-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.globe .gl-pick button {
+  min-height: 38px;
+  padding: 4px 14px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: 99px;
+  background: none;
+  color: #dbe6f7;
+  font-size: 14px;
+}
+.globe .gl-pick button[aria-pressed='true'] {
+  border-color: #f2c14e;
+  background: rgb(242 193 78 / 0.16);
+  color: #ffe3a0;
+}
 .gl-dim {
   color: #a9bddb;
   font-size: 14px;
@@ -8740,19 +8763,78 @@ label.chk.learn {
   display: block;
 }
 
-/* Today: the flight of your next set, with its aircraft; the rest is on the Logbook page */
+/* Today: the flight of the day, with its aircraft; the rest is on the Logbook page */
 .card.fly {
-  display: block;
   padding: 0;
   overflow: hidden;
+}
+.card.fly > a {
+  display: block;
   color: var(--ink);
   text-decoration: none;
 }
 .card.fly:hover {
   border-color: color-mix(in oklab, var(--brand) 40%, var(--line));
 }
-.card.fly.choose {
-  border-color: color-mix(in oklab, #e3b34f 60%, var(--line));
+.fly-trip {
+  position: absolute;
+  right: 12px;
+  top: 9px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: rgb(12 28 60 / 55%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* how far today's sets have brought you */
+.fly-way {
+  position: relative;
+  height: 18px;
+  margin: 0 9px;
+}
+.fly-way::before,
+.fly-way i {
+  content: '';
+  position: absolute;
+  left: -9px;
+  right: -9px;
+  top: 7px;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--mut) 24%, var(--surface));
+}
+.fly-way i {
+  right: auto;
+  width: calc((100% + 18px) * var(--k));
+  background: var(--ok);
+  transition: width 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.fly-way svg {
+  position: absolute;
+  left: calc(100% * var(--k));
+  top: 0;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 3px;
+  paint-order: stroke;
+  transition: left 1.2s cubic-bezier(0.3, 0, 0.2, 1);
+}
+.fly-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 14px;
+}
+.fly-other button {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  font-size: 13px;
 }
 .fly small {
   color: var(--mut);
@@ -8839,34 +8921,6 @@ label.chk.learn {
   text-align: center;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-.fly-far i {
-  height: 1px;
-  background: var(--line);
-}
-.fly-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.fly-dots {
-  display: flex;
-  gap: 5px;
-}
-.fly-dots i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--mut) 32%, var(--surface));
-}
-.fly-dots .done {
-  background: var(--ok);
-}
-.fly-dots .next {
-  width: 18px;
-  border-radius: 4px;
-  background: var(--brand);
 }
 .fly-new {
   color: var(--c-pt);
