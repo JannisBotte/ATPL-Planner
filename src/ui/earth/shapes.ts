@@ -27,6 +27,12 @@ export interface Shape {
   prop?: number;
   /** A landing gear that stays out: how far forward of the middle, to the side and down, and the wheel's radius. */
   gear?: [number, number, number, number][];
+  /** Its wheels sit in fairings. */
+  spats?: boolean;
+  /** Radius of the propeller's hub. */
+  hub?: number;
+  /** A cabin that stands above the body: where it starts, is full, begins to fall and ends (metres from the nose), and how high. */
+  cabin?: [number, number, number, number, number];
   /** More than one fin: how far to the side, then from its foot to its top the front edge ahead of the end, height, chord. */
   fins?: { y: number; rows: Vec[] }[];
   /** The cowlings end in teeth, which make the engines quieter. */
@@ -40,6 +46,8 @@ export interface Shape {
   glass: Vec;
   /** Where the model from a file differs: what is painted on the fin, the cockpit windows, its fin's front edge (x at the foot, slope). */
   file?: { mark: Vec; glass?: Vec; edge?: [number, number] };
+  /** How long the rounded nose is, in radii; without it 3.1. */
+  snout?: number;
   /** The upper deck of the 747: how long, as a share of the length. */
   deck?: number;
 }
@@ -52,6 +60,27 @@ const FIN_TOP: Vec[] = [
   [1.55, 4.72, 0.75],
 ];
 export const SHAPES: Record<Aircraft['id'], Shape> = {
+  SR20: {
+    r: 0.6,
+    tall: 0.86,
+    snout: 2.1,
+    droop: 0.16,
+    rise: 0.42,
+    glass: [9, 9, 0],
+    cabin: [1.75, 2.95, 3.7, 6.2, 0.36],
+    wing: { at: 0.285, root: 1.5, kink: [0.5, 1.2], tip: 0.78, sweep: 1.5, up: -0.4, dihedral: 4.5, let: 0 },
+    engines: [{ y: 0, r: 0.16, long: 0.5, ahead: -0.34, nose: true }],
+    fin: { high: 1.2, root: 1.05, tip: 0.62, sweep: 33, mark: [0.7, 1.05, 0.75] },
+    tail: { span: 3.92, root: 0.9, tip: 0.6, sweep: 6 },
+    props: true,
+    prop: 0.96,
+    hub: 0.15,
+    gear: [
+      [0.35, 1.65, -1.08, 0.19],
+      [2.75, 0, -1.08, 0.17],
+    ],
+    spats: true,
+  },
   AT76: {
     file: { mark: [2.45, 3.1, 0.95] },
     r: 1.4,
@@ -231,9 +260,16 @@ export const SHAPES: Record<Aircraft['id'], Shape> = {
   },
 };
 
+const ease = (k: number) => {
+  const x = Math.max(0, Math.min(1, k));
+  return x * x * (3 - 2 * x);
+};
+const hump = ([from, full, until, end, high]: NonNullable<Shape['cabin']>, x: number) =>
+  high * ease((x - from) / (full - from)) * ease((end - x) / (end - until));
+
 /** The body at `x` metres from the nose: the height of its middle, half its width and height, and the upper deck. */
 export function bodyAt(s: Shape, L: number, x: number): { mid: number; ry: number; rz: number; top: number } {
-  const front = Math.min(1, x / (s.r * 3.1));
+  const front = Math.min(1, x / (s.r * (s.snout ?? 3.1)));
   const rear = Math.max(0, (x - (L - s.r * 6.6)) / (s.r * 6.6));
   const k = Math.sqrt(Math.max(0, 1 - (1 - front) ** 2.1)) * (1 - rear ** 1.7 * 0.9);
   const d = s.deck ? x / L / s.deck : 0;
@@ -241,6 +277,10 @@ export function bodyAt(s: Shape, L: number, x: number): { mid: number; ry: numbe
     mid: -s.r * s.droop * (1 - front) ** 2 + s.r * s.rise * rear ** 1.7,
     ry: s.r * k + 0.01,
     rz: s.r * (s.tall ?? 1) * k + 0.01,
-    top: s.deck ? s.r * 0.42 * Math.max(0, Math.min(1, (d - 0.02) / 0.22)) * Math.max(0, Math.min(1, (1.12 - d) / 0.3)) : 0,
+    top: s.cabin
+      ? hump(s.cabin, x)
+      : s.deck
+        ? s.r * 0.42 * Math.max(0, Math.min(1, (d - 0.02) / 0.22)) * Math.max(0, Math.min(1, (1.12 - d) / 0.3))
+        : 0,
   };
 }

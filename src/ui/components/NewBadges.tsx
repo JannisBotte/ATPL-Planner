@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { addDays, today } from '../../domain/dates';
-import { badges, rankOf } from '../../engine/momentum';
+import { badges, rankOf, type Badge } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
@@ -25,7 +25,7 @@ export function useFreshBadges() {
     setMotivation({ seen: [...(seen ?? []), ...stale] });
   }, [on, seen, stale, setMotivation]);
   const fresh = on && seen ? all.filter((b) => !seen.includes(b.id) && !stale.includes(b.id)) : [];
-  return { fresh, gotIt: () => setMotivation({ seen: [...(seen ?? []), ...fresh.map((b) => b.id)] }) };
+  return { fresh, gotIt: (some: Badge[] = fresh) => setMotivation({ seen: [...(seen ?? []), ...some.map((b) => b.id)] }) };
 }
 
 /** What is new, said once at the top of the Logbook. */
@@ -68,7 +68,7 @@ export default function NewBadges() {
           ))}
         </p>
       </div>
-      <button type="button" className="ghost sm" onClick={gotIt}>
+      <button type="button" className="ghost sm" onClick={() => gotIt()}>
         Nice
       </button>
     </section>

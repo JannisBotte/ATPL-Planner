@@ -31,6 +31,7 @@ import PlanView, { SchoolLine } from '../components/PlanView';
 import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
 import EveningLine from '../components/EveningLine';
+import Promotion from '../components/Promotion';
 import SheetLine from '../components/SheetLine';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import DayPanel from '../components/DayPanel';
@@ -284,6 +285,7 @@ export default function Today() {
 
       <Setup />
       {!blank && <SetGain plan={plan} date={t} />}
+      {!blank && <Promotion />}
       {!blank && (
         <div className="today-grid">
           <div className="today-main">

@@ -225,6 +225,43 @@ interface Livery {
 const lufthansa = (at: number, z: number, tall: number, long: number) => ({ text: 'Lufthansa', at, z, tall, long, colour: '#1b1f45' });
 const LIVERIES: Record<Exclude<Aircraft['id'], 'A388'>, Livery> = {
   // as the ATR 72 of Contact Air flew for Lufthansa Regional
+  // a trainer in made-up colours: white, blue below and a golden line between
+  SR20: {
+    doors: [],
+    windows: [],
+    title: { text: '', at: 0, z: 0, tall: 1, long: 1, colour: '' },
+    name: '',
+    reg: ['D-EATP', 0, 0],
+    own: (g, at, left) => {
+      const px = ART.wide / 7.92;
+      /** A path in metres from the nose and shares of the way from the top to the belly. */
+      const path = (d: string) => new Path2D(d.replace(/([\d.]+) ([\d.]+)/g, (_, x, y) => `${+x * px} ${+y * ART.side}`));
+      g.fillStyle = PAINT;
+      g.fillRect(0, 0, ART.wide, ART.side);
+      const sweep = 'M0 0.66C1.6 0.62 3.4 0.86 5.4 0.88C6.7 0.88 7 0.5 7.35 0L7.92 0L7.92 1L0 1Z';
+      g.strokeStyle = '#f2a81d';
+      g.lineWidth = 0.09 * px;
+      g.stroke(path(sweep));
+      g.fillStyle = '#14409a';
+      g.fill(path(sweep));
+      // the windscreen over the roof's edge, the window of the door and the one behind it
+      g.fillStyle = '#1f2a38';
+      g.fill(path('M1.98 0L2.02 0.2C2.05 0.3 2.2 0.36 2.42 0.38L2.78 0.12L2.88 0Z'));
+      g.fill(path('M2.56 0.39L2.93 0.13C3 0.1 3.1 0.09 3.2 0.09L3.62 0.09L3.62 0.41L2.62 0.41Z'));
+      g.fill(path('M3.74 0.09L4.2 0.11C4.6 0.15 4.9 0.22 5.02 0.3C5.02 0.36 4.8 0.41 4.6 0.41L3.74 0.41Z'));
+      g.strokeStyle = 'rgba(60, 70, 90, .45)';
+      g.lineWidth = 0.012 * px;
+      g.stroke(path('M2.5 0.42L2.5 0.8L3.68 0.8L3.68 0.06'));
+      g.stroke(path('M1.62 0.08L1.62 0.95'));
+      at(left ? 5.12 : 6.42, 0.04, () => {
+        if (!left) g.scale(-1, 1);
+        g.fillStyle = '#14409a';
+        g.font = '700 100px Inter, Helvetica, Arial, sans-serif';
+        g.scale(1.3 / g.measureText('D-EATP').width, 0.24 / 73);
+        g.fillText('D-EATP', 0, 0);
+      });
+    },
+  },
   AT76: {
     doors: [
       [4.3, -0.55, 1.25, 1.5],
@@ -670,6 +707,7 @@ function paint(type: Aircraft, l: Livery, body?: Profile): HTMLCanvasElement {
 
 /** The colour of a fin around its picture. */
 export const FIN: Record<Aircraft['id'], Vec> = {
+  SR20: [0.078, 0.25, 0.604],
   AT76: [0.05, 0.12, 0.38],
   A20N: [0.051, 0.086, 0.25],
   A333: [0.18, 0.31, 0.62],
@@ -688,6 +726,22 @@ function paintFin(g: Pen, type: Pick<Aircraft, 'id'>) {
   const size = ART.badge;
   g.fillStyle = `rgb(${FIN[type.id].map((x) => Math.round(x * 255)).join(' ')})`;
   g.fillRect(0, 0, size, size);
+  if (type.id === 'SR20') {
+    // white towards the front, a golden line between
+    for (const [colour, d] of [
+      ['#f2a81d', 0.1],
+      [PAINT, 0],
+    ] as const) {
+      g.fillStyle = colour;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.lineTo(size * (0.42 + d), 0);
+      g.lineTo(size * (0.12 + d), size);
+      g.lineTo(0, size);
+      g.fill();
+    }
+    return;
+  }
   if (type.id === 'A333') {
     // Discover: the horizon, from the sea up to a yellow sun, in metres above the middle of the body
     const { mark } = SHAPES.A333.fin;

@@ -158,7 +158,7 @@ function build(type: Aircraft): Float32Array {
     );
     for (const e of s.engines) {
       if (e.nose && side < 0) continue;
-      const front = e.nose ? L / 2 + 0.15 : lead - e.y * back + e.ahead;
+      const front = e.nose ? L / 2 + 0.15 + e.ahead : lead - e.y * back + e.ahead;
       const zE = e.nose ? -s.r * 0.1 : s.prop ? w.up + e.y * rise + 0.12 : s.props ? w.up + 0.1 : w.up + e.y * rise - e.r * 1.25;
       const shape: [number, number][] = s.prop
         ? [
@@ -214,8 +214,17 @@ function build(type: Aircraft): Float32Array {
             4,
             around(36),
           );
-        skin([ring(x + (s.prop ? 0.3 : 0.5), side * e.y, zE, 0.02, 0.02, 0, 12), ring(x - 0.1, side * e.y, zE, 0.3, 0.3, 0, 12)], 4);
-        skin([ring(x, side * e.y, zE, 0.25, 0.25, 0, 36), ring(x, side * e.y, zE, s.prop ?? 1.96, s.prop ?? 1.96, 0, 36)], 5);
+        skin(
+          [
+            ring(x + (s.hub ? 0.18 : s.prop ? 0.3 : 0.5), side * e.y, zE, 0.02, 0.02, 0, 12),
+            ring(x - 0.1, side * e.y, zE, s.hub ?? 0.3, s.hub ?? 0.3, 0, 12),
+          ],
+          4,
+        );
+        skin(
+          [ring(x, side * e.y, zE, s.hub ?? 0.25, s.hub ?? 0.25, 0, 36), ring(x, side * e.y, zE, s.prop ?? 1.96, s.prop ?? 1.96, 0, 36)],
+          5,
+        );
       } else {
         skin(
           [
@@ -254,7 +263,18 @@ function build(type: Aircraft): Float32Array {
         ].map(([k, q]) => ring(0, 0, 0, r * q, r * q, 0, 24).map(([, a, b]): Vec => [x + a, side * y + k * r * 0.3, z + b])),
         3,
       );
-      if (y)
+      if (s.spats) {
+        pod(x + 0.42, side * y, z + 0.08, 1.05, 0.13, 0.2);
+        // the leg: from the wing, or from under the engine
+        foil(
+          [
+            { at: [x + 0.08, side * y, z + 0.1], chord: 0.16, thick: 0.35 },
+            { at: [x + (y ? 0.12 : -0.05), side * (y - (y ? 0.12 : 0)), y ? w.up : -s.r * 0.6], chord: 0.2, thick: 0.35 },
+          ],
+          3,
+          true,
+        );
+      } else if (y)
         foil(
           [
             { at: [x + 0.12, side * (y - 0.32), z], chord: 0.24, thick: 0.5 },
@@ -370,7 +390,7 @@ void main() {
     // the cowling: a lip of bare metal, the hot end dark
     c = mix(vec3(.66, .69, .73), c, smoothstep(.05, .06, on.x)); metal = 1. - smoothstep(.05, .06, on.x);
     c = mix(c, vec3(.36, .36, .38), smoothstep(.735, .745, on.x));
-    if (type == 3) c = vec3(.09); else if (type == 4) { c = on.x > .8 ? vec3(.3, .27, .25) : vec3(.70, .72, .75); metal = on.x > .8 ? 0. : .6; }
+    if (type == 5) { c = vec3(.94, .95, .97); metal = 0.; } else if (type == 3) c = vec3(.09); else if (type == 4) { c = on.x > .8 ? vec3(.3, .27, .25) : vec3(.70, .72, .75); metal = on.x > .8 ? 0. : .6; }
   } else if (kind == 4) {
     // the fan
     float blade = .5 + .5 * sin(atan(on.y, on.x) * 22.);
@@ -584,7 +604,10 @@ export function makeModels(ready: () => void = () => {}): Models | null {
       gl.uniform2f(at.edge, type.id === 'A388' ? foot - type.length / 2 : 1e4, slope);
       const mark = file?.mark ?? s.fin.mark;
       gl.uniform3f(at.mark, mark[0] - type.length / 2, mark[1], mark[2]);
-      gl.uniform1i(at.type, type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : type.id === 'JU52' ? 3 : type.id === 'CONI' ? 4 : 0);
+      gl.uniform1i(
+        at.type,
+        type.id === 'A333' ? 2 : type.id === 'A388' ? 1 : type.id === 'JU52' ? 3 : type.id === 'CONI' ? 4 : type.id === 'SR20' ? 5 : 0,
+      );
       const all = () => (m.indexed ? gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0) : gl.drawArrays(gl.TRIANGLES, 0, m.n));
       gl.uniform3fv(at.sky, close?.up ?? [0, 0, 1]);
       gl.uniform1i(at.shaded, 0);
