@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
 import { journey } from '../../engine/journey';
-import { newlyReady } from '../../engine/licence';
 import { currentRun, studyChain } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
@@ -18,14 +17,13 @@ export default function StreakChip() {
       on ? { run: currentRun(s, date), kind: studyChain(s, date, 1)[0].find((d) => d.date === date)?.kind } : { run: 0, kind: undefined },
     [on, s, date],
   );
-  // on every page: what the logbook keeps for good, so a later change of the plan or a lower score takes nothing away
+  // on every page: the flights the logbook keeps for good, so a later change of the plan takes none away
   const add = useStore((x) => x.addToLogbook);
   useEffect(() => {
     if (!on) return;
     const id = setTimeout(() => {
-      const [flights, ready] = [journey(s, date).keep, newlyReady(s)];
-      const some = (x: object) => Object.keys(x).length > 0;
-      if (some(flights) || some(ready)) add({ ...(some(flights) && { flights }), ...(some(ready) && { ready }) });
+      const flights = journey(s, date).keep;
+      if (Object.keys(flights).length > 0) add({ flights });
     }, 400);
     return () => clearTimeout(id);
   }, [on, s, date, add]);

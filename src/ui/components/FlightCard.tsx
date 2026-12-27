@@ -6,9 +6,10 @@ import { aircraftOf, flightHours } from '../../engine/fleet';
 import { distance } from '../../engine/flightMap';
 import type { Airport } from '../../engine/flights';
 import { journey, type Journey } from '../../engine/journey';
-import { gainOf, nextStamp } from '../../engine/licence';
+import { gainOf } from '../../engine/licence';
 import { badges, currentRun, longestRun, nextGoals, rankOf, studyChain } from '../../engine/momentum';
 import { sunHeight } from '../../engine/globe';
+import { doneIds } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Icon from './Icon';
@@ -32,20 +33,21 @@ function useJourney(plan: DayPlan, date: ISODate): Journey | null {
 export function useMomentum(plan: DayPlan, date: ISODate) {
   const s = usePlanner();
   const way = useJourney(plan, date);
-  return useMemo(
-    () =>
-      way && {
-        way,
-        rank: rankOf(s),
-        nearest: nextStamp(s),
-        weeks: studyChain(s, date, 4),
-        run: currentRun(s, date),
-        best: longestRun(s, date),
-        all: badges(s, date),
-        goals: nextGoals(s, date),
-      },
-    [s, date, way],
-  );
+  return useMemo(() => {
+    if (!way) return null;
+    const done = doneIds(s.logs, date, plan.tasks);
+    return {
+      way,
+      rank: rankOf(s),
+      weeks: studyChain(s, date, 4),
+      run: currentRun(s, date),
+      best: longestRun(s, date),
+      all: badges(s, date),
+      goals: nextGoals(s, date),
+      /** Questions still to come in today's sets. */
+      ahead: plan.tasks.filter((t) => t.mode !== 'preview' && !done.has(t.id)).reduce((a, t) => a + t.questions, 0),
+    };
+  }, [s, date, way, plan]);
 }
 
 /** Said for a moment when a result of today comes in: what it changed for its subject, and where the flight is now. */

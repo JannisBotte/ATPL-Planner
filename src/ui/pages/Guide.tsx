@@ -152,9 +152,9 @@ export default function Guide() {
                 LBA exam), your journey on a globe to turn and zoom (two fingers or a double tap; World, Europe and Today take you there),
                 with day and night as they are now (the arrows in its corner fill the screen with it: there are your aircraft, a passport
                 stamp for each country and all your flights again as a replay; tap an airport for a small GNAV exercise), your rank on the
-                way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by those stamps, so by what you master and not by how
-                much you click), the last 4 weeks (rest days keep your run, a day without practice ends it) and your badges. After each set
-                Today says for a moment what it changed. Switch it all off under Settings › Motivation.
+                way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4 weeks (rest days
+                keep your run, a day without practice ends it) and your badges. After each set Today says for a moment what it changed.
+                Switch it all off under Settings › Motivation.
               </li>
             </ol>
             <div className="tip">
