@@ -92,8 +92,8 @@ export default function LbaTodayCard({ model }: { model: Model }) {
       <details className="lt-how sm mut">
         <summary>How this is estimated</summary>
         <p>
-          From your recent ATPLQ scores, how much of the bank you have seen and your last two mocks. Questions not seen yet count lower,
-          mocks count most.{' '}
+          From your recent ATPLQ scores, how much of the bank you have seen and your last two mocks. Questions not seen yet count as your
+          sets on new ones went, or lower while there are few; mocks count most.{' '}
           {gap && Math.abs(gap.by) >= 1
             ? `Your past exams went ${gap.by < 0 ? 'less well' : 'better'} than the practice before them (${gap.scores} scores), so it counts ${Math.round(Math.abs(gap.by))} % ${gap.by < 0 ? 'lower' : 'higher'}. `
             : ''}

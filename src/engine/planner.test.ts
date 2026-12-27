@@ -369,6 +369,21 @@ describe('daily plan', () => {
     expect(good.reason).not.toMatch(/more of it now/);
   });
 
+  it('gives the wrong answers of the mock that went worst today, once there is one', () => {
+    const s = fixture();
+    const wrong = (x: PlannerState) => planDay('2027-05-20', x).tasks.find((t) => t.mode === 'wrong')!;
+    const asked = planDay('2027-05-20', s).tasks.filter((t) => t.mode === 'mock');
+    expect(asked.length).toBeGreaterThan(1);
+    for (const worst of asked) {
+      const logs = asked.map((t) =>
+        log({ date: '2027-05-20', subject: t.subject, topics: [], mode: 'mock', questions: 40, pct: t === worst ? 61 : 88 }),
+      );
+      const set = wrong({ ...s, logs: [...s.logs, ...logs] });
+      expect(set.subject).toBe(worst.subject);
+      expect(set.reason).toContain('61 %');
+    }
+  });
+
   it('starts a topic never practised first in the mock weeks, however small it is', () => {
     const s = fixture((x) => {
       for (const sub of SUBJECTS) {
