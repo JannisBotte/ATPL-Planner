@@ -2,7 +2,7 @@ import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import { distance, network, unproject } from '../../engine/flightMap';
-import { type Aircraft, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
+import { type Aircraft, aircraftOf, codeLetter, enroute, FLEET, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Leg } from '../../engine/flights';
 import type { Journey } from '../../engine/journey';
 import { RANKS } from '../../engine/momentum';
@@ -1511,8 +1511,8 @@ export default function Globe({ way, level, onChoose }: Props) {
                   </button>
                 ) : (
                   <p className="gl-dim">
-                    {n(distance({ from: today.leg.from, to: sel }))} NM from {today.leg.from.city}: too far for your aircraft yet. The next
-                    ranks take you farther.
+                    {n(distance({ from: today.leg.from, to: sel }))} NM from {today.leg.from.city}: too far for your aircraft
+                    {level < Math.max(...FLEET.map((x) => x.rank)) ? ' yet. The next ranks take you farther.' : '.'}
                   </p>
                 )
               ) : null}

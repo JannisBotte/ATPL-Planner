@@ -142,10 +142,10 @@ export default function Guide() {
               </li>
               <li>
                 <b>Keeping going</b> is one card beside the sets (below them on a phone), with three simple rules. A <b>study day</b> with a
-                set done makes your run longer, and with every set done it is golden. Seven days in a row bring a joker (two at most): it
-                makes up for a missed day by itself; rest days never count against you. Every <b>set</b> brings today’s flight further, and
-                the next day starts where you landed. Every <b>question</b> counts towards your next rank, and higher ranks fly larger
-                aircraft farther. Each Monday adds one mission that fits where you stand.
+                set done makes your run longer, and with every set done it is golden. Seven days in a row or the week’s mission bring a
+                joker (two at most): it makes up for a missed day by itself; rest days never count against you. Every <b>set</b> brings
+                today’s flight further, and the next day starts where you landed. Every <b>question</b> counts towards your next rank, and
+                higher ranks fly larger aircraft farther. Each Monday brings one mission that fits where you stand.
               </li>
               <li>
                 The <b>Logbook</b> has the rest: all your flights on a globe (its corner arrows fill the screen, with your aircraft and

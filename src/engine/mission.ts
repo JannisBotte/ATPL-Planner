@@ -16,6 +16,8 @@ export type Mission = {
   now: number;
   to: number;
   done: boolean;
+  /** The day it was done. */
+  on: ISODate | null;
 } & ({ kind: 'score'; code: SubjectCode } | { kind: 'gold' });
 
 /** Points to gain, and the scored questions of the last two weeks that show a subject is under way. */
@@ -51,13 +53,33 @@ export function missionOf(state: PlannerState, date: ISODate): Mission | null {
       // reached once is reached, whatever comes later in the week
       const days = week.filter((d) => d <= date && state.logs.some((l) => l.date === d && l.subject === code && real(l)));
       const scores = days.map((d) => Math.round(scoreOf(code, d) ?? from));
-      const done = scores.some((x) => x >= to);
-      return { kind: 'score', code, from, now: done ? Math.max(...scores) : (scores.at(-1) ?? from), to, done };
+      const at = scores.findIndex((x) => x >= to);
+      const done = at >= 0;
+      return { kind: 'score', code, from, now: done ? Math.max(...scores) : (scores.at(-1) ?? from), to, done, on: done ? days[at] : null };
     }
   }
   const study = week.filter((d) => minutesAvailable(d, state) > 0).length;
   if (!study) return null;
   const to = Math.min(GOLD_MOST, Math.ceil(study * GOLD_SHARE));
-  const now = week.filter((d) => d <= date && goldDay(state, d)).length;
-  return { kind: 'gold', from: 0, now, to, done: now >= to };
+  const gold = week.filter((d) => d <= date && goldDay(state, d));
+  return { kind: 'gold', from: 0, now: gold.length, to, done: gold.length >= to, on: gold[to - 1] ?? null };
+}
+
+/** The first Monday whose mission brings a joker. */
+const FIRST: ISODate = '2026-12-28';
+
+/** Missions of this week and the last one that are done and not kept yet: their Monday and the day they were done. */
+export function missionsToKeep(state: PlannerState, date: ISODate): Record<ISODate, ISODate> {
+  const out: Record<ISODate, ISODate> = {};
+  const monday = mondayOf(date);
+  for (const [m, d] of [
+    [addDays(monday, -7), addDays(monday, -1)],
+    [monday, date],
+  ]) {
+    // prettier-ignore
+    if (m < FIRST || state.settings.missions?.[m]) continue;
+    const on = missionOf(state, d)?.on;
+    if (on) out[m] = on;
+  }
+  return out;
 }

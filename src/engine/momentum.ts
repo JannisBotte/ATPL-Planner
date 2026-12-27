@@ -28,7 +28,10 @@ function perDay(logs: ResultLog[]): Map<ISODate, number> {
 const isRest = (state: PlannerState, d: ISODate) =>
   state.settings.restDays.includes(d) || state.plans[d]?.tasks.length === 0 || state.exams.some((e) => d >= e.date && d <= e.endDate);
 
-/** Every so many days in a row bring a joker, up to this many kept: it makes up for a missed study day by itself. */
+/**
+ * Every so many days in a row bring a joker, and so does the mission of a week; up to this many are kept. One makes up
+ * for a missed study day by itself.
+ */
 export const [JOKER_EVERY, JOKERS] = [7, 2];
 
 export interface Run {
@@ -39,18 +42,23 @@ export interface Run {
   /** Days in a row on each study day. */
   at: Map<ISODate, number>;
   saved: Set<ISODate>;
+  /** Days that brought a joker. */
+  earned: Set<ISODate>;
 }
 /** Your days in a row, played through from the first result to `date`. */
 export function runOf(state: PlannerState, date: ISODate): Run {
   const days = perDay(counted(state));
-  const run: Run = { now: 0, best: 0, jokers: 0, at: new Map(), saved: new Set() };
+  const run: Run = { now: 0, best: 0, jokers: 0, at: new Map(), saved: new Set(), earned: new Set() };
+  const missions = new Set(Object.values(state.settings.missions ?? {}));
   const first = [...days.keys()].sort()[0];
   if (!first) return run;
   for (let d = first; d <= date; d = addDays(d, 1)) {
     if (days.has(d)) {
       run.at.set(d, ++run.now);
       run.best = Math.max(run.best, run.now);
-      if (run.now % JOKER_EVERY === 0) run.jokers = Math.min(JOKERS, run.jokers + 1);
+      const more = Math.min(JOKERS - run.jokers, +(run.now % JOKER_EVERY === 0) + +missions.has(d));
+      run.jokers += more;
+      if (more) run.earned.add(d);
     } else if (d < date && !isRest(state, d)) {
       if (run.now && run.jokers) {
         run.jokers--;

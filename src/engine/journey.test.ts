@@ -90,7 +90,7 @@ describe('the journey', () => {
   it('flies what the rank allows: small and near at first, the whole world as captain', () => {
     const days = Array.from({ length: 30 }, (_, i) => sets(day(i), 4)).flat();
     const cadet = journey(state(days.slice(0, 20)), day(4));
-    expect(cadet.legs.every((l) => l.by === 'AT76' && distance(l) <= reachOf(1))).toBe(true);
+    expect(cadet.legs.every((l) => ['AT76', 'JU52'].includes(l.by!) && distance(l) <= reachOf(1))).toBe(true);
     expect(cadet.today!.reach).toBe(825);
     const captain = journey(state([log(D0, 't1', 60000), ...days.slice(1)]), day(29));
     const flown = captain.legs.slice(1);

@@ -250,7 +250,7 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
           share={rank.progress}
         />
       </Link>
-      {mission && <MissionLine m={mission} />}
+      {mission && <MissionLine m={mission} joker={!!mission.on && run.earned.has(mission.on)} />}
     </div>
   );
 }
@@ -269,7 +269,7 @@ function Goal({ name, left, share }: { name: string; left: string; share: number
 }
 
 /** The one mission of this week. */
-function MissionLine({ m }: { m: Mission }) {
+function MissionLine({ m, joker }: { m: Mission; joker: boolean }) {
   const score = m.kind === 'score';
   return (
     <Link className={`fly-rank fly-mission${m.done ? ' done' : ''}`} to={score ? `/subjects?open=${m.code}` : '/logbook'}>
@@ -278,7 +278,13 @@ function MissionLine({ m }: { m: Mission }) {
       </span>
       <Goal
         name={score ? `Mission: ${SUBJECT[m.code].short} to ${m.to} %` : `Mission: ${m.to} golden ${m.to === 1 ? 'day' : 'days'}`}
-        left={m.done ? 'Done, well flown' : score ? `${m.now} % now` : `${m.now} of ${m.to} this week`}
+        left={
+          m.done
+            ? joker
+              ? 'Done: a joker for you'
+              : 'Done, well flown'
+            : `${score ? `${m.now} % now` : `${m.now} of ${m.to} this week`}, brings a joker`
+        }
         share={m.done ? 1 : (m.now - m.from) / (m.to - m.from)}
       />
     </Link>

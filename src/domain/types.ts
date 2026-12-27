@@ -249,6 +249,8 @@ export interface Settings {
   motivation?: Motivation;
   /** Where the flight of each study day goes (airport code): chosen before the first set, else kept once it took off. */
   flights?: Record<ISODate, string>;
+  /** Missions done: the Monday of the week and the day it was done. Each brought a joker (engine/mission.ts). */
+  missions?: Record<ISODate, ISODate>;
   /** No longer used (kept for data saved with 0.18): the day each subject was exam-ready for the first time. */
   ready?: Partial<Record<SubjectCode, ISODate>>;
   /** Set once the planner's Safari script ran on an iPad or iPhone: the Home Screen app, which cannot see it, then offers Prepare too. */

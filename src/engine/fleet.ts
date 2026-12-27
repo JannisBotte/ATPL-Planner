@@ -44,7 +44,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'A20N',
-    rank: 3,
+    rank: 2,
     range: 3400,
     name: 'Airbus A320neo',
     span: 35.8,
@@ -56,7 +56,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'A333',
-    rank: 5,
+    rank: 4,
     range: 6300,
     name: 'Airbus A330-300',
     span: 60.3,
@@ -68,7 +68,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'B748',
-    rank: 9,
+    rank: 7,
     range: 7700,
     name: 'Boeing 747-8',
     span: 68.4,
@@ -80,7 +80,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'A359',
-    rank: 10,
+    rank: 7,
     range: 8300,
     name: 'Airbus A350-900',
     span: 64.75,
@@ -93,7 +93,7 @@ export const FLEET: Aircraft[] = [
   // the long legs Lufthansa flies with it from Munich (winter 2025/26, summer 2026)
   {
     id: 'A388',
-    rank: 11,
+    rank: 8,
     range: 8000,
     name: 'Airbus A380-800',
     span: 79.75,
@@ -106,7 +106,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'A21N',
-    rank: 4,
+    rank: 3,
     range: 4000,
     name: 'Airbus A321neo',
     span: 35.8,
@@ -119,7 +119,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'B789',
-    rank: 6,
+    rank: 5,
     range: 7600,
     name: 'Boeing 787-9',
     span: 60.12,
@@ -133,7 +133,7 @@ export const FLEET: Aircraft[] = [
   // retired in 2026; its last flight on the schedule came from Washington
   {
     id: 'A346',
-    rank: 7,
+    rank: 6,
     range: 7500,
     name: 'Airbus A340-600',
     span: 63.45,
@@ -146,7 +146,7 @@ export const FLEET: Aircraft[] = [
   },
   {
     id: 'B77F',
-    rank: 8,
+    rank: 6,
     range: 4900,
     name: 'Boeing 777F',
     span: 64.8,
@@ -160,7 +160,7 @@ export const FLEET: Aircraft[] = [
   // new in the fleet since November 2026, from Munich to these first
   {
     id: 'A35K',
-    rank: 10,
+    rank: 9,
     range: 8700,
     name: 'Airbus A350-1000',
     span: 64.75,
@@ -174,7 +174,7 @@ export const FLEET: Aircraft[] = [
   // the old lady of the museum; low, as its cabin has no pressure
   {
     id: 'JU52',
-    rank: 2,
+    rank: 1,
     range: 540,
     name: 'Junkers Ju 52/3m',
     span: 29.25,
@@ -189,7 +189,7 @@ export const FLEET: Aircraft[] = [
   // from 1957 the way across the Atlantic without a stop, up to 17 hours
   {
     id: 'CONI',
-    rank: 8,
+    rank: 5,
     range: 5300,
     name: 'Lockheed L-1649A Super Star',
     span: 45.72,

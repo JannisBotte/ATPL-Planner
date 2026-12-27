@@ -169,12 +169,17 @@ describe('parts with entries of their own', () => {
     }
   });
 
-  it('keeps the destinations and exam-ready days of both devices', () => {
-    const ipad = set(start, T(3), { flights: { '2027-01-12': 'LPPT' }, ready: { '010': '2027-01-12' } });
-    const laptop = set(start, T(4), { flights: { '2027-01-12': 'ENGM', '2027-01-13': 'EFHK' } });
+  it('keeps the destinations, missions and exam-ready days of both devices', () => {
+    const ipad = set(start, T(3), {
+      flights: { '2027-01-12': 'LPPT' },
+      ready: { '010': '2027-01-12' },
+      missions: { '2027-01-04': '2027-01-09' },
+    });
+    const laptop = set(start, T(4), { missions: { '2027-01-11': '2027-01-13' }, flights: { '2027-01-12': 'ENGM', '2027-01-13': 'EFHK' } });
     for (const m of both(ipad, laptop)) {
       expect(m.settings.flights).toEqual({ '2027-01-12': 'ENGM', '2027-01-13': 'EFHK' });
       expect(m.settings.ready).toEqual({ '010': '2027-01-12' });
+      expect(m.settings.missions).toEqual({ '2027-01-04': '2027-01-09', '2027-01-11': '2027-01-13' });
     }
   });
 

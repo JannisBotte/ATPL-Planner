@@ -37,8 +37,8 @@ interface Actions {
   updateSettings: (patch: Partial<Settings>) => void;
   /** Your reason, the game switch and the badges seen: no change to the plan, so nothing is planned again. */
   setMotivation: (patch: Partial<Motivation>) => void;
-  /** Adds destinations of study days; plans stay. */
-  addToLogbook: (add: Pick<Settings, 'flights'>) => void;
+  /** Adds destinations of study days or missions done; plans stay. */
+  addToLogbook: (add: Pick<Settings, 'flights' | 'missions'>) => void;
   /** Answers a one-time question on Today; with `restDays` those days become rest days and their plans are made again. */
   answerAsk: (id: string, restDays?: string[]) => void;
   setSubjectStatus: (code: SubjectCode, status: SubjectStatus) => void;
@@ -129,11 +129,12 @@ export const useStore = create<Store>()(
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
         setMotivation: (patch) =>
           set((s) => ({ settings: { ...s.settings, motivation: { ...s.settings.motivation, ...patch } }, ...stamp() })),
-        addToLogbook: ({ flights }) =>
+        addToLogbook: ({ flights, missions }) =>
           set((s) => ({
             settings: {
               ...s.settings,
               ...(flights && { flights: { ...s.settings.flights, ...flights } }),
+              ...(missions && { missions: { ...s.settings.missions, ...missions } }),
             },
             ...stamp(),
           })),
