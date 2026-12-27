@@ -102,7 +102,8 @@ const typeOf = (leg: Leg, day: ISODate, level: number, types: Set<string>): stri
 function optionsFor({ day, from, back, hours, level, left, been, lands, types }: Ask): Airport[] {
   if (left <= 1 && from !== HOME) return [HOME];
   const near = left < HOMEWARD ? distance({ from, to: HOME }) : Infinity;
-  const reach = AIRPORTS.filter((a) => a !== from && distance({ from, to: a }) <= reachOf(level));
+  const most = reachOf(level);
+  const reach = AIRPORTS.filter((a) => a !== from && distance({ from, to: a }) <= most);
   // far out with a small aircraft: then any that brings you on
   const all = (reach.length < 3 ? AIRPORTS.filter((a) => a !== from) : reach).map((to) => {
     const type = typeOf({ from, to }, day, level, types);

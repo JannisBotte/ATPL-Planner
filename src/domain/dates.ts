@@ -40,12 +40,19 @@ export function* eachDay(from: ISODate, to: ISODate): Generator<ISODate> {
 
 const SHORT: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' };
 const SHORT_FMT = new Map<ISODate, string>();
+/** Making a format costs far more than using it. */
+const FORMATS = new Map<string, Intl.DateTimeFormat>();
 export const fmtDate = (d: ISODate, opts?: Intl.DateTimeFormatOptions): string => {
-  if (opts) return new Date(toUTC(d)).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+  if (opts) {
+    const key = JSON.stringify(opts);
+    let f = FORMATS.get(key);
+    if (!f) FORMATS.set(key, (f = new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' })));
+    return f.format(toUTC(d));
+  }
   // the usual short form, as in every set's reason: kept once made
   let s = SHORT_FMT.get(d);
   if (s === undefined) {
-    s = new Date(toUTC(d)).toLocaleDateString('en-GB', { ...SHORT, timeZone: 'UTC' });
+    s = fmtDate(d, SHORT);
     if (SHORT_FMT.size > 2000) SHORT_FMT.clear();
     SHORT_FMT.set(d, s);
   }

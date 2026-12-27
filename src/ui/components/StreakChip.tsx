@@ -1,11 +1,10 @@
 import { useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
-import { journey } from '../../engine/journey';
 import { missionsToKeep } from '../../engine/mission';
 import { runOf, studyChain } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
-import { usePlanner } from '../hooks';
+import { cachedJourney, usePlanner } from '../hooks';
 import { PLANE } from './plane';
 
 /** The run of study days, on every page beside the account: an aircraft that is in the air once today counts. */
@@ -23,7 +22,7 @@ export default function StreakChip() {
   useEffect(() => {
     if (!on) return;
     const id = setTimeout(() => {
-      const [flights, missions] = [journey(s, date).keep, missionsToKeep(s, date)];
+      const [flights, missions] = [cachedJourney(s, date).keep, missionsToKeep(s, date)];
       const some = (x: object) => Object.keys(x).length > 0;
       if (some(flights) || some(missions)) add({ ...(some(flights) && { flights }), ...(some(missions) && { missions }) });
     }, 400);
