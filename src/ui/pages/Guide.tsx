@@ -242,6 +242,10 @@ export default function Guide() {
                 wrong answers), until you have practised it once; then the plan goes on as usual.
               </li>
               <li>
+                <b>What the week changed</b> stands in the week card on Today on Sundays and Mondays: the subjects that moved most, and what
+                the next week holds.
+              </li>
+              <li>
                 <b>How it’s going</b>, in the week card on Today, is new every Sunday and Wednesday: what is solid, what needs work and how
                 much you do. Signed in, you can let the assistant write it; it then gets only these figures, never your name.
               </li>

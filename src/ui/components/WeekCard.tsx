@@ -6,6 +6,7 @@ import { phaseOf } from '../../engine/phases';
 import type { OpenSet } from '../../engine/openSets';
 import { usePlanner } from '../hooks';
 import Debrief from './Debrief';
+import WeekReview from './WeekReview';
 
 /** Up or down against the week before, in a few characters. */
 export function Delta({
@@ -146,7 +147,12 @@ export default function WeekCard({ compact = false, running = false }: { compact
         </dl>
       )}
       <LeftOpen open={w.open} />
-      {compact && phaseOf(today(), s).phase !== 'after' && <Debrief />}
+      {compact && phaseOf(today(), s).phase !== 'after' && (
+        <>
+          <WeekReview />
+          <Debrief />
+        </>
+      )}
       {!compact && w.prev.questions > 0 && (
         <p className="sm mut">
           Same days last week: {w.prev.questions} questions{w.prev.avg != null ? ` at ${w.prev.avg} %` : ''} on {w.prev.studyDays} days
