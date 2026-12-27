@@ -5,20 +5,23 @@
 import type { PreparedSet } from '../../src/shared/schema';
 import { fillNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
 import { note, showResult } from './banner';
+import { inOpenTest } from './studyAnalytics';
 
 /** A prepared set is used once, within this time of asking. */
 const FRESH_MS = 10 * 60_000;
 let busy = false;
+const inTest = () => inOpenTest(location.pathname, document.body?.innerText ?? '');
 
 async function run() {
-  if (busy) return;
+  // a test you are in the middle of stays where it is
+  if (busy || inTest()) return;
   const r: { set?: PreparedSet } = await chrome.runtime.sendMessage({ kind: 'prepared-get' }).catch(() => ({}));
   const set = r?.set;
   if (!set || Date.now() - set.at > FRESH_MS) return;
   busy = true;
   try {
-    // on another page: go to New Test by its menu link ("TEST"); with none after a moment, straight to /test,
-    // once per set (logged out, ATPLQ sends you to its login and this runs again afterwards)
+    // on another page: go to New Test by its menu link ("TEST"); with none after a moment, or when it leads
+    // nowhere, straight to /test, once per set (logged out, ATPLQ sends you to its login and this runs again afterwards)
     let tried = false;
     for (let t = 0; !isNewTestPage(document); t += 500) {
       if (t > FRESH_MS) return;
@@ -27,7 +30,7 @@ async function run() {
         if (await openNewTest(document)) break;
       }
       const went = `atplPlanner.toTest:${set.at}`;
-      if (t >= 3000 && !tried && !/^\/test\/?$/.test(location.pathname) && !sessionStorage.getItem(went)) {
+      if (t >= 3000 && !/^\/test\/?$/.test(location.pathname) && !sessionStorage.getItem(went)) {
         sessionStorage.setItem(went, '1');
         location.assign(`${location.origin}/test`);
         return;
@@ -48,8 +51,8 @@ if (window.top === window) {
   void run();
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== chrome.runtime.id || msg?.kind !== 'prepare-now') return;
-    // the background page learns that this tab still hears the extension
-    reply({ ok: true });
+    // the background page learns that this tab still hears the extension, and whether a test is running in it
+    reply({ ok: true, inTest: inTest() });
     void run();
   });
 }

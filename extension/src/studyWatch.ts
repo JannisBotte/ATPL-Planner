@@ -5,7 +5,16 @@
  * left), reads it and closes it again, once per test.
  */
 import type { Attempt } from '../../src/shared/schema';
-import { analyticsPanel, foldedTopics, matchNote, readPanel, studyIdOf, withSubtopics, type StudyBreakdown } from './studyAnalytics';
+import {
+  analyticsPanel,
+  foldedTopics,
+  inOpenTest,
+  matchNote,
+  readPanel,
+  studyIdOf,
+  withSubtopics,
+  type StudyBreakdown,
+} from './studyAnalytics';
 import {
   breakdownOf,
   lessonCodes,
@@ -187,7 +196,7 @@ export function watchStudy() {
       if (!id) return;
       if (await read()) return;
       // every question answered: open the panel for a moment, read it, close it again (once per test)
-      if (!opened.has(id) && /\b100\s*%\s*answered\b/i.test(document.body.innerText ?? '')) {
+      if (!opened.has(id) && !inOpenTest(location.pathname, document.body.innerText ?? '')) {
         opened.add(id);
         const btn = scoreButton(document);
         if (!btn) return;

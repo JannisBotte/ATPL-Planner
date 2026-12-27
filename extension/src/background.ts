@@ -3,6 +3,8 @@
  * from reading them itself. Only calendars (text that starts a VCALENDAR) are passed on, so the
  * planner cannot use this to read other pages.
  */
+import { studyIdOf } from './studyAnalytics';
+
 const MAX = 3_000_000;
 
 /** Open ATPLQ and FreeTAS tabs (the reader runs there). */
@@ -81,26 +83,28 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   if (msg?.kind === 'prepare' && msg.set && typeof msg.set === 'object') {
     (async () => {
       await area().set({ [PREPARED]: { ...msg.set, at: Date.now() } });
-      const [tab] = await chrome.tabs.query({ url: ATPLQ_TABS });
-      if (tab?.id != null) {
-        await chrome.tabs.update(tab.id, { active: true });
+      const front = async (tab: chrome.tabs.Tab, url?: string) => {
+        await chrome.tabs.update(tab.id!, { active: true, ...(url ? { url } : {}) });
         if (tab.windowId != null) await chrome.windows.update(tab.windowId, { focused: true }).catch(() => undefined);
-        const heard = await chrome.tabs
-          .sendMessage(tab.id, { kind: 'prepare-now' })
-          .then((r: { ok?: boolean } | undefined) => !!r?.ok)
-          .catch(() => false);
+      };
+      // New Test's address, once a prepared set has been there
+      const { [NEW_TEST_URL]: kept } = await chrome.storage.local.get(NEW_TEST_URL);
+      const newTest = typeof kept === 'string' && ATPLQ_URL.test(kept) ? kept : 'https://app.atplquestions.com/test';
+      const path = (tab: chrome.tabs.Tab) => (tab.url ? new URL(tab.url).pathname : '');
+      // a tab on New Test first; one with a test you have not finished is left alone, another or a new one is used
+      const tabs = (await chrome.tabs.query({ url: ATPLQ_TABS })).filter((tab) => tab.id != null);
+      const onForm = (tab: chrome.tabs.Tab) => Number(/^\/test\/?$/i.test(path(tab)));
+      let used = false;
+      for (const tab of tabs.sort((a, b) => onForm(b) - onForm(a))) {
+        const heard = (await chrome.tabs.sendMessage(tab.id!, { kind: 'prepare-now' }).catch(() => undefined)) as
+          { ok?: boolean; inTest?: boolean } | undefined;
+        if (heard?.ok ? heard.inTest : studyIdOf(path(tab))) continue;
         // a tab opened before the extension was updated no longer hears it: load New Test there, which starts afresh
-        if (!heard) {
-          const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
-          await chrome.tabs.update(tab.id, {
-            url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/test',
-          });
-        }
-      } else {
-        // New Test's address, once a prepared set has been there
-        const { [NEW_TEST_URL]: url } = await chrome.storage.local.get(NEW_TEST_URL);
-        await chrome.tabs.create({ url: typeof url === 'string' && ATPLQ_URL.test(url) ? url : 'https://app.atplquestions.com/test' });
+        await front(tab, heard?.ok ? undefined : newTest);
+        used = true;
+        break;
       }
+      if (!used) await chrome.tabs.create({ url: newTest });
       reply({ ok: true });
     })().catch((e) => reply({ ok: false, error: String(e) }));
     return true;
