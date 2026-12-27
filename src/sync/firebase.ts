@@ -121,7 +121,13 @@ export async function cloudStore(): Promise<CloudStore & { remove(): Promise<voi
       const s = await f.getDoc(ref);
       return s.exists() ? (s.data() as CloudDoc) : null;
     },
-    write: (doc) => f.setDoc(ref, doc),
+    write: (doc, seen) =>
+      f.runTransaction(db, async (t) => {
+        const now = await t.get(ref);
+        if ((now.exists() ? (now.data() as CloudDoc).writtenAt : undefined) !== seen) return false;
+        t.set(ref, doc);
+        return true;
+      }),
     remove: () => f.deleteDoc(ref),
   };
 }

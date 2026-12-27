@@ -24,9 +24,11 @@ function memory(doc: CloudDoc | null = null) {
   const m = { doc, writes: 0 };
   const store: CloudStore = {
     read: async () => m.doc,
-    write: async (d) => {
+    write: async (d, seen) => {
+      if (m.doc?.writtenAt !== seen) return false;
       m.doc = d;
       m.writes++;
+      return true;
     },
   };
   return { m, store };
@@ -54,6 +56,27 @@ describe('account sync', () => {
     const r = await accountRound({ uid: 'u1' }, store, () => state(['b'], '2026-12-21T10:00:00.000Z'));
     expect(r.state!.logs.map((l) => l.id).sort()).toEqual(['a', 'b']);
     expect((await unpackState(m.doc))!.logs.map((l) => l.id).sort()).toEqual(['a', 'b']);
+  });
+
+  it('another device writes in between: its copy is merged, not overwritten', async () => {
+    const { m, store } = memory(await packState(state(['a'], '2026-12-20T10:00:00.000Z'), new Date('2026-12-20T10:00:00Z')));
+    const other = await packState(state(['a', 'phone'], '2026-12-21T09:00:00.000Z'), new Date('2026-12-21T09:00:00Z'));
+    let first = true;
+    const racing: CloudStore = {
+      ...store,
+      write: (d, seen) => {
+        if (first) m.doc = other;
+        first = false;
+        return store.write(d, seen);
+      },
+    };
+    const r = await accountRound({ uid: 'u1' }, racing, () => state(['b'], '2026-12-21T10:00:00.000Z'));
+    expect(r.pushed).toBe(true);
+    expect((await unpackState(m.doc))!.logs.map((l) => l.id).sort()).toEqual(['a', 'b', 'phone']);
+    // always slower than the others: it says so instead of overwriting
+    await expect(
+      accountRound({ uid: 'u1' }, { ...store, write: async () => false }, () => state(['c'], '2026-12-21T11:00:00.000Z')),
+    ).rejects.toThrow('Another device');
   });
 
   it('nothing new on either side: no write', async () => {
