@@ -71,7 +71,7 @@ export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const what = useMemo(() => (gain && s.logs.includes(gain.log) ? gainOf(s, gain.log) : null), [s, gain]);
   if (!way) return null;
   const f = way.today;
-  const name = what && SUBJECT[what.code].name;
+  const name = what && SUBJECT[what.code].short;
   const [a, b] = [what?.before, what?.after].map((x) => (x == null ? null : Math.round(x)));
   return (
     <div className="mo-gain-wrap" role="status">
@@ -87,7 +87,7 @@ export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
                   {name} {a} → {b} %
                 </>
               ) : (
-                `+${n(gain.questions)} questions${name ? ` in ${name}` : ''}`
+                `+${n(gain.questions)} ${name ? `${name} ` : ''}questions`
               )}
             </b>
             {f && (
@@ -184,26 +184,25 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
             <b>Your logbook</b>
           )}
           <small>
-            {news ? (
+            {!f
+              ? trip
+                ? `Day off. ${trip.exam[0].toUpperCase()}${trip.exam.slice(1)} in ${trip.of - trip.day + 1} study days.`
+                : 'No flight today'
+              : landing
+                ? `Still in the air: your first set lands it${f.own ? `, then on to ${f.leg.to.city}` : ''}`
+                : f.landed
+                  ? `Landed. ${way.toLong ? `${way.toLong} more ${way.toLong === 1 ? 'landing earns' : 'landings earn'} a long-haul flight` : 'Next time you may fly long-haul'}`
+                  : f.done
+                    ? `${n(toGo(f.leg, f.share))} NM to go: ${sets(f.sets - f.done).toLowerCase()}`
+                    : `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there${f.tail ? ', with a tailwind from your extra set' : ''}`}
+          </small>
+          {news && (
+            <small>
               <b className="fly-new">
                 {news.kind === 'rank' ? 'New rank' : 'New badge'}: {news.title}
               </b>
-            ) : !f ? (
-              trip ? (
-                `Day off. ${trip.exam[0].toUpperCase()}${trip.exam.slice(1)} in ${trip.of - trip.day + 1} study days.`
-              ) : (
-                'No flight today'
-              )
-            ) : landing ? (
-              `Still in the air: your first set lands it${f.own ? `, then on to ${f.leg.to.city}` : ''}`
-            ) : f.landed ? (
-              `Landed. ${way.toLong ? `${way.toLong} more ${way.toLong === 1 ? 'landing earns' : 'landings earn'} a long-haul flight` : 'Next time you may fly long-haul'}`
-            ) : f.done ? (
-              `${n(toGo(f.leg, f.share))} NM to go: ${sets(f.sets - f.done).toLowerCase()}`
-            ) : (
-              `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there${f.tail ? ', with a tailwind from your extra set' : ''}`
-            )}
-          </small>
+            </small>
+          )}
         </span>
       </Link>
       {f && f.options.length > 1 && !landing && (
