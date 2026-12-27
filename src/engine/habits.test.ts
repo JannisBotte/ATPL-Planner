@@ -117,9 +117,36 @@ describe('how much you do per weekday', () => {
 
   it('counts a plan made smaller by what it learned at its full size, and stays within bounds', () => {
     const s = state({ plans: Object.fromEntries(tuesdays.map((d) => [d, plan(d, 40, { learnedShare: 0.5 })])), logs });
-    expect(weekdayShare(s, addDays(MON, 22))?.share).toBe(0.5); // 20 of 80, held at 50 %
+    expect(weekdayShare(s, addDays(MON, 22))?.share).toBe(0.5); // half of a half day, held at 50 %
     const more = state({ plans, logs: tuesdays.map((d) => log({ date: d, questions: 80 })) });
     expect(weekdayShare(more, addDays(MON, 22))?.share).toBe(1.1);
+  });
+
+  it('brings the time back once you finish the smaller plans, and does not shrink it further for a set left out', () => {
+    // a learner who leaves out one question in ten, week after week, with each plan made from the last share
+    const run = (part: number, share: number, weeks = 15) => {
+      const plans: PlannerState['plans'] = {};
+      const logs: ResultLog[] = [];
+      for (let w = 0; w < weeks; w++) {
+        const d = addDays(MON, 1 + 7 * w);
+        const s = weekdayShare(state({ plans, logs }), d)?.share ?? share;
+        const n = Math.round(100 * s);
+        plans[d] = plan(d, n, s === 1 ? {} : { learnedShare: s });
+        logs.push(log({ date: d, questions: Math.round(n * part) }));
+      }
+      return weekdayShare(state({ plans, logs }), addDays(MON, 1 + 7 * weeks))!.share;
+    };
+    expect(run(1, 0.5)).toBeGreaterThan(0.9);
+    expect(run(0.9, 1)).toBeGreaterThan(0.75);
+  });
+
+  it('does not cut full study days for what school days were like', () => {
+    const s = state({ plans, logs });
+    expect(weekdayShare(s, addDays(MON, 22))?.share).toBe(0.5);
+    // the course is over: full study days from here
+    const sprint = { ...s, settings: { ...s.settings, courseEnd: addDays(MON, 20) } };
+    expect(planDay(addDays(MON, 22), sprint).dayType).toBe('study');
+    expect(weekdayShare(sprint, addDays(MON, 22))).toBeNull();
   });
 
   it('plans what you usually manage on that weekday, and says so', () => {

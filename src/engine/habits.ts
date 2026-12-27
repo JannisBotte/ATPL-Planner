@@ -6,6 +6,7 @@
 import { addDays, dayOf } from '../domain/dates';
 import { examMinutesPerQuestion, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, PlannerState, ResultLog, SubjectCode } from '../domain/types';
+import { dayTypeOf } from './phases';
 
 export type DayPart = 'morning' | 'afternoon' | 'evening' | 'late';
 export const DAY_PARTS: DayPart[] = ['morning', 'afternoon', 'evening', 'late'];
@@ -235,16 +236,21 @@ const COUNTED = new Set(['course', 'sprint']);
 
 /**
  * How much of a day's plan you really do, per weekday, over the last weeks before `date`: questions
- * done that day against questions planned (as they would have been without this adjustment).
+ * done that day against questions planned (as they would have been without this adjustment). A day already
+ * planned smaller counts halfway back to a full one, so finishing it brings your study time back step by step.
+ * Full study days without school are compared with each other only: a busy school Monday says nothing about them.
  */
 export function weekdayShares(state: PlannerState, date: ISODate): WeekdayShare[] {
+  const study = dayTypeOf(date, state) === 'study';
   const from = addDays(date, -7 * WEEKDAY_WEEKS);
   const done = new Map<ISODate, number>();
   for (const l of state.logs) if (l.date >= from && l.date < date) done.set(l.date, (done.get(l.date) ?? 0) + l.questions);
   const by = new Map<number, number[]>();
   for (const [d, p] of Object.entries(state.plans)) {
     if (d < from || d >= date || !COUNTED.has(p.phase) || state.settings.restDays.includes(d)) continue;
-    const planned = p.tasks.reduce((a, t) => a + t.questions, 0) / (p.learnedShare ?? 1);
+    if ((p.dayType === 'study') !== study) continue;
+    const share = p.learnedShare ?? 1;
+    const planned = p.tasks.reduce((a, t) => a + t.questions, 0) / (share < 1 ? (share + 1) / 2 : share);
     if (planned < 10) continue;
     const day = new Date(`${d}T12:00:00Z`).getUTCDay();
     by.set(day, [...(by.get(day) ?? []), (done.get(d) ?? 0) / planned]);

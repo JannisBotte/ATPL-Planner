@@ -1390,7 +1390,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
   if (share !== 1 && !state.settings.restDays.includes(date))
     ctx.notes.push(
       share < 1
-        ? `Learned from you: on ${WEEKDAY[week!.day]}s you usually do about ${Math.round(share * 100)} % of the plan, so ${fmtMinutes(ctx.budget)} is planned instead of ${fmtMinutes(minutes)}. The rest goes to the other days.`
+        ? `Learned from you: on ${WEEKDAY[week!.day]}s you usually do about ${Math.round(share * 100)} % of the plan, so ${fmtMinutes(ctx.budget)} is planned instead of ${fmtMinutes(minutes)}. Finish it and it grows again.`
         : `Learned from you: on ${WEEKDAY[week!.day]}s you usually do more than planned, so ${fmtMinutes(ctx.budget)} is planned instead of ${fmtMinutes(minutes)}.`,
     );
   const plan = (): DayPlan => {
