@@ -1246,9 +1246,11 @@ export default function Globe({ way, onChoose }: Props) {
     const el = side.current!;
     const card = el.querySelector<HTMLElement>('.gl-card')!;
     const measure = () => {
+      // leaving the page, a last measure may come after the globe is gone
+      if (!dialog.current) return;
       const on = full && slim();
       const low = on ? Math.round(Math.min(window.innerHeight * 0.46, card.offsetTop + card.offsetHeight + 16)) : 0;
-      dialog.current!.style.setProperty('--low', `${low}px`);
+      dialog.current.style.setProperty('--low', `${low}px`);
       cover.current.to = low;
       wake.current();
     };
