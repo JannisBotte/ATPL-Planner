@@ -130,8 +130,8 @@ void main() {
   }
   float city = textureGrad(lights, vec2(u, v), dx, dy).r;
   float far = 1. - low;
-  // the sea: one calm blue, lighter over the shallows, instead of every ridge on its floor
-  float water = smoothstep(.0, .10, land.b - max(land.r, land.g * .82));
+  // the sea: one calm blue, lighter over the shallows, instead of every ridge on its floor; snow is bluish, but bright
+  float water = smoothstep(.0, .10, land.b - max(land.r, land.g * .82)) * (1. - smoothstep(.5, .68, land.r));
   // seen blurred, so the coasts get a soft light seam and the ridges go
   vec2 wide = vec2(max(length(dx), .0035), 0.);
   vec3 around = textureGrad(day, vec2(u, v), wide, wide.yx * 2.).rgb;
