@@ -53,7 +53,7 @@ export default function NewBadges() {
               {next && (
                 <span className="mut">
                   {' '}
-                  Next: {next.name} at {next.at.toLocaleString('en-GB')} questions.
+                  Next: {next.name}, {next.left} {next.left === 1 ? 'stamp' : 'stamps'} away.
                 </span>
               )}
             </>

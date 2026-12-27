@@ -247,6 +247,10 @@ export interface Settings {
   learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean; memory?: boolean };
   /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
   motivation?: Motivation;
+  /** Where the flight of each study day goes (airport code): chosen before the first set, else kept once it took off. */
+  flights?: Record<ISODate, string>;
+  /** The day each subject was exam-ready for the first time: that stamp stays, also when a later score is lower. */
+  ready?: Partial<Record<SubjectCode, ISODate>>;
   /** Set once the planner's Safari script ran on an iPad or iPhone: the Home Screen app, which cannot see it, then offers Prepare too. */
   safariScript?: boolean;
   /** One-time questions on Today already answered (e.g. 'xmas-2026'), so they are not asked again. */
@@ -276,7 +280,7 @@ export interface Motivation {
   game?: boolean;
   /** Ids of badges already announced on Today. */
   seen?: string[];
-  /** Destinations you chose for a flight, the first one first. */
+  /** Destinations chosen before the journey began (see engine/journey.ts), the first one first. */
   requests?: FlightRequest[];
 }
 

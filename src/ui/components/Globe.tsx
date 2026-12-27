@@ -1,10 +1,10 @@
 import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
-import type { ISODate } from '../../domain/types';
 import { distance, network, unproject } from '../../engine/flightMap';
 import { type Aircraft, aircraftOf, codeLetter, enroute, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
-import { AIRPORTS, HUB_CODES, type Airport, type Flight, type Leg } from '../../engine/flights';
+import { AIRPORTS, HUB_CODES, type Airport, type Leg } from '../../engine/flights';
+import { inReach, type Journey } from '../../engine/journey';
 import { arc, between, inAir, look, spotOf, sunAt, vecOf, viewOf, type Spot, type Vec } from '../../engine/globe';
 import { carry, glide, groundAt, keepLat, shortWay, zoomAt, type Camera } from '../../engine/glide';
 import { CONTINENTS, COUNTRIES, countryOf, passport } from '../../engine/passport';
@@ -16,6 +16,8 @@ import type { Name } from '../earth/names';
 import Icon from './Icon';
 
 const n = (x: number) => Math.round(x).toLocaleString('en-GB');
+/** Hours said to the half: "2.5 h". */
+const hoursOf = (x: Leg | number) => `${Math.max(0.5, Math.round((typeof x === 'number' ? x : flightHours(x)) * 2) / 2)} h`;
 const count = (x: number, one: string, more = `${one}s`) => `${n(x)} ${x === 1 ? one : more}`;
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const GOLD = '#f4c95d';
@@ -88,13 +90,8 @@ function timeAt(a: Airport) {
 }
 
 interface Props {
-  legs: Leg[];
-  days: ISODate[];
-  today: Flight | null;
-  /** The destination you chose, and the flights until you land there. */
-  wish: { to: Airport; left: number } | null;
-  /** Whether you may choose one now. */
-  free: boolean;
+  way: Journey;
+  /** Another destination for today, before its first set. */
   onChoose: (to: Airport) => void;
 }
 
@@ -312,7 +309,8 @@ function Hangar({ legs, onPick }: { legs: Leg[]; onPick: (type: Aircraft | null)
  * The whole world to turn and look at, with every flight so far, and the passport: a stamp for each country. It lies in
  * the page; the same globe fills the screen when you ask for it, and only there it keeps the wheel and every swipe.
  */
-export default function Globe({ legs, days, today, wish, free, onChoose }: Props) {
+export default function Globe({ way, onChoose }: Props) {
+  const { legs, days, today, trip } = way;
   const dialog = useRef<HTMLDialogElement>(null);
   /** On the whole screen: the dialog is open. Closed, it stands in the page like any other box. */
   const [full, setFull] = useState(false);
@@ -356,13 +354,17 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     return m;
   }, [shown.length, legs]); // eslint-disable-line react-hooks/exhaustive-deps
   const ports = useMemo(() => AIRPORTS.map((a) => ({ a, v: vecOf(a) })), []);
-  const done = today?.done ?? 0;
-  const ahead = useMemo(
-    () => (today?.stops ?? []).slice(1).map((to, i) => ({ from: today!.stops[i], to, flown: i < done, way: arc(today!.stops[i], to) })),
-    [today, done],
-  );
-  const here = today?.stops[done] ?? legs.at(-1)?.to ?? AIRPORTS[0];
-  const next = ahead[done];
+  /** Today's flight, after the one still in the air from the day before, each with the part flown. */
+  const ahead = useMemo(() => {
+    const list = [
+      ...(today?.first ? [{ leg: today.first.leg, share: today.first.landed ? 1 : today.first.share }] : []),
+      ...(today?.own ? [{ leg: today.leg, share: today.share }] : []),
+    ];
+    return list.map(({ leg, share }) => ({ from: leg.from, to: leg.to, share, way: arc(leg.from, leg.to) }));
+  }, [today]);
+  const stops = useMemo(() => [...new Set(ahead.flatMap((x) => [x.from, x.to]))], [ahead]);
+  const next = ahead.find((x) => x.share < 1);
+  const here = next?.from ?? legs.at(-1)?.to ?? AIRPORTS[0];
 
   const cam = useRef<Camera>({ lat: here.lat - 24, lon: here.lon - 110, zoom: 0.8 });
   const move = useRef<{ at: (k: number) => Camera; start: number; ms: number } | null>(null);
@@ -382,6 +384,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
   const painted = useRef<{ key: unknown[]; at: number; fading: boolean }>({ key: [], at: 0, fading: false });
   const loaded = useRef(0);
   const craftAt = useRef(0);
+  const since = useRef(performance.now());
   /** When the camera last moved. */
   const turned = useRef({ at: 0, key: '' });
   const wake = useRef(() => {});
@@ -427,7 +430,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
     setHigh(false);
     if (to === 'World') goTo({ lat: 32, lon: here.lon }, 1);
     else if (to === 'Europe') fit(EUROPE);
-    else fit(today?.stops ?? [here], 1, 9);
+    else fit(stops.length ? stops : [here], 1, 9);
     setView(to);
   };
 
@@ -570,7 +573,7 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       }
     };
     // routes, dots and names only when something about them changed; the aircraft flies on a sheet of its own above them
-    const state = [place, w, h, full, routes, ahead, visits, sel, kind, wish?.to, replay == null, loaded.current, !!ball.current];
+    const state = [place, w, h, full, routes, ahead, visits, sel, kind, replay == null, loaded.current, !!ball.current];
     if (painted.current.fading || state.some((x, i) => x !== painted.current.key[i])) {
       painted.current.key = state;
       again = overlay() || again;
@@ -668,13 +671,18 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       }
       if (replay == null)
         for (const x of ahead) {
-          line(x.way);
-          g.setLineDash(x.flown ? [] : [2, 7]);
           g.strokeStyle = GOLD;
           g.globalAlpha = (sel && x.from !== sel && x.to !== sel ? 0.25 : 1) * (1 - signs);
           g.lineWidth = 2.2;
+          // dots for the whole way, a full line for the part flown
+          line(x.way);
+          g.setLineDash([2, 7]);
           g.stroke();
           g.setLineDash([]);
+          if (x.share) {
+            line(x.way, x.share);
+            g.stroke();
+          }
           g.globalAlpha = 1;
         }
 
@@ -686,15 +694,14 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       const rank = (d: (typeof dots)[number]) =>
         (d.a === sel ? 9e4 : 0) +
         (served.has(d.a) ? 6e4 : 0) +
-        (wish?.to === d.a ? 5e4 : 0) +
-        (today?.stops.includes(d.a) ? 2e4 : 0) +
+        (stops.includes(d.a) ? 2e4 : 0) +
         (HUB_CODES.includes(d.a.code) ? 1e4 : 0) +
         d.been +
         // a name in the picture stays, so nothing flickers while it turns
         (labels.current.get(d.a.code)?.shown ? 0.5 : 0);
       dots.sort((p, q) => rank(q) - rank(p));
       for (const d of signs ? [] : [...dots].reverse()) {
-        const gold = d.a === wish?.to || (replay == null && today?.stops.includes(d.a));
+        const gold = replay == null && stops.includes(d.a);
         const s = HUB_CODES.includes(d.a.code) && d.been ? 4.5 : c.zoom < 1.3 ? 2.2 : 3;
         const big = d.a === sel ? s + 2 : s;
         if (d.been || gold) {
@@ -886,10 +893,12 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
       g.clearRect(0, 0, w, h);
       g.lineCap = 'round';
       g.lineJoin = 'round';
-      // the aircraft: on today's next flight, or on the last one while the journey plays again
+      // the aircraft: on today's flight, parked once it landed, and on all of them while the journey plays again
       const leg = on ? on.leg : replay == null ? (next ?? legs.at(-1)) : legs[Math.min(legs.length - 1, Math.floor(replay))];
+      // where your sets have brought it, creeping on a little while you watch
+      const drift = still() ? 0 : 0.03 * (1 - Math.exp(-(now - since.current) / 40000));
       if (leg) {
-        const k = on ? along : replay != null ? replay % 1 : still() ? 0.5 : 0.04 + 0.92 * ((now / 16000) % 1);
+        const k = on ? along : replay != null ? replay % 1 : next ? Math.max(0.03, Math.min(0.97, next.share + drift)) : 0.985;
         const [a, b] = [vecOf(leg.from), vecOf(leg.to)];
         if (replay != null) {
           line(arc(leg.from, leg.to), k, g);
@@ -954,7 +963,8 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
             g.globalAlpha = 1;
           }
         }
-        if (!still()) again = true;
+        // at rest after a while, which spares the battery
+        if (!still() && (on || replay != null || now - since.current < 90000)) again = true;
       }
     }
   };
@@ -1490,19 +1500,20 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
                     ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(flightHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
                 </span>
               </p>
-              {wish?.to === sel ? (
-                <p>You land there in {count(wish.left, 'set')}.</p>
-              ) : HUB_CODES.includes(sel.code) ? null : free ? (
-                <button type="button" className="gl-go" onClick={() => onChoose(sel)}>
-                  Fly there next
-                </button>
-              ) : (
-                <p className="gl-dim">
-                  {wish
-                    ? `First to ${wish.to.city}, in ${count(wish.left, 'set')}.`
-                    : 'Finish every set of a day and you choose the next destination.'}
-                </p>
-              )}
+              {today?.leg.to === sel && !today.landed ? (
+                <p>Today’s flight goes here.</p>
+              ) : today?.options.length && sel !== today.leg.from ? (
+                inReach({ from: today.leg.from, to: sel }, today.hours, today.long) ? (
+                  <button type="button" className="gl-go" onClick={() => onChoose(sel)}>
+                    Fly there today
+                  </button>
+                ) : (
+                  <p className="gl-dim">
+                    {hoursOf({ from: today.leg.from, to: sel })} from {today.leg.from.city}: farther than today’s {hoursOf(today.hours)} of
+                    study carry you.
+                  </p>
+                )
+              ) : null}
               {field && field.runways.length > 0 && (
                 <p className="gl-rwy">
                   <span className="gl-dim">
@@ -1517,30 +1528,42 @@ export default function Globe({ legs, days, today, wish, free, onChoose }: Props
               )}
               {sel !== home && <LegNav key={sel.code} leg={{ from: home, to: sel }} />}
             </>
-          ) : wish ? (
-            <p>
-              <b>On the way to {wish.to.city}</b>
-              <br />
-              <span className="gl-dim">You land there in {count(wish.left, 'set')}.</span>
-            </p>
-          ) : free ? (
-            <p>
-              <b>You choose the next destination</b>
-              <br />
-              <span className="gl-dim">Your reward for a day with every set done. Tap an airport.</span>
-            </p>
           ) : (
-            <p>
-              {next ? (
-                <b>
-                  Next: {next.from.city} to {next.to.city}, {n(distance(next))} NM
-                </b>
-              ) : (
-                <b>You are in {here.city}</b>
+            <>
+              <p>
+                {next ? (
+                  <b>
+                    {next.from.city} to {next.to.city}, {n(distance(next))} NM
+                  </b>
+                ) : (
+                  <b>You are in {here.city}</b>
+                )}
+                <br />
+                <span className="gl-dim">
+                  {!today
+                    ? 'A day without a flight.'
+                    : today.first && !today.first.landed
+                      ? 'Still in the air: your first set today lands it.'
+                      : today.landed
+                        ? way.toLong
+                          ? `Landed. ${way.toLong} more to a long-haul flight.`
+                          : 'Landed. Next time you may fly long-haul.'
+                        : today.done
+                          ? `${count(today.sets - today.done, 'set')} to go.`
+                          : `${count(today.sets, 'set')}, about ${hoursOf(today.hours)} of study.`}
+                  {full && trip && ` Day ${trip.day} of ${trip.of} to ${trip.exam}.`}
+                </span>
+              </p>
+              {today && today.options.length > 1 && (
+                <p className="gl-pick" role="group" aria-label="Destination today">
+                  {today.options.map((a) => (
+                    <button key={a.code} type="button" aria-pressed={a === today.leg.to} onClick={() => onChoose(a)}>
+                      {a.city}
+                    </button>
+                  ))}
+                </p>
               )}
-              <br />
-              <span className="gl-dim">Every set is a flight. Finish all sets of a day and you choose a destination.</span>
-            </p>
+            </>
           )}
           {!ride && !sel && leg && !still() && (
             <button type="button" className="gl-show" onClick={() => board(leg)}>

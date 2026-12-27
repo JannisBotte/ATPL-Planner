@@ -1,9 +1,9 @@
 /**
- * Your sets as flights: every set done is a leg in the roster of an airline crew. The network grows like a career:
- * short hops from Frankfurt first, then all of Europe, then long haul, out and back from the hubs, busy routes more
- * often. The roster is always the same, so the network is the same on every device. Pure.
+ * The airports, and the flights from before the journey (see journey.ts): until then every set done was one leg in the
+ * roster of an airline crew, short hops first, then all of Europe, then long haul. That roster is always the same, so
+ * what you have flown stays as it was on every device. Pure.
  */
-import type { DayPlan, FlightRequest, ISODate, PlannerState, ResultLog } from '../domain/types';
+import type { DayPlan, FlightRequest, ISODate, PlannerState, ResultLog, Task } from '../domain/types';
 import { setDone } from './setDone';
 
 export interface Airport {
@@ -19,12 +19,12 @@ interface Place extends Airport {
   tier: number;
   /** How busy it is compared with the others. */
   busy: number;
-  /** Joined the network on `WIDER`. */
+  /** Not in the old roster: only the journey flies there. */
   late: boolean;
 }
 
-/** The day the network grew: flights before it stay on the airports there were, so what you have flown never changes. */
-export const WIDER: ISODate = '2026-12-29';
+/** The day the journey began: one flight a study day instead of one a set. */
+export const JOURNEY: ISODate = '2026-12-27';
 
 /** Code, city, position (OurAirports, public domain), then hubs, tier and how busy it is. */
 const PORTS =
@@ -42,10 +42,12 @@ export const AIRPORTS: Airport[] = PLACES;
 const place = (code: string) => PLACES.find((p) => p.code === code)!;
 const HUBS = { F: place('EDDF'), M: place('EDDM'), Z: place('LSZH') };
 type Hub = keyof typeof HUBS;
+/** How busy an airport is, 1 to 5. */
+export const busyOf = (a: Airport) => (a as Place).busy;
 export const HUB_CODES = Object.values(HUBS).map((h) => h.code);
 /** Where a crew sometimes goes on to before it flies home. */
 const ONWARD: Record<string, string[]> = { WSSS: ['YSSY', 'WADD', 'NZAA', 'YPPH'], KSFO: ['PHNL'] };
-/** The same once the network has grown. */
+/** Airports only reached by way of another one, for those you chose. */
 const WIDE_ONWARD: Record<string, string[]> = {
   ...ONWARD,
   WSSS: [...ONWARD.WSSS, 'YMML', 'WIII', 'YBBN', 'NZCH', 'AYPY'],
@@ -65,9 +67,8 @@ export interface Leg {
 /** An airport only reached by way of another one: that one. */
 const viaOf = (code: string) => Object.keys(WIDE_ONWARD).find((k) => WIDE_ONWARD[k].includes(code));
 
-/** The endless roster, one round trip after the other; a destination you chose comes as the next round after it was chosen.
- * The rounds that start within the first `before` flights know only the airports from before the network grew. */
-function* rounds(requests: FlightRequest[], before: number): Generator<Leg> {
+/** The endless roster, one round trip after the other; a destination you chose comes as the next round after it was chosen. */
+function* rounds(requests: FlightRequest[]): Generator<Leg> {
   const wishes = requests.filter((r) => PLACES.some((p) => p.code === r.to));
   let seed = 20261224;
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -89,8 +90,7 @@ function* rounds(requests: FlightRequest[], before: number): Generator<Leg> {
     }
     const far = flown >= 60 && round % 4 === 0;
     const most = flown < 12 ? 1 : flown < 36 ? 2 : 3;
-    const wide = flown >= before;
-    const open = PLACES.filter((p) => (wide || !p.late) && p.hubs.includes(hub) && (far ? p.tier === 4 : p.tier <= most));
+    const open = PLACES.filter((p) => !p.late && p.hubs.includes(hub) && (far ? p.tier === 4 : p.tier <= most));
     // busy airports often, but new ones before the same ones again
     const weight = (p: Place) => p.busy / (1 + 1.5 * (been.get(p.code) ?? 0));
     let pick = rnd() * open.reduce((a, p) => a + weight(p), 0);
@@ -98,7 +98,7 @@ function* rounds(requests: FlightRequest[], before: number): Generator<Leg> {
     const seen = been.get(to.code) ?? 0;
     been.set(to.code, seen + 1);
     const stops: Place[] = [HUBS[hub], to];
-    const on = (wide ? WIDE_ONWARD : ONWARD)[to.code];
+    const on = ONWARD[to.code];
     if (on && seen > 0) stops.push(place(on[onward++ % on.length]), to);
     // now and then home by another hub, and the next flights start there; a flight to a hub ends the round there
     const other = (Object.keys(HUBS) as Hub[]).find((h) => HUBS[h] === to);
@@ -116,100 +116,60 @@ function* rounds(requests: FlightRequest[], before: number): Generator<Leg> {
 }
 /** The roster drawn so far, for the last few sets of requests asked for. */
 const drawn = new Map<string, { source: Generator<Leg>; known: Leg[] }>();
-/** The first `n` legs of the roster, with the destinations you chose; `before`: see `rounds`. */
-export function roster(n: number, requests: FlightRequest[] = [], before = 0): Leg[] {
-  const key = `${before} ${requests.map((r) => `${r.to}${r.at}`).join()}`;
+/** The first `n` legs of the roster, with the destinations you chose. */
+export function roster(n: number, requests: FlightRequest[] = []): Leg[] {
+  const key = requests.map((r) => `${r.to}${r.at}`).join();
   let r = drawn.get(key);
   if (!r) {
     if (drawn.size > 4) drawn.clear();
-    drawn.set(key, (r = { source: rounds(requests, before), known: [] }));
+    drawn.set(key, (r = { source: rounds(requests), known: [] }));
   }
   while (r.known.length < n) r.known.push(r.source.next().value);
   return r.known.slice(0, n);
 }
-const wishesOf = (state: PlannerState) => state.settings.motivation?.requests ?? [];
-
 /** Results outside a set count as one from this many questions. */
 const LEAST = 5;
 
-/** Sets done on a day: planned ones that are done, extra ones, and results of their own. */
-function setsOf(logs: ResultLog[], plan: DayPlan | undefined): number {
-  let n = 0;
-  const sets = new Map<string, ResultLog[]>();
+const flies = (t: Task) => t.mode !== 'preview';
+/** What a day asked for and what was done: planned sets, those of them done, and extra sets or results of their own. */
+export function setsOf(logs: ResultLog[], plan: DayPlan | undefined): { planned: number; done: number; extra: number } {
+  const own = new Map<string, ResultLog[]>();
+  let extra = 0;
   for (const l of logs)
-    if (l.taskId) sets.set(l.taskId, [...(sets.get(l.taskId) ?? []), l]);
-    else if (l.questions >= LEAST) n++;
-  for (const [id, own] of sets) {
+    if (l.taskId) own.set(l.taskId, [...(own.get(l.taskId) ?? []), l]);
+    else if (l.questions >= LEAST) extra++;
+  let done = 0;
+  for (const [id, of] of own) {
     const task = plan?.tasks.find((t) => t.id === id);
-    if (task ? setDone(task, own) : own.reduce((a, l) => a + l.questions, 0) >= LEAST) n++;
+    if (task && flies(task)) done += +setDone(task, of);
+    else if (of.reduce((a, l) => a + l.questions, 0) >= LEAST) extra++;
   }
-  return n;
+  return { planned: plan?.tasks.filter(flies).length ?? 0, done, extra };
 }
 
-/** Sets done on each day with results, of the days asked for, the first day first. */
-function setsPerDay(state: PlannerState, until: (d: ISODate) => boolean): [ISODate, number][] {
+/** The results of each day that has some, the first day first. */
+export function resultDays(state: PlannerState): [ISODate, ResultLog[]][] {
   const days = new Map<ISODate, ResultLog[]>();
   for (const l of state.logs)
-    if (l.mode !== 'preview' && l.questions > 0 && until(l.date)) {
+    if (l.mode !== 'preview' && l.questions > 0) {
       const day = days.get(l.date);
       if (day) day.push(l);
       else days.set(l.date, [l]);
     }
-  return [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, logs]) => [d, setsOf(logs, state.plans[d])]);
-}
-const setsUntil = (state: PlannerState, until: (d: ISODate) => boolean) => setsPerDay(state, until).reduce((a, [, x]) => a + x, 0);
-
-/** Flights flown before the network grew. */
-const early = (state: PlannerState) => setsUntil(state, (d) => d < WIDER);
-
-export interface Flight {
-  /** The airports of the day: where it starts, then one per set. */
-  stops: Airport[];
-  sets: number;
-  done: number;
+  return [...days].sort(([a], [b]) => (a < b ? -1 : 1));
 }
 
-/** Today's flights, one per set, or none on a day without sets. Tomorrow starts where today ended. */
-export function flightOf(state: PlannerState, plan: DayPlan): Flight | null {
-  const before = setsUntil(state, (d) => d < plan.date);
-  const logs = state.logs.filter((l) => l.date === plan.date && l.mode !== 'preview' && l.questions > 0);
-  const done = setsOf(logs, plan);
-  const open = plan.tasks.filter(
-    (t) =>
-      !setDone(
-        t,
-        logs.filter((l) => l.taskId === t.id),
-      ),
-  ).length;
-  if (!done && !open) return null;
-  const legs = roster(before + done + open, wishesOf(state), early(state)).slice(before);
-  return { stops: [legs[0].from, ...legs.map((l) => l.to)], sets: legs.length, done };
-}
-
-/** The flights flown so far, the first one first. */
-export const legsFlown = (state: PlannerState, date: ISODate): Leg[] =>
-  roster(
-    setsUntil(state, (d) => d <= date),
-    wishesOf(state),
-    early(state),
-  );
-/** The day of each flight flown, in the same order. */
-export const flightDays = (state: PlannerState, date: ISODate): ISODate[] =>
-  setsPerDay(state, (d) => d <= date).flatMap(([d, sets]) => Array<ISODate>(sets).fill(d));
-
-/** How many more flights until you land at the last destination you chose, or null once you have (or chose none). */
-export function flightsTo(state: PlannerState, flown: number): { to: Airport; left: number } | null {
-  const last = wishesOf(state).at(-1);
-  const to = last && PLACES.find((p) => p.code === last.to);
-  if (!last || !to) return null;
-  // the round you were on, then out to it; other choices still ahead of it come first
-  const legs = roster(Math.max(flown, last.at) + 40, wishesOf(state), early(state));
-  const i = legs.findIndex((l, k) => k >= last.at && l.to === to);
-  return i >= flown ? { to, left: i + 1 - flown } : null;
-}
-
-/** Whether you may choose the next destination: a day with every planned set done since you last chose, and that trip flown. */
-export function mayChoose(state: PlannerState, fullDays: number, flown: number): boolean {
-  const last = wishesOf(state).at(-1);
-  return fullDays > (last?.full ?? 0) && !flightsTo(state, flown);
+/** The flights from before the journey, one a set, with the day of each; `wish`: a destination chosen and not reached by then. */
+export function oldFlights(state: PlannerState): { legs: Leg[]; days: ISODate[]; wish: Airport | null } {
+  const days = resultDays(state)
+    .filter(([d]) => d < JOURNEY)
+    .flatMap(([d, logs]) => {
+      const { done, extra } = setsOf(logs, state.plans[d]);
+      return Array<ISODate>(done + extra).fill(d);
+    });
+  const asked = state.settings.motivation?.requests ?? [];
+  const legs = roster(days.length, asked);
+  const last = asked.at(-1);
+  const wish = last && !legs.slice(last.at).some((l) => l.to.code === last.to) && PLACES.find((p) => p.code === last.to);
+  return { legs, days, wish: wish || null };
 }

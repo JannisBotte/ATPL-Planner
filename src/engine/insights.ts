@@ -40,11 +40,13 @@ export interface SubjectReadiness {
   level: Readiness;
 }
 
+/** Share of the bank to have seen to be exam-ready. */
+export const READY_SEEN = 0.8;
 /** Thresholds: ready = safe mark and most of the bank seen; close = pass mark and half of it. */
 export function levelOf(coverage: number, score: number | null, mocks: number | null = null): Readiness {
   if (score == null && coverage === 0) return 'open';
   const s = Math.min(score ?? 0, mocks ?? Infinity);
-  if (s >= SAFE_MARK && coverage >= 0.8) return 'ready';
+  if (s >= SAFE_MARK && coverage >= READY_SEEN) return 'ready';
   if (s >= PASS_MARK && coverage >= 0.5) return 'close';
   return 'behind';
 }

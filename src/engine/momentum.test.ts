@@ -60,34 +60,42 @@ describe('momentum', () => {
     expect(longestRun(s, '2027-03-06')).toBe(3);
   });
 
-  it('ranks by questions answered, previews left out', () => {
-    expect(rankOf(state([])).name).toBe('Cadet');
-    const r = rankOf(state([log('2027-03-01', 1000), log('2027-03-02', 900, { mode: 'preview' })]));
-    expect(r).toMatchObject({ name: 'Student pilot', level: 2, questions: 1000, next: { name: 'First solo', at: 1500, left: 500 } });
-    expect(r.progress).toBeCloseTo(0.5);
-    expect(rankOf(state([log('2027-03-01', 60000)])).next).toBeNull();
+  it('ranks by the stamps in the licence, not by how many questions were answered', () => {
+    expect(rankOf(state([log('2027-03-01', 60000, { pct: 50 })]))).toMatchObject({ name: 'Cadet', stamps: 0, next: { at: 1, left: 1 } });
+    expect(rankOf(state([]), 4)).toMatchObject({ name: 'First solo', level: 3, next: { name: 'Cross-country', at: 6, left: 2 } });
+    expect(rankOf(state([]), 4).progress).toBeCloseTo(1 / 3);
+    expect(rankOf(state([]), 39).next).toBeNull();
   });
 
-  it('gives badges for questions, ranks, runs, study days and full days, each once', () => {
+  it('gives badges for ranks, runs, study days and full days, each once', () => {
     const s = state([log('2027-03-01', 60), log('2027-03-02', 60, { taskId: 't1' }), log('2027-03-04', 400)], ['2027-03-03']);
     s.plans = { '2027-03-02': { date: '2027-03-02', tasks: [{ id: 't1' } as never], notes: [] } as never };
-    const b = badges(s, '2027-03-04');
-    expect(b.map((x) => x.id)).toEqual(['q100', 'clean1', 'rank-500', 'run3']);
-    expect(b.find((x) => x.id === 'q100')!.date).toBe('2027-03-02');
+    s.exams = [
+      {
+        id: 'p',
+        kind: 'pt',
+        name: 'PT 1',
+        date: '2027-03-03',
+        endDate: '2027-03-03',
+        subjects: ['050'],
+        prepDays: 0,
+        scores: { '050': 80 },
+      },
+    ];
+    expect(badges(s, '2027-03-04').map((x) => x.id)).toEqual(['clean1', 'rank-of-1', 'run3']);
     expect(badges(s, '2027-03-01')).toEqual([]);
   });
 
   it('names the next goals with what is left', () => {
     const s = state([log('2027-03-01', 60), log('2027-03-02', 60)]);
     expect(nextGoals(s, '2027-03-02')).toEqual([
-      { kind: 'questions', title: '1,000 questions', left: '880 to go', have: 120, need: 1000 },
       { kind: 'run', title: '3 days in a row', left: '1 more day', have: 2, need: 3 },
       { kind: 'days', title: '10 study days', left: '8 to go', have: 2, need: 10 },
       { kind: 'clean', title: 'First full day', left: '1 to go', have: 0, need: 1 },
     ]);
     // the next run is the one above the best so far
     const t = state(['01', '02', '03', '04', '08'].map((d) => log(`2027-03-${d}`, 10)));
-    expect(nextGoals(t, '2027-03-08')[1]).toEqual({ kind: 'run', title: '7 days in a row', left: '6 more days', have: 1, need: 7 });
+    expect(nextGoals(t, '2027-03-08')[0]).toEqual({ kind: 'run', title: '7 days in a row', left: '6 more days', have: 1, need: 7 });
   });
 
   it('counts days with every planned set done, up to the day asked', () => {
