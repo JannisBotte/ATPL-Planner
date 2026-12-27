@@ -13,11 +13,11 @@ Loaded only when the globe is opened. Public domain unless said otherwise:
   `day.webp`, sharpened, open sea filled in. The credit line at the end of the globe's side panel has to stay.
 - `fields.ts`: runways of the airports and where their pictures lie. Runways from OurAirports, as of October 2022 (in the
   PyPI package `ourairports`).
-- `models/`: the shapes of twelve aircraft, changed copies of FlightGear's models, **GPL version 2**; see the README there.
+- `models/`: the shapes of thirteen aircraft, changed copies of FlightGear's models, **GPL version 2**; see the README there.
 - `aircraft.ts`, `models.ts`, `shapes.ts`, `liveries.ts`: the aircraft, painted in code. Those without a file, and all while there is no
   network, are built from their measures. The liveries are redrawn
   after press photos of Lufthansa Group (A320neo, A321neo, A340-600, A350-900, A350-1000 in the 2026 anniversary livery, Ju 52 D-AQUI, Lockheed Super Star of 1957, 747-8, 777F of Lufthansa Cargo, 787-9, A380 in
-  the 2026 anniversary livery, A330 of Discover Airlines); that of the SR20 is made up, that of the ATR 72 is Lufthansa Regional's of 2004 to 2018, from memory. No image of an airline is included; names
+  the 2026 anniversary livery, A330 of Discover Airlines); that of the SR20 is made up, the 747-400 wears that of the 747-8, that of the ATR 72 is Lufthansa Regional's of 2004 to 2018, from memory. No image of an airline is included; names
   and signs are trademarks of Deutsche Lufthansa AG and Discover Airlines, which have nothing to do with this app. Measures and
   masses in `src/engine/fleet.ts` are from the makers' data sheets.
 - `lights.webp`: the city lights NASA saw, gathered in the towns of Natural Earth.
