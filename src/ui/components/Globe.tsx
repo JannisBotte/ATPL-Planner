@@ -1544,9 +1544,7 @@ export default function Globe({ way, onChoose }: Props) {
                     : today.first && !today.first.landed
                       ? 'Still in the air: your first set today lands it.'
                       : today.landed
-                        ? way.toLong
-                          ? `Landed. ${way.toLong} more to a long-haul flight.`
-                          : 'Landed. Next time you may fly long-haul.'
+                        ? `Landed, well flown.${way.toLong ? '' : ' Next time you may fly long-haul.'}`
                         : today.done
                           ? `${count(today.sets - today.done, 'set')} to go.`
                           : `${count(today.sets, 'set')}, about ${hoursOf(today.hours)} of study.`}

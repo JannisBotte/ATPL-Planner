@@ -75,10 +75,12 @@ function Logbook({ weeks }: { weeks: ChainDay[][] }) {
   );
 }
 
+/** The two badges you are closest to. */
 function Goals({ goals }: { goals: Goal[] }) {
+  const near = [...goals].sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 2);
   return (
     <ul className="mo-goals">
-      {goals.map((g) => (
+      {near.map((g) => (
         <li key={g.title}>
           <span className="mo-ring" style={{ ['--p' as string]: `${Math.round((g.have / g.need) * 100)}%` }} aria-hidden="true">
             <Icon name={BADGE_ICON[g.kind]} />

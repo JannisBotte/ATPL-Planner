@@ -6,12 +6,13 @@ import { aircraftOf, flightHours } from '../../engine/fleet';
 import { distance } from '../../engine/flightMap';
 import type { Airport } from '../../engine/flights';
 import { journey, type Journey } from '../../engine/journey';
-import { gainOf } from '../../engine/licence';
-import { badges, currentRun, longestRun, nextGoals, rankOf, studyChain } from '../../engine/momentum';
+import { madeReady } from '../../engine/licence';
+import { badges, currentRun, longestRun, nextGoals, RANKS, rankOf, studyChain } from '../../engine/momentum';
 import { sunHeight } from '../../engine/globe';
 import { doneIds } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
+import Epaulette from './Epaulette';
 import Icon from './Icon';
 import { useFreshBadges } from './NewBadges';
 import { PLANE } from './plane';
@@ -50,7 +51,7 @@ export function useMomentum(plan: DayPlan, date: ISODate) {
   }, [s, date, way, plan]);
 }
 
-/** Said for a moment when a result of today comes in: what it changed for its subject, and where the flight is now. */
+/** Said for a moment when a result of today comes in: what it added, and where the flight is now. */
 export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
   const s = usePlanner();
   const way = useJourney(plan, date);
@@ -70,28 +71,21 @@ export function SetGain({ plan, date }: { plan: DayPlan; date: ISODate }) {
     const id = setTimeout(() => setGain(null), 6000);
     return () => clearTimeout(id);
   }, [gain]);
-  const what = useMemo(() => (gain && s.logs.includes(gain.log) ? gainOf(s, gain.log) : null), [s, gain]);
+  const said = useMemo(() => {
+    if (!gain || !s.logs.includes(gain.log)) return null;
+    const rank = rankOf(s);
+    if (rank.questions - gain.questions < RANKS[rank.level - 1].at) return `New rank: ${rank.name}`;
+    return madeReady(s, gain.log) ? `${SUBJECT[gain.log.subject].short} is exam-ready` : null;
+  }, [s, gain]);
   if (!way) return null;
   const f = way.today;
-  const name = what && SUBJECT[what.code].short;
-  const [a, b] = [what?.before, what?.after].map((x) => (x == null ? null : Math.round(x)));
   return (
     <div className="mo-gain-wrap" role="status">
       {gain && (
         <p className="mo-gain" onClick={() => setGain(null)}>
-          <Icon name={what?.ready ? 'wings' : 'plane'} />
+          <Icon name={said ? 'wings' : 'plane'} />
           <span>
-            <b>
-              {what?.ready ? (
-                `${name} is exam-ready`
-              ) : a != null && b != null && b > a ? (
-                <>
-                  {name} {a} → {b} %
-                </>
-              ) : (
-                `+${n(gain.questions)} ${name ? `${name} ` : ''}questions`
-              )}
-            </b>
+            <b>{said ?? `+${n(gain.questions)} questions`}</b>
             {f && (
               <span>
                 {f.landed
@@ -124,10 +118,12 @@ function useSky(port: Airport | undefined) {
 
 /**
  * Beside the sets on Today: the flight of this study day, with its aircraft under the sky as it is there now, and how
- * far the sets done have brought it. Before the first set you may fly somewhere else. The rest (globe, rank, badges)
- * is on the Logbook page it opens.
+ * far the sets done have brought it, and the way to the next rank. Before the first set you may fly somewhere else.
+ * The rest (globe, licence, badges) is on the Logbook page it opens.
  */
 export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODate }) {
+  const s = usePlanner();
+  const rank = useMemo(() => rankOf(s), [s]);
   const way = useJourney(plan, date);
   const { fresh } = useFreshBadges();
   const add = useStore((x) => x.addToLogbook);
@@ -193,10 +189,10 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
               : landing
                 ? `Still in the air: your first set lands it${f.own ? `, then on to ${f.leg.to.city}` : ''}`
                 : f.landed
-                  ? `Landed. ${way.toLong ? `${way.toLong} more ${way.toLong === 1 ? 'landing earns' : 'landings earn'} a long-haul flight` : 'Next time you may fly long-haul'}`
+                  ? `Landed, well flown.${way.toLong ? '' : ' Next time you may fly long-haul.'}`
                   : f.done
                     ? `${n(toGo(f.leg, f.share))} NM to go: ${sets(f.sets - f.done).toLowerCase()}`
-                    : `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there${f.tail ? ', with a tailwind from your extra set' : ''}`}
+                    : `${sets(f.sets)} ${f.sets === 1 ? 'flies' : 'fly'} you there`}
           </small>
           {news && (
             <small>
@@ -219,6 +215,16 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
             ))}
         </div>
       )}
+      <Link className="fly-rank" to="/logbook" aria-label={`Your rank: ${rank.name}`}>
+        <Epaulette level={rank.level} />
+        <span>
+          <b>{rank.name}</b>
+          <small>{rank.next ? `${n(rank.next.left)} questions to ${rank.next.name}` : 'The top of the ladder'}</small>
+          <i aria-hidden="true">
+            <i style={{ width: `${rank.progress * 100}%` }} />
+          </i>
+        </span>
+      </Link>
     </div>
   );
 }
