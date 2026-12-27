@@ -266,6 +266,10 @@ export default function Guide() {
                 less well than practice, the LBA estimate counts your practice lower, by 10 % at most.
               </li>
               <li>
+                <b>The day before an exam</b>, Today links to your sheet: your notes and the topics with the most wrong answers still open,
+                on one page to read that evening. Write notes under a topic on Progress, or right on the sheet.
+              </li>
+              <li>
                 <b>If the LBA were today</b>, at the top of <Link to="/subjects">Progress</Link>, says how many subjects you would likely
                 pass and which topic helps most now.
               </li>

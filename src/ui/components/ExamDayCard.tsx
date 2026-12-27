@@ -83,6 +83,9 @@ export default function ExamDayCard({ date }: { date: ISODate }) {
         e.subjects.length > 0 && <Subjects codes={e.subjects} />
       )}
       <p>Read every question to the end. Stuck? Flag it, go on, and come back. Good luck!</p>
+      <p className="sm">
+        <Link to={`/sheet?on=${date}`}>One last look at your sheet</Link>
+      </p>
       {e.tomorrow.length > 0 && (
         <p className="sm mut">
           Tomorrow: {e.tomorrow.map((c) => SUBJECT[c].name).join(', ')}.
