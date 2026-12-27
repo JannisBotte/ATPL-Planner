@@ -25,6 +25,8 @@ interface Place extends Airport {
 
 /** The day the journey began: one flight a study day instead of one a set. */
 export const JOURNEY: ISODate = '2026-12-27';
+/** From this day on your rank says which aircraft you fly. */
+export const RATED: ISODate = '2026-12-28';
 
 /** Code, city, position (OurAirports, public domain), then hubs, tier and how busy it is. */
 const PORTS =
@@ -62,6 +64,8 @@ const WIDE_ONWARD: Record<string, string[]> = {
 export interface Leg {
   from: Airport;
   to: Airport;
+  /** The aircraft that flew it (engine/fleet.ts), when your rank chose it. */
+  by?: string;
 }
 
 /** An airport only reached by way of another one: that one. */

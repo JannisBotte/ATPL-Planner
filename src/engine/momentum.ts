@@ -6,12 +6,14 @@ import { addDays, weekday } from '../domain/dates';
 import type { ISODate, PlannerState, ResultLog } from '../domain/types';
 import { doneIds } from './setDone';
 
-/** study: a result that day; rest: a rest day; missed: a study day without a result; open: today, nothing yet. */
-export type ChainKind = 'study' | 'rest' | 'missed' | 'open' | 'future' | 'before';
+/** study: a result that day; rest: a rest day; missed: a study day without a result; saved: one a joker made up for; open: today, nothing yet. */
+export type ChainKind = 'study' | 'rest' | 'missed' | 'saved' | 'open' | 'future' | 'before';
 export interface ChainDay {
   date: ISODate;
   kind: ChainKind;
   questions: number;
+  /** Every planned set done. */
+  gold: boolean;
 }
 
 const counted = (state: PlannerState) => state.logs.filter((l) => l.mode !== 'preview' && l.questions > 0);
@@ -26,12 +28,60 @@ function perDay(logs: ResultLog[]): Map<ISODate, number> {
 const isRest = (state: PlannerState, d: ISODate) =>
   state.settings.restDays.includes(d) || state.plans[d]?.tasks.length === 0 || state.exams.some((e) => d >= e.date && d <= e.endDate);
 
+/**
+ * Every so many days in a row bring a joker, and so does the mission of a week; up to this many are kept. One makes up
+ * for a missed study day by itself.
+ */
+export const [JOKER_EVERY, JOKERS] = [7, 2];
+
+export interface Run {
+  /** Days in a row, ending today or yesterday; rest days and days a joker made up for neither count nor end it. */
+  now: number;
+  best: number;
+  jokers: number;
+  /** Days in a row on each study day. */
+  at: Map<ISODate, number>;
+  saved: Set<ISODate>;
+  /** Days that brought a joker. */
+  earned: Set<ISODate>;
+}
+/** Your days in a row, played through from the first result to `date`. */
+export function runOf(state: PlannerState, date: ISODate): Run {
+  const days = perDay(counted(state));
+  const run: Run = { now: 0, best: 0, jokers: 0, at: new Map(), saved: new Set(), earned: new Set() };
+  const missions = new Set(Object.values(state.settings.missions ?? {}));
+  const first = [...days.keys()].sort()[0];
+  if (!first) return run;
+  for (let d = first; d <= date; d = addDays(d, 1)) {
+    if (days.has(d)) {
+      run.at.set(d, ++run.now);
+      run.best = Math.max(run.best, run.now);
+      const more = Math.min(JOKERS - run.jokers, +(run.now % JOKER_EVERY === 0) + +missions.has(d));
+      run.jokers += more;
+      if (more) run.earned.add(d);
+    } else if (d < date && !isRest(state, d)) {
+      if (run.now && run.jokers) {
+        run.jokers--;
+        run.saved.add(d);
+      } else run.now = 0;
+    }
+  }
+  return run;
+}
+
+/** Whether every planned set of the day is done. */
+export function goldDay(state: PlannerState, d: ISODate, logs = state.logs): boolean {
+  const tasks = state.plans[d]?.tasks ?? [];
+  return tasks.length > 0 && doneIds(logs, d, tasks).size === tasks.length;
+}
+
 /** The last `weeks` weeks, Monday to Sunday, up to the week of `date`. */
 export function studyChain(state: PlannerState, date: ISODate, weeks = 8): ChainDay[][] {
   const days = perDay(counted(state));
   const first = [...days.keys()].sort()[0];
   const start = first && first < state.settings.planStart ? first : state.settings.planStart;
   const monday = addDays(date, -((weekday(date) + 6) % 7) - (weeks - 1) * 7);
+  const { saved } = runOf(state, date);
   const out: ChainDay[][] = [];
   for (let w = 0; w < weeks; w++) {
     const week: ChainDay[] = [];
@@ -39,8 +89,20 @@ export function studyChain(state: PlannerState, date: ISODate, weeks = 8): Chain
       const d = addDays(monday, w * 7 + i);
       const q = days.get(d) ?? 0;
       const kind: ChainKind =
-        d > date ? 'future' : q > 0 ? 'study' : d < start ? 'before' : isRest(state, d) ? 'rest' : d === date ? 'open' : 'missed';
-      week.push({ date: d, kind, questions: q });
+        d > date
+          ? 'future'
+          : q > 0
+            ? 'study'
+            : d < start
+              ? 'before'
+              : isRest(state, d)
+                ? 'rest'
+                : d === date
+                  ? 'open'
+                  : saved.has(d)
+                    ? 'saved'
+                    : 'missed';
+      week.push({ date: d, kind, questions: q, gold: kind === 'study' && goldDay(state, d) });
     }
     out.push(week);
   }
@@ -58,34 +120,6 @@ export function missedInARow(state: PlannerState, date: ISODate): number {
     if (!isRest(state, d)) n++;
   }
   return n;
-}
-
-/** Days in a row with a result, ending today or yesterday; rest days do not break it. */
-export function currentRun(state: PlannerState, date: ISODate): number {
-  const days = perDay(counted(state));
-  let d = days.has(date) ? date : addDays(date, -1);
-  let n = 0;
-  for (let i = 0; i < 1000; i++, d = addDays(d, -1)) {
-    if (days.has(d)) n++;
-    else if (!isRest(state, d)) break;
-  }
-  return n;
-}
-
-/** The longest run of days with a result up to `date`; rest days in between do not break it. */
-export function longestRun(state: PlannerState, date: ISODate): number {
-  const dates = [...perDay(counted(state).filter((l) => l.date <= date)).keys()].sort();
-  let best = 0;
-  let run = 0;
-  let prev: ISODate | null = null;
-  for (const d of dates) {
-    let gap = false;
-    if (prev) for (let x = addDays(prev, 1); x < d; x = addDays(x, 1)) if (!isRest(state, x)) gap = true;
-    run = prev && !gap ? run + 1 : 1;
-    best = Math.max(best, run);
-    prev = d;
-  }
-  return best;
 }
 
 /** On the way to the captain's seat, by questions answered. */
@@ -113,10 +147,12 @@ export interface Rank {
   progress: number;
 }
 
+/** The rank (1 is Cadet) after so many questions. */
+export const levelAt = (questions: number) => RANKS.filter((r) => r.at <= questions).length;
+
 export function rankOf(state: PlannerState): Rank {
   const questions = counted(state).reduce((a, l) => a + l.questions, 0);
-  let i = 0;
-  while (i + 1 < RANKS.length && questions >= RANKS[i + 1].at) i++;
+  const i = levelAt(questions) - 1;
   const cur = RANKS[i];
   const nx = RANKS[i + 1];
   return {
@@ -153,18 +189,13 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
   const got = (b: Badge) => out.push(b);
   let total = 0;
   let studyDays = 0;
-  let run = 0;
+  const { at } = runOf(state, date);
   let clean = 0;
-  let prev: ISODate | null = null;
   for (const d of dates) {
     const before = total;
     total += days.get(d)!;
     studyDays++;
-    // the run goes on over rest days in between
-    let gap = false;
-    if (prev) for (let x = addDays(prev, 1); x < d; x = addDays(x, 1)) if (!isRest(state, x)) gap = true;
-    run = prev && !gap ? run + 1 : 1;
-    prev = d;
+    const run = at.get(d)!;
     for (const m of QUESTION_MARKS)
       if (before < m && total >= m)
         got({ id: `q${m}`, kind: 'questions', title: `${n(m)} questions`, text: `${n(m)} questions answered.`, date: d });
@@ -181,7 +212,7 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
         got({
           id: `clean${clean}`,
           kind: 'clean',
-          title: clean === 1 ? 'First full day' : `${clean} full days`,
+          title: clean === 1 ? 'First golden day' : `${clean} golden days`,
           text: clean === 1 ? 'Every planned set of a day done.' : `Every planned set done on ${clean} days.`,
           date: d,
         });
@@ -193,10 +224,7 @@ export function badges(state: PlannerState, date: ISODate): Badge[] {
 /** Days with every planned set done, up to `date`. */
 export function fullDays(state: PlannerState, date: ISODate): number {
   const logs = counted(state).filter((l) => l.date <= date);
-  return [...perDay(logs).keys()].filter((d) => {
-    const tasks = state.plans[d]?.tasks ?? [];
-    return tasks.length > 0 && doneIds(logs, d, tasks).size === tasks.length;
-  }).length;
+  return [...perDay(logs).keys()].filter((d) => goldDay(state, d, logs)).length;
 }
 
 export interface Goal {
@@ -213,8 +241,7 @@ export function nextGoals(state: PlannerState, date: ISODate): Goal[] {
   const logs = counted(state).filter((l) => l.date <= date);
   const total = logs.reduce((a, l) => a + l.questions, 0);
   const studyDays = new Set(logs.map((l) => l.date)).size;
-  const run = currentRun(state, date);
-  const best = longestRun(state, date);
+  const { now: run, best } = runOf(state, date);
   const full = fullDays(state, date);
   const out: Goal[] = [];
   const q = QUESTION_MARKS.find((m) => m > total);
@@ -225,6 +252,7 @@ export function nextGoals(state: PlannerState, date: ISODate): Goal[] {
   const d = DAY_MARKS.find((m) => m > studyDays);
   if (d) out.push({ kind: 'days', title: `${d} study days`, left: `${d - studyDays} to go`, have: studyDays, need: d });
   const c = CLEAN_MARKS.find((m) => m > full);
-  if (c) out.push({ kind: 'clean', title: c === 1 ? 'First full day' : `${c} full days`, left: `${c - full} to go`, have: full, need: c });
+  if (c)
+    out.push({ kind: 'clean', title: c === 1 ? 'First golden day' : `${c} golden days`, left: `${c - full} to go`, have: full, need: c });
   return out;
 }

@@ -141,20 +141,16 @@ export default function Guide() {
                 write under Settings › Motivation.
               </li>
               <li>
-                <b>Your flight</b> is a card beside the sets (below them on a phone): every study day is one flight, about as long as the
-                day’s study time, and every set brings it a part of the way. The next day starts where you landed. Before your first set you
-                can choose another destination. A flight you do not finish lands with the first set of your next study day; extra sets are a
-                tailwind for the next flight. Five landings earn a long-haul flight, and the last study day before an exam brings you home
-                to Frankfurt. The small aircraft at the top counts your days in a row; it takes off once today counts.
+                <b>Keeping going</b> is one card beside the sets (below them on a phone), with three simple rules. A <b>study day</b> with a
+                set done makes your run longer, and with every set done it is golden. Seven days in a row or the week’s mission bring a
+                joker (two at most): it makes up for a missed day by itself; rest days never count against you. Every <b>set</b> brings
+                today’s flight further, and the next day starts where you landed. Every <b>question</b> counts towards your next rank, and
+                higher ranks fly larger aircraft farther. Each Monday brings one mission that fits where you stand.
               </li>
               <li>
-                The <b>Logbook</b> has your licence (13 subjects, each stamped by its progress test, then when it is exam-ready, then by the
-                LBA exam), your journey on a globe to turn and zoom (two fingers or a double tap; World, Europe and Today take you there),
-                with day and night as they are now (the arrows in its corner fill the screen with it: there are your aircraft, a passport
-                stamp for each country and all your flights again as a replay; tap an airport for a small GNAV exercise), your rank on the
-                way to the captain’s seat (Cadet, Student pilot, First solo … Captain, by questions answered), the last 4 weeks (rest days
-                keep your run, a day without practice ends it) and your badges. After each set Today says for a moment what it changed.
-                Switch it all off under Settings › Motivation.
+                The <b>Logbook</b> has the rest: all your flights on a globe (its corner arrows fill the screen, with your aircraft and
+                passport), your licence with a stamp for each subject passed in a progress test, exam-ready or passed in the LBA, and your
+                badges. Switch it all off under Settings › Motivation.
               </li>
             </ol>
             <div className="tip">

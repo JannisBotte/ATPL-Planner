@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtDate } from '../../domain/dates';
 import type { DayPlan, ISODate } from '../../domain/types';
+import { FLEET } from '../../engine/fleet';
 import { RANKS, type Badge, type BadgeKind, type ChainDay, type Goal, type Rank } from '../../engine/momentum';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
@@ -18,7 +19,8 @@ const SHOWN = 6;
 
 function dayTip(d: ChainDay): string {
   const when = fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'short' });
-  if (d.kind === 'study') return `${when}: ${n(d.questions)} questions`;
+  if (d.kind === 'study') return `${when}: ${n(d.questions)} questions${d.gold ? ', every set done' : ''}`;
+  if (d.kind === 'saved') return `${when}: a joker kept your run`;
   if (d.kind === 'rest') return `${when}: rest day`;
   if (d.kind === 'missed') return `${when}: no practice`;
   if (d.kind === 'open') return `${when}: today, still open`;
@@ -48,6 +50,11 @@ function Ladder({ rank }: { rank: Rank }) {
             </span>
             <b>{r.name}</b>
             <span className="sm mut">{state === 'now' ? 'You are here' : n(r.at)}</span>
+            <span className="sm mut mo-plane">
+              {FLEET.filter((x) => x.rank === level)
+                .map((x) => x.name.replace(/^(Airbus|Boeing|Junkers|Lockheed L-1649A) /, ''))
+                .join(', ')}
+            </span>
           </li>
         );
       })}
@@ -63,7 +70,7 @@ function Logbook({ weeks }: { weeks: ChainDay[][] }) {
       {weeks.flat().map((d) => (
         <li
           key={d.date}
-          className={`${d.kind}${d.kind === 'study' ? ` s${strength(d.questions)}` : ''}`}
+          className={`${d.kind}${d.gold ? ' gold' : d.kind === 'study' ? ` s${strength(d.questions)}` : ''}`}
           data-tip={dayTip(d)}
           tabIndex={0}
           aria-label={dayTip(d)}
@@ -75,10 +82,12 @@ function Logbook({ weeks }: { weeks: ChainDay[][] }) {
   );
 }
 
+/** The two badges you are closest to. */
 function Goals({ goals }: { goals: Goal[] }) {
+  const near = [...goals].sort((a, b) => b.have / b.need - a.have / a.need).slice(0, 2);
   return (
     <ul className="mo-goals">
-      {goals.map((g) => (
+      {near.map((g) => (
         <li key={g.title}>
           <span className="mo-ring" style={{ ['--p' as string]: `${Math.round((g.have / g.need) * 100)}%` }} aria-hidden="true">
             <Icon name={BADGE_ICON[g.kind]} />
@@ -135,7 +144,15 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
         )}
       </p>
     );
-  const { rank, ahead, weeks, run, best, all, goals, way } = data;
+  const {
+    rank,
+    ahead,
+    weeks,
+    run: { now: run, best, jokers },
+    all,
+    goals,
+    way,
+  } = data;
   const week = weeks[weeks.length - 1];
   const today = week.find((d) => d.date === date);
   const pct = rank.progress * 100;
@@ -155,7 +172,7 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
             )}
           </div>
           <Suspense fallback={<div className="globe-soon" aria-hidden="true" />}>
-            <Globe way={way} onChoose={(to) => add({ flights: { [date]: to.code } })} />
+            <Globe way={way} level={rank.level} onChoose={(to) => add({ flights: { [date]: to.code } })} />
           </Suspense>
         </section>
       )}
@@ -188,7 +205,7 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
         <span className="mo-streak">
           <span className="mo-dots" aria-hidden="true">
             {week.map((d) => (
-              <span key={d.date} className={`${d.kind}${d.date === date ? ' today' : ''}`}>
+              <span key={d.date} className={`${d.kind}${d.gold ? ' gold' : ''}${d.date === date ? ' today' : ''}`}>
                 <i>{d.kind === 'study' && <Icon name="check" />}</i>
                 {fmtDate(d.date, { weekday: 'narrow' })}
               </span>
@@ -198,6 +215,7 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
             {run > 0 ? (
               <>
                 <b>{days(run)}</b> in a row{today?.kind === 'open' && ', a set today keeps it'}
+                {jokers > 0 && ` · ${jokers} ${jokers === 1 ? 'joker' : 'jokers'}`}
               </>
             ) : (
               <>One set starts a new run{best > 1 && <span className="mo-plus"> · best {days(best)}</span>}</>
@@ -218,6 +236,7 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
             <i className="s2" />
             <i className="s3" />
             <i className="s4" /> more questions
+            <i className="gold" /> every set done
             <i className="rest" /> rest day
           </p>
         </section>

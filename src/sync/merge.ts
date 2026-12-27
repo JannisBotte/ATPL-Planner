@@ -25,6 +25,7 @@ const FINE: Record<string, Shape> = {
   'settings.learn': 'record',
   'settings.motivation': 'record',
   'settings.flights': 'record',
+  'settings.missions': 'record',
   'settings.ready': 'record',
   'settings.questionTotals': 'nested',
   'settings.questionTotalsFrom': 'nested',

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { defaultState } from '../domain/defaults';
 import type { DayPlan, Exam, PlannerState, ResultLog, Task } from '../domain/types';
-import { flightHours } from './fleet';
+import { FLEET, flightHours, reachOf } from './fleet';
 import { distance } from './flightMap';
 import { AIRPORTS } from './flights';
-import { inReach, journey, LANDINGS } from './journey';
+import { journey } from './journey';
 
 const D0 = '2027-02-01';
 const day = (i: number) => addDays(D0, i);
@@ -44,14 +44,11 @@ describe('the journey', () => {
     expect(all.days).toEqual([D0]);
   });
 
-  it('starts the next day where it landed, one unbroken line, and flies about as long as the study day', () => {
+  it('starts the next day where it landed, one unbroken line, new places first', () => {
     const s = state(Array.from({ length: 30 }, (_, i) => sets(day(i), 4)).flat());
     const { legs } = journey(s, day(29));
     expect(legs).toHaveLength(30);
     for (let i = 1; i < legs.length; i++) expect(legs[i].from).toBe(legs[i - 1].to);
-    const long = legs.filter((l) => flightHours(l) >= 7);
-    expect(long.length).toBeGreaterThanOrEqual(3);
-    expect(legs.filter((l) => !long.includes(l)).every((l) => flightHours(l) < 4)).toBe(true);
     // new places before old ones
     expect(new Set(legs.map((l) => l.to.code)).size).toBeGreaterThan(24);
   });
@@ -69,17 +66,6 @@ describe('the journey', () => {
     // a day with a single set only lands it
     const one = { ...s, plans: { ...s.plans, [day(2)]: plan(day(2), 1) } };
     expect(journey(one, day(2)).today).toMatchObject({ own: false, sets: 1, done: 1, landed: true });
-  });
-
-  it('gives a tailwind for extra sets, never the whole flight', () => {
-    const extra = (n: number) => Array.from({ length: n }, (_, i) => log(D0, undefined, 10 + i));
-    const at = (n: number) => journey(state([...sets(D0, 4), ...extra(n)]), day(1)).today!;
-    expect(at(0).share).toBe(0);
-    expect(at(1).share).toBeCloseTo(0.125);
-    expect(at(9).share).toBeCloseTo(0.4);
-    const s = state([...sets(D0, 4), ...extra(1), ...sets(day(1), 4)]);
-    expect(journey(s, day(1)).today!.share).toBe(1);
-    expect(journey(s, day(2)).today!.share).toBe(0);
   });
 
   it('counts sets of your own like planned ones, and flies on a day without a plan', () => {
@@ -101,13 +87,24 @@ describe('the journey', () => {
     expect(journey(kept, D0).keep).toEqual({});
   });
 
-  it('earns a long-haul flight with five landings', () => {
-    const s = (n: number) => state(Array.from({ length: n }, (_, i) => sets(day(i), 4)).flat());
-    expect(journey(s(LANDINGS - 1), day(LANDINGS - 1))).toMatchObject({ toLong: 1, today: { long: false } });
-    const j = journey(s(LANDINGS), day(LANDINGS));
-    expect(j).toMatchObject({ toLong: 0, today: { long: true } });
-    expect(flightHours(j.today!.leg)).toBeGreaterThanOrEqual(7);
-    expect(journey(s(LANDINGS + 1), day(LANDINGS + 1)).toLong).toBe(LANDINGS);
+  it('flies what the rank allows: small and near at first, the whole world as captain', () => {
+    const days = Array.from({ length: 30 }, (_, i) => sets(day(i), 4)).flat();
+    const cadet = journey(state(days.slice(0, 20)), day(4));
+    expect(cadet.legs.every((l) => ['AT76', 'JU52'].includes(l.by!) && distance(l) <= reachOf(1))).toBe(true);
+    expect(cadet.today!.reach).toBe(825);
+    const captain = journey(state([log(D0, 't1', 60000), ...days.slice(1)]), day(29));
+    const flown = captain.legs.slice(1);
+    // every type once before the usual ones, and some long-haul
+    expect(new Set(flown.map((l) => l.by)).size).toBeGreaterThanOrEqual(FLEET.length - 3);
+    expect(flown.filter((l) => flightHours(l) >= 7).length).toBeGreaterThanOrEqual(5);
+    for (const l of flown) expect(distance(l)).toBeLessThanOrEqual(FLEET.find((x) => x.id === l.by)!.range);
+  });
+
+  it('finds a way on from far out, also with a small aircraft', () => {
+    const s = state(sets(D0, 4), { flights: { [D0]: 'NTAA' } });
+    const { today } = journey(s, day(1));
+    expect(today!.leg.from.code).toBe('NTAA');
+    expect(today!.options.length).toBeGreaterThan(1);
   });
 
   it('counts the study days to the exam and is home for it', () => {
@@ -123,12 +120,5 @@ describe('the journey', () => {
     const home = AIRPORTS[0];
     const far = j.legs.slice(-4).map((l) => distance({ from: l.to, to: home }));
     expect([...far].sort((a, b) => b - a)).toEqual(far);
-  });
-
-  it('says how far a day carries you', () => {
-    const [fra, jfk, muc] = ['EDDF', 'KJFK', 'EDDM'].map((c) => AIRPORTS.find((a) => a.code === c)!);
-    expect(inReach({ from: fra, to: muc }, 0.5)).toBe(true);
-    expect(inReach({ from: fra, to: jfk }, 2)).toBe(false);
-    expect(inReach({ from: fra, to: jfk }, 2, true)).toBe(true);
   });
 });

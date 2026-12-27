@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { PlannerState, ResultLog } from '../domain/types';
-import { badges, currentRun, fullDays, longestRun, missedInARow, nextGoals, rankOf, studyChain } from './momentum';
+import { badges, fullDays, goldDay, levelAt, missedInARow, nextGoals, rankOf, runOf, studyChain } from './momentum';
 
 const log = (date: string, questions: number, extra: Partial<ResultLog> = {}): ResultLog => ({
   id: date + questions + (extra.taskId ?? '') + (extra.mode ?? ''),
@@ -48,16 +48,42 @@ describe('momentum', () => {
       { id: 'q', kind: 'pt', name: 'PT 4', date: '2027-03-05', endDate: '2027-03-05', subjects: ['050'], prepDays: 0 },
     ];
     expect(missedInARow(s, '2027-03-06')).toBe(0);
-    expect(currentRun(s, '2027-03-04')).toBe(2);
-    expect(longestRun(s, '2027-03-06')).toBe(2);
+    expect(runOf(s, '2027-03-04').now).toBe(2);
+    expect(runOf(s, '2027-03-06').best).toBe(2);
   });
 
   it('keeps the run over rest days and while today is still open', () => {
     const s = state([log('2027-03-01', 20), log('2027-03-02', 20), log('2027-03-04', 30)], ['2027-03-03']);
-    expect(currentRun(s, '2027-03-04')).toBe(3);
-    expect(currentRun(s, '2027-03-05')).toBe(3);
-    expect(currentRun(s, '2027-03-06')).toBe(0);
-    expect(longestRun(s, '2027-03-06')).toBe(3);
+    expect(runOf(s, '2027-03-04').now).toBe(3);
+    expect(runOf(s, '2027-03-05').now).toBe(3);
+    expect(runOf(s, '2027-03-06').now).toBe(0);
+    expect(runOf(s, '2027-03-06').best).toBe(3);
+  });
+
+  it('earns a joker every seven days, two at most, and lets it make up for a missed day', () => {
+    const days = (from: number, to: number) =>
+      Array.from({ length: to - from + 1 }, (_, i) => log(`2027-03-${String(from + i).padStart(2, '0')}`, 20));
+    expect(runOf(state(days(1, 6)), '2027-03-06')).toMatchObject({ now: 6, jokers: 0 });
+    expect(runOf(state(days(1, 7)), '2027-03-07')).toMatchObject({ now: 7, jokers: 1 });
+    expect(runOf(state(days(1, 21)), '2027-03-21')).toMatchObject({ now: 21, jokers: 2 });
+    // the 8th is missed: the joker goes, the run stays; a second miss ends it
+    const s = state([...days(1, 7), ...days(9, 9)]);
+    expect(runOf(s, '2027-03-08')).toMatchObject({ now: 7, jokers: 1 });
+    expect(runOf(s, '2027-03-09')).toMatchObject({ now: 8, jokers: 0 });
+    expect(studyChain(s, '2027-03-09', 1)[0][0].kind).toBe('saved');
+    expect(runOf(s, '2027-03-11')).toMatchObject({ now: 0, best: 8, jokers: 0 });
+  });
+
+  it('calls a day golden once every planned set is done', () => {
+    const s = state([log('2027-03-01', 20, { taskId: 'a' })]);
+    const plan = (...ids: string[]) => ({ '2027-03-01': { date: '2027-03-01', tasks: ids.map((id) => ({ id })), notes: [] } }) as never;
+    expect(goldDay({ ...s, plans: plan('a', 'b') }, '2027-03-01')).toBe(false);
+    expect(goldDay({ ...s, plans: plan('a') }, '2027-03-01')).toBe(true);
+    expect(goldDay(s, '2027-03-01')).toBe(false);
+  });
+
+  it('knows the rank for a number of questions', () => {
+    expect([0, 499, 500, 50000, 90000].map(levelAt)).toEqual([1, 1, 2, 11, 11]);
   });
 
   it('ranks by questions answered, previews left out', () => {
@@ -83,7 +109,7 @@ describe('momentum', () => {
       { kind: 'questions', title: '1,000 questions', left: '880 to go', have: 120, need: 1000 },
       { kind: 'run', title: '3 days in a row', left: '1 more day', have: 2, need: 3 },
       { kind: 'days', title: '10 study days', left: '8 to go', have: 2, need: 10 },
-      { kind: 'clean', title: 'First full day', left: '1 to go', have: 0, need: 1 },
+      { kind: 'clean', title: 'First golden day', left: '1 to go', have: 0, need: 1 },
     ]);
     // the next run is the one above the best so far
     const t = state(['01', '02', '03', '04', '08'].map((d) => log(`2027-03-${d}`, 10)));
@@ -108,6 +134,6 @@ describe('momentum', () => {
     };
     expect(fullDays(s, '2027-03-03')).toBe(1);
     expect(fullDays(s, '2027-03-04')).toBe(2);
-    expect(nextGoals(s, '2027-03-04').find((g) => g.kind === 'clean')).toMatchObject({ title: '10 full days', have: 2, need: 10 });
+    expect(nextGoals(s, '2027-03-04').find((g) => g.kind === 'clean')).toMatchObject({ title: '10 golden days', have: 2, need: 10 });
   });
 });
