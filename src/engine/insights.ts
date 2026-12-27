@@ -699,17 +699,26 @@ export interface LbaEstimate {
   gains: LbaGain[];
 }
 
-/** Questions you have not seen yet score lower: 60 % of the way from guessing one of four answers (25 %) to your level. */
+/**
+ * Questions you have not seen yet score lower: 60 % of the way from guessing one of four answers (25 %) to your level,
+ * until your sets on new questions say how you really do in them.
+ */
 const GUESS = 25;
 /** The score a well-practised topic reaches; the gain of a topic is measured against it. */
 export const GAIN_TARGET = 90;
 const UNSEEN = 0.6;
+/** That assumption counts as much as this many answers of your own; and an exam words things a little harder than a set right after the lesson. */
+const FRESH_PRIOR = 25;
+const FRESH_LESS = 3;
+/** From this many answers on new questions in a subject, they speak for its other topics too. */
+const FRESH_SUBJECT = 60;
 /** A low estimate says something once this share of the subject's bank is seen. */
 const RISK_COVERAGE = 0.4;
 
 /**
  * An estimated LBA score per subject. Each topic counts by its syllabus weight; within a topic the
- * questions you have seen score at your recent level there, the rest lower (see UNSEEN). Mocks,
+ * questions you have seen score at your recent level there, the rest as your sets on new questions went
+ * there, or lower while there are few of them (see UNSEEN). Mocks,
  * the closest thing to the exam, pull the estimate towards their result. Where your past exams went better or
  * worse than your practice before them, the practice counts by that much more or less. The range is wider the
  * less of the bank you have seen and without mocks. Pure.
@@ -725,6 +734,9 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
     let pSum = 0;
     let cSum = 0;
     const parts: { id: string; title: string; w: number; p: number }[] = [];
+    const fresh = SUBJECT[code].topics.map((t) => m.topics[t.id]?.fresh).filter((f) => f != null);
+    const freshN = fresh.reduce((a, f) => a + f.questions, 0);
+    const subjectFresh = freshN >= FRESH_SUBJECT ? fresh.reduce((a, f) => a + f.questions * f.pct, 0) / freshN : null;
     for (const t of SUBJECT[code].topics) {
       const tm = m.topics[t.id];
       const w = t.weight || 1;
@@ -733,7 +745,13 @@ export function lbaForecast(state: PlannerState, subjects: SubjectCode[], model?
       cSum += w * c;
       const s = tm?.score ?? sm.score;
       if (s == null) continue;
-      const p = c * s + (1 - c) * (GUESS + UNSEEN * (s - GUESS));
+      const low = GUESS + UNSEEN * (s - GUESS);
+      // few new questions in this topic yet: half way to how new ones go in the whole subject
+      const assumed = subjectFresh == null ? low : (low + Math.max(low, Math.min(s, subjectFresh - FRESH_LESS))) / 2;
+      const f = tm?.fresh;
+      // never above your level in what you have seen
+      const first = f ? Math.min(s, (f.questions * (f.pct - FRESH_LESS) + FRESH_PRIOR * assumed) / (f.questions + FRESH_PRIOR)) : assumed;
+      const p = c * s + (1 - c) * first;
       pSum += w * p;
       parts.push({ id: t.id, title: t.title, w, p });
     }
