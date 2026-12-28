@@ -7823,6 +7823,10 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
 .xd p {
   max-width: 62ch;
 }
+.sets-later {
+  margin: 18px 0 10px;
+  font-size: 17px;
+}
 .xd-subjects {
   display: flex;
   flex-wrap: wrap;
@@ -7836,9 +7840,9 @@ body:has(.undo-toast) :is(.mo-gain-wrap, .timer-pill) {
   border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
-  color: color-mix(in oklab, var(--sg) 82%, var(--ink));
-  background: color-mix(in oklab, var(--sg) 11%, var(--surface));
-  border: 1px solid color-mix(in oklab, var(--sg) 30%, var(--line));
+  color: color-mix(in oklab, var(--tone) 60%, var(--ink));
+  background: color-mix(in oklab, var(--tone) 11%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--tone) 30%, var(--line));
 }
 .xd-figs {
   display: grid;

@@ -6,6 +6,7 @@ import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { daySummary, ptStatus } from '../../engine/insights';
+import { examAhead } from '../../engine/examDay';
 import { doneExtras, extraSets } from '../../engine/extra';
 import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
@@ -36,7 +37,7 @@ import SheetLine from '../components/SheetLine';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import MockCard from '../components/MockCard';
 import DayPanel from '../components/DayPanel';
-import { cachedForecast, usePlanner } from '../hooks';
+import { cachedForecast, useHour, usePlanner } from '../hooks';
 import { MODE_LABEL } from '../labels';
 import { taskResult } from '../../domain/taskResult';
 import { doneIds, doneOn } from '../../engine/setDone';
@@ -212,7 +213,7 @@ export default function Today() {
   const doneSet = doneIds(logs, t, plan.tasks);
   const done = plan.tasks.filter((x) => doneSet.has(x.id));
   const left = plan.tasks.filter((x) => !done.includes(x)).reduce((a, x) => a + x.minutes, 0);
-  const hr = new Date().getHours();
+  const hr = useHour();
   const usual = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
   const festive = xmas && inSeason();
   const greet = `${festive ? seasonGreeting(t, usual) : usual}${s.settings.name ? `, ${s.settings.name}` : ''}`;
@@ -222,6 +223,8 @@ export default function Today() {
   const { comeback } = useStartSmall(plan, t);
   // exam days and the day before the LBA: only the exam, a light touch and tomorrow; nothing asked, nothing you are behind in
   const calm = ['pt', 'lba', 'eve'].includes(info.phase);
+  // before today's exam nothing else asks for you: tomorrow's and the sets wait
+  const ahead = calm && examAhead(s, t, hr);
   // nothing to plan with yet: only the first steps, the rest comes with them
   const blank = !logs.length && !plan.tasks.length && !s.timetable.length && !Object.keys(s.subjectStatus).length;
   const addResult = (
@@ -295,8 +298,8 @@ export default function Today() {
               {!calm && <HadAsk date={t} untold={plan.notes.flatMap(untoldSubjects)} />}
             </div>
             <PlanChanged plan={plan} />
-            <ExamDayCard date={t} />
-            <SheetLine date={t} />
+            <ExamDayCard date={t} ahead={ahead} />
+            {!ahead && <SheetLine date={t} />}
             <div className="sets-top">
               <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
               {comeback && <StartSmall plan={plan} date={t} />}
@@ -306,6 +309,7 @@ export default function Today() {
               plan={plan}
               date={t}
               canSave
+              later={ahead ? 'For tonight' : undefined}
               hideNote={(n) =>
                 isExamNote(n) ||
                 (!calm && untoldSubjects(n).length > 0) ||

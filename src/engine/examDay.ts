@@ -54,6 +54,12 @@ export function examOn(state: PlannerState, date: ISODate): ExamDay | null {
   };
 }
 
+/** A day's exams count as written from this hour on; the planner does not know their times. */
+const WRITTEN_BY = 14;
+
+/** Whether the exams of a day are still ahead at an hour of that day. */
+export const examAhead = (state: PlannerState, date: ISODate, hour: number): boolean => hour < WRITTEN_BY && !!examOn(state, date);
+
 export interface CourseTotals {
   questions: number;
   studyDays: number;

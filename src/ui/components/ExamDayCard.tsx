@@ -5,7 +5,6 @@ import type { ISODate, SubjectCode } from '../../domain/types';
 import { courseTotals, examOn } from '../../engine/examDay';
 import { phaseOf } from '../../engine/phases';
 import { usePlanner } from '../hooks';
-import { subjectGroup } from '../labels';
 import Icon from './Icon';
 
 /** The planner's own notes on such a day say the same; the card takes their place. */
@@ -15,16 +14,14 @@ function Subjects({ codes }: { codes: SubjectCode[] }) {
   return (
     <ul className="xd-subjects">
       {codes.map((c) => (
-        <li key={c} data-sg={subjectGroup(c)}>
-          {SUBJECT[c].name}
-        </li>
+        <li key={c}>{SUBJECT[c].name}</li>
       ))}
     </ul>
   );
 }
 
 /** On the day of an exam: what is asked today, how to go about it, and what comes tomorrow. After the last one: what it all came to. */
-export default function ExamDayCard({ date }: { date: ISODate }) {
+export default function ExamDayCard({ date, ahead }: { date: ISODate; /** not written yet */ ahead: boolean }) {
   const s = usePlanner();
   if (phaseOf(date, s).phase === 'after') {
     const t = courseTotals(s);
@@ -82,17 +79,23 @@ export default function ExamDayCard({ date }: { date: ISODate }) {
       ) : (
         e.subjects.length > 0 && <Subjects codes={e.subjects} />
       )}
-      <p>Read every question to the end. Stuck? Flag it, go on, and come back. Good luck!</p>
-      <p className="sm">
-        <Link to={`/sheet?on=${date}`}>One last look at your sheet</Link>
+      <p>
+        {ahead
+          ? 'Read every question to the end. Stuck? Flag it, go on, and come back. Good luck!'
+          : e.day < e.days
+            ? 'Written? Take a proper break first.'
+            : 'Written? Well done.'}
       </p>
-      {e.tomorrow.length > 0 && (
+      <p className="sm">
+        <Link to={`/sheet?on=${date}`}>{ahead ? 'One last look at your sheet' : 'Your sheet for today'}</Link>
+      </p>
+      {!ahead && e.tomorrow.length > 0 && (
         <p className="sm mut">
           Tomorrow: {e.tomorrow.map((c) => SUBJECT[c].name).join(', ')}.
           {e.kind === 'lba' && ' The sets below are a light touch for tonight.'}
         </p>
       )}
-      {e.kind === 'pt' && (
+      {!ahead && e.kind === 'pt' && (
         <p className="sm mut">
           Got your scores? Add them under <Link to="/exams">Exams</Link>: the plan works on the weakest subject first.
         </p>

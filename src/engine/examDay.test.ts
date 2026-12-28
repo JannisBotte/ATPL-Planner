@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseTotals, examOn } from './examDay';
+import { courseTotals, examAhead, examOn } from './examDay';
 
 const exam = (e: Partial<Exam>): Exam =>
   ({ id: e.date!, kind: 'lba', name: 'LBA', endDate: e.date!, prepDays: 0, subjects: [], ...e }) as Exam;
@@ -31,6 +31,13 @@ describe('examOn', () => {
   it('is null on any other day', () => {
     for (const d of ['2027-03-10', '2027-03-13', '2027-06-03', '2027-06-05']) expect(examOn(s, d), d).toBeNull();
   });
+});
+
+it('counts an exam as ahead until the early afternoon of its day', () => {
+  const s = state([exam({ date: '2027-06-01' })]);
+  expect(examAhead(s, '2027-06-01', 7)).toBe(true);
+  expect(examAhead(s, '2027-06-01', 14)).toBe(false);
+  expect(examAhead(s, '2027-06-02', 7)).toBe(false);
 });
 
 it('adds up the course', () => {

@@ -141,18 +141,21 @@ export default function PlanView({
   date,
   canSave,
   hideNote,
+  later,
 }: {
   plan: DayPlan;
   date: ISODate;
   canSave: boolean;
   /** notes another card on the page already tells */
   hideNote?: (note: string) => boolean;
+  /** the sets wait for something else first: all stay closed, under this title */
+  later?: string;
 }) {
   const logs = useStore((s) => s.logs);
   const logOf = (id: string) => taskResult(logs, date, id);
   const doneSet = doneIds(logs, date, plan.tasks);
   // a day behind you has no "next" set: nothing opens by itself there
-  const nextId = canSave && date >= today() ? plan.tasks.find((t) => !doneSet.has(t.id))?.id : undefined;
+  const nextId = canSave && !later && date >= today() ? plan.tasks.find((t) => !doneSet.has(t.id))?.id : undefined;
   // undefined: follow the next open set; null: all closed; an id: that set open
   const [open, setOpen] = useState<string | null | undefined>(undefined);
   const openId = open === undefined ? nextId : open;
@@ -164,7 +167,7 @@ export default function PlanView({
   const fold = plan.tasks.length > 0 && !['pt', 'eve', 'lba'].includes(plan.phase);
   return (
     <section aria-label="Sets">
-      <h2 className="unseen">Sets</h2>
+      <h2 className={later && plan.tasks.length ? 'sets-later' : 'unseen'}>{later ?? 'Sets'}</h2>
       {/* notes on how the day was planned: moot once every set is done, back when the sets are unfolded */}
       {!folded && <Notes notes={notes} fold={fold} />}
       {fold && !folded && <Planned notes={notes} />}
