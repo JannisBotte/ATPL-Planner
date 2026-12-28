@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { addDays, today } from '../domain/dates';
 import { forecast } from '../engine/planner';
@@ -6,6 +6,21 @@ import { snapshot, useStore } from '../store/useStore';
 import type { DayPlan, PlannerState } from '../domain/types';
 import { journey, type Journey } from '../engine/journey';
 import { goToPart } from './scroll';
+
+/** The hour of the day, kept up while the page stays open. */
+export function useHour(): number {
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const look = () => setHour(new Date().getHours());
+    const id = setInterval(look, 60_000);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
+  return hour;
+}
 
 let shared: PlannerState | null = null;
 /** The planner data without the actions; changes whenever anything is saved, and is the same object for every component. */
