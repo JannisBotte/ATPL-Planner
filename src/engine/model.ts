@@ -21,6 +21,9 @@ export const COVERAGE: Record<Mode, number> = {
   preview: 0,
 };
 
+/** Two tests: the open wrong answers first, then new questions. */
+const isReview = (m: Mode) => m === 'review' || m === 'afterLesson';
+
 export interface Practice {
   date: ISODate;
   pct: number | null;
@@ -326,12 +329,15 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
         const kept = old ? old.questions * Math.exp(-per / FRESH_MEMORY) : 0;
         m.fresh = { questions: kept + per, pct: ((old?.pct ?? 0) * kept + pct * per) / (kept + per) };
       }
-      // practice history from every bank: reviews follow knowledge, not the bank
-      if (log.mode === 'wrong') {
-        if (pct != null) m.wrongOpen = Math.max(0, m.wrongOpen - per * (pct / 100));
-        continue;
+      // wrong answers still open, in this bank: a set of them and the first test of a review go over the open ones,
+      // and those answered right are done; new questions and mocks add theirs
+      if (counts && pct != null) {
+        const redone = log.mode === 'wrong' ? per : isReview(log.mode) ? Math.min(m.wrongOpen, per) : 0;
+        const added = log.mode === 'unseen' || log.mode === 'mock' ? per : isReview(log.mode) ? per - redone : 0;
+        m.wrongOpen = Math.max(0, m.wrongOpen - redone * (pct / 100) + added * (1 - pct / 100));
       }
-      if (pct != null && log.bank === bank) m.wrongOpen += per * (log.mode === 'mock' ? 1 : COVERAGE[log.mode]) * (1 - pct / 100);
+      if (log.mode === 'wrong') continue;
+      // practice history from every bank: reviews follow knowledge, not the bank
       if (log.mode === 'mock' && per < MOCK_PART) continue;
       const last = m.practices.at(-1);
       if (last && last.date === log.date) {

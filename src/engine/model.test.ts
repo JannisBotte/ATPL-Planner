@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
+import type { ResultLog } from '../domain/types';
 import { SUBJECT } from '../domain/syllabus';
 import type { PlannerState } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
@@ -62,5 +63,34 @@ describe('answers per topic and subtopic', () => {
     // without parts the same result is spread evenly, at one score
     const even = buildModel({ ...s, logs: [{ ...log, parts: undefined }] }, null).topics;
     expect(even['050-01'].practices[0]).toMatchObject({ pct: 70, questions: 10 });
+  });
+});
+
+describe('open wrong answers', () => {
+  const set = (over: Partial<ResultLog>): ResultLog => ({
+    id: over.date + String(over.mode),
+    date: '2027-01-04',
+    bank: 'atplq',
+    subject: '050',
+    topics: ['050-01'],
+    mode: 'unseen',
+    questions: 40,
+    pct: 70,
+    source: 'extension',
+    ...over,
+  });
+  const open = (...logs: ResultLog[]) => buildModel({ ...defaultState(), logs }, null).topics['050-01'].wrongOpen;
+
+  it('closes them with a review: it goes over the open ones first, then takes new questions', () => {
+    expect(open(set({}))).toBe(12);
+    // 12 open ones redone, 80 % right: 2.4 stay; 8 new ones, 1.6 of them wrong
+    expect(open(set({}), set({ date: '2027-01-06', mode: 'review', questions: 20, pct: 80 }))).toBe(4);
+    // a short one only gets to some of them
+    expect(open(set({}), set({ date: '2027-01-06', mode: 'review', questions: 5, pct: 80 }))).toBe(8);
+  });
+
+  it('closes them with a set of wrong answers, in the bank it was in', () => {
+    expect(open(set({}), set({ date: '2027-01-06', mode: 'wrong', questions: 10, pct: 90 }))).toBe(3);
+    expect(open(set({}), set({ date: '2027-01-06', mode: 'wrong', questions: 10, pct: 90, bank: 'freetas' }))).toBe(12);
   });
 });
