@@ -93,6 +93,17 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
     return () => ro.disconnect();
   }, [t]);
   if (!t) return null;
+  // without an exam there is no way to show yet
+  if (!t.marks.length)
+    return (
+      <section className="card first-flight">
+        <h2>Flight plan</h2>
+        <p className="mut">Enter your progress tests and the LBA, and you see the whole way to them here.</p>
+        <Link className="btn" to="/exams">
+          Enter exams
+        </Link>
+      </section>
+    );
   const now = today();
   const px = (d: string) => (place(t)(d) / 100) * width;
   // it lands at the last sitting

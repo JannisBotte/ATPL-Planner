@@ -10693,3 +10693,16 @@ body:has(.save-bar) .timer-pill {
 .fly-far span {
   white-space: nowrap;
 }
+
+/* before the first set, and before the first exam is entered */
+.first-flight > * {
+  margin: 0;
+}
+.first-flight {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.tile-grid[hidden] {
+  display: none;
+}

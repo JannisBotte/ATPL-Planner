@@ -134,15 +134,23 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
   const data = useMomentum(plan, date);
   if (!data)
     return (
-      <p className="card">
+      <section className="card first-flight">
         {s.settings.motivation?.game === false ? (
-          <>
+          <p>
             Flights, rank and badges are switched off. Turn them on under <Link to="/settings#set-motivation">Settings</Link>.
-          </>
+          </p>
         ) : (
-          'Your first set done takes you on your first flight. It shows here.'
+          <>
+            <h2>Your first flight is waiting</h2>
+            <p className="mut">
+              Finish one set and you take off. The globe, your rank and your badges then grow here with every study day.
+            </p>
+            <Link className="btn pri" to="/">
+              See today’s sets
+            </Link>
+          </>
         )}
-      </p>
+      </section>
     );
   const {
     rank,
