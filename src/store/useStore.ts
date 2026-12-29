@@ -126,7 +126,8 @@ export const useStore = create<Store>()(
           const next = refreshPlan(old, pick(s), planDay(t, pick(s), [], t));
           if (next === old) return;
           const now = new Date().toISOString();
-          set({ plans: { ...s.plans, [t]: next }, updatedAt: now, changed: { [`plan.${t}`]: now } });
+          // only a rebuilt plan is stamped: the first one of a day gives way to one another device fixed before (see mergeStates)
+          set({ plans: { ...s.plans, [t]: next }, updatedAt: now, ...(old && { changed: { [`plan.${t}`]: now } }) });
         },
         updateSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch }, plans: dropFuturePlans(s.plans), ...stamp() })),
         setMotivation: (patch) =>

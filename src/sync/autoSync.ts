@@ -56,6 +56,8 @@ export function syncNow(): Promise<void> {
 function takeIn(state: PlannerState, replace = false): string {
   const merged = replace ? state : mergeStates(snapshot(useStore.getState()), state);
   useStore.getState().replaceAll(merged);
+  // today's plan goes with the data that came in at once, also when its date of change is still this device's own
+  useStore.getState().refreshToday();
   return merged.updatedAt;
 }
 
