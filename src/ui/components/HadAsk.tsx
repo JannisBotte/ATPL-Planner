@@ -165,7 +165,7 @@ export default function HadAsk({ date, untold }: { date: ISODate; untold: Subjec
       <summary>
         <Icon name="school" />
         <span>
-          <b>What has class covered?</b> <span className="mut">{asked.map((c) => SUBJECT[c].short).join(', ')}</span>
+          <b>Covered in class?</b> <span className="mut">{asked.map((c) => SUBJECT[c].short).join(', ')}</span>
         </span>
       </summary>
       {unsure ? (

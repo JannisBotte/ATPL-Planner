@@ -2216,7 +2216,11 @@ textarea:focus {
     .lt-how > summary,
     .pt-pace > summary,
     .lba-days > summary,
-    .climb > summary
+    .climb > summary,
+    .split > summary,
+    .tomorrow-fold a,
+    .mut > a,
+    .gl-by a
   ) {
     position: relative;
   }
@@ -2237,7 +2241,11 @@ textarea:focus {
     .lt-how > summary,
     .pt-pace > summary,
     .lba-days > summary,
-    .climb > summary
+    .climb > summary,
+    .split > summary,
+    .tomorrow-fold a,
+    .mut > a,
+    .gl-by a
   )::after {
     content: '';
     position: absolute;
@@ -3555,6 +3563,9 @@ html[data-theme='dark'] {
 }
 
 /* a timer for the set */
+.timer-row .tool {
+  white-space: nowrap;
+}
 .timer-row {
   display: flex;
   flex-wrap: wrap;
