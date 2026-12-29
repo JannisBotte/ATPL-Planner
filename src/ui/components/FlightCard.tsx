@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { fmtDate } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { DayPlan, ISODate, ResultLog } from '../../domain/types';
+import { phaseOf } from '../../engine/phases';
 import { aircraftOf, flightHours } from '../../engine/fleet';
 import { distance } from '../../engine/flightMap';
 import type { Airport } from '../../engine/flights';
@@ -250,7 +251,7 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
           share={rank.progress}
         />
       </Link>
-      {mission && <MissionLine m={mission} joker={!!mission.on && run.earned.has(mission.on)} />}
+      {mission && phaseOf(date, s).phase !== 'after' && <MissionLine m={mission} joker={!!mission.on && run.earned.has(mission.on)} />}
     </div>
   );
 }

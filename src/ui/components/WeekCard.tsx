@@ -94,7 +94,9 @@ export default function WeekCard({ compact = false, running = false }: { compact
   const s = usePlanner();
   const w = useMemo(() => weekSummary(s, today()), [s]);
   const g = useMemo(() => goalProgress(s, today()), [s]);
-  if (!w.questions && !w.prev.questions && !w.planned && !g) return null;
+  // nothing this week and nothing to come: no empty card after the last exam
+  const over = phaseOf(today(), s).phase === 'after';
+  if (!w.questions && !w.planned && !g && (over || !w.prev.questions)) return null;
   return (
     <section className={`card week${compact ? ' compact' : ''}`} aria-label="This week">
       <div className="shd">
@@ -147,7 +149,7 @@ export default function WeekCard({ compact = false, running = false }: { compact
         </dl>
       )}
       <LeftOpen open={w.open} />
-      {compact && phaseOf(today(), s).phase !== 'after' && (
+      {compact && !over && (
         <>
           <WeekReview />
           <Debrief />

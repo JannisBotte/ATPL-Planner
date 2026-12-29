@@ -431,6 +431,8 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       {!task.timed && <PaceLine task={task} />}
     </p>
   );
+  // a long set by its rounds: four of an hour are easier to start than one of four hours
+  const time = rounds ? `${rounds.rounds} × ${fmtMinutes(Math.round(task.minutes / rounds.rounds / 5) * 5)}` : fmtMinutes(task.minutes);
   return (
     <li className={`task m-${task.mode}${finished ? ' done' : ''}${started ? ' started' : ''}${next ? ' next' : ''}`}>
       <Head className="task-head" {...(onToggle ? { 'aria-expanded': open, 'aria-controls': id, onClick: onToggle } : {})}>
@@ -467,7 +469,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             </span>
           </h3>
           <span className="task-qm">
-            <b>{task.questions} questions</b> · {fmtMinutes(task.minutes)}
+            <b>{task.questions} questions</b> · {time}
           </span>
           {note && !log && <span className="task-note sm mut">{note}</span>}
           {started && log && (
@@ -487,7 +489,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
         </span>
         <span className="task-q">
           <b>{task.questions}</b>
-          <span>questions · {fmtMinutes(task.minutes)}</span>
+          <span>questions · {time}</span>
         </span>
         {onToggle && <Icon name="chevron" className="icon chev" />}
       </Head>
@@ -497,7 +499,8 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             {!finished && <GoBar task={task} date={date} answered={started ? log?.questions : undefined} />}
             {rounds && (
               <p className="rounds">
-                <b>A long set:</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a break in between.
+                <b>A long set ({fmtMinutes(task.minutes)}):</b> do it in {rounds.rounds} rounds of about {rounds.each} questions, with a
+                break in between.
               </p>
             )}
             {canPrepare && !finished ? (

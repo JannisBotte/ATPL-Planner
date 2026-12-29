@@ -17,6 +17,7 @@ export default function DayPanel({
   next,
   phase,
   lba,
+  scores,
   date,
 }: {
   plan: DayPlan;
@@ -27,6 +28,8 @@ export default function DayPanel({
   phase: Phase;
   /** First LBA day. */
   lba?: ISODate;
+  /** The last exam still waits for its scores. */
+  scores?: boolean;
   date: ISODate;
 }) {
   const n = plan.tasks.length;
@@ -100,7 +103,9 @@ export default function DayPanel({
               : next
                 ? `${next.name} · ${day(next.date)}${next.endDate !== next.date ? `–${day(next.endDate)}` : ''}`
                 : phase === 'after'
-                  ? 'Add your scores'
+                  ? scores
+                    ? 'Add your scores'
+                    : 'Well done'
                   : 'Add your exams'}
           </small>
           {toLba > 0 && next?.name !== 'LBA' && <small>LBA in {toLba} days</small>}
