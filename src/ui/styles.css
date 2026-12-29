@@ -6335,6 +6335,12 @@ a.panel-part {
 .steps-fold {
   margin: 0 0 10px;
 }
+.mark-line {
+  margin: 0 0 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  max-width: 75ch;
+}
 @media (min-width: 1080px) {
   .today-side .week .week-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9078,8 +9084,7 @@ label.chk.learn {
   letter-spacing: 0.04em;
 }
 .fly-leg .fly-far {
-  display: grid;
-  gap: 4px;
+  display: block;
   text-align: center;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -10573,4 +10578,134 @@ body:has(.save-bar) .timer-pill {
   .fp-next li:not(:last-child) {
     padding-bottom: 10px;
   }
+}
+
+/* Settings: the bookmark categories in ATPLQ */
+.bm-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-width: 75ch;
+}
+.bm-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.bm-list li > p {
+  grid-column: 2;
+  margin: 0;
+}
+.bm-list li.off > p {
+  opacity: 0.6;
+}
+.bm-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.bm-name input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  font-weight: 600;
+}
+.bm-name button {
+  min-width: 88px;
+  justify-content: center;
+}
+
+/* very narrow windows: the planner beside another app on an iPad (Slide Over), and the smallest iPhones */
+@media (max-width: 359px) {
+  .save label {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+    min-width: 0;
+  }
+  .save:not(.two) {
+    column-gap: 6px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .save input {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .tile-score small {
+    display: none;
+  }
+  .fp-head > div p,
+  .fp h2,
+  .fp-flown b {
+    white-space: nowrap;
+  }
+  .fp-flown {
+    gap: 6px;
+  }
+  .fp-flown b {
+    font-size: 24px;
+  }
+  .fp-flown small {
+    font-size: 14px;
+  }
+  .hist-day {
+    column-gap: 6px;
+  }
+  .hist-sum,
+  .hist-date {
+    font-size: 13px;
+  }
+  .hist-main .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hist-main .filters > .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .count-row {
+    grid-template-columns: minmax(0, 1fr) 4.8em 36px;
+  }
+  .count-name {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .count-title {
+    font-size: 14px;
+  }
+  .count-row .count-in {
+    padding-inline: 6px;
+  }
+  .lic-stamp {
+    min-width: 0;
+    padding: 3px 6px;
+  }
+  .lic-stamp b {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .gl-views button {
+    padding-inline: 10px;
+  }
+}
+/* a figure and its unit stay together */
+.fly-far span {
+  white-space: nowrap;
+}
+
+/* before the first set, and before the first exam is entered */
+.first-flight > * {
+  margin: 0;
+}
+.first-flight {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.tile-grid[hidden] {
+  display: none;
 }

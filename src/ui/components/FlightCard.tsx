@@ -174,7 +174,7 @@ export default function FlightCard({ plan, date }: { plan: DayPlan; date: ISODat
                   <small>{leg.from.city}</small>
                 </span>
                 <small className="fly-far">
-                  {n(Math.round(distance(leg)))} NM, {hoursText(flightHours(leg))}
+                  <span>{n(Math.round(distance(leg)))} NM,</span> <span>{hoursText(flightHours(leg))}</span>
                 </small>
                 <span>
                   <b>{leg.to.code}</b>

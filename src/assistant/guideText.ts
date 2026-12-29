@@ -77,15 +77,18 @@ Calendars often only name the subject. The planner then estimates the topic of e
 \n\
 Save a question with the bookmark in ATPLQ right while you answer it. Wrong answers need none: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Bookmarks are for what ATPLQ cannot see. Each category answers one question: when do I need this again?\n\
 ### Set up once\n\
-Review later is there already. Add three categories of your own: Formula, Trap and Ask. You need no more than these four.\n\
-- Review later: guessed or not understood: Also when the answer was right by luck. You open it at the end of the next review of the topic, after the wrong answers.\n\
-- Formula: too slow, or to know by heart: Calculations, charts, limits and numbers. You read them after every mock and last-100 set, and the day before an exam.\n\
-- Trap: understood, but tricky: “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. You read them together with Formula.\n\
-- Ask: for your instructor: Open it before the next lesson of the subject. Once it is clear, take it off.\n\
-### Find them again\n\
-In ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic; pick the category there. The steps of a set tell you when and which one, so you never have to think of it yourself.\n\
+Review later comes with ATPLQ. Create the others there as your own categories; under Settings → Bookmarks you copy each name with one tap. Rename them or leave some out: the steps of your sets follow. No time? Start with Trap and By heart.\n\
+- Review later: You guessed, or do not understand it yet, even if the answer was right. Again: at the end of the next review of the topic.\n\
+- Calculation: The way to the answer took too long, or you lost it halfway. Again: in reviews: do two or three again on paper.\n\
+- Chart: You misread a graph, table, map or weather chart, or did not know where to start. Again: in reviews: do two or three again with the chart in hand.\n\
+- By heart: A limit, number, definition or formula you simply have to know. Again: after every mock and last-100 set.\n\
+- Trap: You know the topic, but the wording got you: NOT, EXCEPT, two answers almost the same. Again: after every mock and last-100 set.\n\
+- Ask: The explanation does not help: something for your instructor. Again: the evening before the next lesson of the subject.\n\
+- Last look: What still will not stick after a mock. At most 20 per subject. Again: the day before the exam, from your exam sheet.\n\
+### While you learn\n\
+You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance, By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic.\n\
 Keep it short\n\
-- Answered surely the next time? Take the bookmark off. Formula and Trap may stay until the exam.\n\
+- Answered surely the next time? Take the bookmark off. By heart and Trap may stay until the exam.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
 - Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still open.\n\
 \n\

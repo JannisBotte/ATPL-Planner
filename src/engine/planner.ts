@@ -6,7 +6,7 @@ import { addDays, daysBetween, eachDay, fmtDate, fmtMinutes } from '../domain/da
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, examTime, subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
-import { stepsFor } from './clickpath';
+import { LIGHT, stepsFor } from './clickpath';
 import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
 import {
   dayTypeOf,
@@ -1237,7 +1237,7 @@ function lbaDay(ctx: Ctx, asked: SubjectCode[], label: string) {
       mode: 'wrong',
       topics: [],
       questions: Math.min(15, qForMinutes(ctx, c, ctx.budget / (next.length - i), 'wrong')),
-      reason: `${label}: light touch only, then stop and sleep.`,
+      reason: `${label}: ${LIGHT}`,
     });
 }
 

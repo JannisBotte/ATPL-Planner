@@ -15,6 +15,7 @@ import { useAccount } from '../../sync/accountSession';
 import { loadAccount } from '../../sync/accountSync';
 import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
 import { useStore } from '../../store/useStore';
+import BookmarksCard from '../components/BookmarksCard';
 import AccountCard from '../components/AccountCard';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
@@ -739,6 +740,8 @@ export default function SettingsPage() {
               <Link to="/counts">Question counts</Link>: enter how many questions each subject has with these filters.
             </p>
           </SetCard>
+
+          <BookmarksCard settings={st} onChange={set} />
 
           <SafariConnect />
 

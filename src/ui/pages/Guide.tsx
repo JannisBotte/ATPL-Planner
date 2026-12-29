@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
 import SetCard from '../components/SetCard';
+import { BOOKMARK_CATEGORIES } from '../../engine/bookmarks';
 import { usePartFromLink } from '../hooks';
 import { goToPart } from '../scroll';
 
@@ -331,35 +332,30 @@ export default function Guide() {
             </p>
             <h3>Set up once</h3>
             <p>
-              <b>Review later</b> is there already. Add three categories of your own: <b>Formula</b>, <b>Trap</b> and <b>Ask</b>. You need
-              no more than these four.
+              <b>Review later</b> comes with ATPLQ. Create the others there as your own categories; under{' '}
+              <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link> you copy each name with one tap. Rename them or leave some out:
+              the steps of your sets follow. No time? Start with <b>Trap</b> and <b>By heart</b>.
             </p>
             <dl>
-              <dt>Review later: guessed or not understood</dt>
-              <dd>
-                Also when the answer was right by luck. You open it at the end of the next review of the topic, after the wrong answers.
-              </dd>
-              <dt>Formula: too slow, or to know by heart</dt>
-              <dd>
-                Calculations, charts, limits and numbers. You read them after every mock and last-100 set, and the day before an exam.
-              </dd>
-              <dt>Trap: understood, but tricky</dt>
-              <dd>
-                “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. You read
-                them together with Formula.
-              </dd>
-              <dt>Ask: for your instructor</dt>
-              <dd>Open it before the next lesson of the subject. Once it is clear, take it off.</dd>
+              {BOOKMARK_CATEGORIES.map((c) => (
+                <Fragment key={c.id}>
+                  <dt>{c.name}</dt>
+                  <dd>
+                    {c.set} <b>Again:</b> {c.again.charAt(0).toLowerCase() + c.again.slice(1)}.
+                  </dd>
+                </Fragment>
+              ))}
             </dl>
-            <h3>Find them again</h3>
+            <h3>While you learn</h3>
             <p>
-              In ATPLQ under <b>Saved Tests › Question Bookmarks</b>, sorted by subject and topic; pick the category there. The steps of a
-              set tell you when and which one, so you never have to think of it yourself.
+              You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance,
+              By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under{' '}
+              <b>Saved Tests › Question Bookmarks</b>, sorted by subject and topic.
             </p>
             <div className="tip">
               <b>Keep it short</b>
               <ul>
-                <li>Answered surely the next time? Take the bookmark off. Formula and Trap may stay until the exam.</li>
+                <li>Answered surely the next time? Take the bookmark off. By heart and Trap may stay until the exam.</li>
                 <li>More than about one in ten questions of a topic? You are saving too much; keep only real gaps.</li>
                 <li>
                   Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still

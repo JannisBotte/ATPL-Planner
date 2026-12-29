@@ -2,6 +2,7 @@ import { SUBJECT, examTime, subtopicById, topicById } from '../domain/syllabus';
 import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 import type { PreparedSet } from '../shared/schema';
+import { bookmarkName, eveStep, mockStep, reviewStep, saveStep } from './bookmarks';
 
 const topicLabel = (id: string) => {
   const t = topicById(id);
@@ -12,19 +13,35 @@ const subLabel = (id: string) => {
   return s ? `${s.subtopic.id} ${s.subtopic.title}` : id;
 };
 
-/** The bookmarks in ATPLQ, set while answering new questions; each category has its moment to come back (Guide, bookmarks). */
-export const BOOKMARKS = 'Bookmark as you go: Review later (guessed) · Formula (slow, or to know by heart) · Trap (tricky wording)';
-const SAVED = 'Saved Tests › Question Bookmarks';
-const later = (topics: string[]) =>
-  `Then · ${SAVED}: Review later in ${topics.length > 1 ? 'these topics' : 'this topic'} (if any). Sure now? Take it off`;
-const TRAPS = `Afterwards · ${SAVED}: read Formula and Trap in this subject once more`;
-
 /** The second test of a review. When the wrong answers fill the whole set, it is only there in case there are fewer. */
 const secondTest = (what: string, questions: number, wrong: number) =>
   questions > wrong
     ? `Test 2 · ${what}, the rest (about ${questions - wrong})`
     : `Test 2 · Only if Test 1 has fewer than ${questions}: ${what[0].toLowerCase()}${what.slice(1)}, the rest`;
 const ONLY_IF = /^Test 2 · Only if Test 1 has fewer than \d+: (.)(.*)$/;
+
+/** Said in the reason of a set on the evening before an exam. */
+export const LIGHT = 'light touch only, then stop and sleep.';
+
+/** What to do with bookmarks in this set, with the names you use now; empty when there is nothing to say. */
+export function markSteps(task: Pick<Task, 'bank' | 'mode' | 'subject' | 'topics' | 'reason'>, settings: Settings): string[] {
+  if (task.bank !== 'atplq') return [];
+  switch (task.mode) {
+    case 'mock':
+    case 'last100':
+      return mockStep(settings, task.subject);
+    case 'wrong':
+      if (task.reason.endsWith(LIGHT)) return eveStep(settings);
+      return reviewStep(settings, task.subject, task.topics.length);
+    case 'review':
+    case 'afterLesson':
+      return reviewStep(settings, task.subject, task.topics.length);
+    case 'unseen':
+      return saveStep(settings, task.subject);
+    default:
+      return [];
+  }
+}
 
 /** Step-by-step instructions for one task in the bank's interface. */
 export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, wrongEstimate = 0): string[] {
@@ -55,6 +72,8 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
 
   const open = `Open ATPLQ › ${sub.short} ${sub.name}`;
   const filters = `Filters: ${[atplqCountriesOf(settings).join(', '), settings.atplqFilter].filter(Boolean).join(' + ')}`;
+  const later = bookmarkName(settings, 'later');
+  const marks = markSteps(task, settings);
   switch (task.mode) {
     case 'preview':
       return [
@@ -70,7 +89,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`,
         'Aim for 85 % or more: 75 % passes, the rest is your margin',
-        TRAPS,
+        ...marks,
       ];
     case 'last100':
       return [
@@ -79,10 +98,10 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         'Last real exam questions › last 100',
         `${task.questions} questions in ${examTime(task.subject, task.questions)} min, timed like the exam`,
         'Note every wrong one: they come back tomorrow',
-        TRAPS,
+        ...marks,
       ];
     case 'wrong':
-      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, later(task.topics)];
+      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, ...marks];
     case 'mixed':
       if (task.timed)
         return [
@@ -91,7 +110,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
           filters,
           'No filter under My progress (seen and unseen mixed)',
           `${task.questions} questions against the clock: ${examTime(task.subject, task.questions)} min, as in the exam`,
-          'Stuck? Best guess, bookmark it as Review later, move on. Explanations only at the end',
+          `Stuck? Best guess, ${later ? `bookmark it as ${later}, ` : ''}move on. Explanations only at the end`,
         ];
       return [open, where, filters, 'No filter under My progress (seen and unseen mixed)', `${task.questions} questions`];
     case 'review':
@@ -103,7 +122,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
         secondTest('My progress: Previously unseen questions', task.questions, w),
-        later(task.topics),
+        ...marks,
       ];
     }
     default:
@@ -113,7 +132,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         'My progress: Previously unseen questions',
         `${task.questions} questions, then read the explanation of every wrong one`,
-        BOOKMARKS,
+        ...marks,
       ];
   }
 }
