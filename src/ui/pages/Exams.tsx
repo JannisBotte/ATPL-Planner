@@ -19,7 +19,7 @@ import {
   withScores,
   type PtBlock,
 } from '../../engine/phases';
-import { isCumulativePt } from '../../domain/freetasPts';
+import { isCumulativePt, ptPoolOf } from '../../domain/freetasPts';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
@@ -52,6 +52,7 @@ function guessLine(s: PlannerState, e: Exam) {
   if (isCumulativePt(e.name)) return ALL_TESTS;
   if (e.kind === 'lba')
     return `Until you know, the plan gets every subject not set for another LBA day ready for this one (${subjects.length} subjects).`;
+  if (ptPoolOf(e.name)) return `The plan takes the ones in the school’s question bank for it: ${shorts(subjects)}.`;
   return subjects.length
     ? `Until you know, the plan assumes the subjects taught since the last test: ${shorts(subjects)} (from your timetable).`
     : 'Until you know, the plan cannot tell which subjects: no lessons in the timetable before it.';
@@ -313,7 +314,7 @@ function PtCard({ b, models, onEdit }: { b: PtBlock; models: { atplq: Model; fre
           <p className="exam-unknown">
             <Icon name="info" />
             <span>
-              <b>Subjects not known yet.</b> {guessLine(s, first)}{' '}
+              <b>No subjects set.</b> {guessLine(s, first)}{' '}
               <button type="button" className="link" onClick={() => onEdit(first)}>
                 Set subjects
               </button>

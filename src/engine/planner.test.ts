@@ -1705,7 +1705,7 @@ describe('exams with subjects not known yet', () => {
   it('takes a progress test’s subjects from the lessons since the test before it', () => {
     const s = fixture((x) => {
       x.exams = x.exams.filter((e) => e.kind === 'lba');
-      x.exams.push({ id: 'p5', kind: 'pt', name: 'PT5', date: '2027-01-25', endDate: '2027-01-25', subjects: [], prepDays: 3 });
+      x.exams.push({ id: 'p5', kind: 'pt', name: 'Test 5', date: '2027-01-25', endDate: '2027-01-25', subjects: [], prepDays: 3 });
       x.exams.push({ id: 'p4', kind: 'pt', name: 'PT4', date: '2027-01-08', endDate: '2027-01-08', subjects: ['061'], prepDays: 0 });
       x.timetable = [
         { id: 'a', date: '2027-01-05', kind: 'class', subject: '061' }, // before PT4: not in PT5
@@ -1725,6 +1725,17 @@ describe('exams with subjects not known yet', () => {
     // the PT prep days plan FreeTAS for those subjects
     const prep = planDay('2027-01-22', s);
     expect(prep.tasks.some((t) => t.bank === 'freetas' && (t.subject === '050' || t.subject === '040'))).toBe(true);
+  });
+
+  it('takes them from the school’s question bank where it has the test', () => {
+    const pt4 = { id: 'p4', kind: 'pt' as const, name: 'PT 4', date: '2027-01-25', endDate: '2027-01-25', subjects: [], prepDays: 3 };
+    const s = fixture((x) => {
+      x.exams = [...x.exams.filter((e) => e.kind === 'lba'), pt4];
+      x.timetable = [{ id: 'b', date: '2027-01-11', kind: 'class', subject: '033' }]; // taught, but not asked
+    });
+    const { subjects, estimated } = examSubjects(s, pt4);
+    expect(subjects).toEqual(['081', '050', '062', '010', '032', '022', '061']); // most questions first
+    expect(estimated).toBe(true);
   });
 
   it('gives an LBA day without subjects every subject not set for another day', () => {

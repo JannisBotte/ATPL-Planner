@@ -8,7 +8,7 @@ const byDate = (a: Exam, b: Exam) => (a.date < b.date ? -1 : a.date > b.date ? 1
 
 /**
  * The subjects of an exam. When they are not known yet (none entered): a progress test takes the
- * subjects taught since the test before it (from the timetable), else the ones in class now; an LBA
+ * subjects its question bank asks (most questions first), or for a test the bank does not know the ones taught since the test before it (from the timetable), else the ones in class now; an LBA
  * day takes every subject not set for another LBA day nor passed on an earlier one, so all of them are ready for the
  * first day and a later sitting asks what is still open.
  * The last progress test asks all the tests before it, so its subjects are known without entering them.
@@ -27,6 +27,16 @@ export function examSubjects(state: PlannerState, exam: Exam): { subjects: Subje
   if (isCumulativePt(exam.name)) {
     const asked = new Set(Object.keys(ptPoolOf(exam.name) ?? {}).map((t) => t.slice(0, 3)));
     return { subjects: SUBJECTS.map((x) => x.code).filter((c) => asked.has(c)), estimated: false };
+  }
+  // the school's bank has this test's questions: their subjects say more than the lessons before it
+  const pool = Object.entries(ptPoolOf(exam.name) ?? {});
+  if (pool.length) {
+    const n = new Map<SubjectCode, number>();
+    for (const [topic, q] of pool) {
+      const c = topic.slice(0, 3) as SubjectCode;
+      n.set(c, (n.get(c) ?? 0) + q);
+    }
+    return { subjects: [...n.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c), estimated: true };
   }
   const before = state.exams
     .filter((e) => e.kind === 'pt' && e.id !== exam.id && e.endDate < exam.date)
