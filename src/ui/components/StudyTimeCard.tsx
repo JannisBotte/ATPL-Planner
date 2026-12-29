@@ -39,6 +39,8 @@ export default function StudyTimeCard() {
   const [ref, W] = useWidth(560);
   const H = W < 420 ? 140 : 170;
   if (!t.days.some((d) => d.minutes > 0)) return null;
+  // said only where some of the time is worked out
+  const some = t.timedShare < 0.995;
   const max = Math.max(60, ...t.days.map((d) => Math.max(d.minutes, d.planned ?? 0)));
   // gridlines every hour, or every two when the days are long
   const stepH = max > 300 ? 2 : 1;
@@ -54,7 +56,7 @@ export default function StudyTimeCard() {
         <h2>Study time</h2>
         <span className="sm mut">last {TIME_DAYS / 7} weeks</span>
       </div>
-      <dl className="week-figs three">
+      <dl className={`week-figs${some ? ' three' : ' two'}`}>
         <div className="wf qs">
           <dt>This week</dt>
           <dd>
@@ -67,12 +69,14 @@ export default function StudyTimeCard() {
             <b>{t.perStudyDay != null ? fmtMinutes(t.perStudyDay) : '–'}</b>
           </dd>
         </div>
-        <div className="wf score">
-          <dt>Timed or entered</dt>
-          <dd>
-            <b>{Math.round(t.timedShare * 100)} %</b>
-          </dd>
-        </div>
+        {some && (
+          <div className="wf score">
+            <dt>Timed or entered</dt>
+            <dd>
+              <b>{Math.round(t.timedShare * 100)} %</b>
+            </dd>
+          </div>
+        )}
       </dl>
       <div ref={ref} className="st-wrap">
         <svg
