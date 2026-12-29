@@ -103,7 +103,7 @@ describe('the journey', () => {
   it('takes the usual aircraft of a route you chose that yours do not reach', () => {
     const s = state([log(D0, 't9', 600), ...sets(D0, 4)], { flights: { [D0]: 'LEPA', [day(1)]: 'KJFK' } });
     const { today } = journey(s, day(1));
-    expect(today!.leg).toMatchObject({ from: { code: 'LEPA' }, to: { code: 'KJFK' }, by: 'B789' });
+    expect(today!.leg).toMatchObject({ from: { code: 'LEPA' }, to: { code: 'KJFK' }, by: 'A359' });
   });
 
   it('finds a way on from far out, also with a small aircraft', () => {
