@@ -887,6 +887,27 @@ describe('lessons without topics', () => {
     expect(availableTopics(no, '010', on)).toEqual([]);
   });
 
+  it('keeps a practised topic in the prep days of the test that asks it, though nothing says class covered it', () => {
+    // PT5 asks 010-09, and its prep days are on
+    const s = {
+      ...noTopics(),
+      logs: [
+        log({ id: 'p', subject: '010', topics: ['010-09'], date: '2027-01-15', questions: 20, pct: 40, bank: 'freetas', taskId: 't1' }),
+      ],
+    };
+    const on = '2027-01-21';
+    expect(planDay(on, s).phase).toBe('ptPrep');
+    expect([...hadSoFar(s, on).unsure]).toEqual(['010-09']);
+    const topics = (x: PlannerState) =>
+      planDay(on, x)
+        .tasks.filter((t) => t.bank === 'freetas')
+        .flatMap((t) => t.topics);
+    expect(topics(s)).toContain('010-09');
+    // unless you said you have not had it
+    const no = { ...s, settings: { ...s.settings, ...withHad(s.settings, '010-09', [], on) } };
+    expect(topics(no)).not.toContain('010-09');
+  });
+
   it('asks about past lessons without topics, and offers the last topic and the next ones', () => {
     const s = noTopics((x) => (x.timetable[0] = { ...x.timetable[0], topics: ['010-05'] }));
     const on = addDays(D0, 16);
