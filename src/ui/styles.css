@@ -2214,7 +2214,7 @@ textarea:focus {
     .exam-subjects .subj,
     .lba-fc > a,
     .lede a,
-    .flag-how,
+    .mark-how,
     .sm > a,
     .day-why > summary,
     .tomorrow-fold > summary,
@@ -2239,7 +2239,7 @@ textarea:focus {
     .exam-subjects .subj,
     .lba-fc > a,
     .lede a,
-    .flag-how,
+    .mark-how,
     .sm > a,
     .day-why > summary,
     .tomorrow-fold > summary,
@@ -5165,7 +5165,7 @@ textarea.why-text {
   gap: 8px;
   max-width: 75ch;
 }
-.steps .flag-how {
+.steps .mark-how {
   font-size: 0.85em;
   white-space: nowrap;
 }

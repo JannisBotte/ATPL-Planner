@@ -406,11 +406,11 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
         <li key={i}>
           <span>
             {s}
-            {i === task.steps.findIndex(isFlagStep) && (
+            {i === task.steps.findIndex(isMarkStep) && (
               <>
                 {' '}
-                <Link to="/guide#flags" className="flag-how">
-                  How to flag
+                <Link to="/guide#bookmarks" className="mark-how">
+                  How it works
                 </Link>
               </>
             )}
@@ -583,5 +583,5 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   );
 }
 
-/** The first step that talks about ATPLQ flags gets a link to the guide's flag rules. */
-const isFlagStep = (s: string) => /^Flag as you go|My markings:/.test(s);
+/** The first step that talks about ATPLQ bookmarks gets a link to how they work. */
+const isMarkStep = (s: string) => /^Bookmark as you go|Question Bookmarks:/.test(s);

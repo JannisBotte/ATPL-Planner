@@ -210,10 +210,10 @@ export default function Guide() {
                 exam (“counts a lot in the LBA” on the set).
               </li>
               <li>
-                <b>Flags in ATPLQ</b> (My markings), set while you answer: <b>red</b> guessed or not understood, <b>yellow</b> right but
-                unsure or slow, <b>green</b> understood but a trap. Reviews end with your red flags, mocks with yellow and green. See{' '}
-                <a href="#flags" onClick={(e) => jump(e, 'flags')}>
-                  How to flag questions
+                <b>Bookmarks in ATPLQ</b>, set while you answer, keep what the score does not show: guesses, formulas and traps. The steps
+                of a set say when to open them again. See{' '}
+                <a href="#bookmarks" onClick={(e) => jump(e, 'bookmarks')}>
+                  Bookmarks in ATPLQ
                 </a>
                 .
               </li>
@@ -323,47 +323,47 @@ export default function Guide() {
             </div>
           </SetCard>
 
-          <SetCard id="flags" title="4. How to flag questions">
+          <SetCard id="bookmarks" title="4. Bookmarks in ATPLQ">
             <p>
-              Flag a question in ATPLQ (My markings) <b>right while you answer it</b>, not afterwards. Wrong answers need no flag: ATPLQ
-              remembers them, and the planner sends you back through <i>Incorrectly answered</i>. Flags are for what ATPLQ cannot see.
+              Save a question with the bookmark in ATPLQ <b>right while you answer it</b>. Wrong answers need none: ATPLQ remembers them,
+              and the planner sends you back through <i>Incorrectly answered</i>. Bookmarks are for what ATPLQ cannot see. Each category
+              answers one question: when do I need this again?
+            </p>
+            <h3>Set up once</h3>
+            <p>
+              <b>Review later</b> is there already. Add three categories of your own: <b>Formula</b>, <b>Trap</b> and <b>Ask</b>. You need
+              no more than these four.
             </p>
             <dl>
-              <dt>🔴 Red: guessed or not understood</dt>
+              <dt>Review later: guessed or not understood</dt>
               <dd>
-                Also when the answer was right by luck. Red flags come back in the next review of the topic, after the wrong answers (“Then
-                · My markings: Red Flagged”).
+                Also when the answer was right by luck. You open it at the end of the next review of the topic, after the wrong answers.
               </dd>
-              <dt>🟡 Yellow: right, but unsure or slow</dt>
+              <dt>Formula: too slow, or to know by heart</dt>
               <dd>
-                Typical for calculations and charts (Mass and Balance, Flight Planning, Performance, General Navigation). Yellow comes back
-                at the end of every mock and last-100 set.
+                Calculations, charts, limits and numbers. You read them after every mock and last-100 set, and the day before an exam.
               </dd>
-              <dt>🟢 Green: understood, but a trap</dt>
+              <dt>Trap: understood, but tricky</dt>
               <dd>
-                “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. Green
-                comes back there too, after the yellow ones.
+                “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. You read
+                them together with Formula.
               </dd>
-              <dt>📌 Pin: ask in class</dt>
-              <dd>For questions to ask your instructor. Once it is clear, take the pin off and give it a colour if it still needs one.</dd>
-              <dt>⛔ Do not show: only for broken questions</dt>
-              <dd>
-                Only for questions that are outdated or wrong, never for hard ones: you will not see them again, in ATPLQ or in the plan.
-              </dd>
+              <dt>Ask: for your instructor</dt>
+              <dd>Open it before the next lesson of the subject. Once it is clear, take it off.</dd>
             </dl>
-            <h3>Move a flag up as the question gets safe</h3>
-            <ul>
-              <li>Red, then answered surely: make it yellow.</li>
-              <li>Yellow, answered surely and quickly twice: make it green, or take the flag off.</li>
-              <li>Green, but wrong again: back to red.</li>
-            </ul>
+            <h3>Find them again</h3>
+            <p>
+              In ATPLQ under <b>Saved Tests › Question Bookmarks</b>, sorted by subject and topic; pick the category there. The steps of a
+              set tell you when and which one, so you never have to think of it yourself.
+            </p>
             <div className="tip">
-              <b>Rules of thumb</b>
+              <b>Keep it short</b>
               <ul>
-                <li>More than about one in ten questions of a topic flagged? You are flagging too much; keep flags for real gaps.</li>
-                <li>Before a progress test or the LBA, do one set of your flagged questions per subject.</li>
+                <li>Answered surely the next time? Take the bookmark off. Formula and Trap may stay until the exam.</li>
+                <li>More than about one in ten questions of a topic? You are saving too much; keep only real gaps.</li>
                 <li>
-                  Think a question is wrong? Report it in ATPLQ and check <i>Review Questions</i> (i) before you mark it <i>Do not show</i>.
+                  Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still
+                  open.
                 </li>
               </ul>
             </div>

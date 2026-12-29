@@ -12,10 +12,12 @@ const subLabel = (id: string) => {
   return s ? `${s.subtopic.id} ${s.subtopic.title}` : id;
 };
 
-/** The colour flags in ATPLQ (My markings), set while answering new questions. */
-export const FLAGS = 'Flag as you go: red guessed · yellow unsure or slow · green trap';
-const red = (topics: string[]) => `Then · My markings: Red Flagged in ${topics.length > 1 ? 'these topics' : 'this topic'} (if any)`;
-const YELLOW_GREEN = 'Afterwards · My markings: Yellow Flagged, then Green Flagged (questions to look at once more)';
+/** The bookmarks in ATPLQ, set while answering new questions; each category has its moment to come back (Guide, bookmarks). */
+export const BOOKMARKS = 'Bookmark as you go: Review later (guessed) · Formula (slow, or to know by heart) · Trap (tricky wording)';
+const SAVED = 'Saved Tests › Question Bookmarks';
+const later = (topics: string[]) =>
+  `Then · ${SAVED}: Review later in ${topics.length > 1 ? 'these topics' : 'this topic'} (if any). Sure now? Take it off`;
+const TRAPS = `Afterwards · ${SAVED}: read Formula and Trap in this subject once more`;
 
 /** The second test of a review. When the wrong answers fill the whole set, it is only there in case there are fewer. */
 const secondTest = (what: string, questions: number, wrong: number) =>
@@ -68,7 +70,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Exam mode: ${sub.examQuestions} questions in ${sub.examMinutes} min, timed`,
         'Aim for 85 % or more: 75 % passes, the rest is your margin',
-        YELLOW_GREEN,
+        TRAPS,
       ];
     case 'last100':
       return [
@@ -77,10 +79,10 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         'Last real exam questions › last 100',
         `${task.questions} questions in ${examTime(task.subject, task.questions)} min, timed like the exam`,
         'Note every wrong one: they come back tomorrow',
-        YELLOW_GREEN,
+        TRAPS,
       ];
     case 'wrong':
-      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, red(task.topics)];
+      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, later(task.topics)];
     case 'mixed':
       if (task.timed)
         return [
@@ -89,7 +91,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
           filters,
           'No filter under My progress (seen and unseen mixed)',
           `${task.questions} questions against the clock: ${examTime(task.subject, task.questions)} min, as in the exam`,
-          'Stuck? Best guess, red flag, move on. Explanations only at the end',
+          'Stuck? Best guess, bookmark it as Review later, move on. Explanations only at the end',
         ];
       return [open, where, filters, 'No filter under My progress (seen and unseen mixed)', `${task.questions} questions`];
     case 'review':
@@ -101,7 +103,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
         secondTest('My progress: Previously unseen questions', task.questions, w),
-        red(task.topics),
+        later(task.topics),
       ];
     }
     default:
@@ -111,7 +113,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         filters,
         'My progress: Previously unseen questions',
         `${task.questions} questions, then read the explanation of every wrong one`,
-        FLAGS,
+        BOOKMARKS,
       ];
   }
 }
