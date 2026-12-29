@@ -4103,6 +4103,9 @@ html[data-theme='dark'] {
   margin: 0 0 6px;
   font-size: 14px;
 }
+.debrief h3 .mut {
+  font-weight: 400;
+}
 .debrief p {
   margin: 0;
 }

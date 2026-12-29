@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { askAssistant } from '../../assistant/ask';
-import { today } from '../../domain/dates';
+import { fmtDate, today } from '../../domain/dates';
 import { debrief, debriefDay, debriefFacts, sameNumbers } from '../../engine/debrief';
 import { useAccount } from '../../sync/accountSession';
 import { usePlanner } from '../hooks';
@@ -60,7 +60,9 @@ export default function Debrief() {
   const text = on && have ? note.text : '';
   return (
     <div className="debrief">
-      <h3>How it’s going</h3>
+      <h3>
+        How it’s going <span className="sm mut">as of {fmtDate(day)}</span>
+      </h3>
       {text ? (
         <p className="sm">{text}</p>
       ) : (
