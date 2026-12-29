@@ -53,7 +53,7 @@ import { FREETAS_PT_POOLS } from '../domain/freetasPts';
 import { FREETAS_LIST } from '../import/freetasList';
 import { topicById } from '../domain/syllabus';
 import { nextDue, reviewForecast, stepOf } from './review';
-import { FLAGS, stepsFor } from './clickpath';
+import { BOOKMARKS, stepsFor } from './clickpath';
 import { finalCheckSize, untoldSubjects, PREP_MOST, TIMED_QUESTIONS } from './planner';
 import { lbaWindow } from './phases';
 import { lessonPreview } from './preview';
@@ -1709,16 +1709,16 @@ describe('ATPLQ filters', () => {
   });
 });
 
-describe('ATPLQ flags in the steps', () => {
-  it('asks for flags on new questions, red flags after reviews, yellow and green after mocks, nothing in FreeTAS', () => {
+describe('ATPLQ bookmarks in the steps', () => {
+  it('asks for bookmarks on new questions, Review later after reviews, Formula and Trap after mocks, nothing in FreeTAS', () => {
     const st = defaultState().settings;
     const steps = (bank: 'atplq' | 'freetas', mode: Task['mode']) =>
       stepsFor({ bank, subject: '050', mode, topics: ['050-09'], questions: 20, reason: '', minutes: 20 }, st);
-    expect(steps('atplq', 'unseen')).toContain(FLAGS);
-    expect(steps('atplq', 'review').at(-1)).toMatch(/Red Flagged/);
-    expect(steps('atplq', 'wrong').at(-1)).toMatch(/Red Flagged/);
-    expect(steps('atplq', 'mock').at(-1)).toMatch(/Yellow Flagged, then Green Flagged/);
-    for (const m of ['unseen', 'review', 'wrong', 'mock'] as const) expect(steps('freetas', m).join(' ')).not.toMatch(/Flag/);
+    expect(steps('atplq', 'unseen')).toContain(BOOKMARKS);
+    expect(steps('atplq', 'review').at(-1)).toMatch(/Question Bookmarks: Review later/);
+    expect(steps('atplq', 'wrong').at(-1)).toMatch(/Question Bookmarks: Review later/);
+    expect(steps('atplq', 'mock').at(-1)).toMatch(/Question Bookmarks: read Formula and Trap/);
+    for (const m of ['unseen', 'review', 'wrong', 'mock'] as const) expect(steps('freetas', m).join(' ')).not.toMatch(/Bookmark/i);
   });
 });
 

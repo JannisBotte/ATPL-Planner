@@ -5,7 +5,7 @@
 import type { Bank, Mode } from '../domain/types';
 
 export const MODE_TIP: Record<Mode, string> = {
-  unseen: 'Questions you have not answered yet. They count most for coverage. Flag what you guessed or found hard.',
+  unseen: 'Questions you have not answered yet. They count most for coverage. Bookmark what you guessed or found tricky.',
   afterLesson:
     'The evening after a lesson: first every question of its topics you got wrong, then new ones. It fixes what class covered while it is fresh.',
   review: 'Spaced repetition: a topic comes back after some days. Test 1 is every wrong answer, test 2 new questions for the rest.',

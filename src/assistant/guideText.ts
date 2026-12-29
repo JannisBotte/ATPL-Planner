@@ -48,7 +48,7 @@ With a link, the timetable updates by itself each time you open the planner (at 
 ### How the plan follows your lessons\n\
 - The calendar only knows the subject, not what a lesson covered, so the planner does not guess topics for questions. In a subject you have in class, new questions come on the topics you set for its lessons and on those you already practise.\n\
 - ATPLQ is the main bank, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ. New questions go first where the gap is biggest: topics you have seen least, and among those the ones that count most in the exam (“counts a lot in the LBA” on the set).\n\
-- Flags in ATPLQ (My markings), set while you answer: red guessed or not understood, yellow right but unsure or slow, green understood but a trap. Reviews end with your red flags, mocks with yellow and green. See How to flag questions.\n\
+- Bookmarks in ATPLQ, set while you answer, keep what the score does not show: guesses, formulas and traps. The steps of a set say when to open them again. See Bookmarks in ATPLQ.\n\
 - Want a lesson’s questions that evening? Press Set topics on the lesson on Today (or under Timetable › Edit) and tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after.\n\
 - Only what you have had. In a subject you have in class, questions and reviews come only on topics of your lessons, topics you chose for a test of your own and those you tick as had. A set of the planner’s or a broad test does not count: then Today asks you once. Set topics or single subtopics on a lesson in the Timetable, or open the subject on Progress and tick them there; untick what you have not had yet. All opens once you set the subject to Finished or the course’s lessons are over. In the prep days of a progress test, FreeTAS also brings topics nobody ticked or unticked.\n\
 - FreeTAS after a lesson and before a progress test: set the topics of a lesson and that evening its FreeTAS questions come first (at most half the day, the rest the next two days), then ATPLQ on the same topics. Before a progress test the planner starts on the test’s own FreeTAS questions (the ones the school’s bank has for that test) as many days ahead as it takes to get through them calmly, at least in the prep days you set. Otherwise only ATPLQ.\n\
@@ -73,22 +73,21 @@ In Settings → Reviews pick Gentle, Standard or Intense. If you like, also set 
 Topics\n\
 Calendars often only name the subject. The planner then estimates the topic of each lesson from the order of the lessons (shown with ≈). Where you know the real topic, set it under Edit on the Timetable page: the plan gets more precise.\n\
 \n\
-## 4. How to flag questions\n\
+## 4. Bookmarks in ATPLQ\n\
 \n\
-Flag a question in ATPLQ (My markings) right while you answer it, not afterwards. Wrong answers need no flag: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Flags are for what ATPLQ cannot see.\n\
-- 🔴 Red: guessed or not understood: Also when the answer was right by luck. Red flags come back in the next review of the topic, after the wrong answers (“Then · My markings: Red Flagged”).\n\
-- 🟡 Yellow: right, but unsure or slow: Typical for calculations and charts (Mass and Balance, Flight Planning, Performance, General Navigation). Yellow comes back at the end of every mock and last-100 set.\n\
-- 🟢 Green: understood, but a trap: “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. Green comes back there too, after the yellow ones.\n\
-- 📌 Pin: ask in class: For questions to ask your instructor. Once it is clear, take the pin off and give it a colour if it still needs one.\n\
-- ⛔ Do not show: only for broken questions: Only for questions that are outdated or wrong, never for hard ones: you will not see them again, in ATPLQ or in the plan.\n\
-### Move a flag up as the question gets safe\n\
-- Red, then answered surely: make it yellow.\n\
-- Yellow, answered surely and quickly twice: make it green, or take the flag off.\n\
-- Green, but wrong again: back to red.\n\
-Rules of thumb\n\
-- More than about one in ten questions of a topic flagged? You are flagging too much; keep flags for real gaps.\n\
-- Before a progress test or the LBA, do one set of your flagged questions per subject.\n\
-- Think a question is wrong? Report it in ATPLQ and check Review Questions (i) before you mark it Do not show.\n\
+Save a question with the bookmark in ATPLQ right while you answer it. Wrong answers need none: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Bookmarks are for what ATPLQ cannot see. Each category answers one question: when do I need this again?\n\
+### Set up once\n\
+Review later is there already. Add three categories of your own: Formula, Trap and Ask. You need no more than these four.\n\
+- Review later: guessed or not understood: Also when the answer was right by luck. You open it at the end of the next review of the topic, after the wrong answers.\n\
+- Formula: too slow, or to know by heart: Calculations, charts, limits and numbers. You read them after every mock and last-100 set, and the day before an exam.\n\
+- Trap: understood, but tricky: “NOT” or “EXCEPT” in the question, answers that look almost the same, or an official answer you would not expect. You read them together with Formula.\n\
+- Ask: for your instructor: Open it before the next lesson of the subject. Once it is clear, take it off.\n\
+### Find them again\n\
+In ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic; pick the category there. The steps of a set tell you when and which one, so you never have to think of it yourself.\n\
+Keep it short\n\
+- Answered surely the next time? Take the bookmark off. Formula and Trap may stay until the exam.\n\
+- More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
+- Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still open.\n\
 \n\
 ## 5. What each page does\n\
 \n\
