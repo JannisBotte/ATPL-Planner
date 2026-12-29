@@ -29,7 +29,7 @@ export default function SubjectTiles({
   return (
     <>
       {active.length > 0 && <Legend />}
-      <div className="tile-grid">
+      <div className="tile-grid" hidden={!active.length}>
         {active.map((x) => {
           const sm = model.subjects[x.code];
           const share = sm.seen / Math.max(1, sm.total);

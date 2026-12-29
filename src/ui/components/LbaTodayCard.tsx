@@ -57,7 +57,7 @@ export default function LbaTodayCard({ model }: { model: Model }) {
         <div className="lt-next">
           <p>
             <b>Helps most now:</b> {SUBJECT[now.next.code].short}, {now.next.title} <span className="mut nw">({now.next.topic})</span>.
-            Mastered, it adds about {now.next.points}&nbsp;%.
+            Mastered, your {SUBJECT[now.next.code].short} score rises by about {now.next.points}&nbsp;%.
           </p>
           <Link className="btn pri" to={`/practise?topic=${now.next.topic}`}>
             Practise it
