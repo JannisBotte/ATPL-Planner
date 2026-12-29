@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { fmtDate } from '../../domain/dates';
 import { SUBJECT, topicById } from '../../domain/syllabus';
 import type { ISODate, SubjectCode, TimetableEntry } from '../../domain/types';
-import { hadSoFar, lessonAskId, lessonsToSet, likelyTopics } from '../../engine/phases';
+import { hadSoFar, lessonAskId, lessonsToSet, likelyTopics, progressTests } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import Icon from './Icon';
@@ -156,7 +156,10 @@ export default function HadAsk({ date, untold }: { date: ISODate; untold: Subjec
       const c = t.slice(0, 3) as SubjectCode;
       by.set(c, [...(by.get(c) ?? []), t]);
     }
-    return { unsure: [...by][0], lessons: lessonsToSet(s, date) };
+    // a subject the next progress test asks matters most
+    const pt = new Set(progressTests(s).find((e) => e.date > date)?.subjects);
+    const first = [...by].find(([c]) => pt.has(c)) ?? [...by][0];
+    return { unsure: first, lessons: lessonsToSet(s, date) };
   }, [s, date]);
   if (!unsure && !lessons.length && !untold.length) return null;
   const asked = [...new Set([...(unsure ? [unsure[0]] : lessons.slice(0, 1).map((e) => e.subject!)), ...untold])];

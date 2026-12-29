@@ -38,7 +38,7 @@ import { withTests } from './rounds';
 import { holdNote } from './memory';
 import { examPct, isExamMode } from './mockResult';
 import { dueOn, reviewSize, type DueReview } from './review';
-import { LESSON_FT_SHARE, PREP_REVIEW, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
+import { LESSON_FT_SHARE, PREP_REVIEW, ptPool, ptWindow, type PoolTopic, type PtWindow } from './ptPool';
 import { doneIds, setDone } from './setDone';
 import { isCumulativePt } from '../domain/freetasPts';
 import { DAY_PARTS, DAY_PART_LABEL, WEEKDAY, learnSwitches, learnedPace, logHabits, weekdayShare, type DayPart } from './habits';
@@ -1357,6 +1357,22 @@ export function catchUpFor(state: PlannerState, date: ISODate, budget: number): 
 }
 
 /**
+ * What you have had, in the prep days of a progress test: the school only asks what it taught, so a topic of the test's
+ * pool that you practised counts as had even if nothing says so yet. One you said you have not had stays closed.
+ */
+function hadForTest(state: PlannerState, date: ISODate, model: Model): Had {
+  const had = hadSoFar(state, date);
+  const pt = progressTests(state).find((e) => e.date > date);
+  if (!pt || !had.unsure.size) return had;
+  for (const p of ptPool(state, pt, model))
+    if (had.unsure.has(p.topic)) {
+      had.unsure.delete(p.topic);
+      had.closed.delete(p.topic);
+    }
+  return had;
+}
+
+/**
  * The plan for a day. `now` is the day it is: only the plan for today catches up on the last days (a day
  * further ahead, or one in the forecast, does not know yet what the days before it will leave undone).
  */
@@ -1372,8 +1388,8 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       ? weekdayShare(state, date)
       : null;
   const share = week && Math.abs(week.share - 1) >= 0.05 ? week.share : 1;
-  const had = hadSoFar(state, date);
   const freetasAll = buildModel(state, date, 'freetas', extraLogs);
+  const had = info.phase === 'ptPrep' ? hadForTest(state, date, freetasAll) : hadSoFar(state, date);
   const ctx: Ctx = {
     state,
     date,
