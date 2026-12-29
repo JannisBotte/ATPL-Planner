@@ -9080,8 +9080,7 @@ label.chk.learn {
   letter-spacing: 0.04em;
 }
 .fly-leg .fly-far {
-  display: grid;
-  gap: 4px;
+  display: block;
   text-align: center;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
