@@ -102,9 +102,14 @@ export function useMark(bar: RefObject<HTMLElement | null>, path: string) {
       el.style.setProperty('--mark-o', on ? '1' : '0');
     };
     put();
+    // in place first, sliding only from then on: on opening it would come in from the left
+    const slide = setTimeout(() => el.classList.add('mark-on'), 600);
     const watch = new ResizeObserver(put);
     watch.observe(el);
-    return () => watch.disconnect();
+    return () => {
+      clearTimeout(slide);
+      watch.disconnect();
+    };
   }, [bar, path]);
 }
 

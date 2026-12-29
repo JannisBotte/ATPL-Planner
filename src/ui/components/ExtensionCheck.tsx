@@ -42,7 +42,7 @@ export default function ExtensionCheck() {
           <Icon name={flagged ? 'alert' : 'check'} />{' '}
           {flagged ? 'Results from the extension' : `${rows.length} from the extension, all look right`}
         </h2>
-        <button className="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Check them'}
         </button>
       </div>
