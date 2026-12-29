@@ -315,7 +315,12 @@ function RemindersCard() {
   const others = status?.devices.filter((d) => d.id !== here?.id) ?? [];
 
   return (
-    <SetCard id="set-remind" title="Reminders" now={here ? 'on' : status ? 'off here' : ''} className="remind-card">
+    <SetCard
+      id="set-remind"
+      title="Reminders"
+      now={here ? 'on' : status ? 'off here' : user === null ? 'needs an account' : ''}
+      className="remind-card"
+    >
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         At the times you pick, a notification names the sets still open. None on rest days or once everything is done. The times count for
         all your devices; turn reminders on once on each. A message can come a few minutes late.
@@ -782,7 +787,7 @@ export default function SettingsPage() {
           <SyncCard />
           <RemindersCard />
 
-          <SetCard id="set-backup" title="Backup">
+          <SetCard id="set-backup" title="Backup" now={loadAccount() ? 'kept in your account' : 'only in this browser'}>
             <StorageLine />
             <div className="row" style={{ margin: '10px 0' }}>
               <button
@@ -874,7 +879,7 @@ function MotivationCard() {
     if (v !== (m?.why ?? '')) setMotivation({ why: v || undefined });
   };
   return (
-    <SetCard id="set-motivation" title="Motivation" now={m?.why}>
+    <SetCard id="set-motivation" title="Motivation" now={m?.why || (m?.game === false ? 'ranks and flights off' : 'ranks and flights on')}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         For the days it is hard to start. Your reason shows on Today when a study day stayed empty, next to a short way back in.
       </p>
@@ -907,8 +912,14 @@ function SafariConnect() {
   const safari = useExtensionInfo((x) => x.safari);
   const on = !!version && !!safari;
   const app = standalone();
+  // set up in Safari on some device: the account knows
+  const elsewhere = useStore((x) => x.settings.safariScript);
   return (
-    <SetCard id="set-ios" title={<>iPad & iPhone {on && <span className="tag conn-on">Connected</span>}</>}>
+    <SetCard
+      id="set-ios"
+      title={<>iPad & iPhone {on && <span className="tag conn-on">Connected</span>}</>}
+      now={on ? '' : elsewhere ? 'set up in Safari' : 'not set up'}
+    >
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Connects ATPLQ in Safari to the planner, like the extension on a laptop: <b>Prepare in ATPLQ</b> fills in New Test for you, and
         finished tests come back with their scores. It runs in <b>Userscripts</b>, a free app. Set it up once per device.
