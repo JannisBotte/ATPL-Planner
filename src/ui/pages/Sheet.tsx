@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fmtDate, today } from '../../domain/dates';
 import { subtopicById, SUBJECT } from '../../domain/syllabus';
+import { bookmarkName, SAVED } from '../../engine/bookmarks';
 import { examSheet, sheetDays } from '../../engine/examSheet';
 import Hero from '../components/Hero';
 import TopicNotes from '../components/TopicNotes';
@@ -16,6 +17,7 @@ export default function Sheet() {
   const days = useMemo(() => sheetDays(s, t), [s, t]);
   const day = days.find((d) => d === params.get('on')) ?? days.at(-1);
   const sheet = useMemo(() => (day ? examSheet(s, day, t) : null), [s, day, t]);
+  const last = bookmarkName(s.settings, 'last');
   const full = sheet?.subjects.filter((x) => x.topics.length) ?? [];
   const none = sheet?.subjects.filter((x) => !x.topics.length) ?? [];
   return (
@@ -57,10 +59,9 @@ export default function Sheet() {
           <TopicNotes topics={x.topics.filter((p) => !p.note).map((p) => p.id)} />
         </section>
       ))}
-      {sheet && (
+      {sheet && last && (
         <p className="sm">
-          In ATPLQ: read <b>Formula</b> and <b>Trap</b> for these subjects under Saved Tests › Question Bookmarks.{' '}
-          <Link to="/guide#bookmarks">How it works</Link>
+          In ATPLQ under {SAVED}: read <b>{last}</b> for these subjects, then stop. <Link to="/guide#bookmarks">How it works</Link>
         </p>
       )}
       {none.length > 0 && <p className="sm mut">Nothing much open and no notes: {none.map((x) => SUBJECT[x.code].short).join(', ')}.</p>}

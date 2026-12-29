@@ -247,6 +247,8 @@ export interface Settings {
   learn?: { pace?: boolean; weekdays?: boolean; timeOfDay?: boolean; catchUp?: boolean; memory?: boolean };
   /** Keeping going: your own reason, whether ranks, badges and the chain show (on unless false), and the badges already shown. */
   motivation?: Motivation;
+  /** Your names for the bookmark categories in ATPLQ (engine/bookmarks.ts), or false for one you do not use. Missing: the planner's names. */
+  bookmarks?: Partial<Record<string, string | false>>;
   /** Where the flight of each study day goes (airport code): chosen before the first set, else kept once it took off. */
   flights?: Record<ISODate, string>;
   /** Missions done: the Monday of the week and the day it was done. Each brought a joker (engine/mission.ts). */
