@@ -14,7 +14,8 @@ import { replacedBy } from '../../engine/results';
 import TopicNotes from './TopicNotes';
 import Unfold from './Unfold';
 import { roundsOf } from '../../engine/rounds';
-import { preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
+import { isMarkStep } from '../../engine/bookmarks';
+import { markSteps, preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
 import { compareVersions, useExtensionInfo } from '../version';
@@ -349,6 +350,9 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const [min, setMin] = useState(kept?.minutes ? String(kept.minutes) : '');
   const sub = SUBJECT[task.subject];
   const { canPrepare } = useCanPrepare(task);
+  const settings = useStore((s) => s.settings);
+  // the button fills the test in: its steps fold away
+  const folded = canPrepare && !finished;
   const timerOn = useTimer((x) => !!x.timer && x.timer.date === date && x.timer.taskId === task.id);
   const preview = task.mode === 'preview';
   const where = task.topics.length
@@ -400,23 +404,29 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
 
   const id = `task-${task.id}-${date}`;
   const Head = onToggle ? 'button' : 'div';
+  // the bookmarks have a line of their own, with the names you use now
+  const marks = markSteps(task, settings);
+  const plain = task.steps.filter((x) => !isMarkStep(x));
+  const mark = marks[0] && (
+    <>
+      {marks[0]}{' '}
+      <Link to="/guide#bookmarks" className="mark-how">
+        How it works
+      </Link>
+    </>
+  );
   const steps = (
     <ol className="steps">
-      {(started && log && twoTests(task) ? stepsAfter(task.steps, task.questions, log.questions) : task.steps).map((s, i) => (
+      {(started && log && twoTests(task) ? stepsAfter(plain, task.questions, log.questions) : plain).map((s, i) => (
         <li key={i}>
-          <span>
-            {s}
-            {i === task.steps.findIndex(isMarkStep) && (
-              <>
-                {' '}
-                <Link to="/guide#bookmarks" className="mark-how">
-                  How it works
-                </Link>
-              </>
-            )}
-          </span>
+          <span>{s}</span>
         </li>
       ))}
+      {mark && !folded && (
+        <li>
+          <span>{mark}</span>
+        </li>
+      )}
     </ol>
   );
   const why = (
@@ -503,11 +513,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
                 break in between.
               </p>
             )}
-            {canPrepare && !finished ? (
-              <details className="why-fold steps-fold">
-                <summary>What it fills in, step by step</summary>
-                {steps}
-              </details>
+            {folded ? (
+              <>
+                {mark && <p className="sm mark-line">{mark}</p>}
+                <details className="why-fold steps-fold">
+                  <summary>What it fills in, step by step</summary>
+                  {steps}
+                </details>
+              </>
             ) : (
               steps
             )}
@@ -582,6 +595,3 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
     </li>
   );
 }
-
-/** The first step that talks about ATPLQ bookmarks gets a link to how they work. */
-const isMarkStep = (s: string) => /^Bookmark as you go|Question Bookmarks:/.test(s);

@@ -117,8 +117,18 @@ export function reviewStep(settings: Settings, subject: SubjectCode, topics: num
   const again = names(settings, subject, ['calc', 'chart']);
   if (!later.length && !again.length) return [];
   const parts = [...later, ...(again.length ? [`two or three from ${listed(again)}`] : [])];
-  return [`Then · ${SAVED}: ${parts.join(', then ')}, in ${topics > 1 ? 'these topics' : 'this topic'} (if any). Sure now? Take it off`];
+  const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
+  return [`Then · ${SAVED}: ${parts.join(', then ')}, in ${where} (if any). Sure now? Take it off`];
 }
+
+/** The step on the evening before an exam: only what you kept for it. */
+export function eveStep(settings: Settings): string[] {
+  const last = bookmarkName(settings, 'last');
+  return last ? [`Then · ${SAVED}: read ${last} in this subject (if any), nothing else`] : [];
+}
+
+/** A step about bookmarks, or about the flags from before them: saved plans keep their steps as they were written. */
+export const isMarkStep = (s: string) => /^(Flag|Bookmark) as you go|Question Bookmarks:|My markings:/.test(s);
 
 /** The step after a mock or last-100 set. */
 export function mockStep(settings: Settings, subject: SubjectCode): string[] {
