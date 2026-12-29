@@ -1,8 +1,9 @@
 /**
- * Which aircraft suits a leg, after what really flies there: the schedules of Lufthansa, Discover and Lufthansa Cargo for
- * summer 2026 and winter 2026/27 as far as found (AeroRoutes, Aerospace Global News, Simple Flying, the airlines' press
- * releases), the usual type first. Routes no source named have the type usual for their length. Two are from history: the
- * Ju 52 flew all over Europe in the 1930s, the Super Star to New York from 1958. Pure.
+ * Which aircraft suits a leg, after what really flies there: Lufthansa's and Discover's long-haul schedules for winter
+ * 2026/27 and summer 2026 as AeroRoutes lists them (26 March and 20 May 2026), for some routes Aerospace Global News and
+ * Simple Flying, for freighters Lufthansa Cargo's press releases. The A340-300, not in the fleet here, counts as an A330.
+ * Routes no source named have the type usual for their length. Two are from history: the Ju 52 flew all over Europe in the
+ * 1930s, the Super Star to New York from 1958. Pure.
  */
 import type { Aircraft } from './fleet';
 import { distance } from './flightMap';
@@ -10,23 +11,40 @@ import { HUB_CODES, type Airport, type Leg } from './flights';
 
 type Id = Aircraft['id'];
 
-/** From and to Frankfurt or Munich, by the other airport. */
-const FLOWN: Record<string, Id[]> = Object.fromEntries(
+/** By the other airport, from Frankfurt (F) and from Munich (M), the usual type first; the later ones fly there too. */
+const FLOWN = Object.fromEntries(
   (
-    'EDDB A20N|EDDH A20N|' +
-    // the busy or far ones of the short and medium routes
-    'EGLL A21N A20N|LEMD A21N A20N|LTFM A21N A20N B77F|LCLK A20N B77F|LTAI A21N A20N|LLBG A21N|HECA A21N|OJAI A21N|OLBA A21N|UBBB A20N|' +
-    'KJFK B789 A333 A346 CONI|KORD B748 A359|KIAD A359 B748 A346 B77F|KBOS B744 A333|KATL B789 B748|KMIA B748|KDFW B789 A333|KDEN A388 A359|' +
-    'KSFO A388 B748|KLAX A388 B748 B77F|KIAH B744 B77F|KSEA A359 A333|KDTW A333 B77F|KMSP A333 B77F|CYYZ B789 B744 B77F|CYUL B789|CYVR B744|' +
-    'MMMX B748|SKBO B789|SBGR B748 A359|SBGL B789|SAEZ B748|KLAS A333|KMCO A333|MROC A333|' +
-    'FACT A359 B789|FAOR B748|DNMM A333|HKJK A333|FYWH A333|FIMP A333|GOBD B77F|OERK A333 A346|' +
-    'VIDP A388 B789 B77F|VABB B789 A388|VOBL B744 A359|VOHS B789|VOMM A333 B77F|VTBS A388|WSSS B744 A359 A35K|WMKK B789|VVNB B77F|' +
-    'ZSPD A359 B789 A35K B77F|ZBAA A359|VHHH B789|RKSI A359|RJTT B748 A359 A35K|RJBB A359|UAAA A333 B77F'
+    'EGLL F A21N A20N|LEMD F A21N A20N|LTFM F A21N A20N B77F|LTAI F A21N A20N|LCLK F A20N B77F|LLBG F A21N|HECA F A21N|OJAI F A21N|' +
+    'OLBA F A21N|UBBB F A20N|' +
+    'KJFK F A359 B789 A333 A346 CONI M A359 CONI|KORD F B748 B789 M A359|KIAD F A359 B748 A346 B77F M A359 A388|' +
+    'KBOS F A359 B744 A333 M A388 A359|KATL F B789 A333|KMIA F B748 M A359|KDFW F B789 A333|KDEN F B789 M A359 A388|' +
+    'KSFO F A359 B748 B744 M A388 A359|KLAX F B748 B789 B77F M A388 A359|KIAH F B789 B744 B77F|KSEA F A359 A333 M A359|' +
+    'KDTW F B789 B77F|KMSP F A333 B77F|KLAS F A333|KMCO F A333|CYYZ F B789 A333 B744 B77F M A359|CYUL F B789 M A359|CYVR F B789|' +
+    'CYHZ F A333|MMMX F B748 M A359|MDPC F A333|MROC F B789|SKBO F B789|SBGR F B748 M A359|SBGL F B789|SAEZ F B748|' +
+    'FACT F B789 M A359|FAOR F B748 M A359|DNMM F A333 B789|HKJK F B789|FYWH F A333|FIMP F A333|FSIA F A333|HTKJ F A333|HTZA F A333|' +
+    'GOBD F B77F|OERK F A333 A346|OMDB F A333|' +
+    'VIDP F B789 A359 B77F M A388|VABB F B789 M A359 A388|VOBL F B744 M A359|VOHS F B789|VOMM F A333 B789 B77F|VTBS M A388 A359|' +
+    'WSSS F B744 M A359 A35K|WMKK F B789|VVNB F B77F|ZSPD F B744 A359 B789 B77F M A359 A35K|ZBAA M A359|VHHH F B789|RKSI F B789 M A359|' +
+    'RJTT F B748 M A359 A35K|RJBB M A359|UAAA F A333 B77F'
   )
     .split('|')
-    .map((x) => x.split(' '))
-    .map(([code, ...ids]) => [code, ids as Id[]]),
-);
+    .map((x) => {
+      const [code, ...rest] = x.split(' ');
+      const m = rest.indexOf('M');
+      return [code, { F: rest.slice(1, m < 0 ? undefined : m), M: m < 0 ? [] : rest.slice(m + 1) }];
+    }),
+) as Record<string, { F: Id[]; M: Id[] }>;
+/** What flies between two airports: from the hub of the two, else what flies to either from any hub. */
+function flown({ from, to }: Leg): Id[] {
+  return [to, from].flatMap((a) => {
+    const other = a === to ? from : to;
+    const x = FLOWN[a.code];
+    if (!x) return [];
+    const own = other.code === 'EDDF' ? x.F : other.code === 'EDDM' ? x.M : [];
+    // the A380 is at home in Munich
+    return own.length ? own : [...x.F, ...x.M].filter((id) => id !== 'A388' || other.code !== 'EDDF');
+  });
+}
 /** No longer flown: the first time only, then the types of today. */
 export const PAST: Id[] = ['JU52', 'CONI', 'A346'];
 
@@ -51,7 +69,7 @@ export function typesFor(leg: Leg): { usual: Id[]; once: Id[] } {
   const far = distance(leg);
   const hub = HUB_CODES.includes(leg.from.code) || HUB_CODES.includes(leg.to.code);
   const long = far > FAR;
-  const real = hub || long ? [...(FLOWN[leg.to.code] ?? []), ...(FLOWN[leg.from.code] ?? [])] : [];
+  const real = hub || long ? flown(leg) : [];
   // to a far airport from elsewhere: not with a type for the short routes
   const fit = hub ? real : real.filter((id) => !SHORT.includes(id));
   // at most one step up: no long-haul aircraft on a short hop

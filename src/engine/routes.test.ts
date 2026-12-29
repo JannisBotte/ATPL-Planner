@@ -15,7 +15,10 @@ describe('the aircraft of a route', () => {
     expect(usual('EDDF', 'EDDM')).toBe('AT76');
     expect(usual('EDDF', 'LEPA')).toBe('A20N');
     expect(usual('EDDF', 'LLBG')).toBe('A21N');
-    expect(usual('EDDF', 'KJFK')).toBe('B789');
+    expect(usual('EDDF', 'KJFK')).toBe('A359');
+    // the same city, another type from the other hub
+    expect([usual('EDDF', 'RJTT'), usual('EDDM', 'RJTT')]).toEqual(['B748', 'A359']);
+    expect([usual('EDDF', 'KLAX'), usual('KLAX', 'EDDM')]).toEqual(['B748', 'A388']);
     expect(usual('SAEZ', 'EDDF')).toBe('B748');
     expect(usual('EDDM', 'VTBS')).toBe('A388');
     expect(usual('EDDF', 'FYWH')).toBe('A333');
@@ -29,7 +32,7 @@ describe('the aircraft of a route', () => {
         if (level < 4) expect(x).toBeNull();
         else expect(x!.span).toBeGreaterThan(45);
       }
-    expect(usualFor(leg('LEPA', 'KJFK')).id).toBe('B789');
+    expect(usualFor(leg('LEPA', 'KJFK')).id).toBe('A359');
   });
 
   it('suits every leg there is: not beyond its range, no jumbo on a hop, no single-aisle on long haul', () => {
