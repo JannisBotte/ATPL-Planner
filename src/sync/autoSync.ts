@@ -5,9 +5,10 @@
  */
 import { create } from 'zustand';
 import type { PlannerState } from '../domain/types';
-import { snapshot, useStore } from '../store/useStore';
+import { snapshot, usePending, useStore } from '../store/useStore';
 import { accountRound, dataOwner, loadAccount, saveAccount, setDataOwner } from './accountSync';
 import { loadGistConfig, saveGistConfig, SyncError, syncRound } from './gistSync';
+import { inboxRound, keyOf, loadSeen, saveSeen } from './inbox';
 import { mergeStates } from './merge';
 
 /** Sync is on: an account is signed in on this device, or a gist is connected. */
@@ -69,7 +70,7 @@ async function round() {
   const acc = loadAccount();
   if (acc) {
     try {
-      const { cloudStore } = await import('./firebase');
+      const { cloudStore, inboxStore } = await import('./firebase');
       // another account used this browser last: its data is not taken into this one
       const owner = dataOwner();
       const adopt = !acc.syncedAt && !!owner && owner !== acc.uid;
@@ -78,6 +79,19 @@ async function round() {
       if (r.state) r.cfg.syncedUpdatedAt = takeIn(r.state, adopt);
       saveAccount(r.cfg);
       setDataOwner(acc.uid);
+      // what still waited here belongs to whoever used this browser before
+      if (adopt) usePending.getState().clear();
+      if (passesOn()) {
+        const box = await inboxStore();
+        if (loadAccount()?.uid !== acc.uid) return;
+        // the planner data is safe already: without this, the results just wait here
+        await inboxRound(
+          box,
+          loadSeen(),
+          () => usePending.getState().payloads,
+          (p) => usePending.getState().add(p),
+        ).then(saveSeen, () => {});
+      }
       pulled ||= !!r.state;
       pushed ||= r.pushed;
       // the account holds everything now: GitHub gist sync, from before accounts, ends on this device
@@ -113,6 +127,9 @@ async function round() {
   }
 }
 
+/** Results to check go through the account: only with the Safari script is there a planner that cannot see them itself. */
+const passesOn = () => !!loadAccount() && !!useStore.getState().settings.safariScript;
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Starts automatic sync for this page. Returns a function that stops it. */
@@ -130,11 +147,15 @@ export function startAutoSync(): () => void {
     if (document.visibilityState === 'visible') {
       if (!fresh()) void syncNow();
     }
-    // leaving the page: send a change that is still waiting
-    else if (timer && syncedUpdatedAt() !== useStore.getState().updatedAt) {
+    // leaving the page: send what is still waiting
+    else if (timer && (syncedUpdatedAt() !== useStore.getState().updatedAt || unsent())) {
       clearTimeout(timer);
       void syncNow();
     }
+  };
+  const unsent = () => {
+    const key = keyOf(usePending.getState().payloads);
+    return passesOn() && !!key && key !== loadSeen()?.key;
   };
   const onOnline = () => void syncNow();
   const onFocus = () => !fresh() && void syncNow();
@@ -144,6 +165,10 @@ export function startAutoSync(): () => void {
     if (s.updatedAt === syncedUpdatedAt()) return;
     soon();
   });
+  // new results to check, or checked: the other devices hear of it
+  const unsubPending = usePending.subscribe((s, prev) => {
+    if (s.payloads !== prev.payloads && passesOn()) soon(500);
+  });
   const every = setInterval(() => document.visibilityState === 'visible' && void syncNow(), EVERY_MS);
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('online', onOnline);
@@ -151,6 +176,7 @@ export function startAutoSync(): () => void {
   void syncNow();
   return () => {
     unsub();
+    unsubPending();
     clearInterval(every);
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', onShow);

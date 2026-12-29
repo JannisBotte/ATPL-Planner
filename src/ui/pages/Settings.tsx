@@ -926,7 +926,8 @@ function SafariConnect() {
       </p>
       {on ? (
         <p className="sm">
-          Everything is set up here. After a test, tap <b>new results: add to planner</b> at the bottom of ATPLQ.
+          Everything is set up here. After a test, tap <b>new results: add to planner</b> at the bottom of ATPLQ. Signed in to the same
+          account, the planner on your Home Screen shows them, too.
         </p>
       ) : (
         <>

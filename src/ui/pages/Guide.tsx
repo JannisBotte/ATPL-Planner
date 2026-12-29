@@ -564,7 +564,9 @@ export default function Guide() {
             </p>
             <p>
               The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window
-              opens instead, tap the compass in it to move the page to Safari.
+              opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap{' '}
+              <b>new results: add to planner</b> in Safari once, then open the planner on your Home Screen. The tests wait there to be
+              checked. For this, sign in to the same account in Safari, too.
             </p>
             <h3>Without a network</h3>
             <p>

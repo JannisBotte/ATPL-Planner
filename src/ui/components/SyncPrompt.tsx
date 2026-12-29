@@ -7,6 +7,10 @@ import type { Bank, ResultPart } from '../../domain/types';
 import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
 import { snapshot, useStore, usePending } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import { useAccount } from '../../sync/accountSession';
+import { standalone } from '../push';
+import { useExtensionInfo } from '../version';
+import { openSignIn } from '../welcome';
 import Icon from './Icon';
 import { useTotalsPick } from './TotalsPick';
 
@@ -75,6 +79,7 @@ export default function SyncPrompt() {
           <Icon name="upload" />
           <div className="grow">
             <b>New from {banks.map((b) => BANK_LABEL[b]).join(' and ') || 'the extension'}:</b> {parts.join(', ')}. Add to your planner?
+            <HomeScreenHint />
           </div>
           <div className="row">
             <button className="pri" onClick={() => setOpen(true)}>
@@ -97,6 +102,24 @@ export default function SyncPrompt() {
         />
       )}
     </div>
+  );
+}
+
+/** In Safari with the script: the planner on the Home Screen gets the results through the account. */
+function HomeScreenHint() {
+  const safari = useExtensionInfo((x) => x.safari);
+  const user = useAccount((a) => a.user);
+  if (!safari || standalone()) return null;
+  return user === null ? (
+    <span className="sm mut hs-hint">
+      Planner on your Home Screen?{' '}
+      <button type="button" className="linkish" onClick={openSignIn}>
+        Sign in here
+      </button>{' '}
+      too, and they also show up there.
+    </span>
+  ) : (
+    <span className="sm mut hs-hint">Review them here, or in the planner on your Home Screen.</span>
   );
 }
 

@@ -8,6 +8,7 @@ import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import type { CloudDoc } from './cloudData';
 import type { CloudStore } from './accountSync';
+import type { InboxDoc, InboxStore } from './inbox';
 import { FIREBASE_CONFIG, FIREBASE_EMULATOR } from './firebaseConfig';
 
 interface Fb {
@@ -153,6 +154,22 @@ export async function pushStore(): Promise<{
   };
 }
 
+/** Results waiting for your yes (inbox.ts), beside the planner data. */
+export async function inboxStore(): Promise<InboxStore> {
+  const { auth, db, f } = await fb();
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not signed in.');
+  const ref = f.doc(db, 'users', user.uid, 'data', 'inbox');
+  return {
+    read: async () => {
+      const s = await f.getDoc(ref);
+      return s.exists() ? (s.data() as InboxDoc) : null;
+    },
+    write: (d) => f.setDoc(ref, d),
+    remove: () => f.deleteDoc(ref),
+  };
+}
+
 /** Deletes the planner data in the account, then the account itself. */
 export async function deleteAccount() {
   const { a, auth } = await fb();
@@ -160,6 +177,7 @@ export async function deleteAccount() {
   if (!user) throw new Error('Not signed in.');
   await (await cloudStore()).remove();
   await (await pushStore()).remove();
+  await (await inboxStore()).remove();
   await a.deleteUser(user);
 }
 

@@ -138,7 +138,7 @@ Everything comes over by itself: dates, exams, timetable, calendar link, results
 On the iPad or iPhone, open the planner in Safari, tap Share and then Add to Home Screen. It then opens like an app, full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use Install app in the browser’s menu.\n\
 ### ATPLQ on the iPad or iPhone\n\
 Safari can do what the extension does on a laptop, with the free app Userscripts. Set it up once per device under Settings → iPad & iPhone. Then Prepare in ATPLQ on a set opens New Test filled in, and you still tap Start Test yourself. After a test, ATPLQ shows new results: add to planner at the bottom: tap it, check them and add them. It works in Safari, not in the ATPLQ app.\n\
-The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari.\n\
+The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap new results: add to planner in Safari once, then open the planner on your Home Screen. The tests wait there to be checked. For this, sign in to the same account in Safari, too.\n\
 ### Without a network\n\
 Once you have opened the planner on a device, it also opens and works there without a network, on a plane or with poor school Wi-Fi. A small Offline sign shows in the bar. Everything you save stays on the device; sync with your other devices catches up as soon as you are online again.\n\
 ### Enter results on the iPad or iPhone\n\
