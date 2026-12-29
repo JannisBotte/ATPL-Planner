@@ -6,7 +6,7 @@ import { SUBJECT } from '../../domain/syllabus';
 import { lbaWindow, phaseOf, ptBlocks } from '../../engine/phases';
 import { planDay } from '../../engine/planner';
 import { daySummary, ptStatus } from '../../engine/insights';
-import { examAhead } from '../../engine/examDay';
+import { examAhead, scoresToAsk } from '../../engine/examDay';
 import { doneExtras, extraSets } from '../../engine/extra';
 import TaskCard from '../components/TaskCard';
 import { useStore } from '../../store/useStore';
@@ -33,7 +33,7 @@ import PreviewCard from '../components/PreviewCard';
 import PtProgress from '../components/PtProgress';
 import EveningLine from '../components/EveningLine';
 import Promotion from '../components/Promotion';
-import SheetLine from '../components/SheetLine';
+import SheetLine, { isEveNote } from '../components/SheetLine';
 import ScoreAsk from '../components/ScoreAsk';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import MockCard from '../components/MockCard';
@@ -286,7 +286,18 @@ export default function Today() {
         </p>
       </Hero>
 
-      {!blank && <DayPanel plan={plan} done={done.length} left={left} next={next} phase={info.phase} lba={w?.start} date={t} />}
+      {!blank && (
+        <DayPanel
+          plan={plan}
+          done={done.length}
+          left={left}
+          next={next}
+          phase={info.phase}
+          lba={w?.start}
+          scores={!!scoresToAsk(s, t, hr)}
+          date={t}
+        />
+      )}
 
       <Setup />
       {!blank && <SetGain plan={plan} date={t} />}
@@ -301,7 +312,7 @@ export default function Today() {
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} ahead={ahead} />
             <ScoreAsk date={t} hour={hr} />
-            {!ahead && <SheetLine date={t} />}
+            {!ahead && <SheetLine date={t} light={info.phase === 'eve'} />}
             <div className="sets-top">
               <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />
               {comeback && <StartSmall plan={plan} date={t} />}
@@ -314,6 +325,7 @@ export default function Today() {
               later={ahead ? 'For tonight' : undefined}
               hideNote={(n) =>
                 isExamNote(n) ||
+                isEveNote(n) ||
                 (!calm && untoldSubjects(n).length > 0) ||
                 (!!comeback && isCatchUpNote(n)) ||
                 (isPtNote(n) && !!ptStatus(s, t)?.on)

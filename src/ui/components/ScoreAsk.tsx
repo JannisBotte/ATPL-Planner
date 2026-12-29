@@ -20,7 +20,7 @@ export default function ScoreAsk({ date, hour }: { date: ISODate; hour: number }
         <summary>
           <Icon name="exams" />
           <span>
-            <b>How did {past.kind === 'lba' ? `the ${past.name}` : past.name} go?</b> <span className="mut">Add your scores</span>
+            <b>How did {past.kind === 'lba' ? `the ${past.name}` : past.name} go?</b> <span className="mut">Add scores</span>
           </span>
         </summary>
         <ScoreForm
