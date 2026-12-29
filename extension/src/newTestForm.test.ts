@@ -101,6 +101,20 @@ describe('preparing a set in the New Test form', () => {
     expect(r.done).toContain('Topics 050-01, 050-06');
   });
 
+  it('takes off the progress filter of the set prepared before', async () => {
+    page();
+    const on = () =>
+      Array.from(document.querySelectorAll<HTMLInputElement>('#filters input'))
+        .filter((x) => x.checked)
+        .map((x) => x.nextElementSibling!.textContent);
+    await fillNewTest(document, set(), fast);
+    expect(on()).toEqual(['Incorrectly answered']);
+    await fillNewTest(document, set({ progress: 'Previously unseen' }), fast);
+    expect(on()).toEqual(['Previously unseen']);
+    await fillNewTest(document, set({ progress: '' }), fast);
+    expect(on()).toEqual([]);
+  });
+
   it('ticks single subtopics and keeps the count for "all of them"', async () => {
     page('050 - Meteorology');
     const r = await fillNewTest(document, set({ topics: ['050-06'], subtopics: ['050-06-02'], questions: 0, progress: '' }), fast);

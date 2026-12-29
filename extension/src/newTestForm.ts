@@ -338,6 +338,9 @@ function total(doc: Document): number | null {
   return /^-?[\d.,]+$/.test(t) ? Number(t.replace(/[.,]/g, '')) : null;
 }
 
+/** What the planner picks under My progress, by its words in ATPLQ (preparedSet). */
+const PROGRESS = ['Previously unseen', 'Incorrectly answered', 'Last Real Exam Questions'];
+
 export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = sleep): Promise<FillReport> {
   const done: string[] = [];
   const todo: string[] = [];
@@ -422,7 +425,16 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
     else await settle(doc, wait);
   }
 
-  // 4. My progress, often behind "Show More Filters"
+  // 4. My progress, often behind "Show More Filters". One still ticked from the set prepared before goes first:
+  // ATPLQ joins them with "and", so two of them match nothing
+  for (const other of PROGRESS.filter((x) => x !== set.progress)) {
+    const label = byText(doc, new RegExp(`^${other}`, 'i'))[0];
+    const b = label && boxFor(label);
+    if (!b || !checked(b) || (b instanceof HTMLInputElement && b.type === 'radio')) continue;
+    b.click();
+    await settle(doc, wait);
+    log(`progress off: ${other}`);
+  }
   if (set.progress) {
     const want = new RegExp(`^${set.progress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
     let label = byText(doc, want)[0];
