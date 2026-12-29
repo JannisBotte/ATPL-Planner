@@ -10570,3 +10570,42 @@ body:has(.save-bar) .timer-pill {
     padding-bottom: 10px;
   }
 }
+
+/* Settings: the bookmark categories in ATPLQ */
+.bm-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-width: 75ch;
+}
+.bm-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.bm-list li > p {
+  grid-column: 2;
+  margin: 0;
+}
+.bm-list li.off > p {
+  opacity: 0.6;
+}
+.bm-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.bm-name input {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 260px;
+  font-weight: 600;
+}
+.bm-name button {
+  min-width: 88px;
+  justify-content: center;
+}

@@ -101,6 +101,13 @@ export const PLACES: Place[] = [
   },
   { title: 'Motivation', where: 'Settings', to: '/settings', id: 'set-motivation', words: 'why goal milestones chain streak small start' },
   { title: 'Learn from me', where: 'Settings', to: '/settings', id: 'set-learn', words: 'habits weekday time of day learned adapt' },
+  {
+    title: 'Bookmarks in ATPLQ: names',
+    where: 'Settings',
+    to: '/settings',
+    id: 'set-bookmarks',
+    words: 'bookmark categories own names flags',
+  },
   { title: 'Reviews', where: 'Settings', to: '/settings', id: 'set-reviews', words: 'spaced repetition intervals how often' },
   {
     title: 'ATPLQ',
