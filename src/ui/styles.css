@@ -1171,6 +1171,12 @@ tr:last-child > td {
     background: var(--surface-2);
   }
 }
+a.entry-main {
+  text-decoration: none;
+}
+.entry.exam b {
+  color: var(--brand);
+}
 .entry-main > svg {
   color: var(--mut);
   transform: rotate(-90deg);
