@@ -707,7 +707,8 @@ function PastExams() {
                 <span className="sm mut">{p.subjects.length ? shorts(p.subjects) : 'subjects not set'}</span>
               )}
               {(() => {
-                const lifted = codes.filter((c) => examBoost(s, c, t));
+                // only what this exam itself brings up, not a later one
+                const lifted = codes.filter((c) => p.days.some((d) => d.id === examBoost(s, c, t)?.exam.id));
                 return lifted.length > 0 ? (
                   <span className="sm mut">
                     The plan brings {lifted.map((c) => SUBJECT[c].short).join(', ')} up more often for the next weeks.
