@@ -6,7 +6,7 @@
  */
 import { addDays, daysBetween } from '../domain/dates';
 import type { DayPlan, ISODate, PlannerState } from '../domain/types';
-import { aircraftOf, flightHours, ratedFor, reachOf } from './fleet';
+import { aircraftOf, flightHours, ratedFor, reachOf, usualFor } from './fleet';
 import { distance } from './flightMap';
 import { AIRPORTS, busyOf, JOURNEY, oldFlights, RATED, resultDays, setsOf, type Airport, type Leg } from './flights';
 import { levelAt } from './momentum';
@@ -96,21 +96,20 @@ interface Ask {
 }
 /** The aircraft of a flight that day. */
 const typeOf = (leg: Leg, day: ISODate, level: number, types: Set<string>): string =>
-  ((day >= RATED && ratedFor(leg, level, types)) || aircraftOf(leg)).id;
+  (day < RATED ? aircraftOf(leg) : (ratedFor(leg, level, types) ?? usualFor(leg))).id;
 
 /** Three destinations that fit the day: new places first, busy ones more often, homeward shortly before an exam. */
 function optionsFor({ day, from, back, hours, level, left, been, lands, types }: Ask): Airport[] {
   if (left <= 1 && from !== HOME) return [HOME];
   const near = left < HOMEWARD ? distance({ from, to: HOME }) : Infinity;
-  const most = reachOf(level);
-  const reach = AIRPORTS.filter((a) => a !== from && distance({ from, to: a }) <= most);
+  const reach = AIRPORTS.filter((a) => a !== from && (day < RATED || ratedFor({ from, to: a }, level, types)));
   // far out with a small aircraft: then any that brings you on
   const all = (reach.length < 3 ? AIRPORTS.filter((a) => a !== from) : reach).map((to) => {
     const type = typeOf({ from, to }, day, level, types);
     const h = flightHours({ from, to, by: type });
     let w = (to === HOME ? 4 : busyOf(to)) * (been.has(to.code) ? 1 / (1 + been.get(to.code)!) : 4) * (lands.has(countryOf(to).id) ? 1 : 2);
     // an aircraft you have not flown yet
-    if (!types.has(type)) w *= 3;
+    if (!types.has(type)) w *= 12;
     if (to === back) w *= 0.05;
     if (near < Infinity && to !== HOME && distance({ from: to, to: HOME }) > near) w *= 0.02;
     // drawn by weight, always the same for the day

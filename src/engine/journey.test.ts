@@ -100,6 +100,12 @@ describe('the journey', () => {
     for (const l of flown) expect(distance(l)).toBeLessThanOrEqual(FLEET.find((x) => x.id === l.by)!.range);
   });
 
+  it('takes the usual aircraft of a route you chose that yours do not reach', () => {
+    const s = state([log(D0, 't9', 600), ...sets(D0, 4)], { flights: { [D0]: 'LEPA', [day(1)]: 'KJFK' } });
+    const { today } = journey(s, day(1));
+    expect(today!.leg).toMatchObject({ from: { code: 'LEPA' }, to: { code: 'KJFK' }, by: 'B789' });
+  });
+
   it('finds a way on from far out, also with a small aircraft', () => {
     const s = state(sets(D0, 4), { flights: { [D0]: 'NTAA' } });
     const { today } = journey(s, day(1));
@@ -120,7 +126,7 @@ describe('the journey', () => {
     // on the last days ever closer to home, or a short flight away
     const home = AIRPORTS[0];
     const far = j.legs.slice(-4).map((l) => distance({ from: l.to, to: home }));
-    for (const [i, d] of far.entries()) expect(i > 0 && d <= far[i - 1] ? 0 : d, `${far}`).toBeLessThan(900);
+    for (const [i, d] of far.entries()) expect(!i || d <= far[i - 1] ? 0 : d, `${far}`).toBeLessThan(900);
     expect(far.at(-1)).toBe(0);
   });
 });
