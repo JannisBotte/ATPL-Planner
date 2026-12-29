@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { FLEET } from '../../engine/fleet';
+import { FLEET, reachOf } from '../../engine/fleet';
 import { rankOf } from '../../engine/momentum';
 import { usePlanner } from '../hooks';
 import Epaulette from './Epaulette';
@@ -51,7 +51,7 @@ function Moment({ onDone }: { onDone: () => void }) {
           {far && (
             <>
               {' '}
-              From now on you fly the <b>{news.map((x) => x.name).join(' and the ')}</b>, up to {n(far.range)} NM.
+              From now on you fly the <b>{news.map((x) => x.name).join(' and the ')}</b>, up to {n(reachOf(rank.level))} NM.
             </>
           )}
         </p>

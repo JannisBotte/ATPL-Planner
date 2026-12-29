@@ -2,7 +2,18 @@ import { legNav, position } from '../../engine/legNav';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as Pointer } from 'react';
 import { fmtDate } from '../../domain/dates';
 import { distance, network, unproject } from '../../engine/flightMap';
-import { type Aircraft, aircraftOf, codeLetter, enroute, FLEET, flightHours, hangar, heightText, wakeOf } from '../../engine/fleet';
+import {
+  type Aircraft,
+  aircraftOf,
+  codeLetter,
+  enroute,
+  FLEET,
+  flightHours,
+  hangar,
+  heightText,
+  usualFor,
+  wakeOf,
+} from '../../engine/fleet';
 import { AIRPORTS, HUB_CODES, type Airport, type Leg } from '../../engine/flights';
 import type { Journey } from '../../engine/journey';
 import { RANKS } from '../../engine/momentum';
@@ -1499,7 +1510,7 @@ export default function Globe({ way, level, onChoose }: Props) {
                   <br />
                   {there!.clock} there, {there!.day ? 'daylight' : 'night'}
                   {sel !== home &&
-                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(flightHours({ from: home, to: sel }) * 2) / 2} h from ${home.city}`}
+                    ` · ${n(distance({ from: home, to: sel }))} NM, about ${Math.round(flightHours({ from: home, to: sel, by: usualFor({ from: home, to: sel }).id }) * 2) / 2} h from ${home.city}`}
                 </span>
               </p>
               {today?.leg.to === sel && !today.landed ? (

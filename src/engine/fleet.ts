@@ -5,6 +5,7 @@
 import { blockHours, distance } from './flightMap';
 import { HUB_CODES, type Leg } from './flights';
 import { legNav } from './legNav';
+import { reachWith, typesFor } from './routes';
 
 export interface Aircraft {
   id: 'SR20' | 'AT76' | 'A20N' | 'A333' | 'B748' | 'A359' | 'A388' | 'A21N' | 'B789' | 'A346' | 'B77F' | 'A35K' | 'JU52' | 'CONI' | 'B744';
@@ -17,9 +18,9 @@ export interface Aircraft {
   rank: number;
   /** How far it flies without a stop, in nautical miles, rounded. */
   range: number;
-  /** Flies legs up to this many nautical miles, the smallest type that can. */
+  /** On flights from before RATED: legs up to this many nautical miles, the smallest type that can. */
   upTo: number;
-  /** Flies to and from these airports whatever the distance, and nowhere else. */
+  /** On flights from before RATED: to and from these airports whatever the distance, and nowhere else. */
   only?: string[];
   /** Highest cruising level, in thousands of feet, eastbound; westbound one lower. */
   level: number;
@@ -230,6 +231,7 @@ export const FLEET: Aircraft[] = [
     livery: 'Lufthansa',
   },
 ];
+/** The aircraft that flew a leg; for those from before your rank chose it, as it was then. */
 export function aircraftOf(leg: Leg): Aircraft {
   const said = leg.by && FLEET.find((x) => x.id === leg.by);
   if (said) return said;
@@ -240,21 +242,27 @@ export function aircraftOf(leg: Leg): Aircraft {
   return FLEET.find((x) => far <= x.upTo)!;
 }
 /**
- * The aircraft of a leg among those your rank lets you fly: one you never flew goes first, the largest before the
- * others, then the usual one of the route. Null when none reaches that far.
+ * The aircraft of a leg among those your rank lets you fly, as airlines really use them (routes.ts): one you never flew
+ * goes first, the largest before the others, then the usual one of the route. Null when none of yours suits it.
  */
 export function ratedFor(leg: Leg, level: number, flown: Set<string>): Aircraft | null {
   const far = distance(leg);
-  const mine = FLEET.filter((x) => x.rank <= level && far <= x.range);
-  const fresh = mine.filter((x) => !flown.has(x.id)).sort((a, b) => b.rank - a.rank)[0];
-  if (fresh) return fresh;
-  const usual = aircraftOf({ from: leg.from, to: leg.to });
-  if (mine.includes(usual)) return usual;
-  const plain = mine.filter((x) => !x.only);
-  return plain.find((x) => far <= x.upTo) ?? [...mine].sort((a, b) => b.range - a.range)[0] ?? null;
+  const { usual, once } = typesFor(leg);
+  const mine = (ids: Aircraft['id'][]) => ids.map((id) => FLEET.find((x) => x.id === id)!).filter((x) => x.rank <= level && far <= x.range);
+  const fresh = mine([...usual, ...once])
+    .filter((x) => !flown.has(x.id))
+    .sort((a, b) => b.rank - a.rank)[0];
+  // the first rank has only small ones: they fly wherever they reach
+  return fresh ?? mine(usual)[0] ?? (level === 1 && far <= FLEET[0].range ? FLEET[0] : null);
 }
-/** How far the aircraft of a rank reach, in nautical miles. */
-export const reachOf = (level: number) => Math.max(...FLEET.filter((x) => x.rank <= level).map((x) => x.range));
+/** The usual aircraft of a leg today, whatever your rank; the one with the longest legs where none reaches. */
+export const usualFor = (leg: Leg): Aircraft =>
+  ratedFor(leg, Infinity, new Set(FLEET.map((x) => x.id))) ?? FLEET.find((x) => x.id === 'A359')!;
+/** How far the aircraft of a rank take you, in nautical miles; as far as you like with the largest. */
+export function reachOf(level: number): number {
+  const mine = FLEET.filter((x) => x.rank <= level);
+  return level === 1 ? Math.max(...mine.filter((x) => !x.only).map((x) => x.range)) : Math.min(8300, reachWith(mine.map((x) => x.id)));
+}
 
 /** Hours of a leg in the aircraft that flies it. */
 export const flightHours = (leg: Leg) => blockHours(leg, aircraftOf(leg).knots);
