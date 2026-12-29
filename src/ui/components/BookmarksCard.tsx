@@ -22,7 +22,7 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
     <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={`${used} of ${BOOKMARK_CATEGORIES.length} used`}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Create these once as your own categories in ATPLQ. Each set then names the ones that fit its subject, and says when to open them
-        again. Rename them as you like, or untick what you do not need; sets from tomorrow on follow.{' '}
+        again. Rename them as you like, or untick what you do not need: your sets follow at once.{' '}
         <Link to="/guide#bookmarks">How it works</Link>
       </p>
       <ul className="bm-list">
