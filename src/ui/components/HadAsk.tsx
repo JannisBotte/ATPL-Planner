@@ -50,7 +50,9 @@ function UnsureTopics({ subject, topics }: { subject: SubjectCode; topics: strin
           <b>
             Has class covered {topics[0]} {topicById(topics[0])?.topic.title}?
           </b>{' '}
-          <span className="mut">{SUBJECT[subject].short}. No questions on it until you answer.</span>
+          <span className="mut">
+            {SUBJECT[subject].short}. Until you answer, questions on it come only before a progress test that asks it.
+          </span>
         </p>
         <div className="start-row">
           <button type="button" className="pri" onClick={() => save(topics)}>
@@ -65,7 +67,8 @@ function UnsureTopics({ subject, topics }: { subject: SubjectCode; topics: strin
   return (
     <div>
       <p>
-        <b>Which of these {SUBJECT[subject].name} topics has class covered?</b> No questions on them until you answer.
+        <b>Which of these {SUBJECT[subject].name} topics has class covered?</b> Until you answer, questions on them come only before a
+        progress test that asks them.
       </p>
       <Chips topics={topics} on={on} onChange={setOn} />
       <div className="start-row">

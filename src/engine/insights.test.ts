@@ -627,6 +627,19 @@ describe('week check-in', () => {
     s.logs.push(log('050-02', 80, 100, { id: 'c', date: '2027-01-06' }));
     expect(weekAdvice(s, SUN, ready(90, 1))).toEqual([]);
   });
+
+  it('asks for more time a day only where a day can hold it', () => {
+    const at = (lba: string) => {
+      const s = defaultState();
+      s.subjectStatus = { '050': 'finished' };
+      s.exams = [{ id: 'l', kind: 'lba', name: 'LBA', date: lba, endDate: lba, subjects: ['050'], prepDays: 0 }];
+      s.logs = [log('050-01', 80, 20, { date: '2027-01-04' }), log('050-01', 80, 20, { id: 'b', date: '2027-01-05' })];
+      return weekAdvice(s, SUN).find((a) => a.text.includes('is behind for the mock weeks'))!;
+    };
+    expect(at('2027-02-20').text).toContain('More than a day holds');
+    expect(at('2027-04-10').text).toMatch(/About .* more a day closes it/);
+    expect(at('2027-04-10').link).toBe('/subjects');
+  });
 });
 
 describe('the day in figures', () => {

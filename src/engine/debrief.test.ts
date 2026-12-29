@@ -78,7 +78,7 @@ describe('debrief', () => {
       logs: [...days(0, 6, '050-01', 90, 30), ...days(0, 6, '032-01', 60, 20), ...days(16, 22, '050-01', 80, 30)],
     };
     const d = debrief(s, day)!;
-    expect(d.good).toBe('MET (90 %) is solid. MET is up 10 % on the weeks before.');
+    expect(d.good).toBe('MET (90\u00a0%) is solid. MET is up 10 % on the weeks before.');
     expect(d.work).toMatch(/^PERF is your lowest at 60 %\./);
     expect(d.pace).toBe('About 50 questions on a study day, 67 % more than in the two weeks before.');
   });
@@ -102,7 +102,11 @@ describe('debrief', () => {
   });
 
   it('takes a text only with our own numbers', () => {
-    const facts = debriefFacts({ good: 'MET (90 %) is solid.', work: 'Start with PERF 032-01 (61 %).', pace: 'About 1,250 questions.' });
+    const facts = debriefFacts({
+      good: 'MET (90\u00a0%) is solid.',
+      work: 'Start with PERF 032-01 (61\u00a0%).',
+      pace: 'About 1,250 questions.',
+    });
     expect(sameNumbers('MET is solid at 90%. Work on PERF 032-01, now 61 %.', facts)).toBe(true);
     expect(sameNumbers('MET is at 92 %.', facts)).toBe(false);
     expect(sameNumbers('You did 1,250 questions in 14 days.', facts)).toBe(true);

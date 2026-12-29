@@ -65,7 +65,7 @@ export function debrief(full: PlannerState, date: ISODate): Debrief | null {
   const isLow = !!low && low.pct < PASS_MARK;
   const topics = weakTopics(state, 8, undefined, date).filter((t) => t.score < SAFE_MARK);
   const topic = (isLow && topics.find((t) => t.subject === low.code)) || topics[0];
-  const named = topic ? `${short(topic.subject)} ${topic.id} ${topicById(topic.id)?.topic.title ?? ''} (${topic.score} %)` : '';
+  const named = topic ? `${short(topic.subject)} ${topic.id} ${topicById(topic.id)?.topic.title ?? ''} (${topic.score}\u00a0%)` : '';
   const advice = weekAdvice(state, date)[0]?.text;
   const work = isLow
     ? `${short(low.code)} is your lowest at ${low.pct} %.${named ? ` Start with ${named}.` : ''}`
@@ -77,7 +77,7 @@ export function debrief(full: PlannerState, date: ISODate): Debrief | null {
   const up = others.filter((f) => f.change != null && f.change >= 4).sort((a, b) => b.change! - a.change!)[0];
   const good = [
     strong.length
-      ? `${strong.map((f) => `${short(f.code)} (${f.pct} %)`).join(' and ')} ${strong.length > 1 ? 'are' : 'is'} solid.`
+      ? `${strong.map((f) => `${short(f.code)} (${f.pct}\u00a0%)`).join(' and ')} ${strong.length > 1 ? 'are' : 'is'} solid.`
       : others.length
         ? `${short(others[0].code)} is your best at ${others[0].pct} %.`
         : '',

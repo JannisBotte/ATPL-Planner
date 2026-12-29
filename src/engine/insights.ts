@@ -793,6 +793,8 @@ export interface WeekAdvice {
 
 /** Sets done below this share of those planned in a week: the plan may be too full. */
 const WEEK_DONE_LOW = 0.6;
+/** Extra minutes a day in one subject that can still be asked for; beyond, the plan has to choose. */
+const CLOSABLE_MIN = 90;
 
 /**
  * The week's check-in: one or two concrete things for the week ahead, the most pressing first. A subject
@@ -825,8 +827,13 @@ export function weekAdvice(state: PlannerState, date: ISODate, model?: Model): W
     .sort((a, b) => b.extra - a.extra)[0];
   if (behind && behind.extra >= 5)
     out.push({
-      text: `${SUBJECT[behind.r.subject].short} is behind for the mock weeks: about ${behind.r.needed} new questions a study day needed, ${behind.r.pace} lately. About ${fmtMinutes(Math.ceil(behind.extra / 5) * 5)} more a day closes it.`,
-      link: '/exams',
+      text: `${SUBJECT[behind.r.subject].short} is behind for the mock weeks: about ${behind.r.needed} new questions a study day needed, ${behind.r.pace} lately. ${
+        behind.extra <= CLOSABLE_MIN
+          ? `About ${fmtMinutes(Math.ceil(behind.extra / 5) * 5)} more a day closes it.`
+          : 'More than a day holds: the plan puts first what the LBA asks most.'
+      }`,
+      // the pace of each subject is drawn there
+      link: '/subjects',
     });
   // questions answered against those planned: results do not always say which set they were for
   const monday = addDays(date, -((weekday(date) + 6) % 7));
