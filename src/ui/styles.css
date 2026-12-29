@@ -7615,8 +7615,35 @@ main [id^='subj-'] {
 }
 .pr-list .pick {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
   min-height: 48px;
+}
+.pr-list .pick > .icon {
+  color: var(--mut);
+  rotate: -90deg;
+}
+.pr-set {
+  display: grid;
+  gap: inherit;
+  align-content: start;
+  min-width: 0;
+}
+/* wide enough: what you pick on the left, the set it gives beside it */
+@media (min-width: 960px) {
+  .practise {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+  }
+  .practise > .page-head {
+    grid-column: 1 / -1;
+  }
+  .practise > .pr-set {
+    grid-area: 2 / 2 / span 2;
+  }
+  .practise > .pr-weak {
+    grid-column: 1;
+  }
 }
 .pr-go {
   display: inline-flex;
