@@ -34,6 +34,7 @@ import PtProgress from '../components/PtProgress';
 import EveningLine from '../components/EveningLine';
 import Promotion from '../components/Promotion';
 import SheetLine from '../components/SheetLine';
+import ScoreAsk from '../components/ScoreAsk';
 import ExamDayCard, { isExamNote } from '../components/ExamDayCard';
 import MockCard from '../components/MockCard';
 import DayPanel from '../components/DayPanel';
@@ -299,6 +300,7 @@ export default function Today() {
             </div>
             <PlanChanged plan={plan} />
             <ExamDayCard date={t} ahead={ahead} />
+            <ScoreAsk date={t} hour={hr} />
             {!ahead && <SheetLine date={t} />}
             <div className="sets-top">
               <PtProgress date={t} show="running" note={plan.notes.find(isPtNote)} />

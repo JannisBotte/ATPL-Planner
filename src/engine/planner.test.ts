@@ -1094,6 +1094,21 @@ describe('after a progress test', () => {
     expect(t.reason).toContain('PT5: MET was your lowest result (64 %)');
   });
 
+  it('finds the lowest result on any day of a test over several days', () => {
+    const s = scored((x) => {
+      const pt5 = x.exams.find((e) => e.id === 'pt5')!;
+      x.exams = x.exams.flatMap((e) =>
+        e.id !== 'pt5'
+          ? [e]
+          : [
+              { ...pt5, endDate: pt5.date, subjects: ['050'], scores: { '050': 64 } },
+              { ...pt5, id: 'pt5b', date: pt5.endDate, subjects: ['010'], scores: { '010': 82 } },
+            ],
+      );
+    });
+    expect(debrief(s)).toMatchObject({ subject: '050', mode: 'wrong' });
+  });
+
   it('goes once you have practised the subject in ATPLQ, after a week, or without results', () => {
     const done = scored((x) =>
       x.logs.push({

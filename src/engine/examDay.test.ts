@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
-import { courseTotals, examAhead, examOn } from './examDay';
+import { courseTotals, examAhead, examOn, pastExams, scoresToAsk } from './examDay';
 
 const exam = (e: Partial<Exam>): Exam =>
   ({ id: e.date!, kind: 'lba', name: 'LBA', endDate: e.date!, prepDays: 0, subjects: [], ...e }) as Exam;
@@ -38,6 +38,33 @@ it('counts an exam as ahead until the early afternoon of its day', () => {
   expect(examAhead(s, '2027-06-01', 7)).toBe(true);
   expect(examAhead(s, '2027-06-01', 14)).toBe(false);
   expect(examAhead(s, '2027-06-02', 7)).toBe(false);
+});
+
+describe('scoresToAsk', () => {
+  const pt = (e: Partial<Exam>) => exam({ kind: 'pt', name: 'PT 3', subjects: ['050', '061'], ...e });
+  const s = state([
+    pt({ name: 'PT 2', date: '2027-01-15' }),
+    pt({ date: '2027-03-11' }),
+    pt({ date: '2027-03-12', subjects: ['081'] }),
+    exam({ date: '2027-06-01' }),
+  ]);
+  const name = (d: string, h = 9) => scoresToAsk(s, d, h)?.name ?? null;
+  it('asks from the afternoon of the last day for two weeks', () => {
+    expect(name('2027-03-11', 16)).toBeNull(); // the test goes on tomorrow, and PT 2 is long over
+    expect(name('2027-03-12', 9)).toBeNull();
+    expect(name('2027-03-12', 16)).toBe('PT 3');
+    expect(name('2027-03-26')).toBe('PT 3');
+    expect(name('2027-03-27')).toBeNull();
+    expect(scoresToAsk(s, '2027-03-13', 9)!.subjects).toEqual(['050', '061', '081']);
+  });
+  it('waits longer for the LBA', () => expect(name('2027-07-10')).toBe('LBA'));
+  it('is quiet once a score is in', () => {
+    const done = { ...s, exams: s.exams.map((e) => (e.date === '2027-03-12' ? { ...e, scores: { '081': 80 } } : e)) };
+    expect(scoresToAsk(done, '2027-03-13', 9)).toBeNull();
+  });
+  it('lists the exams before a date, the latest first', () => {
+    expect(pastExams(s, '2027-03-13').map((p) => p.name)).toEqual(['PT 3', 'PT 2']);
+  });
 });
 
 it('adds up the course', () => {
