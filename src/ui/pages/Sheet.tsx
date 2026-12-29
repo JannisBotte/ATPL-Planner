@@ -57,6 +57,12 @@ export default function Sheet() {
           <TopicNotes topics={x.topics.filter((p) => !p.note).map((p) => p.id)} />
         </section>
       ))}
+      {sheet && (
+        <p className="sm">
+          In ATPLQ: read <b>Formula</b> and <b>Trap</b> for these subjects under Saved Tests › Question Bookmarks.{' '}
+          <Link to="/guide#bookmarks">How it works</Link>
+        </p>
+      )}
       {none.length > 0 && <p className="sm mut">Nothing much open and no notes: {none.map((x) => SUBJECT[x.code].short).join(', ')}.</p>}
     </main>
   );

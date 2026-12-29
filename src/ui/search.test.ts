@@ -19,7 +19,7 @@ describe('findPlaces', () => {
   });
 
   it('needs every word typed', () => {
-    expect(findPlaces('flag red').map((p) => p.id)).toEqual(['flags']);
+    expect(findPlaces('flag red').map((p) => p.id)).toEqual(['bookmarks']);
     expect(findPlaces('flag zzz')).toEqual([]);
   });
 
