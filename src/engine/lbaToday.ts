@@ -4,7 +4,7 @@ import { SUBJECTS } from '../domain/syllabus';
 import type { ISODate, PlannerState, SubjectCode } from '../domain/types';
 import { lbaForecast, type LbaEstimate, type LbaGain } from './insights';
 import { buildModel, type Model } from './model';
-import { writtenSubjects } from './phases';
+import { phaseOf, writtenSubjects } from './phases';
 import { availableTopics } from './planner';
 
 /** Looked back this many days to say how the count moved. */
@@ -23,6 +23,8 @@ const ORDER: Record<LbaEstimate['outlook'], number> = { risk: 0, close: 1, early
 
 /** Null before the first ATPLQ result and once every exam is written. */
 export function lbaToday(state: PlannerState, date: ISODate, model?: Model): LbaToday | null {
+  // exam days without their subjects say nothing about what is written, the end of the last one does
+  if (phaseOf(date, state).phase === 'after') return null;
   const written = writtenSubjects(state, date);
   const codes = SUBJECTS.map((x) => x.code).filter((c) => !written.has(c));
   const m = model ?? buildModel(state, addDays(date, 1), 'atplq');

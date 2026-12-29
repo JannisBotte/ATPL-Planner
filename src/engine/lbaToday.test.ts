@@ -21,6 +21,13 @@ describe('if the LBA were today', () => {
     expect(lbaToday(state([]), D)).toBeNull();
   });
 
+  it('says nothing after the last exam, also when no day says what it asked', () => {
+    const lba = (date: string) => ({ id: date, kind: 'lba' as const, name: 'LBA', date, endDate: date, subjects: [], prepDays: 0 });
+    const s = state([log('2027-02-01', '010')], { exams: [lba('2027-03-18'), lba('2027-03-19')] });
+    expect(lbaToday(s, '2027-03-19')).not.toBeNull();
+    expect(lbaToday(s, D)).toBeNull();
+  });
+
   it('counts the likely passes, today’s results with them, and how many it was two weeks ago', () => {
     const s = state([log('2027-02-01', '010'), ...mocks('2027-02-02', '010', 93), log('2027-03-19', '050'), ...mocks(D, '050', 92)]);
     expect(lbaToday(s, D)).toMatchObject({ pass: 2, before: 1 });

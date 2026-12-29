@@ -4,7 +4,7 @@ import { addDays, daysBetween, fmtDate, today, weekday } from '../../domain/date
 import { SUBJECT } from '../../domain/syllabus';
 import type { Mode, SubjectCode } from '../../domain/types';
 import { daySummary } from '../../engine/insights';
-import { entriesOn, isLesson, ptBlocks } from '../../engine/phases';
+import { entriesOn, isLesson, lbaExams, phaseOf, ptBlocks } from '../../engine/phases';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
 import Icon from '../components/Icon';
@@ -41,16 +41,23 @@ export default function Calendar() {
     return true;
   });
   const start = addDays(first, off * 7);
-  const end = addDays(start, weeks * 7 - 1);
+  const full = addDays(start, weeks * 7 - 1);
+  // after the last exam nothing is planned: the weeks end with it, and later ones say so instead of showing empty days
+  const lastExam = lbaExams(s).reduce((a, e) => (e.endDate > a ? e.endDate : a), '');
+  const lastDay = lastExam && [lastExam, ...s.logs.map((l) => l.date)].reduce((a, d) => (d > a ? d : a));
+  const over = !!lastDay && start > lastDay;
+  const close = lastDay ? addDays(lastDay, (7 - weekday(lastDay)) % 7) : full;
+  const end = !over && close < full ? close : full;
   const fc = useForecast(Math.max(1, daysBetween(from, end) + 1));
   const byDate = Object.fromEntries(fc.map((f) => [f.date, f]));
   const t = today();
+  const after = phaseOf(t, s).phase === 'after';
   const blocks = ptBlocks(s);
   const used = new Set(fc.flatMap((f) => f.plan.tasks.map((x) => x.mode)));
   const cells = [];
   // the week's sum, written under each week of the grid
   let wk = { planned: 0, done: 0, scored: 0, points: 0 };
-  for (let d = start; d <= end; d = addDays(d, 1)) {
+  for (let d = start; d <= end && !over; d = addDays(d, 1)) {
     const f = byDate[d];
     const rest = s.settings.restDays.includes(d);
     // a progress test over several days: its name with the day of it
@@ -228,30 +235,40 @@ export default function Calendar() {
             <option value={8}>8 weeks</option>
           </select>
         </div>
-        <div className="cal">
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
-            <div key={w} className="wd">
-              {w}
-            </div>
-          ))}
-          {cells}
-        </div>
-        <div className="shd cal-foot">
-          <div className="key">
-            {/* only the kinds of sets these weeks have */}
-            {(Object.keys(MODE_LABEL) as Mode[])
-              .filter((m) => used.has(m))
-              .map((m) => (
-                <span key={m} className={`m-${m}`}>
-                  <i />
-                  {MODE_LABEL[m]}
-                </span>
-              ))}
+        {over && (
+          <p className="callout">
+            {after ? 'All exams are written' : 'The LBA is behind you by then'}: nothing is planned here. Go back with ‹ to see what you
+            did.
+          </p>
+        )}
+        {!over && (
+          <div className="cal">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => (
+              <div key={w} className="wd">
+                {w}
+              </div>
+            ))}
+            {cells}
           </div>
-          <button className={restMode ? 'pri' : ''} aria-pressed={restMode} onClick={() => setRestMode(!restMode)}>
-            {restMode ? 'Done' : 'Plan rest days'}
-          </button>
-        </div>
+        )}
+        {!over && !after && (
+          <div className="shd cal-foot">
+            <div className="key">
+              {/* only the kinds of sets these weeks have */}
+              {(Object.keys(MODE_LABEL) as Mode[])
+                .filter((m) => used.has(m))
+                .map((m) => (
+                  <span key={m} className={`m-${m}`}>
+                    <i />
+                    {MODE_LABEL[m]}
+                  </span>
+                ))}
+            </div>
+            <button className={restMode ? 'pri' : ''} aria-pressed={restMode} onClick={() => setRestMode(!restMode)}>
+              {restMode ? 'Done' : 'Plan rest days'}
+            </button>
+          </div>
+        )}
         {restMode && <p className="callout warn">Tap the days you want off, then press Done. Their work moves to the days around them.</p>}
       </section>
       <TimelineBar state={s} />
