@@ -10615,3 +10615,81 @@ body:has(.save-bar) .timer-pill {
   min-width: 88px;
   justify-content: center;
 }
+
+/* very narrow windows: the planner beside another app on an iPad (Slide Over), and the smallest iPhones */
+@media (max-width: 359px) {
+  .save label {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+    min-width: 0;
+  }
+  .save:not(.two) {
+    column-gap: 6px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .save input {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+  .tile-score small {
+    display: none;
+  }
+  .fp-head > div p,
+  .fp h2,
+  .fp-flown b {
+    white-space: nowrap;
+  }
+  .fp-flown {
+    gap: 6px;
+  }
+  .fp-flown b {
+    font-size: 24px;
+  }
+  .fp-flown small {
+    font-size: 14px;
+  }
+  .hist-day {
+    column-gap: 6px;
+  }
+  .hist-sum,
+  .hist-date {
+    font-size: 13px;
+  }
+  .hist-main .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hist-main .filters > .seg {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .count-row {
+    grid-template-columns: minmax(0, 1fr) 4.8em 36px;
+  }
+  .count-name {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .count-title {
+    font-size: 14px;
+  }
+  .count-row .count-in {
+    padding-inline: 6px;
+  }
+  .lic-stamp {
+    min-width: 0;
+    padding: 3px 6px;
+  }
+  .lic-stamp b {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .gl-views button {
+    padding-inline: 10px;
+  }
+}
+/* a figure and its unit stay together */
+.fly-far span {
+  white-space: nowrap;
+}
