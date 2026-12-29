@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { addDays, fmtDate, today, weekday } from '../../domain/dates';
 import { uid } from '../../domain/id';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
-import type { LessonKind, SubjectCode, TimetableEntry } from '../../domain/types';
+import type { Exam, LessonKind, SubjectCode, TimetableEntry } from '../../domain/types';
 import { estimatedTopics } from '../../engine/phases';
 import { normaliseUrl, fetchCalendar } from '../../import/calendarFetch';
 import { parseICS } from '../../import/ical';
@@ -195,31 +196,48 @@ function EntryRow({
 }
 
 type Row =
-  | { kind: 'days'; from: string; to: string; entries: TimetableEntry[] }
+  | { kind: 'days'; from: string; to: string; entries: TimetableEntry[]; exams: Exam[] }
   | { kind: 'weekend'; from: string; to: string }
   | { kind: 'empty'; from: string; to: string };
 
+/** A progress test or LBA day, as set under Exams: a tap opens it there. */
+function ExamRow({ e }: { e: Exam }) {
+  return (
+    <div className="entry exam">
+      <Link className="entry-main" to="/exams">
+        <span className="time">All day</span>
+        <span className="what">
+          <b>{e.name}</b>
+          {e.subjects.length > 0 && <span className="mut"> · {e.subjects.map((c) => SUBJECT[c].short).join(', ')}</span>}
+        </span>
+        <Icon name="chevron" />
+      </Link>
+    </div>
+  );
+}
+
 /** Days in order, with runs of the same all-day entry (holidays), empty weekends and empty weekdays each in one line. */
-function rowsOf(days: string[], on: (d: string) => TimetableEntry[]): Row[] {
+function rowsOf(days: string[], on: (d: string) => TimetableEntry[], examsOn: (d: string) => Exam[]): Row[] {
   const out: Row[] = [];
   const allDay = (es: TimetableEntry[]) =>
     es.length === 1 && !es[0].start && !lessonKind(es[0].kind) ? `${es[0].kind}|${es[0].title ?? ''}` : '';
   for (const d of days) {
     const es = on(d);
+    const exams = examsOn(d);
     const last = out[out.length - 1];
     const weekend = [0, 6].includes(weekday(d));
-    if (!es.length) {
+    if (!es.length && !exams.length) {
       const k = weekend ? 'weekend' : 'empty';
       if (last?.kind === k && addDays(last.to, 1) === d) last.to = d;
       else out.push({ kind: k, from: d, to: d });
       continue;
     }
-    const key = allDay(es);
-    if (key && last?.kind === 'days' && allDay(last.entries) === key && addDays(last.to, 1) === d) {
+    const key = exams.length ? '' : allDay(es);
+    if (key && last?.kind === 'days' && !last.exams.length && allDay(last.entries) === key && addDays(last.to, 1) === d) {
       last.to = d;
       continue;
     }
-    out.push({ kind: 'days', from: d, to: d, entries: es });
+    out.push({ kind: 'days', from: d, to: d, entries: es, exams });
   }
   return out;
 }
@@ -487,6 +505,8 @@ export default function Timetable() {
   const [importing, setImporting] = useState(!s.timetable.length);
   const est = estimatedTopics(s);
   const on = (d: string) => s.timetable.filter((e) => e.date === d).sort((a, b) => ((a.start ?? '') < (b.start ?? '') ? -1 : 1));
+  const examsOn = (d: string) => s.exams.filter((e) => e.date <= d && d <= e.endDate);
+  const filled = (d: string) => on(d).length > 0 || examsOn(d).length > 0;
   const blank = (): TimetableEntry => ({ id: uid('t'), date: today(), kind: 'class', subject: '050', topics: [], source: 'manual' });
 
   return (
@@ -577,11 +597,11 @@ export default function Timetable() {
         </div>
         <div className="card tt-card">
           {weeksOf(days)
-            .filter((wdays) => span !== 'all' || wdays.some((d) => on(d).length))
+            .filter((wdays) => span !== 'all' || wdays.some(filled))
             .map((wdays) => (
               <div key={wdays[0]} className="tt-week">
                 <h3 className="tt-wk">{weekName(wdays[0])}</h3>
-                {rowsOf(wdays, on).map((r) => (
+                {rowsOf(wdays, on, examsOn).map((r) => (
                   <div
                     key={r.from}
                     className={`day${r.from <= today() && today() <= r.to ? ' today' : ''}${r.kind !== 'days' ? ' quiet' : ''}`}
@@ -589,16 +609,21 @@ export default function Timetable() {
                     <div className="dlabel">{dayRange(r.from, r.to)}</div>
                     <div className="entries">
                       {r.kind === 'days' ? (
-                        r.entries.map((e) => (
-                          <EntryRow
-                            key={e.id}
-                            e={e}
-                            est={est.get(e.id) ?? []}
-                            editing={editing?.id === e.id}
-                            onEdit={() => setEditing(e)}
-                            onDone={() => setEditing(null)}
-                          />
-                        ))
+                        <>
+                          {r.exams.map((e) => (
+                            <ExamRow key={e.id} e={e} />
+                          ))}
+                          {r.entries.map((e) => (
+                            <EntryRow
+                              key={e.id}
+                              e={e}
+                              est={est.get(e.id) ?? []}
+                              editing={editing?.id === e.id}
+                              onEdit={() => setEditing(e)}
+                              onDone={() => setEditing(null)}
+                            />
+                          ))}
+                        </>
                       ) : (
                         <span className="sm mut">{r.kind === 'weekend' ? 'Weekend' : 'Nothing entered'}</span>
                       )}
@@ -607,7 +632,7 @@ export default function Timetable() {
                 ))}
               </div>
             ))}
-          {span === 'all' && !days.some((d) => on(d).length) && <p className="sm mut">Nothing entered from this week on.</p>}
+          {span === 'all' && !days.some(filled) && <p className="sm mut">Nothing entered from this week on.</p>}
         </div>
         {[...est.keys()].some((id) => days.includes(s.timetable.find((e) => e.id === id)?.date ?? '')) && (
           <p className="sm mut">
