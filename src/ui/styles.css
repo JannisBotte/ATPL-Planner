@@ -9119,6 +9119,19 @@ label.chk.learn {
 }
 
 /* a question about class: one line, opened when you have a moment */
+/* the scores of an exam, asked on Today: one line per subject, no box in the box */
+.had-ask .score-form {
+  padding: 4px 0 0;
+  background: none;
+}
+.had-ask .score-grid {
+  gap: 8px 32px;
+}
+.had-ask .score-grid .f {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin: 0;
+}
 details.had-ask {
   width: 100%;
   padding: 0 14px;

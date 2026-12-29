@@ -5,6 +5,7 @@ import { uid } from '../../domain/id';
 import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Exam, ExamKind, PlannerState, SubjectCode } from '../../domain/types';
 import { examReadiness, lbaForecast, PACE_DAYS, ptForecast, ptStart, type LbaEstimate, type Readiness } from '../../engine/insights';
+import { pastExams } from '../../engine/examDay';
 import { buildModel, type Model } from '../../engine/model';
 import {
   blockScores,
@@ -24,6 +25,7 @@ import { usePlanner } from '../hooks';
 import Hero from '../components/Hero';
 import { offerUndo } from '../undo';
 import Icon from '../components/Icon';
+import ScoreForm from '../components/ScoreForm';
 import SubjectPicker from '../components/SubjectPicker';
 import { PaceRow } from '../components/CourseCard';
 import DateInput from '../components/DateInput';
@@ -638,108 +640,13 @@ export default function Exams() {
   );
 }
 
-/** A past exam: a progress test over its days, or the LBA over its period. */
-interface Past {
-  key: string;
-  name: string;
-  from: string;
-  to: string;
-  days: Exam[];
-  subjects: SubjectCode[];
-}
-
-/** Your result per subject, entered after the exam: each against the 75 % pass mark. */
-function ScoreForm({ past, onDone }: { past: Past; onDone: () => void }) {
-  const upsert = useStore((x) => x.upsertExam);
-  const now = blockScores(past.days);
-  const [v, setV] = useState<Record<string, string>>(
-    Object.fromEntries(past.subjects.map((c) => [c, now[c] == null ? '' : String(now[c])])),
-  );
-  return (
-    <form
-      className="score-form"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        const scores = Object.fromEntries(
-          Object.entries(v)
-            .filter(([, x]) => x.trim() !== '')
-            .map(([c, x]) => [c, Number(x)]),
-        ) as Partial<Record<SubjectCode, number>>;
-        for (const d of withScores(past.days, scores)) upsert(d);
-        onDone();
-      }}
-    >
-      <div className="score-grid">
-        {past.subjects.map((c) => (
-          <label key={c} className="f">
-            <span>
-              <b>{SUBJECT[c].short}</b> <span className="mut sm">{SUBJECT[c].name}</span>
-            </span>
-            <span className="pct-input">
-              <input
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={100}
-                placeholder="–"
-                value={v[c] ?? ''}
-                onChange={(e) => setV((m) => ({ ...m, [c]: e.target.value }))}
-                aria-label={`${SUBJECT[c].name} score in per cent`}
-              />
-              %
-            </span>
-          </label>
-        ))}
-      </div>
-      <div className="row">
-        <button className="pri" type="submit">
-          Save scores
-        </button>
-        <button type="button" onClick={onDone}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
-}
-
 /** The exams behind you, each as one entry with your scores. */
 function PastExams() {
   const s = usePlanner();
   const remove = useStore((x) => x.removeExam);
   const [open, setOpen] = useState<string | null>(null);
   const t = today();
-  const lba = lbaPeriods(s);
-  const past: Past[] = [
-    ...ptBlocks(s)
-      .filter((b) => b.to < t)
-      .map((b) => ({
-        key: b.from,
-        name: b.name,
-        from: b.from,
-        to: b.to,
-        days: b.days.map((d) => s.exams.find((x) => x.id === d.id) ?? d),
-        subjects: b.subjects,
-      })),
-    ...lba.flatMap((x, i) =>
-      x.to < t
-        ? [
-            {
-              key: `lba${x.from}`,
-              name: lba.length > 1 ? `LBA ${i + 1}` : 'LBA',
-              from: x.from,
-              to: x.to,
-              days: x.days,
-              // with several sittings only what this one asked, where that is set
-              subjects:
-                lba.length > 1 && x.days.every((d) => d.subjects.length)
-                  ? [...new Set(x.days.flatMap((d) => d.subjects))]
-                  : SUBJECTS.map((y) => y.code),
-            },
-          ]
-        : [],
-    ),
-  ].sort((a, b) => (a.from < b.from ? 1 : -1));
+  const past = pastExams(s, t);
   if (!past.length) return null;
   const withScoresCount = past.filter((p) => Object.keys(blockScores(p.days)).length).length;
   return (

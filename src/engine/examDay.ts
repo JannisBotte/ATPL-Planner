@@ -1,6 +1,7 @@
 import { addDays, daysBetween } from '../domain/dates';
-import type { ISODate, PlannerState, SubjectCode } from '../domain/types';
-import { lbaExams, lbaWindow, phaseOf, progressTests } from './phases';
+import { SUBJECTS } from '../domain/syllabus';
+import type { Exam, ISODate, PlannerState, SubjectCode } from '../domain/types';
+import { blockScores, lbaExams, lbaPeriods, lbaWindow, phaseOf, progressTests, ptBlocks } from './phases';
 
 export interface ExamDay {
   kind: 'pt' | 'lba';
@@ -59,6 +60,58 @@ const WRITTEN_BY = 14;
 
 /** Whether the exams of a day are still ahead at an hour of that day. */
 export const examAhead = (state: PlannerState, date: ISODate, hour: number): boolean => hour < WRITTEN_BY && !!examOn(state, date);
+
+/** A past exam: a progress test over its days, or the LBA over its period. */
+export interface PastExam {
+  key: string;
+  kind: 'pt' | 'lba';
+  name: string;
+  from: ISODate;
+  to: ISODate;
+  days: Exam[];
+  subjects: SubjectCode[];
+}
+
+/** The exams that ended before a date, the latest first. */
+export function pastExams(state: PlannerState, before: ISODate): PastExam[] {
+  const lba = lbaPeriods(state);
+  return [
+    ...ptBlocks(state).map((b) => ({
+      key: b.from,
+      kind: 'pt' as const,
+      name: b.name,
+      from: b.from,
+      to: b.to,
+      days: b.days.map((d) => state.exams.find((x) => x.id === d.id) ?? d),
+      subjects: b.subjects,
+    })),
+    ...lba.map((x, i) => ({
+      key: `lba${x.from}`,
+      kind: 'lba' as const,
+      name: lba.length > 1 ? `LBA ${i + 1}` : 'LBA',
+      from: x.from,
+      to: x.to,
+      days: x.days,
+      // with several sittings only what this one asked, where that is set
+      subjects:
+        lba.length > 1 && x.days.every((d) => d.subjects.length)
+          ? [...new Set(x.days.flatMap((d) => d.subjects))]
+          : SUBJECTS.map((y) => y.code),
+    })),
+  ]
+    .filter((p) => p.to < before)
+    .sort((a, b) => (a.from < b.from ? 1 : -1));
+}
+
+/** How many days after an exam its scores are asked for: the LBA takes longer to send them. */
+const ASK_DAYS = { pt: 14, lba: 42 };
+
+/** The last exam written, while it has no scores yet: from the afternoon of its last day on. */
+export function scoresToAsk(state: PlannerState, date: ISODate, hour: number): PastExam | null {
+  const last = pastExams(state, examAhead(state, date, hour) ? date : addDays(date, 1))[0];
+  if (!last?.subjects.length || Object.keys(blockScores(last.days)).length) return null;
+  return daysBetween(last.to, date) <= ASK_DAYS[last.kind] ? last : null;
+}
 
 export interface CourseTotals {
   questions: number;

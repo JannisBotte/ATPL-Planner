@@ -262,9 +262,9 @@ export default function Guide() {
                 comes back through its topics in a later set; once you have practised them, “Sets done” counts it too.
               </li>
               <li>
-                <b>After an exam</b>, enter your scores under <Link to="/exams">Exams</Link>. A weak subject then gets more room in the
-                plan. From three subject scores on, the planner also compares them with your practice in the four weeks before: if exams go
-                less well than practice, the LBA estimate counts your practice lower, by 10 % at most.
+                <b>After an exam</b>, Today asks for your scores (or enter them under <Link to="/exams">Exams</Link>). A weak subject then
+                gets more room in the plan. From three subject scores on, the planner also compares them with your practice in the four
+                weeks before: if exams go less well than practice, the LBA estimate counts your practice lower, by 10 % at most.
               </li>
               <li>
                 <b>The day before an exam</b>, Today links to your sheet: your notes and the topics with the most wrong answers still open,

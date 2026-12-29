@@ -95,11 +95,6 @@ export default function ExamDayCard({ date, ahead }: { date: ISODate; /** not wr
           {e.kind === 'lba' && ' The sets below are a light touch for tonight.'}
         </p>
       )}
-      {!ahead && e.kind === 'pt' && (
-        <p className="sm mut">
-          Got your scores? Add them under <Link to="/exams">Exams</Link>: the plan works on the weakest subject first.
-        </p>
-      )}
     </section>
   );
 }

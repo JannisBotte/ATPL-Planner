@@ -12,6 +12,7 @@ import {
   dayTypeOf,
   entriesOn,
   examBoost,
+  blockScores,
   ptBlocks,
   lbaExams,
   lbaWindow,
@@ -827,16 +828,17 @@ const DEBRIEF_MARK = 90;
  */
 function ptDebrief(ctx: Ctx) {
   const { state, date } = ctx;
-  const pt = progressTests(state)
-    .filter((e) => e.endDate < date && daysBetween(e.endDate, date) <= DEBRIEF_DAYS)
+  // a test over several days counts as one: its weakest subject may be from the first day
+  const pt = ptBlocks(state)
+    .filter((b) => b.to < date && daysBetween(b.to, date) <= DEBRIEF_DAYS)
     .at(-1);
-  if (!pt?.scores) return;
-  const low = (Object.entries(pt.scores) as [SubjectCode, number][])
+  if (!pt) return;
+  const low = (Object.entries(blockScores(pt.days)) as [SubjectCode, number][])
     .filter(([c, v]) => SUBJECT[c] && v != null && v < DEBRIEF_MARK)
     .sort((a, b) => a[1] - b[1])[0];
   if (!low) return;
   const [code, pct] = low;
-  if (state.logs.some((l) => l.bank === 'atplq' && l.subject === code && l.date > pt.endDate && l.date < date)) return;
+  if (state.logs.some((l) => l.bank === 'atplq' && l.subject === code && l.date > pt.to && l.date < date)) return;
   const { closed } = ctx.had;
   const topics = SUBJECT[code].topics
     .map((t) => ctx.atplq.topics[t.id])
