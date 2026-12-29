@@ -200,34 +200,36 @@ export default function Practise() {
         )}
       </section>
 
-      {saved && (
-        <p className="callout pr-saved" role="status">
-          <Icon name="check" />
-          <span>
-            <b>Saved.</b> {saved} Here is the next set, or go back to <Link to="/">Today</Link>.
-          </span>
-        </p>
-      )}
-      <h2 className="unseen">Your set</h2>
-      <ol className="tasks">
-        <TaskCard
-          key={task.id + task.questions}
-          task={task}
-          index={0}
-          date={t}
-          canSave
-          open
-          next={false}
-          note={doneToday ? `${n(doneToday)} questions in this topic today already` : 'Your own set, on top of the plan'}
-          onSaved={() => {
-            const l = useStore.getState().logs.find((x) => x.date === t && x.taskId === task.id);
-            setSaved(
-              `${l?.questions ?? task.questions} questions in ${SUBJECT[subject.code].short} ${pick.subtopic ?? topic.id}${l?.pct != null ? ` at ${l.pct} %` : ''}.`,
-            );
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
-        />
-      </ol>
+      <div className="pr-set">
+        {saved && (
+          <p className="callout pr-saved" role="status">
+            <Icon name="check" />
+            <span>
+              <b>Saved.</b> {saved} Here is the next set, or go back to <Link to="/">Today</Link>.
+            </span>
+          </p>
+        )}
+        <h2 className="unseen">Your set</h2>
+        <ol className="tasks">
+          <TaskCard
+            key={task.id + task.questions}
+            task={task}
+            index={0}
+            date={t}
+            canSave
+            open
+            next={false}
+            note={doneToday ? `${n(doneToday)} questions in this topic today already` : 'Your own set, on top of the plan'}
+            onSaved={() => {
+              const l = useStore.getState().logs.find((x) => x.date === t && x.taskId === task.id);
+              setSaved(
+                `${l?.questions ?? task.questions} questions in ${SUBJECT[subject.code].short} ${pick.subtopic ?? topic.id}${l?.pct != null ? ` at ${l.pct} %` : ''}.`,
+              );
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        </ol>
+      </div>
 
       {weak.length > 1 && (
         <section className="card pr-weak">
@@ -252,6 +254,7 @@ export default function Practise() {
                       {w.sub && <small className="mut">mostly {w.sub.title}</small>}
                     </span>
                     <b className={cls(w.score)}>{w.score} %</b>
+                    <Icon name="chevron" />
                   </button>
                 </li>
               ))}
