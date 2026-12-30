@@ -5,7 +5,8 @@
  */
 import { decodeSet } from '../../src/shared/prepareCode';
 import { MESSAGE_TYPE, type SyncPayload } from '../../src/shared/schema';
-import { LINK_FAILED, LINK_KEY } from './link';
+import { note } from './banner';
+import { LINK_FAILED, LINK_KEY, sendNow } from './link';
 import { safariChrome, type GmApi } from './safariChrome';
 import { NEW_SITE } from './site';
 
@@ -55,13 +56,35 @@ function noteHanded() {
   });
 }
 
+/**
+ * Safari lets no page bring another tab or a Home Screen app to the front. So nothing is opened unasked: the results wait,
+ * and a planner tab that is open already takes them once it is in front.
+ */
+function whereTo() {
+  const box = note(
+    'Ready for your planner',
+    'Switch to your open planner tab: the result is there. For the planner on your Home Screen, switch on Settings › Second screen ' +
+      'there and open the planner in Safari once: from then on results arrive by themselves, without this button.',
+  );
+  const open = document.createElement('button');
+  open.textContent = 'No tab open? Open the planner';
+  open.style.cssText =
+    'margin-top:10px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer';
+  open.onclick = () => {
+    box.remove();
+    void GM.openInTab(NEW_SITE);
+  };
+  box.append(open);
+}
+
 /** On a bank's page: a small button once there are finished tests the planner does not have yet. */
 async function offerResults() {
   let hidden = 0;
   const show = async () => {
     const [pending, old] = await Promise.all([GM.getValue('pending') as Promise<Record<string, SyncPayload> | undefined>, handed()]);
     // used together with your other devices, results go to the planner by themselves
-    const alone = !(await GM.getValue(LINK_KEY)) || !!(await GM.getValue(LINK_FAILED));
+    const linked = !!(await GM.getValue(LINK_KEY));
+    const alone = !linked || !!(await GM.getValue(LINK_FAILED));
     const n = !alone ? 0 : idsIn(Object.values(pending ?? {})).filter((id) => !old.includes(id)).length;
     document.getElementById('atpl-planner-results')?.remove();
     if (n <= hidden || !document.body) return;
@@ -78,9 +101,14 @@ async function offerResults() {
       b.onclick = tap;
       return b;
     };
-    const what = `${n} new result${n === 1 ? '' : 's'}: add to planner`;
+    const what = `${n} new result${n === 1 ? '' : 's'}: ${linked ? 'send' : 'add'} to planner`;
     box.append(
-      button(what, what, () => void GM.openInTab(NEW_SITE)),
+      button(what, what, () => {
+        if (!linked) return whereTo();
+        void sendNow().then((ok) => {
+          if (!ok) note('No connection', 'Your result is kept here and goes to your planner as soon as there is one.', 'warn');
+        });
+      }),
       button('×', 'Hide', () => {
         hidden = n;
         box.remove();

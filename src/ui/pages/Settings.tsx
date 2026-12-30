@@ -934,8 +934,8 @@ function SafariConnect() {
       </p>
       {on ? (
         <p className="sm">
-          Everything is set up here. After a test, tap <b>new results: add to planner</b> at the bottom of ATPLQ. Signed in to the same
-          account, the planner on your Home Screen shows them, too.
+          Everything is set up here. After a test, switch to your open planner tab: the result is there. For the planner on your Home
+          Screen, switch on <Link to="/settings#set-together">Second screen</Link>: results then get there by themselves.
         </p>
       ) : (
         <>
@@ -998,7 +998,8 @@ function Together() {
     >
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Planner on one device, ATPLQ on another, and you can swap them any time. <b>Prepare</b> fills in New Test where ATPLQ is open, and
-        finished tests come back to the planner by themselves.
+        finished tests come back to the planner by themselves. On a single iPad or iPhone, too: from Safari straight to the planner on your
+        Home Screen.
       </p>
       {!user ? (
         <p className="sm">

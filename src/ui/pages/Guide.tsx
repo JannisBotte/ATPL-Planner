@@ -587,15 +587,15 @@ export default function Guide() {
             <p>
               Safari can do what the extension does on a laptop, with the free app <b>Userscripts</b>. Set it up once per device under{' '}
               <Link to="/settings#set-ios">Settings → iPad &amp; iPhone</Link>. Then <b>Prepare in ATPLQ</b> on a set opens New Test filled
-              in, and you still tap <b>Start Test</b> yourself. After a test, ATPLQ shows <b>new results: add to planner</b> at the bottom:
-              tap it, check them and add them. It works in Safari, not in the ATPLQ app.
+              in, and you still tap <b>Start Test</b> yourself. After a test, switch to your open planner tab, check the result and add it.
+              It works in Safari, not in the ATPLQ app.
             </p>
             <p>
               The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window
-              opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap{' '}
-              <b>new results: add to planner</b> in Safari once, wait until it says they are on your Home Screen, then open the planner
-              there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in
-              Safari, too.
+              opens instead, tap the compass in it to move the page to Safari. For your results to come back by themselves, switch on{' '}
+              <Link to="/settings#set-together">Settings → Second screen</Link> and open the planner once in Safari, signed in to the same
+              account. After a test, just switch to the planner on your Home Screen: the result waits there to be checked, and the count per
+              question comes along.
             </p>
             <h3>Without a network</h3>
             <p>
