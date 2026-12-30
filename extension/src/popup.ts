@@ -1,18 +1,20 @@
 import { findSite } from './site';
 import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
 import { readingSummary } from './studyAnalytics';
-import { allBreakdowns, matchNotes } from './studyWatch';
+import { ladderCounts } from './ladder';
+import { allBreakdowns, matchNotes, storedLadder } from './studyWatch';
 
 const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');
 
 (async () => {
-  const [last, pending, diag, checked, readings, notes] = await Promise.all([
+  const [last, pending, diag, checked, readings, notes, ladder] = await Promise.all([
     lastCapture(),
     getPending(),
     getDiag(),
     lastChecked(),
     allBreakdowns(),
     matchNotes(),
+    storedLadder(),
   ]);
   const ago = (t?: string) => {
     if (!t) return '';
@@ -42,6 +44,7 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
       }.</span> Use the site as usual; if that doesn’t help, send the outline below.`;
     return `<p><b>${label}:</b> ${state}</p>`;
   };
+  const q = ladderCounts(ladder);
   const subs = readings.filter((r) => readingSummary(r).subtopics > 0).length;
   document.getElementById('status')!.innerHTML =
     line('atplq', 'ATPLQ') +
@@ -50,7 +53,10 @@ const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyl
       readings.length
         ? `Study analytics read for ${readings.length} test${readings.length === 1 ? '' : 's'}${subs < readings.length ? `, ${subs} with subtopics` : ''}.`
         : '<span class="warn">no Study analytics read yet</span>: open it during a test (the score at the bottom left).'
-    }</p>`;
+    }</p>` +
+    (q.wrong + q.once + q.safe
+      ? `<p><b>Questions once wrong:</b> ${q.wrong} still wrong · ${q.once} right on one day · ${q.safe} safe again.</p>`
+      : '');
 
   const outline = JSON.stringify(
     Object.fromEntries(

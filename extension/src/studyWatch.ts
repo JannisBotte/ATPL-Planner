@@ -5,6 +5,8 @@
  * left), reads it and closes it again, once per test.
  */
 import type { Attempt } from '../../src/shared/schema';
+import { hideHint, showHint } from './hint';
+import { addToLadder, adviceFor, type Ladder } from './ladder';
 import {
   analyticsPanel,
   foldedTopics,
@@ -78,6 +80,33 @@ function addAnswers(add: Partial<TestAnswers> & { id: string }) {
   });
 }
 
+const LADDER = 'questionLadder';
+
+/** Every question that was wrong once, with its answers since. Starts with the tests already kept. */
+export async function storedLadder(): Promise<Ladder> {
+  const v = await chrome.storage.local.get(LADDER);
+  if (v[LADDER]) return v[LADDER] as Ladder;
+  return (await storedAnswers()).reduce((l, t) => addToLadder(l, t.id, dayOf(t.at), t.answers), {} as Ladder);
+}
+
+/** The local day of a time, YYYY-MM-DD. */
+const dayOf = (iso?: string) => {
+  const d = iso ? new Date(iso) : new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** Counts answers per question; `then` gets the state afterwards. */
+function count(test: string, at: string | undefined, answers: Record<string, boolean>, then?: (l: Ladder) => void) {
+  later(async () => {
+    const next = addToLadder(await storedLadder(), test, dayOf(at), answers);
+    await chrome.storage.local.set({ [LADDER]: next });
+    then?.(next);
+  });
+}
+
+/** The test on screen: only in one known to be no exam is anything said about an answer. */
+let open: { id: string; exam: boolean | null; saved: Set<string> } | null = null;
+
 let lastQuestion: { qid: string; place: QuestionPlace; test: string } | null = null;
 
 /** Data the site loaded: the subject tree, a test's questions, the answer just given, a test's report. */
@@ -88,19 +117,33 @@ export function noteStudyData(url: string, data: unknown) {
     if (codes) later(() => chrome.storage.local.set({ [CODES]: codes }));
   } else if (path.endsWith('/gettestdetail')) {
     const t = testQuestions(data);
-    if (t) addAnswers({ id: t.testId, q: t.q });
+    if (t) {
+      open = { id: t.testId, exam: t.exam, saved: new Set(t.saved) };
+      addAnswers({ id: t.testId, q: t.q });
+    }
   } else if (path.endsWith('/getquestion')) {
     const q = loadedQuestion(data);
     const test = studyIdOf(location.pathname);
     lastQuestion = q && test ? { ...q, test } : null;
+    hideHint();
     if (q && test) addAnswers({ id: test, q: { [q.qid]: q.place } });
   } else if (path.endsWith('/saveanswer')) {
     const right = savedAnswer(data);
     const q = lastQuestion;
-    if (right != null && q && q.test === studyIdOf(location.pathname)) addAnswers({ id: q.test, answers: { [q.qid]: right } });
+    if (right == null || !q || q.test !== studyIdOf(location.pathname)) return;
+    // counted before the answer is kept, so the first count of all does not find today's answer already there
+    count(q.test, undefined, { [q.qid]: right }, (l) => {
+      if (open?.id !== q.test || open.exam !== false || lastQuestion?.qid !== q.qid) return;
+      const a = adviceFor(l[q.qid], open.saved.has(q.qid));
+      if (a) showHint(a);
+    });
+    addAnswers({ id: q.test, answers: { [q.qid]: right } });
   } else if (path.endsWith('/getreportdetail')) {
     const r = reportAnswers(data);
-    if (r && Object.keys(r.answers).length) addAnswers({ id: r.testId, answers: r.answers, q: r.q });
+    if (r && Object.keys(r.answers).length) {
+      count(r.testId, r.at, r.answers);
+      addAnswers({ id: r.testId, answers: r.answers, q: r.q });
+    }
   }
 }
 
@@ -192,6 +235,7 @@ export function watchStudy() {
       if (now !== id) {
         id = now;
         last = '';
+        hideHint();
       }
       if (!id) return;
       if (await read()) return;

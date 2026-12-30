@@ -93,6 +93,7 @@ Answer a wrong question right once and it leaves Incorrectly answered, even if y
 - Right in the next review, but not quite sure: save it in Review later.\n\
 - The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
 - Still open after a mock: move it to Last look.\n\
+With the extension or the Safari script you need not remember any of this: in a study test, a small note at the bottom right says after your answer when a question should go into Review later, stay there or come out again. It counts every question you once got wrong, in this browser only, and never says anything in an exam.\n\
 Keep it short\n\
 - By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\

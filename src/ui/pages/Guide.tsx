@@ -367,6 +367,11 @@ export default function Guide() {
                 Still open after a mock: move it to <b>Last look</b>.
               </li>
             </ol>
+            <p>
+              With the extension or the Safari script you need not remember any of this: in a study test, a small note at the bottom right
+              says after your answer when a question should go into Review later, stay there or come out again. It counts every question you
+              once got wrong, in this browser only, and never says anything in an exam.
+            </p>
             <div className="tip">
               <b>Keep it short</b>
               <ul>
