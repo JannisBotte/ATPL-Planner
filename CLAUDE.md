@@ -16,4 +16,5 @@ ATPL Planner: a browser-only React/TypeScript app that plans ATPL theory study d
 - Do not add host permissions to the extension manifest, new dependencies, or network calls beyond the GitHub gist API without saying why in the pull request.
 - Never ask for or handle ATPLQ/FreeTAS passwords or GitHub tokens. Page snapshots go in `samples/` (git-ignored) and are never committed; test fixtures use made-up data.
 - UI text is English.
+- A new feature or a larger change users should know about gets an entry at the end of `NEWS` in `src/ui/news.ts`: briefly what is new, and what they have to do or set differently (or nothing). It is shown once when the planner opens. Small fixes stay out.
 - Don't change syllabus figures (`src/domain/syllabus.ts`) without a cited source.
