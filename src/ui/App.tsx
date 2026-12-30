@@ -2,7 +2,10 @@ import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTopOfPage } from './hooks';
 import { useChoices, useFolds, useMark } from './motion';
-import { MESSAGE_TYPE, isSyncPayload, type SyncMessage } from '../shared/schema';
+import { readLadder, mergeLadders, sameLadder } from '../shared/ladder';
+import { MESSAGE_TYPE, QUESTIONS_TYPE, isSyncPayload, type QuestionsMessage, type SyncMessage } from '../shared/schema';
+import { useQuestions } from '../sync/questions';
+import { bookmarkName } from '../engine/bookmarks';
 import { followOtherTabs, usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
 import Icon from './components/Icon';
@@ -119,6 +122,26 @@ function useExtensionBridge() {
   const apply = usePending((s) => s.add);
   const setExt = useExtensionInfo((s) => s.set);
   useEffect(() => {
+    // the extension's counts per question, the account's, and your names for the bookmark categories
+    let hasScript = false;
+    let told = false;
+    const tell = () => {
+      if (!hasScript) return;
+      told = true;
+      const { settings } = useStore.getState();
+      const msg: QuestionsMessage = {
+        type: QUESTIONS_TYPE,
+        from: 'planner',
+        questions: useQuestions.getState().ladder,
+        names: { later: bookmarkName(settings, 'later'), last: bookmarkName(settings, 'last') },
+        auto: settings.autoBookmark === true,
+      };
+      window.postMessage(msg, location.origin);
+    };
+    const unsubQuestions = useQuestions.subscribe(tell);
+    const unsubSettings = useStore.subscribe((s, p) => {
+      if (s.settings.bookmarks !== p.settings.bookmarks || s.settings.autoBookmark !== p.settings.autoBookmark) tell();
+    });
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
       if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string') {
@@ -126,6 +149,14 @@ function useExtensionBridge() {
         // the Home Screen app cannot see the script: the account tells it that Safari has it
         const s = useStore.getState();
         if (ev.data.safari === true && !s.settings.safariScript) s.updateSettings({ safariScript: true });
+      }
+      if (ev.data?.type === QUESTIONS_TYPE && ev.data.from === 'extension') {
+        const theirs = readLadder((ev.data as QuestionsMessage).questions);
+        hasScript = true;
+        const known = useQuestions.getState().ladder;
+        useQuestions.getState().add(theirs);
+        // the subscription below answers when this was news; otherwise only when the extension lacks something
+        if (sameLadder(known, useQuestions.getState().ladder) && !(told && sameLadder(theirs, mergeLadders(theirs, known)))) tell();
       }
       const m = ev.data as SyncMessage;
       if (!m || m.type !== MESSAGE_TYPE || !Array.isArray(m.payloads)) return;
@@ -135,7 +166,11 @@ function useExtensionBridge() {
     window.addEventListener('message', onMsg);
     // tell the extension the planner is ready to receive
     window.postMessage({ type: MESSAGE_TYPE + '/ready' }, location.origin);
-    return () => window.removeEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('message', onMsg);
+      unsubQuestions();
+      unsubSettings();
+    };
   }, [apply, setExt]);
 }
 

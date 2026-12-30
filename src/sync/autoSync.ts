@@ -9,6 +9,7 @@ import { snapshot, useStore } from '../store/useStore';
 import { accountRound, dataOwner, loadAccount, saveAccount, setDataOwner } from './accountSync';
 import { loadGistConfig, saveGistConfig, SyncError, syncRound } from './gistSync';
 import { mergeStates } from './merge';
+import { questionsRound, useQuestions } from './questions';
 
 /** Sync is on: an account is signed in on this device, or a gist is connected. */
 export const syncOn = () => !!loadAccount() || !!loadGistConfig();
@@ -69,7 +70,7 @@ async function round() {
   const acc = loadAccount();
   if (acc) {
     try {
-      const { cloudStore } = await import('./firebase');
+      const { cloudStore, questionsStore } = await import('./firebase');
       // another account used this browser last: its data is not taken into this one
       const owner = dataOwner();
       const adopt = !acc.syncedAt && !!owner && owner !== acc.uid;
@@ -78,6 +79,11 @@ async function round() {
       if (r.state) r.cfg.syncedUpdatedAt = takeIn(r.state, adopt);
       saveAccount(r.cfg);
       setDataOwner(acc.uid);
+      // the planner data is safe already: without this, the counts just wait for the next round
+      await questionsStore()
+        .then((q) => questionsRound(q, adopt))
+        .catch(() => {});
+      if (loadAccount()?.uid !== acc.uid) return;
       pulled ||= !!r.state;
       pushed ||= r.pushed;
       // the account holds everything now: GitHub gist sync, from before accounts, ends on this device
@@ -144,6 +150,8 @@ export function startAutoSync(): () => void {
     if (s.updatedAt === syncedUpdatedAt()) return;
     soon();
   });
+  // answers counted on this device: the others hear of it
+  const unsubQuestions = useQuestions.subscribe(() => syncOn() && !running && soon());
   const every = setInterval(() => document.visibilityState === 'visible' && void syncNow(), EVERY_MS);
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('online', onOnline);
@@ -151,6 +159,7 @@ export function startAutoSync(): () => void {
   void syncNow();
   return () => {
     unsub();
+    unsubQuestions();
     clearInterval(every);
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', onShow);

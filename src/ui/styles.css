@@ -10583,6 +10583,17 @@ body:has(.save-bar) .timer-pill {
 }
 
 /* Settings: the bookmark categories in ATPLQ */
+label.bm-auto {
+  align-items: flex-start;
+  margin-top: 12px;
+  max-width: 75ch;
+}
+label.bm-auto input {
+  margin-top: 4px;
+}
+.bm-auto span > span {
+  display: block;
+}
 .bm-list {
   list-style: none;
   margin: 12px 0 0;

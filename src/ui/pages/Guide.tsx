@@ -368,9 +368,12 @@ export default function Guide() {
               </li>
             </ol>
             <p>
-              With the extension or the Safari script you need not remember any of this: in a study test, a small note at the bottom right
-              says after your answer when a question should go into Review later, stay there or come out again. It counts every question you
-              once got wrong, in this browser only, and never says anything in an exam.
+              With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and
+              your account keeps the count for all your devices (each one catches up when you open the planner in the same browser). In a
+              study test a small note at the bottom right says after your answer what to do. Tick{' '}
+              <b>Set Review later and Last look for me</b> under <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets
+              and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and
+              says nothing.
             </p>
             <div className="tip">
               <b>Keep it short</b>

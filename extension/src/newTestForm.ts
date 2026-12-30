@@ -28,7 +28,7 @@ const sleep: Wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const text = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** Not inside something hidden. */
-function visible(el: HTMLElement): boolean {
+export function visible(el: HTMLElement): boolean {
   for (let e: HTMLElement | null = el; e; e = e.parentElement) {
     if (e.hidden || e.getAttribute('aria-hidden') === 'true') return false;
     const st = e.ownerDocument.defaultView?.getComputedStyle(e);
@@ -99,7 +99,7 @@ function topicRows(doc: Document): Map<string, Box> {
 }
 
 /** A short name for an element in the log: tag, id and two class names. Never its words. */
-const desc = (el: Element | null | undefined) =>
+export const desc = (el: Element | null | undefined) =>
   el
     ? el.tagName.toLowerCase() +
       (el.id ? `#${el.id}` : '') +
@@ -111,7 +111,7 @@ const desc = (el: Element | null | undefined) =>
     : 'none';
 
 /** A click the way a mouse makes it: pointer and mouse down and up, then click, so handlers on any of them fire. */
-function press(el: HTMLElement) {
+export function press(el: HTMLElement) {
   const o = { bubbles: true, cancelable: true, composed: true, button: 0 };
   const P = typeof PointerEvent === 'function' ? PointerEvent : MouseEvent;
   el.dispatchEvent(new P('pointerdown', o));

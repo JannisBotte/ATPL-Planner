@@ -1,7 +1,7 @@
 import { findSite } from './site';
 import { clearDiag, getDiag, getPending, lastCapture, lastChecked } from './storage';
 import { readingSummary } from './studyAnalytics';
-import { ladderCounts } from './ladder';
+import { ladderCounts } from '../../src/shared/ladder';
 import { allBreakdowns, matchNotes, storedLadder } from './studyWatch';
 
 const when = (t?: string) => (t ? new Date(t).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }) : '');

@@ -1,17 +1,17 @@
 /** The small note at the bottom right of an ATPLQ question: how well it sits and what to do. A tap hides it. */
-import type { Advice } from './ladder';
+import type { Advice } from '../../src/shared/ladder';
 
 const ID = 'atpl-planner-hint';
 const COLOR: Record<Advice['tone'], string> = { save: '#1d4f91', keep: '#3d4757', safe: '#0f5132', hard: '#8a3b12' };
 
 export const hideHint = () => document.getElementById(ID)?.remove();
 
-export function showHint(a: Advice) {
+/** `text` replaces what to do yourself; `details`: what an automatic bookmark found, to copy when it did not work. */
+export function showHint(a: Advice, text = a.text, details?: string[]) {
   hideHint();
   if (!document.body) return;
-  const box = document.createElement('button');
+  const box = document.createElement('div');
   box.id = ID;
-  box.type = 'button';
   box.title = 'Hide';
   // the left corner is the site's own score
   box.style.cssText =
@@ -23,8 +23,27 @@ export function showHint(a: Advice) {
   const head = document.createElement('b');
   head.textContent = a.title;
   head.style.display = 'block';
-  live.append(head, a.text);
+  live.append(head, text);
   box.append(live);
+  if (details?.length) {
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy details';
+    copy.style.cssText =
+      'display:block;margin-top:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer';
+    copy.onclick = async (e) => {
+      e.stopPropagation();
+      const all = ['ATPL Planner bookmark', ...details].join('\n');
+      try {
+        await navigator.clipboard.writeText(all);
+        copy.textContent = 'Copied';
+      } catch {
+        window.prompt('Copy these details:', all);
+      }
+    };
+    box.append(copy);
+  }
+
   box.onclick = hideHint;
   document.body.append(box);
 }

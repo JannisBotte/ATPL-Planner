@@ -1,13 +1,18 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { Settings } from '../../domain/types';
-import { BOOKMARK_CATEGORIES, bookmarkName, type BookmarkCategory } from '../../engine/bookmarks';
+import { BOOKMARK_CATEGORIES, bookmarkName, listed, type BookmarkCategory } from '../../engine/bookmarks';
+import { ladderCounts } from '../../shared/ladder';
+import { useQuestions } from '../../sync/questions';
 import Icon from './Icon';
 import SetCard from './SetCard';
 
 /** The bookmark categories in ATPLQ: copy the names over once, rename them or leave some out. */
 export default function BookmarksCard({ settings, onChange }: { settings: Settings; onChange: (p: Partial<Settings>) => void }) {
   const [note, setNote] = useState<{ id: string; ok: boolean } | null>(null);
+  const ladder = useQuestions((s) => s.ladder);
+  const q = useMemo(() => ladderCounts(ladder), [ladder]);
+  const auto = [bookmarkName(settings, 'later'), bookmarkName(settings, 'last')].filter((x): x is string => !!x);
   const used = BOOKMARK_CATEGORIES.filter((c) => bookmarkName(settings, c.id)).length;
   const save = (id: string, v: string | false | undefined) => onChange({ bookmarks: { ...settings.bookmarks, [id]: v } });
   const copy = async (c: BookmarkCategory) => {
@@ -25,6 +30,26 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
         again. Rename them as you like, or untick what you do not need: your sets follow at once.{' '}
         <Link to="/guide#bookmarks">How it works</Link>
       </p>
+      {auto.length > 0 && (
+        <label className="chk bm-auto">
+          <input
+            type="checkbox"
+            checked={!!settings.autoBookmark}
+            onChange={(e) => onChange({ autoBookmark: e.target.checked || undefined })}
+          />
+          <span>
+            <b>Set {listed(auto)} for me</b>
+            <span className="sm mut">
+              The extension or Safari script does it in ATPLQ after your answer, in study tests only. The other categories stay yours.
+            </span>
+          </span>
+        </label>
+      )}
+      {q.wrong + q.once + q.safe > 0 && (
+        <p className="sm">
+          <b>Questions you once got wrong:</b> {q.wrong} still wrong · {q.once} right again, not yet safe · {q.safe} safe
+        </p>
+      )}
       <ul className="bm-list">
         {BOOKMARK_CATEGORIES.map((c) => {
           const name = bookmarkName(settings, c.id);

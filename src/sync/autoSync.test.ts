@@ -4,6 +4,7 @@ import { addDays, today } from '../domain/dates';
 import type { PlannerState } from '../domain/types';
 import { planDay } from '../engine/planner';
 import { packState, type CloudDoc } from './cloudData';
+import type { QuestionsDoc } from './questions';
 
 // a browser's storage and window, as far as the store and the sync use them
 const kept = new Map<string, string>();
@@ -15,8 +16,16 @@ vi.stubGlobal('localStorage', {
 vi.stubGlobal('window', { localStorage, addEventListener: () => {}, removeEventListener: () => {} });
 
 let doc: CloudDoc | null = null;
+let questions: QuestionsDoc | null = null;
 vi.mock('./firebase', () => ({
   accountError: String,
+  questionsStore: async () => ({
+    read: async () => questions,
+    write: async (d: QuestionsDoc) => {
+      questions = d;
+      return true;
+    },
+  }),
   cloudStore: async () => ({
     read: async () => doc,
     write: async (d: CloudDoc) => {
