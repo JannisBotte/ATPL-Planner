@@ -7605,6 +7605,15 @@ main [id^='subj-'] {
   font-weight: 500;
   color: var(--mut);
 }
+/* beside each other where there is room, as on an iPad */
+.pr-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.pr-opts .seg button {
+  min-height: 48px;
+}
 .pr-opt {
   display: grid;
   gap: 6px;
@@ -9910,6 +9919,7 @@ body:has(.paging) {
   width: auto;
 }
 .cal-foot {
+  align-items: center;
   margin: 12px 0 0;
 }
 @media (max-width: 480px) {

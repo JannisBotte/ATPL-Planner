@@ -178,12 +178,21 @@ function Standing({ exam, models, before }: { exam: Exam; models: { atplq: Model
           {started.map((r) => {
             const seen = r.coverage > 0 && r.coverage < 0.01 ? '<1' : Math.round(r.coverage * 100);
             const score = r.score == null ? null : Math.round(r.score);
+            // the score takes in other topics and the other bank: a good one beside 0 % needs its reason
+            const none =
+              r.coverage || score == null
+                ? null
+                : exam.kind === 'lba'
+                  ? 'none in ATPLQ yet'
+                  : before
+                    ? 'none of its topics yet'
+                    : 'none in FreeTAS yet';
             return (
               <li key={r.code}>
                 <Link
                   to={`/subjects?open=${r.code}`}
                   className={`stand-it lv-${r.level}`}
-                  aria-label={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}, ${seen} % seen, ${score == null ? 'no score yet' : `score ${score} %`}`}
+                  aria-label={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}, ${none ?? `${seen} % seen`}, ${score == null ? 'no score yet' : `score ${score} %`}`}
                   title={`${SUBJECT[r.code].name}: ${LEVEL[r.level]}`}
                 >
                   <b data-sg={subjectGroup(r.code)}>{SUBJECT[r.code].short}</b>
@@ -194,7 +203,7 @@ function Standing({ exam, models, before }: { exam: Exam; models: { atplq: Model
                     <i style={{ width: `${r.coverage * 100}%` }} />
                   </span>
                   <span className="stand-sub">
-                    {seen} % seen
+                    {none ?? `${seen} % seen`}
                     {r.mocks != null && <span>mocks {Math.round(r.mocks)}&nbsp;%</span>}
                   </span>
                 </Link>

@@ -144,60 +144,67 @@ export default function Practise() {
           </p>
         )}
 
-        <div className="pr-opt">
-          <span className="lbl" id="pr-kind">
-            What
-          </span>
-          <div className="seg pr-kinds" role="group" aria-labelledby="pr-kind">
-            {PRACTISE_KINDS.map((k) => {
-              const max = practiseMax(pick, k);
-              return (
-                <button key={k} type="button" aria-pressed={kind === k} disabled={!max} onClick={() => go({ kind: k })}>
-                  {KIND_LABEL[k]}
-                  <small>
-                    {k === 'mixed' ? 'seen and new' : k === 'wrong' ? (max ? `about ${n(max)}` : 'none open') : `${n(max)} left`}
-                  </small>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        <div className="pr-opt">
-          <span className="lbl" id="pr-size">
-            Questions
-          </span>
-          <div className="seg" role="group" aria-labelledby="pr-size">
-            {PRACTISE_SIZES.map((x, i) => (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={size === x}
-                // a size far above what is left would be the same set
-                disabled={i > 0 && PRACTISE_SIZES[i - 1] >= most && size !== x}
-                onClick={() => {
-                  sessionStorage.setItem(SIZE_KEY, String(x));
-                  go({ n: String(x) });
-                }}
-              >
-                {x}
-              </button>
-            ))}
-          </div>
-        </div>
-        {freetas && (
+        <div className="pr-opts">
           <div className="pr-opt">
-            <span className="lbl" id="pr-bank">
-              Bank
+            <span className="lbl" id="pr-kind">
+              What
             </span>
-            <div className="seg" role="group" aria-labelledby="pr-bank">
-              {(['atplq', 'freetas'] as const).map((b) => (
-                <button key={b} type="button" aria-pressed={bank === b} onClick={() => go({ bank: b === 'atplq' ? null : b, kind: null })}>
-                  {BANK_LABEL[b]}
+            <div className="seg pr-kinds" role="group" aria-labelledby="pr-kind">
+              {PRACTISE_KINDS.map((k) => {
+                const max = practiseMax(pick, k);
+                return (
+                  <button key={k} type="button" aria-pressed={kind === k} disabled={!max} onClick={() => go({ kind: k })}>
+                    {KIND_LABEL[k]}
+                    <small>
+                      {k === 'mixed' ? 'seen and new' : k === 'wrong' ? (max ? `about ${n(max)}` : 'none open') : `${n(max)} left`}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="pr-opt">
+            <span className="lbl" id="pr-size">
+              Questions
+            </span>
+            <div className="seg" role="group" aria-labelledby="pr-size">
+              {PRACTISE_SIZES.map((x, i) => (
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={size === x}
+                  // a size far above what is left would be the same set
+                  disabled={i > 0 && PRACTISE_SIZES[i - 1] >= most && size !== x}
+                  onClick={() => {
+                    sessionStorage.setItem(SIZE_KEY, String(x));
+                    go({ n: String(x) });
+                  }}
+                >
+                  {x}
                 </button>
               ))}
             </div>
           </div>
-        )}
+          {freetas && (
+            <div className="pr-opt">
+              <span className="lbl" id="pr-bank">
+                Bank
+              </span>
+              <div className="seg" role="group" aria-labelledby="pr-bank">
+                {(['atplq', 'freetas'] as const).map((b) => (
+                  <button
+                    key={b}
+                    type="button"
+                    aria-pressed={bank === b}
+                    onClick={() => go({ bank: b === 'atplq' ? null : b, kind: null })}
+                  >
+                    {BANK_LABEL[b]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       <div className="pr-set">
