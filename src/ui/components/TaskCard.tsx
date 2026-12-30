@@ -15,6 +15,8 @@ import TopicNotes from './TopicNotes';
 import Unfold from './Unfold';
 import { roundsOf } from '../../engine/rounds';
 import { isMarkStep, placeMarks } from '../../engine/bookmarks';
+import { questionsNow } from '../../engine/openQuestions';
+import { useQuestions } from '../../sync/questions';
 import { markSteps, preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { otherScreen, sendSet, useLink } from '../link';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
@@ -448,7 +450,8 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const id = `task-${task.id}-${date}`;
   const Head = onToggle ? 'button' : 'div';
   // the bookmarks have a line of their own, with the names you use now
-  const marks = markSteps(task, settings);
+  const ladder = useQuestions((x) => x.ladder);
+  const marks = markSteps(task, settings, questionsNow(ladder));
   const plain = task.steps.filter((x) => !isMarkStep(x));
   const withLink = (x: string) => (
     <>

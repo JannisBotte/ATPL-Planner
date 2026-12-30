@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { fmtDate, today } from '../../domain/dates';
 import { subtopicById, SUBJECT } from '../../domain/syllabus';
 import { bookmarkName, SAVED } from '../../engine/bookmarks';
+import { hardest, questionsNow } from '../../engine/openQuestions';
+import { useQuestions } from '../../sync/questions';
 import { examSheet, sheetDays } from '../../engine/examSheet';
 import Hero from '../components/Hero';
 import TopicNotes from '../components/TopicNotes';
@@ -18,6 +20,7 @@ export default function Sheet() {
   const day = days.find((d) => d === params.get('on')) ?? days.at(-1);
   const sheet = useMemo(() => (day ? examSheet(s, day, t) : null), [s, day, t]);
   const last = bookmarkName(s.settings, 'last');
+  const now = questionsNow(useQuestions((x) => x.ladder));
   const full = sheet?.subjects.filter((x) => x.topics.length) ?? [];
   const none = sheet?.subjects.filter((x) => !x.topics.length) ?? [];
   return (
@@ -47,11 +50,22 @@ export default function Sheet() {
                   <b>{p.title}</b>
                   {p.wrong > 0 && <span className="sheet-wrong">{p.wrong} wrong</span>}
                 </div>
-                {p.weak && (
-                  <p className="sm mut">
-                    Weakest part: {subtopicById(p.weak.id)?.subtopic.title ?? p.weak.id}, {p.weak.pct}&nbsp;%
-                  </p>
-                )}
+                {(() => {
+                  const hard = hardest(now, x.code, [p.id]);
+                  if (hard)
+                    return (
+                      <p className="sm mut">
+                        Read this once more: {hard.title}, {hard.n} questions wrong three times or more
+                      </p>
+                    );
+                  return (
+                    p.weak && (
+                      <p className="sm mut">
+                        Weakest part: {subtopicById(p.weak.id)?.subtopic.title ?? p.weak.id}, {p.weak.pct}&nbsp;%
+                      </p>
+                    )
+                  );
+                })()}
                 {p.note && <TopicNotes topics={[p.id]} compact />}
               </li>
             ))}

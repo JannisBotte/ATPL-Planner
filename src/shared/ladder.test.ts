@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addToLadder,
   adviceFor as advice,
+  knownWrong,
   ladderCounts,
   marksOf,
   marksText,
@@ -99,5 +100,17 @@ describe('how well a question sits', () => {
       done: expect.stringMatching(/^Saved in Nochmal/),
     });
     expect(advice(once, false, { later: null, last: null })).toBeNull();
+  });
+});
+
+describe('a test of "Incorrectly answered"', () => {
+  it('counts questions that were wrong before the count began: right once is not safe', () => {
+    const l = addToLadder(knownWrong({}, ['7'], { '7': '022-02' }), '55', '2027-01-05', { '7': true });
+    expect(stand(marksOf(l['7']))).toMatchObject({ stage: 'once', wrongs: 1, days: 1, need: 2 });
+    expect(advice(marksOf(l['7']), false)?.ops).toEqual([{ name: 'Review later', on: true }]);
+    expect(readLadder(l)).toEqual(l);
+    // what is counted already stays as it is, and two devices agree
+    expect(knownWrong(l, ['7'])).toBe(l);
+    expect(mergeLadders(l, knownWrong({}, ['7'], { '7': '022-02' }))).toEqual(l);
   });
 });

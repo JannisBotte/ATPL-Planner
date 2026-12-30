@@ -48,7 +48,7 @@ With a link, the timetable updates by itself each time you open the planner (at 
 ### How the plan follows your lessons\n\
 - The calendar only knows the subject, not what a lesson covered, so the planner does not guess topics for questions. In a subject you have in class, new questions come on the topics you set for its lessons and on those you already practise.\n\
 - ATPLQ is the main bank, for the LBA: new questions, the evening after a lesson and the spaced reviews are all ATPLQ. New questions go first where the gap is biggest: topics you have seen least, and among those the ones that count most in the exam (“counts a lot in the LBA” on the set).\n\
-- Bookmarks in ATPLQ, set while you answer, keep what the score does not show: guesses, formulas and traps. The steps of a set say when to open them again. See Bookmarks in ATPLQ.\n\
+- Bookmarks in ATPLQ, set while you answer, keep what the score does not show: your guesses. The steps of a set say when to open them again. See Bookmarks in ATPLQ.\n\
 - Want a lesson’s questions that evening? Press Set topics on the lesson on Today (or under Timetable › Edit) and tick what it covered, down to subtopics. That evening it gets an ATPLQ set, and a short review the days after.\n\
 - Only what you have had. In a subject you have in class, questions and reviews come only on topics of your lessons, topics you chose for a test of your own and those you tick as had. A set of the planner’s or a broad test does not count: then Today asks you once. Set topics or single subtopics on a lesson in the Timetable, or open the subject on Progress and tick them there; untick what you have not had yet. All opens once you set the subject to Finished or the course’s lessons are over. In the prep days of a progress test, FreeTAS also brings topics nobody ticked or unticked.\n\
 - FreeTAS after a lesson and before a progress test: set the topics of a lesson and that evening its FreeTAS questions come first (at most half the day, the rest the next two days), then ATPLQ on the same topics. Before a progress test the planner starts on the test’s own FreeTAS questions (the ones the school’s bank has for that test) as many days ahead as it takes to get through them calmly, at least in the prep days you set. Otherwise only ATPLQ.\n\
@@ -75,29 +75,38 @@ Calendars often only name the subject. The planner then estimates the topic of e
 \n\
 ## 4. Bookmarks in ATPLQ\n\
 \n\
-Save a question with the bookmark in ATPLQ right while you answer it. Wrong answers need none: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Bookmarks are for what ATPLQ cannot see. Each category answers one question: when do I need this again?\n\
+You mark only one thing yourself: a question you guessed. Everything else happens by itself.\n\
+### What you do\n\
+- Right, and you knew it: Nothing.\n\
+- Wrong: Nothing. Read the explanation; ATPLQ remembers it.\n\
+- Right, but guessed or unsure: Tap the bookmark and choose Review later.\n\
+### What happens by itself\n\
+- Wrong waits for the next review\n\
+- Right once goes into Review later\n\
+- Right on a second day is safe and leaves it\n\
+- A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already.\n\
+- Guesses leave Review later once you get them right on another day.\n\
+- Wrong three times? The question goes into Last look and is safe only after three days right. When several in one subtopic do this, your next set there says what to read first.\n\
+- Many right only once? The topic comes back earlier.\n\
+- In an exam answers are only counted. Nothing is said or marked.\n\
+### When you see them again\n\
+- Every review: The set starts with Review later. In ATPLQ: Saved Tests › Question Bookmarks.\n\
+- The evening before an exam: You read Last look, nothing else.\n\
 ### Set up once\n\
-Review later comes with ATPLQ. Create the others there as your own categories; under Settings → Bookmarks you copy each name with one tap. Rename them or leave some out: the steps of your sets follow. No time? Start with Trap and By heart.\n\
-- Review later: You guessed, or got a wrong one right again without being sure. Again: at the start of the next review of the topic, until you know it on a second day.\n\
+- In ATPLQ, create a bookmark category called Last look. Review later is there already.\n\
+- Tick Set Review later and Last look for me under Settings → Bookmarks. It needs the extension, or on iPad and iPhone the Safari script.\n\
+Extra categories, if you like\n\
+Skip these at first. If one helps you, create it in ATPLQ under the name in Settings → Bookmarks. Your sets name only those that fit the subject. You set and remove them yourself.\n\
 - Calculation: The way to the answer took too long, or you lost it halfway. Again: in reviews: do two or three again on paper.\n\
 - Chart: You misread a graph, table, map or weather chart, or did not know where to start. Again: in reviews: do two or three again with the chart in hand.\n\
 - By heart: A limit, number, definition or formula you simply have to know. Again: after every mock and last-100 set.\n\
 - Trap: You know the topic, but the wording got you: NOT, EXCEPT, two answers almost the same. Again: after every mock and last-100 set.\n\
 - Ask: The explanation does not help: something for your instructor. Again: the evening before the next lesson of the subject.\n\
-- Last look: What still will not stick after a mock. At most 20 per subject. Again: the day before the exam, from your exam sheet.\n\
-### While you learn\n\
-You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance, By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic.\n\
-### Safe is right on two days\n\
-Answer a wrong question right once and it leaves Incorrectly answered, even if you were lucky. So a question is only done when you get it right on a second day:\n\
-- Wrong: do nothing, ATPLQ keeps it.\n\
-- Right in the next review, but not quite sure: save it in Review later.\n\
-- The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
-- Still open after a mock: move it to Last look.\n\
-With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a small note at the bottom right says after your answer what to do. Tick Set Review later and Last look for me under Settings → Bookmarks, and it sets and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and says nothing.\n\
-Keep it short\n\
-- By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
-- More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
-- Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still open.\n\
+Without the extension or script\n\
+Then you do three things yourself:\n\
+- A wrong question right again, but you were not sure: save it in Review later. It leaves Incorrectly answered at once.\n\
+- Right again from Review later on another day: take it off.\n\
+- Wrong for the third time, or still open after a mock: save it in Last look.\n\
 \n\
 ## 5. What each page does\n\
 \n\

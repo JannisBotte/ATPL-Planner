@@ -21,6 +21,8 @@ export interface BookmarkCategory {
   subjects?: SubjectCode[];
   /** Comes with ATPLQ. */
   given?: true;
+  /** Only if you like: set and taken off by you. */
+  extra?: true;
 }
 
 export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
@@ -34,6 +36,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   },
   {
     id: 'calc',
+    extra: true,
     name: 'Calculation',
     set: 'The way to the answer took too long, or you lost it halfway.',
     again: 'In reviews: do two or three again on paper',
@@ -42,6 +45,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   },
   {
     id: 'chart',
+    extra: true,
     name: 'Chart',
     set: 'You misread a graph, table, map or weather chart, or did not know where to start.',
     again: 'In reviews: do two or three again with the chart in hand',
@@ -50,6 +54,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   },
   {
     id: 'heart',
+    extra: true,
     name: 'By heart',
     set: 'A limit, number, definition or formula you simply have to know.',
     again: 'After every mock and last-100 set',
@@ -58,6 +63,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   },
   {
     id: 'trap',
+    extra: true,
     name: 'Trap',
     set: 'You know the topic, but the wording got you: NOT, EXCEPT, two answers almost the same.',
     again: 'After every mock and last-100 set',
@@ -65,6 +71,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   },
   {
     id: 'ask',
+    extra: true,
     name: 'Ask',
     set: 'The explanation does not help: something for your instructor.',
     again: 'The evening before the next lesson of the subject',
@@ -73,7 +80,7 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   {
     id: 'last',
     name: 'Last look',
-    set: 'What still will not stick after a mock. At most 20 per subject.',
+    set: 'Wrong for the third time, or still open after a mock.',
     again: 'The day before the exam, from your exam sheet',
     short: 'still will not stick',
   },
@@ -107,26 +114,38 @@ const names = (settings: Settings, subject: SubjectCode, ids: BookmarkId[]) => b
 
 /** The step of a set of new questions: what to save, as it comes up. At most four, those of the subject. */
 export function saveStep(settings: Settings, subject: SubjectCode): string[] {
-  const xs = bookmarksFor(settings, subject, ['later', 'calc', 'chart', 'heart', 'trap']);
-  return xs.length ? [`Bookmark as you go: ${xs.map((b) => `${b.name} (${b.short})`).join(' · ')}`] : [];
+  const later = bookmarkName(settings, 'later');
+  const more = bookmarksFor(settings, subject, ['calc', 'chart', 'heart', 'trap'])
+    .map((b) => `${b.name} (${b.short})`)
+    .join(' · ');
+  if (!later) return more ? [`Bookmark as you go: ${more}`] : [];
+  return [`Guessed? Bookmark it as ${later}, even if it was right${more && `. If you like, also: ${more}`}`];
 }
 
 /**
  * The steps of a review: first the guesses of its topics, while nothing is fresh yet, and two or three to do again in
  * subjects with calculations or charts. Then, in the test of the wrong answers: a question answered right leaves
- * "Incorrectly answered" for good, so one that was not sure is saved for a second time.
+ * "Incorrectly answered" for good, so one that was not sure is saved for a second time (by itself with autoBookmark).
+ * `waiting`: how many the count per question knows to be right only once.
  */
-export function reviewStep(settings: Settings, subject: SubjectCode, topics: number): string[] {
+export function reviewStep(settings: Settings, subject: SubjectCode, topics: number, waiting = 0): string[] {
   const later = names(settings, subject, ['later']);
   const again = names(settings, subject, ['calc', 'chart']);
   if (!later.length && !again.length) return [];
-  const parts = [...later, ...(again.length ? [`two or three from ${listed(again)}`] : [])];
+  // set and taken off for you: then there is nothing to remember
+  const auto = settings.autoBookmark === true;
+  const count = waiting ? ` (about ${waiting})` : '';
+  const parts = [...later.map((x) => `${x}${count}`), ...(again.length ? [`two or three from ${listed(again)}`] : [])];
   const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
   return [
-    `First · ${SAVED}: ${parts.join(', then ')}, in ${where} (if any). Right again? Take it off`,
-    ...later.map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
+    `First · ${SAVED}: ${parts.join(', then ')}, in ${where}${count ? '' : ' (if any)'}${auto ? '' : '. Right again? Take it off'}`,
+    ...(auto ? [] : later).map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
   ];
 }
+
+/** The step before a review where questions keep going wrong: answering them once more does not help, reading does. */
+export const readStep = (h: { id: string; title: string; n: number } | null): string[] =>
+  h ? [`First · Read up on ${h.id} ${h.title}: ${h.n} questions there went wrong three times or more`] : [];
 
 /** The step on the evening before an exam: only what you kept for it. */
 export function eveStep(settings: Settings): string[] {
@@ -136,7 +155,9 @@ export function eveStep(settings: Settings): string[] {
 
 /** A step about bookmarks, or about the flags from before them: saved plans keep their steps as they were written. */
 export const isMarkStep = (s: string) =>
-  /^(Flag|Bookmark) as you go|^Right this time, but not sure|Question Bookmarks:|My markings:/.test(s);
+  /^(Flag|Bookmark) as you go|^Guessed\? Bookmark|^First · Read up on|^Right this time, but not sure|Question Bookmarks:|My markings:/.test(
+    s,
+  );
 
 /** The steps of a set with those about bookmarks in their place: "First" once ATPLQ is open, the next right after test 1, others at the end. */
 export function placeMarks(steps: string[], marks: string[]): string[] {

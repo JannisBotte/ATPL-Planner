@@ -239,7 +239,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
       const d = dueOn(m, lesson, date, cfg, exam);
       if (!d) continue;
       const prio =
-        (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen, 40) / 8) *
+        (Math.min(d.overdue, 14) + 1 + (d.afterLesson ? 6 : 0) + Math.min(m.wrongOpen + (d.open ?? 0), 40) / 8) *
         Math.sqrt(t.weight / s.examQuestions) *
         weakFactor(m.score) *
         (boosts.get(s.code) ?? 1);
@@ -270,7 +270,7 @@ function reviewsFor(ctx: Ctx, cap: number, bank: Bank = 'atplq', subjects?: Subj
     const why = set.map(({ d, m }) => {
       if (d.afterLesson) return `${label(m.id)}: lesson on ${fmtDate(d.afterLesson)}`;
       const last = m.practices.filter((p) => p.pct != null).at(-1);
-      return `${label(m.id)}: ${last ? `${Math.round(last.pct!)} % last time` : 'practised before'}, review ${d.step + 1} of ${cfg.intervals.length}${d.overdue ? `, ${d.overdue} day${d.overdue > 1 ? 's' : ''} overdue` : ''}${holdNote(m.hold)}`;
+      return `${label(m.id)}: ${last ? `${Math.round(last.pct!)} % last time` : 'practised before'}, review ${d.step + 1} of ${cfg.intervals.length}${d.overdue ? `, ${d.overdue} day${d.overdue > 1 ? 's' : ''} overdue` : ''}${d.open ? `, earlier for ${d.open} questions right only once so far` : ''}${holdNote(m.hold)}`;
     });
     if (n < 5) continue;
     addTask(

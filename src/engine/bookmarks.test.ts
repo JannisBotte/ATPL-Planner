@@ -25,7 +25,7 @@ describe('bookmark categories', () => {
   it('name only what happens in the subject, and never more than five', () => {
     expect(saveStep(st, '033')[0]).toMatch(/Calculation .*Chart .*Trap/);
     expect(saveStep(st, '033')[0]).not.toMatch(/By heart/);
-    expect(saveStep(st, '010')[0]).toMatch(/Review later .*By heart .*Trap/);
+    expect(saveStep(st, '010')[0]).toMatch(/Review later.*By heart .*Trap/);
     expect(saveStep(st, '010')[0]).not.toMatch(/Calculation|Chart/);
     for (const s of SUBJECTS) {
       const n = bookmarksFor(st, s.code, ['later', 'calc', 'chart', 'heart', 'trap']).length;
@@ -54,7 +54,9 @@ describe('bookmark categories', () => {
   it('use your own names and leave out what you do not use', () => {
     const own: Settings = { ...st, bookmarks: { trap: 'Fiese Frage', heart: false, later: '  ' } };
     expect(bookmarkName(own, 'later')).toBe('Review later');
-    expect(saveStep(own, '010')[0]).toBe('Bookmark as you go: Review later (guessed) · Fiese Frage (tricky wording)');
+    expect(saveStep(own, '010')[0]).toBe(
+      'Guessed? Bookmark it as Review later, even if it was right. If you like, also: Fiese Frage (tricky wording)',
+    );
     expect(mockStep(own, '010')[0]).toMatch(/read Fiese Frage in this subject/);
   });
   it('say nothing when none is used', () => {

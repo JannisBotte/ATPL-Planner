@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PreparedSet } from '../../src/shared/schema';
-import { countryNames, fillNewTest, isNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
+import { asksWrong, countryNames, fillNewTest, isNewTest, isNewTestPage, newTestLink, openNewTest, startsTest } from './newTestForm';
 
 /** A made-up New Test page with the same parts as the real one: subject select, Study/Exam, filters, topic tree, count, Start Test. */
 const TOPICS: Record<string, [string, string[]][]> = {
@@ -491,5 +491,20 @@ describe('on ATPLQ’s real New Test page', () => {
     document.querySelector('.subj-max')!.textContent = '-1175';
     const stuck = await fillNewTest(document, { ...one, topics: [] }, fast);
     expect(stuck.todo.join(' ')).toMatch(/no valid total \(-1175\)/);
+  });
+});
+
+describe('starting a test', () => {
+  const form = (on: boolean, hidden = false) =>
+    (document.body.innerHTML = `<div ${hidden ? 'hidden' : ''}><div class="row"><input type="checkbox" ${on ? 'checked' : ''}><span>Incorrectly answered</span></div>
+      <div class="row"><input type="checkbox" checked><span>Previously unseen questions</span></div></div><button id="go"><i>▶</i> Start Test</button><button id="no">Reset</button>`);
+  it('knows the button and whether it asks for wrong answers, also with the filters folded', () => {
+    form(true);
+    expect([startsTest(document.querySelector('#go i')), startsTest(document.getElementById('no'))]).toEqual([true, false]);
+    expect(asksWrong(document)).toBe(true);
+    form(true, true);
+    expect(asksWrong(document)).toBe(true);
+    form(false);
+    expect(asksWrong(document)).toBe(false);
   });
 });

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT, topicById } from '../../domain/syllabus';
 import { WRONG_MIN, wrongTopics } from '../../engine/insights';
+import { questionsNow } from '../../engine/openQuestions';
+import { useQuestions } from '../../sync/questions';
 import { usePlanner } from '../hooks';
 import { BANK_LABEL, subjectGroup } from '../labels';
 import Icon from './Icon';
@@ -11,12 +13,17 @@ import Icon from './Icon';
 export default function WrongCard() {
   const s = usePlanner();
   const list = useMemo(() => wrongTopics(s, today()), [s]);
+  const once = Object.values(questionsNow(useQuestions((x) => x.ladder)).once).reduce((a, b) => a + b, 0);
   const [all, setAll] = useState(false);
   if (!list.length) return null;
   return (
     <section className="card wrong-card">
       <h2>Wrong answers to clear</h2>
-      <p className="sm mut">Questions still wrong per topic, from {WRONG_MIN}. Open one for a set that clears them.</p>
+      <p className="sm mut">
+        Questions still wrong per topic, from {WRONG_MIN}. Open one for a set that clears them.
+        {once > 0 &&
+          ` Another ${once} ${once === 1 ? 'is' : 'are'} right again, but only on one day so far: your reviews start with those.`}
+      </p>
       {(all ? list : list.slice(0, 5)).map((w) => (
         <details key={w.bank + w.id} className="wrong-item">
           <summary>

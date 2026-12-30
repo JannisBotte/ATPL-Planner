@@ -13,7 +13,6 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
   const ladder = useQuestions((s) => s.ladder);
   const q = useMemo(() => ladderCounts(ladder), [ladder]);
   const auto = [bookmarkName(settings, 'later'), bookmarkName(settings, 'last')].filter((x): x is string => !!x);
-  const used = BOOKMARK_CATEGORIES.filter((c) => bookmarkName(settings, c.id)).length;
   const save = (id: string, v: string | false | undefined) => onChange({ bookmarks: { ...settings.bookmarks, [id]: v } });
   const copy = async (c: BookmarkCategory) => {
     try {
@@ -23,11 +22,63 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
       setNote({ id: c.id, ok: false });
     }
   };
+  const rows = (extra: boolean) => (
+    <ul className="bm-list">
+      {BOOKMARK_CATEGORIES.filter((c) => !!c.extra === extra).map((c) => {
+        const name = bookmarkName(settings, c.id);
+        const own = settings.bookmarks?.[c.id];
+        return (
+          <li key={c.id} className={name ? '' : 'off'}>
+            <input
+              type="checkbox"
+              checked={!!name}
+              aria-label={`Use ${c.name}`}
+              onChange={(e) => save(c.id, e.target.checked ? undefined : false)}
+            />
+            <div className="bm-name">
+              {c.given ? (
+                <b>{c.name}</b>
+              ) : (
+                <input
+                  key={String(own)}
+                  defaultValue={own || c.name}
+                  maxLength={40}
+                  disabled={!name}
+                  aria-label={`Your name for ${c.name}`}
+                  onBlur={(e) => {
+                    const v = e.target.value.trim();
+                    if (!v) e.target.value = c.name;
+                    if ((v || c.name) !== name) save(c.id, v && v !== c.name ? v : undefined);
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                />
+              )}
+              {c.given ? (
+                <span className="sm mut">comes with ATPLQ</span>
+              ) : (
+                <button type="button" className="sm" disabled={!name} onClick={() => void copy(c)} aria-label={`Copy ${name ?? c.name}`}>
+                  {note?.id === c.id && note.ok ? (
+                    <>
+                      <Icon name="check" /> Copied
+                    </>
+                  ) : (
+                    'Copy'
+                  )}
+                </button>
+              )}
+            </div>
+            <p className="sm">
+              {c.set} <span className="mut">{c.again}.</span>
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
   return (
-    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={`${used} of ${BOOKMARK_CATEGORIES.length} used`}>
+    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={settings.autoBookmark ? 'set for you' : 'you set them yourself'}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
-        Create these once as your own categories in ATPLQ. Each set then names the ones that fit its subject, and says when to open them
-        again. Rename them as you like, or untick what you do not need: your sets follow at once.{' '}
+        Guessed? Bookmark the question in ATPLQ as Review later. That is all you mark yourself.{' '}
         <Link to="/guide#bookmarks">How it works</Link>
       </p>
       {auto.length > 0 && (
@@ -40,7 +91,8 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
           <span>
             <b>Set {listed(auto)} for me</b>
             <span className="sm mut">
-              The extension or Safari script does it in ATPLQ after your answer, in study tests only. The other categories stay yours.
+              The extension or Safari script does it in ATPLQ after your answer, in study tests only. Questions leave them again once they
+              are safe.
             </span>
           </span>
         </label>
@@ -50,57 +102,14 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
           <b>Questions you once got wrong:</b> {q.wrong} still wrong · {q.once} right again, not yet safe · {q.safe} safe
         </p>
       )}
-      <ul className="bm-list">
-        {BOOKMARK_CATEGORIES.map((c) => {
-          const name = bookmarkName(settings, c.id);
-          const own = settings.bookmarks?.[c.id];
-          return (
-            <li key={c.id} className={name ? '' : 'off'}>
-              <input
-                type="checkbox"
-                checked={!!name}
-                aria-label={`Use ${c.name}`}
-                onChange={(e) => save(c.id, e.target.checked ? undefined : false)}
-              />
-              <div className="bm-name">
-                {c.given ? (
-                  <b>{c.name}</b>
-                ) : (
-                  <input
-                    key={String(own)}
-                    defaultValue={own || c.name}
-                    maxLength={40}
-                    disabled={!name}
-                    aria-label={`Your name for ${c.name}`}
-                    onBlur={(e) => {
-                      const v = e.target.value.trim();
-                      if (!v) e.target.value = c.name;
-                      if ((v || c.name) !== name) save(c.id, v && v !== c.name ? v : undefined);
-                    }}
-                    onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                  />
-                )}
-                {c.given ? (
-                  <span className="sm mut">comes with ATPLQ</span>
-                ) : (
-                  <button type="button" className="sm" disabled={!name} onClick={() => void copy(c)} aria-label={`Copy ${name ?? c.name}`}>
-                    {note?.id === c.id && note.ok ? (
-                      <>
-                        <Icon name="check" /> Copied
-                      </>
-                    ) : (
-                      'Copy'
-                    )}
-                  </button>
-                )}
-              </div>
-              <p className="sm">
-                {c.set} <span className="mut">{c.again}.</span>
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+      {rows(false)}
+      <details className="set-fine">
+        <summary>Extra categories, if you like</summary>
+        <p className="sm mut">
+          Create them in ATPLQ under these names, or your own. Your sets name those that fit the subject; untick the rest.
+        </p>
+        {rows(true)}
+      </details>
       <p className="sm mut" role="status">
         {note && !note.ok ? 'Copying is not allowed here: type the name in ATPLQ instead.' : ''}
       </p>

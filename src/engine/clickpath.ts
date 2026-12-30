@@ -2,7 +2,8 @@ import { SUBJECT, examTime, subtopicById, topicById } from '../domain/syllabus';
 import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 import type { PreparedSet } from '../shared/schema';
-import { bookmarkName, eveStep, mockStep, placeMarks, reviewStep, saveStep } from './bookmarks';
+import { hardest, type Now } from './openQuestions';
+import { bookmarkName, eveStep, mockStep, placeMarks, readStep, reviewStep, saveStep } from './bookmarks';
 
 const topicLabel = (id: string) => {
   const t = topicById(id);
@@ -23,19 +24,26 @@ const ONLY_IF = /^Test 2 · Only if Test 1 has fewer than \d+: (.)(.*)$/;
 /** Said in the reason of a set on the evening before an exam. */
 export const LIGHT = 'light touch only, then stop and sleep.';
 
-/** What to do with bookmarks in this set, with the names you use now; empty when there is nothing to say. */
-export function markSteps(task: Pick<Task, 'bank' | 'mode' | 'subject' | 'topics' | 'reason'>, settings: Settings): string[] {
+/** What to do with bookmarks in this set, with the names you use now; empty when there is nothing to say. `now`: the count per question. */
+export function markSteps(task: Pick<Task, 'bank' | 'mode' | 'subject' | 'topics' | 'reason'>, settings: Settings, now?: Now): string[] {
   if (task.bank !== 'atplq') return [];
+  const review = () => {
+    const waiting = now && settings.autoBookmark ? task.topics.reduce((a, t) => a + (now.once[t] ?? 0), 0) : 0;
+    return [
+      ...readStep(now ? hardest(now, task.subject, task.topics) : null),
+      ...reviewStep(settings, task.subject, task.topics.length, waiting),
+    ];
+  };
   switch (task.mode) {
     case 'mock':
     case 'last100':
       return mockStep(settings, task.subject);
     case 'wrong':
       if (task.reason.endsWith(LIGHT)) return eveStep(settings);
-      return reviewStep(settings, task.subject, task.topics.length);
+      return review();
     case 'review':
     case 'afterLesson':
-      return reviewStep(settings, task.subject, task.topics.length);
+      return review();
     case 'unseen':
       return saveStep(settings, task.subject);
     default:

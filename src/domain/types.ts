@@ -322,6 +322,15 @@ export interface LessonTopicsSet {
   at: string;
 }
 
+/** Questions of a topic in ATPLQ that were wrong and right only once since (engine/openQuestions.ts). */
+export interface OpenQuestions {
+  n: number;
+  /** From when enough of them are worth another look. */
+  again: ISODate;
+  /** Last day the topic was answered in ATPLQ, as far as counted. */
+  last: ISODate;
+}
+
 export interface PlannerState {
   version: 1;
   updatedAt: string;
@@ -350,6 +359,8 @@ export interface PlannerState {
    * device whose timetable is older takes them from here, so you set them once.
    */
   lessonTopics?: Record<string, LessonTopicsSet>;
+  /** Per topic, worked out on each device from the count per question: not merged by a sync. */
+  openQuestions?: Record<string, OpenQuestions>;
   /**
    * When parts were last changed on this device (ISO timestamps), so a sync keeps the newest of each part:
    * `settings.<key>`, `status.<subject>`, `exams`, `timetable`, `plan.<date>` (a rebuilt plan). `*` is the
