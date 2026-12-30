@@ -28,7 +28,7 @@ const SITE = 'https://atpl-planner.web.app/';
 const meta = [
   '// ==UserScript==',
   '// @name         ATPL Planner',
-  '// @description  Fills in New Test on ATPLQ and hands your results to your ATPL Planner. Nothing goes anywhere else.',
+  '// @description  Fills in New Test on ATPLQ and hands your results to your ATPL Planner, and only there.',
   `// @version      ${version}`,
   '// @match        https://app.atplquestions.com/*',
   '// @match        https://*.atplquestions.com/*',
@@ -40,6 +40,8 @@ const meta = [
   '// @grant        GM.getValue',
   '// @grant        GM.setValue',
   '// @grant        GM.openInTab',
+  // only to the planner's own service, for devices used together (src/link.ts), where the page's rules stop a plain request
+  '// @grant        GM.xmlHttpRequest',
   `// @updateURL    ${SITE}atpl-planner.meta.js`,
   `// @downloadURL  ${SITE}atpl-planner.user.js`,
   '// ==/UserScript==',

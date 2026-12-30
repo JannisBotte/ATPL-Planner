@@ -1,3 +1,4 @@
+import { emptyBox } from '../link';
 import SetCard from './SetCard';
 import { useEffect } from 'react';
 import { useStore } from '../../store/useStore';
@@ -70,6 +71,7 @@ export default function AccountCard() {
                 )
                   return;
                 void run(async (a) => {
+                  await emptyBox();
                   await a.deleteAccount();
                   return 'Your account and its data were deleted.';
                 });

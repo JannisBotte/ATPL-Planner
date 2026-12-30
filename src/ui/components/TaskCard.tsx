@@ -16,6 +16,7 @@ import Unfold from './Unfold';
 import { roundsOf } from '../../engine/rounds';
 import { isMarkStep, placeMarks } from '../../engine/bookmarks';
 import { markSteps, preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
+import { otherScreen, sendSet, useLink } from '../link';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
 import { compareVersions, useExtensionInfo } from '../version';
@@ -107,8 +108,17 @@ function GoBar({
     setTyped(v);
   };
   const first = answered ?? (typed === '' ? undefined : Math.max(0, Math.round(+typed || 0)));
-  const { viaLink, canPrepare } = useCanPrepare(task);
-  const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'link'>('');
+  const local = useCanPrepare(task);
+  const { viaLink } = local;
+  // ATPLQ is open on another of your devices: the set goes there
+  const here = useExtensionInfo((x) => x.linked?.id);
+  const other = useLink((x) => otherScreen(x.screens, here));
+  const screen = task.bank === 'atplq' ? other : null;
+  const canPrepare = local.canPrepare || !!screen;
+  const sent = useLink((x) => x.sent);
+  const [sentId, setSentId] = useState('');
+  const mine = sent && sent.id === sentId ? sent : null;
+  const [state, setState] = useState<'' | 'sent' | 'error' | 'reload' | 'link' | 'other'>('');
   const [link, setLink] = useState('');
   const offerSafari = task.bank === 'atplq' && !canPrepare && isApple();
   const openLink = () => {
@@ -124,6 +134,13 @@ function GoBar({
   const setDone = (p: 1 | 2) => {
     setDoneState(p);
     if (two && p === 1) setPart(2);
+  };
+  const prepareThere = () => {
+    if (!screen) return;
+    sendSet(screen, preparedSet(task, settings, Date.now(), part, first));
+    setSentId(useLink.getState().sent?.id ?? '');
+    setState('other');
+    setDone(part);
   };
   const prepare = () => {
     if (viaLink) return openLink();
@@ -145,7 +162,7 @@ function GoBar({
   return (
     <div className="go-bar">
       {canPrepare && (
-        <button type="button" className="pri go-prepare" onClick={prepare}>
+        <button type="button" className="pri go-prepare" onClick={screen ? prepareThere : prepare}>
           <Icon name="plane" />
           {two
             ? part === 1
@@ -155,6 +172,19 @@ function GoBar({
               ? `Prepare a round: ${task.questions} questions`
               : 'Prepare in ATPLQ'}
         </button>
+      )}
+      {screen && (
+        <span className="sm go-screen">
+          Goes to <b>{screen.name}</b>.
+          {local.canPrepare && (
+            <>
+              {' '}
+              <button type="button" className="link" onClick={prepare}>
+                Prepare here instead
+              </button>
+            </>
+          )}
+        </span>
       )}
       {canPrepare && two && (
         <button
@@ -184,11 +214,24 @@ function GoBar({
         </Link>
       )}
       {state && (
-        <span className={`sm go-state ${state === 'error' || state === 'reload' ? 'error' : ''}`} role="status">
+        <span
+          className={`sm go-state ${state === 'error' || state === 'reload' || (state === 'other' && mine?.state === 'lost') ? 'error' : ''}`}
+          role="status"
+        >
           {state === 'sent' ? (
             `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
               two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
             }`
+          ) : state === 'other' ? (
+            !mine || mine.state === 'sending' ? (
+              `Sending it to ${mine?.to.name ?? 'your other device'}…`
+            ) : mine.state === 'taken' ? (
+              `${mine.to.name} fills in the form. Check it there, tap Start Test, and start the timer here when you begin.${
+                two && done === 1 ? ' When test 1 is finished, prepare test 2 here.' : ' The result comes back here by itself.'
+              }`
+            ) : (
+              `${mine.to.name} did not answer. Is ATPLQ open there, in front, with internet? Then press Prepare again.`
+            )
           ) : state === 'link' ? (
             <>
               ATPLQ opens in Safari with the form filled in. Nothing opened?{' '}

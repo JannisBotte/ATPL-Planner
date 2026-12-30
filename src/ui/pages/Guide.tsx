@@ -454,7 +454,8 @@ export default function Guide() {
             <p>
               The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next
               time you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension
-              sends data nowhere except to this planner page.
+              sends data nowhere except to your planner: on this page, or, with <b>Second screen</b> switched on, to your planner on another
+              device by way of the planner’s own service.
             </p>
             <p>
               It works in <b>Chrome, Edge and Firefox on a computer</b>. Browsers on iPad and iPhone can’t run it; there you enter results
@@ -572,6 +573,15 @@ export default function Guide() {
               On the iPad or iPhone, open the planner in Safari, tap <b>Share</b> and then <b>Add to Home Screen</b>. It then opens like an
               app, full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use <b>Install app</b> in the
               browser’s menu.
+            </p>
+            <h3>Two devices side by side</h3>
+            <p>
+              Study with the planner on one iPad and ATPLQ on the other, and swap them whenever you like. Switch on{' '}
+              <Link to="/settings#set-together">Settings → Second screen</Link> once, and open the planner once in Safari on each iPad where
+              you use ATPLQ (in Chrome on a laptop), signed in to the same account. From then on <b>Prepare</b> goes to the device where
+              ATPLQ is in front, and says which one. You tap <b>Start Test</b> there. A few seconds after the test the result waits in the
+              planner to be checked. Both devices need internet, and both pages have to stay in front: iPads pause what is in the
+              background.
             </p>
             <h3>ATPLQ on the iPad or iPhone</h3>
             <p>

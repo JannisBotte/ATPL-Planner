@@ -11,8 +11,11 @@ import type { DayProfiles, Settings } from '../../domain/types';
 import { learnSwitches, logHabits } from '../../engine/habits';
 import { exportState } from '../../import/jsonBackup';
 import { useSyncStatus } from '../../sync/autoSync';
-import { useAccount } from '../../sync/accountSession';
 import { loadAccount } from '../../sync/accountSync';
+import { LINK_SINCE } from '../../link/protocol';
+import { useAccount } from '../../sync/accountSession';
+import { dropDevice, setTogether, useLink } from '../link';
+import { openSignIn } from '../welcome';
 import { loadGistConfig, saveGistConfig } from '../../sync/gistSync';
 import { useStore } from '../../store/useStore';
 import BookmarksCard from '../components/BookmarksCard';
@@ -745,6 +748,8 @@ export default function SettingsPage() {
 
           <SafariConnect />
 
+          <Together />
+
           <SetCard
             id="set-ext"
             title="Browser extension"
@@ -964,6 +969,80 @@ function SafariConnect() {
             Works in Safari, not in the ATPLQ app. Use the planner on your Home Screen? With an account it gets the button too, and results
             you add in Safari appear there. The script talks only to your planner and never sees a password.
           </p>
+        </>
+      )}
+    </SetCard>
+  );
+}
+
+/** Your devices as one: ATPLQ on one, the planner on another, either way round (src/link/). */
+function Together() {
+  const on = useStore((x) => x.settings.together) === true;
+  const user = useAccount((a) => a.user);
+  const { ok, devices, screens } = useLink();
+  const here = useExtensionInfo((x) => x.linked?.id);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const change = (v: boolean) => {
+    setBusy(true);
+    setError('');
+    setTogether(v)
+      .catch(() => setError('That needs a connection. Try again in a moment.'))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <SetCard
+      id="set-together"
+      title={<>Second screen {on && user && screens.length > 0 && <span className="tag conn-on">ATPLQ open on {screens[0].name}</span>}</>}
+      now={on && user ? (devices.length ? `${devices.length} ${devices.length === 1 ? 'device' : 'devices'}` : 'on') : 'off'}
+    >
+      <p className="sm mut" style={{ maxWidth: '75ch' }}>
+        Planner on one device, ATPLQ on another, and you can swap them any time. <b>Prepare</b> fills in New Test where ATPLQ is open, and
+        finished tests come back to the planner by themselves.
+      </p>
+      {!user ? (
+        <p className="sm">
+          Needs an account.{' '}
+          <button type="button" className="link" onClick={openSignIn}>
+            Sign in
+          </button>
+        </p>
+      ) : (
+        <>
+          <label className="chk">
+            <input type="checkbox" checked={on} disabled={busy} onChange={(e) => change(e.target.checked)} />
+            <b>Use my devices together</b>
+          </label>
+          {error && (
+            <p className="sm error" role="alert">
+              {error}
+            </p>
+          )}
+          {on && (
+            <>
+              <ul className="together sm">
+                {devices.map((d) => {
+                  const s = screens.find((x) => x.id === d.id);
+                  return (
+                    <li key={d.id}>
+                      <b>{d.name}</b>
+                      {d.id === here && <span className="tag">this one</span>}
+                      <span className="mut">{s ? (s.state === 'test' ? 'in a test' : 'ATPLQ open') : 'ATPLQ not in front'}</span>
+                      <button type="button" className="link" onClick={() => dropDevice(d.id)} aria-label={`Remove ${d.name}`}>
+                        Remove
+                      </button>
+                    </li>
+                  );
+                })}
+                {!devices.length && <li className="mut">{ok === false ? 'No connection right now.' : 'No device with ATPLQ yet.'}</li>}
+              </ul>
+              <p className="sm mut" style={{ maxWidth: '75ch' }}>
+                To add a device, open the planner once in the browser you use for ATPLQ there (on iPad and iPhone in Safari), signed in to
+                this account, with the extension or Safari script {LINK_SINCE} or newer. Then keep ATPLQ in front on one device and the
+                planner on the other.
+              </p>
+            </>
+          )}
         </>
       )}
     </SetCard>

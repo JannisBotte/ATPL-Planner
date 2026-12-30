@@ -25,6 +25,7 @@ import Tooltip from './components/Tooltip';
 import SyncPrompt from './components/SyncPrompt';
 import { startAccountIfUsed } from '../sync/accountSession';
 import { startAutoSync } from '../sync/autoSync';
+import { startLink } from './link';
 import GagScreen from './components/GagScreen';
 import UndoToast from './components/UndoToast';
 import UpdateBar from './components/UpdateBar';
@@ -145,7 +146,7 @@ function useExtensionBridge() {
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;
       if (ev.data?.type === MESSAGE_TYPE + '/hello' && typeof ev.data.version === 'string') {
-        setExt(ev.data.version.slice(0, 20), ev.data.checked, ev.data.safari === true);
+        setExt(ev.data.version.slice(0, 20), ev.data.checked, ev.data.safari === true, ev.data.linked);
         // the Home Screen app cannot see the script: the account tells it that Safari has it
         const s = useStore.getState();
         if (ev.data.safari === true && !s.settings.safariScript) s.updateSettings({ safariScript: true });
@@ -242,6 +243,7 @@ export default function App() {
   useChoices();
   usePreload();
   useEffect(() => startAutoSync(), []);
+  useEffect(() => startLink(), []);
   useEffect(() => followOtherTabs(), []);
   useEffect(() => startAccountIfUsed(), []);
   // a renewed push subscription goes to the gist, so reminders keep arriving

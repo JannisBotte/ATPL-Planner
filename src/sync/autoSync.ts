@@ -136,8 +136,12 @@ async function round() {
 /** The results waiting here are in the account: the planner on the Home Screen can show them. */
 export const passedOn = () => keyOf(usePending.getState().payloads) === loadSeen()?.key;
 
-/** Results to check go through the account: only with the Safari script is there a planner that cannot see them itself. */
-const passesOn = () => !!loadAccount() && !!useStore.getState().settings.safariScript;
+/** Results to check go through the account: only with the Safari script or devices used together
+ * is there a planner that cannot see them itself. */
+const passesOn = () => {
+  const { safariScript, together } = useStore.getState().settings;
+  return !!loadAccount() && (!!safariScript || !!together);
+};
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 

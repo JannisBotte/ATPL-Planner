@@ -13,6 +13,8 @@ import {
   type SyncMessage,
 } from '../../src/shared/schema';
 import type { Bank } from '../../src/domain/types';
+import { KEY, LINK_TYPE } from '../../src/link/protocol';
+import { LINK_KEY } from './link';
 import { storedLadder } from './studyWatch';
 import { clearPending, getPending, lastChecked } from './storage';
 
@@ -52,10 +54,22 @@ async function takeQuestions(m: QuestionsMessage) {
   if (!sameLadder(mine, all)) await chrome.storage.local.set({ questionLadder: all });
 }
 
+/** Whose key this device has, without its secret. */
+async function linked() {
+  const m = KEY.exec(String((await chrome.storage.local.get(LINK_KEY))[LINK_KEY] ?? ''));
+  return m ? { uid: m[1], id: m[2] } : null;
+}
+
 /** Tells the page which version of the extension runs (so it can ask for an update) and when each bank was last looked at. */
 const hello = async () =>
   window.postMessage(
-    { type: MESSAGE_TYPE + '/hello', version: chrome.runtime.getManifest().version, safari, checked: await lastChecked() },
+    {
+      type: MESSAGE_TYPE + '/hello',
+      version: chrome.runtime.getManifest().version,
+      safari,
+      checked: await lastChecked(),
+      linked: await linked(),
+    },
     location.origin,
   );
 
@@ -67,6 +81,9 @@ window.addEventListener('message', (ev) => {
     void sendQuestions();
   }
   if (ev.data.type === QUESTIONS_TYPE && ev.data.from === 'planner') void takeQuestions(ev.data as QuestionsMessage);
+  if (ev.data.type === LINK_TYPE && (ev.data.key === null || KEY.test(String(ev.data.key))))
+    // a new box knows nothing of what was sent before
+    void chrome.storage.local.set({ [LINK_KEY]: ev.data.key, linkSent: {}, linkFailed: false }).then(hello);
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending(sent);
   if (ev.data.type === MESSAGE_TYPE + '/refresh') {
     chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number; woken?: number }) => {

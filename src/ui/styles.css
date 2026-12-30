@@ -5159,6 +5159,9 @@ textarea.why-text {
   order: 3;
   color: var(--ok);
 }
+.go-screen {
+  color: var(--mut);
+}
 .go-state.error {
   color: var(--bad);
 }
@@ -10587,6 +10590,23 @@ body:has(.save-bar) .timer-pill {
 }
 
 /* Settings: the bookmark categories in ATPLQ */
+ul.together {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  max-width: 60ch;
+}
+.together li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+.together li > button {
+  margin-left: auto;
+}
 label.bm-auto {
   align-items: flex-start;
   margin-top: 12px;

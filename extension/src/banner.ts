@@ -41,6 +41,7 @@ export function note(title: string, text: string, tone: 'ok' | 'warn' = 'ok', de
   }
   document.body.append(box);
   setTimeout(() => box.remove(), 60_000);
+  return box;
 }
 
 /** After filling in the form: Start Test outlined (never clicked) and the note. */

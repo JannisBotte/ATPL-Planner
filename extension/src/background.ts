@@ -115,6 +115,13 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       .then((v) => reply({ set: v[PREPARED] }));
     return true;
   }
+  // prepared on another device, for the tab that asks (link.ts)
+  if (msg?.kind === 'prepared-put' && msg.set && typeof msg.set === 'object') {
+    area()
+      .set({ [PREPARED]: msg.set })
+      .then(() => reply({ ok: true }));
+    return true;
+  }
   if (msg?.kind === 'prepared-used') void area().remove(PREPARED);
   if (msg?.kind === 'new-test-url' && typeof msg.url === 'string' && ATPLQ_URL.test(msg.url))
     void chrome.storage.local.set({ [NEW_TEST_URL]: msg.url });

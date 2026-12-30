@@ -5,6 +5,7 @@
  */
 import { decodeSet } from '../../src/shared/prepareCode';
 import { MESSAGE_TYPE, type SyncPayload } from '../../src/shared/schema';
+import { LINK_FAILED, LINK_KEY } from './link';
 import { safariChrome, type GmApi } from './safariChrome';
 import { NEW_SITE } from './site';
 
@@ -59,7 +60,9 @@ async function offerResults() {
   let hidden = 0;
   const show = async () => {
     const [pending, old] = await Promise.all([GM.getValue('pending') as Promise<Record<string, SyncPayload> | undefined>, handed()]);
-    const n = idsIn(Object.values(pending ?? {})).filter((id) => !old.includes(id)).length;
+    // used together with your other devices, results go to the planner by themselves
+    const alone = !(await GM.getValue(LINK_KEY)) || !!(await GM.getValue(LINK_FAILED));
+    const n = !alone ? 0 : idsIn(Object.values(pending ?? {})).filter((id) => !old.includes(id)).length;
     document.getElementById('atpl-planner-results')?.remove();
     if (n <= hidden || !document.body) return;
     const box = document.createElement('div');
@@ -86,7 +89,7 @@ async function offerResults() {
     document.body.append(box);
   };
   api.storage.onChanged.addListener((c) => {
-    if ('pending' in c) void show();
+    if ('pending' in c || LINK_KEY in c || LINK_FAILED in c) void show();
   });
   await show();
 }

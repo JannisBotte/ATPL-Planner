@@ -111,6 +111,20 @@ export function mergeAttempts(a?: Attempt[], b?: Attempt[]): Attempt[] | undefin
   return [...m.values()].sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0)).slice(0, 200);
 }
 
+/** What was read later added to what still waits: newer figures win, tests are kept by id. */
+export function mergePayload(old: SyncPayload | undefined, p: SyncPayload): SyncPayload {
+  const newer = !old || old.capturedAt <= p.capturedAt ? p : old;
+  const rows = new Map((old?.stats ?? []).map((r) => [r.id, r]));
+  if (newer === p) for (const r of p.stats ?? []) rows.set(r.id, r);
+  return {
+    ...newer,
+    stats: [...rows.values()],
+    exams: p.exams ?? old?.exams,
+    timetable: p.timetable ?? old?.timetable,
+    attempts: mergeAttempts(old?.attempts, p.attempts),
+  };
+}
+
 /** The planner asks the extension to load a calendar link the browser would block (no CORS). */
 export const FETCH_TYPE = 'atpl-planner/fetch-calendar';
 export interface FetchRequest {

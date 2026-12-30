@@ -24,7 +24,7 @@ import { acceptSync, applySync, type Choice, type Proposal } from '../import/ext
 import { mergeDoubles } from '../import/doubles';
 import { importState } from '../import/jsonBackup';
 import { lessonKey } from '../import/lessonMatch';
-import { mergeAttempts, type SyncPayload } from '../shared/schema';
+import { mergePayload, type SyncPayload } from '../shared/schema';
 import { applyRows, correctionsFrom, type ImportRow, type ImportSource } from '../import/timetableImport';
 import { stampChanges } from '../sync/merge';
 
@@ -306,25 +306,7 @@ export const usePending = create<PendingStore>()(
   persist(
     (set) => ({
       payloads: {},
-      add: (p) =>
-        set((s) => {
-          const old = s.payloads[p.source];
-          const rows = new Map((old?.stats ?? []).map((r) => [r.id, r]));
-          if (!old || old.capturedAt <= p.capturedAt) for (const r of p.stats ?? []) rows.set(r.id, r);
-          const newer = !old || old.capturedAt <= p.capturedAt ? p : old;
-          return {
-            payloads: {
-              ...s.payloads,
-              [p.source]: {
-                ...newer,
-                stats: [...rows.values()],
-                exams: p.exams ?? old?.exams,
-                timetable: p.timetable ?? old?.timetable,
-                attempts: mergeAttempts(old?.attempts, p.attempts),
-              },
-            },
-          };
-        }),
+      add: (p) => set((s) => ({ payloads: { ...s.payloads, [p.source]: mergePayload(s.payloads[p.source], p) } })),
       clear: () => set({ payloads: {} }),
     }),
     {

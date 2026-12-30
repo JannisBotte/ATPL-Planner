@@ -35,17 +35,25 @@ export const useExtensionInfo = create<{
   safari?: boolean;
   /** When the extension last looked at each bank's open tab, new figures or not. */
   checked: Partial<Record<'atplq' | 'freetas', string>>;
-  set: (v: string, checked?: unknown, safari?: boolean) => void;
+  /** This device's key for using your devices together: whose, and which (src/link/). */
+  linked?: { uid: string; id: string };
+  set: (v: string, checked?: unknown, safari?: boolean, linked?: unknown) => void;
 }>()((set) => ({
   checked: {},
-  set: (version, checked, safari) => {
+  set: (version, checked, safari, linked) => {
     const c: Partial<Record<'atplq' | 'freetas', string>> = {};
     if (checked && typeof checked === 'object')
       for (const b of ['atplq', 'freetas'] as const) {
         const v = (checked as Record<string, unknown>)[b];
         if (typeof v === 'string' && !Number.isNaN(Date.parse(v))) c[b] = v;
       }
-    set({ version, checked: c, safari });
+    const l = linked as { uid?: unknown; id?: unknown } | null | undefined;
+    set({
+      version,
+      checked: c,
+      safari,
+      linked: typeof l?.uid === 'string' && typeof l.id === 'string' ? { uid: l.uid, id: l.id } : undefined,
+    });
   },
 }));
 

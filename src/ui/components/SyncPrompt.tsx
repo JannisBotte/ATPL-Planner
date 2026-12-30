@@ -112,7 +112,9 @@ function HomeScreenHint() {
   const user = useAccount((a) => a.user);
   // shown anew after each round
   const sync = useSyncStatus((x) => x.state);
-  if (!safari || standalone()) return null;
+  // devices used together: they are there already
+  const together = useStore((x) => x.settings.together);
+  if (!safari || together || standalone()) return null;
   return user === null ? (
     <span className="sm mut hs-hint">
       Planner on your Home Screen?{' '}
