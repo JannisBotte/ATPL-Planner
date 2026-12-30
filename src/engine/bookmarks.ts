@@ -27,8 +27,8 @@ export const BOOKMARK_CATEGORIES: BookmarkCategory[] = [
   {
     id: 'later',
     name: 'Review later',
-    set: 'You guessed, or do not understand it yet, even if the answer was right.',
-    again: 'At the end of the next review of the topic',
+    set: 'You guessed, or got a wrong one right again without being sure.',
+    again: 'At the start of the next review of the topic, until you know it on a second day',
     short: 'guessed',
     given: true,
   },
@@ -111,14 +111,21 @@ export function saveStep(settings: Settings, subject: SubjectCode): string[] {
   return xs.length ? [`Bookmark as you go: ${xs.map((b) => `${b.name} (${b.short})`).join(' · ')}`] : [];
 }
 
-/** The step at the end of a review: the guesses of its topics, and two or three to do again in subjects with calculations or charts. */
+/**
+ * The steps of a review: first the guesses of its topics, while nothing is fresh yet, and two or three to do again in
+ * subjects with calculations or charts. Then, in the test of the wrong answers: a question answered right leaves
+ * "Incorrectly answered" for good, so one that was not sure is saved for a second time.
+ */
 export function reviewStep(settings: Settings, subject: SubjectCode, topics: number): string[] {
   const later = names(settings, subject, ['later']);
   const again = names(settings, subject, ['calc', 'chart']);
   if (!later.length && !again.length) return [];
   const parts = [...later, ...(again.length ? [`two or three from ${listed(again)}`] : [])];
   const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
-  return [`Then · ${SAVED}: ${parts.join(', then ')}, in ${where} (if any). Sure now? Take it off`];
+  return [
+    `First · ${SAVED}: ${parts.join(', then ')}, in ${where} (if any). Right again? Take it off`,
+    ...later.map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
+  ];
 }
 
 /** The step on the evening before an exam: only what you kept for it. */
@@ -128,7 +135,18 @@ export function eveStep(settings: Settings): string[] {
 }
 
 /** A step about bookmarks, or about the flags from before them: saved plans keep their steps as they were written. */
-export const isMarkStep = (s: string) => /^(Flag|Bookmark) as you go|Question Bookmarks:|My markings:/.test(s);
+export const isMarkStep = (s: string) =>
+  /^(Flag|Bookmark) as you go|^Right this time, but not sure|Question Bookmarks:|My markings:/.test(s);
+
+/** The steps of a set with those about bookmarks in their place: "First" once ATPLQ is open, the next right after test 1, others at the end. */
+export function placeMarks(steps: string[], marks: string[]): string[] {
+  const first = marks.filter((m) => m.startsWith('First · '));
+  const rest = marks.filter((m) => !first.includes(m));
+  const open = steps[0]?.startsWith('Open ') ? 1 : 0;
+  const one = first.length ? steps.findIndex((s) => s.startsWith('Test 1 · ')) + 1 : 0;
+  const at = one || steps.length;
+  return [...steps.slice(0, open), ...first, ...steps.slice(open, at), ...rest, ...steps.slice(at)];
+}
 
 /** The step after a mock or last-100 set. */
 export function mockStep(settings: Settings, subject: SubjectCode): string[] {

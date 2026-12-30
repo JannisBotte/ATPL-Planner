@@ -78,7 +78,7 @@ Calendars often only name the subject. The planner then estimates the topic of e
 Save a question with the bookmark in ATPLQ right while you answer it. Wrong answers need none: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Bookmarks are for what ATPLQ cannot see. Each category answers one question: when do I need this again?\n\
 ### Set up once\n\
 Review later comes with ATPLQ. Create the others there as your own categories; under Settings → Bookmarks you copy each name with one tap. Rename them or leave some out: the steps of your sets follow. No time? Start with Trap and By heart.\n\
-- Review later: You guessed, or do not understand it yet, even if the answer was right. Again: at the end of the next review of the topic.\n\
+- Review later: You guessed, or got a wrong one right again without being sure. Again: at the start of the next review of the topic, until you know it on a second day.\n\
 - Calculation: The way to the answer took too long, or you lost it halfway. Again: in reviews: do two or three again on paper.\n\
 - Chart: You misread a graph, table, map or weather chart, or did not know where to start. Again: in reviews: do two or three again with the chart in hand.\n\
 - By heart: A limit, number, definition or formula you simply have to know. Again: after every mock and last-100 set.\n\
@@ -87,8 +87,14 @@ Review later comes with ATPLQ. Create the others there as your own categories; u
 - Last look: What still will not stick after a mock. At most 20 per subject. Again: the day before the exam, from your exam sheet.\n\
 ### While you learn\n\
 You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance, By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic.\n\
+### Safe is right on two days\n\
+Answer a wrong question right once and it leaves Incorrectly answered, even if you were lucky. So a question is only done when you get it right on a second day:\n\
+- Wrong: do nothing, ATPLQ keeps it.\n\
+- Right in the next review, but not quite sure: save it in Review later.\n\
+- The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
+- Still open after a mock: move it to Last look.\n\
 Keep it short\n\
-- Answered surely the next time? Take the bookmark off. By heart and Trap may stay until the exam.\n\
+- By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
 - Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still open.\n\
 \n\

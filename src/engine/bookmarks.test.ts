@@ -2,8 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import { SUBJECTS } from '../domain/syllabus';
 import type { Settings } from '../domain/types';
-import { BOOKMARK_CATEGORIES, bookmarkName, bookmarksFor, eveStep, isMarkStep, listed, mockStep, reviewStep, saveStep } from './bookmarks';
-import { LIGHT, markSteps } from './clickpath';
+import {
+  BOOKMARK_CATEGORIES,
+  bookmarkName,
+  bookmarksFor,
+  eveStep,
+  isMarkStep,
+  listed,
+  mockStep,
+  placeMarks,
+  reviewStep,
+  saveStep,
+} from './bookmarks';
+import { LIGHT, markSteps, stepsFor } from './clickpath';
 
 const st = defaultState().settings;
 
@@ -49,6 +60,21 @@ describe('bookmark categories', () => {
   it('say nothing when none is used', () => {
     const none: Settings = { ...st, bookmarks: Object.fromEntries(BOOKMARK_CATEGORIES.map((c) => [c.id, false])) };
     expect([...saveStep(none, '031'), ...reviewStep(none, '031', 1), ...mockStep(none, '031')]).toEqual([]);
+  });
+  it('start a review with the bookmarks and save the unsure ones before they drop out', () => {
+    const task = { bank: 'atplq', subject: '050', topics: ['050-01'], questions: 30, minutes: 40, reason: '', score: 0 } as const;
+    const steps = stepsFor({ ...task, topics: ['050-01'], mode: 'review' }, st, 10);
+    expect(steps[1]).toMatch(/^First · .*Review later.*Right again\? Take it off$/);
+    const one = steps.findIndex((s) => s.startsWith('Test 1 · '));
+    expect(steps[one + 1]).toMatch(/^Right this time, but not sure\? Bookmark it as Review later/);
+    expect(steps[one + 2]).toMatch(/^Test 2 · /);
+    const wrong = stepsFor({ ...task, topics: ['050-01'], mode: 'wrong' }, st);
+    expect(wrong[1]).toMatch(/^First · /);
+    expect(wrong.at(-1)).toMatch(/^Right this time/);
+    // without Review later nothing is saved
+    const off: Settings = { ...st, bookmarks: { later: false } };
+    expect(reviewStep(off, '050', 1)).toHaveLength(1);
+    expect(placeMarks(['a', 'b'], ['Afterwards · x'])).toEqual(['a', 'b', 'Afterwards · x']);
   });
   it('lists names', () => expect(listed(['A', 'B', 'C'])).toBe('A, B and C'));
 });
