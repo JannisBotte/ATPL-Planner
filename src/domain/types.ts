@@ -259,6 +259,8 @@ export interface Settings {
   ready?: Partial<Record<SubjectCode, ISODate>>;
   /** Set once the planner's Safari script ran on an iPad or iPhone: the Home Screen app, which cannot see it, then offers Prepare too. */
   safariScript?: boolean;
+  /** Your devices work together: a planner on one, ATPLQ on another (src/link/). Off unless true. */
+  together?: boolean;
   /** One-time questions on Today already answered (e.g. 'xmas-2026'), so they are not asked again. */
   asked?: string[];
 }

@@ -5,6 +5,7 @@
 import type { PreparedSet } from '../../src/shared/schema';
 import { fillNewTest, isNewTestPage, newTestLink, openNewTest } from './newTestForm';
 import { note, showResult } from './banner';
+import { startLink } from './link';
 import { inOpenTest } from './studyAnalytics';
 
 /** A prepared set is used once, within this time of asking. */
@@ -49,6 +50,13 @@ async function run() {
 
 if (window.top === window) {
   void run();
+  startLink({
+    state: () => (inTest() ? 'test' : 'ready'),
+    onSet: async (set) => {
+      await chrome.runtime.sendMessage({ kind: 'prepared-put', set }).catch(() => undefined);
+      await run();
+    },
+  });
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (sender.id !== chrome.runtime.id || msg?.kind !== 'prepare-now') return;
     // the background page learns that this tab still hears the extension, and whether a test is running in it

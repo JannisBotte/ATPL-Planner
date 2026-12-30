@@ -112,7 +112,7 @@ The tabs are for every day: Today, Calendar, Progress and History. Everything yo
 \n\
 ## 6. Browser extension\n\
 \n\
-The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next time you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension sends data nowhere except to this planner page.\n\
+The extension reads your progress in ATPLQ and FreeTAS while you are logged in there, and hands it to the planner the next time you open it in the same browser. You don’t type anything in. Your passwords never leave your browser, and the extension sends data nowhere except to your planner: on this page, or, with Second screen switched on, to your planner on another device by way of the planner’s own service.\n\
 It works in Chrome, Edge and Firefox on a computer. Browsers on iPad and iPhone can’t run it; there you enter results with Add a result and use sync to see what the laptop read.\n\
 Download the extension (.zip)\n\
 ### Install in Chrome or Edge\n\
@@ -145,6 +145,8 @@ Your data lives in the browser you use. To see the same plan on several devices,
 Everything comes over by itself: dates, exams, timetable, calendar link, results, today’s plan and every setting. Sync runs when you open the planner, a few seconds after each change, when you are back online and every 5 minutes. The dot on the round button at the top shows its state. If two devices change the same setting, the later change wins; results from all devices are kept.\n\
 ### Put the planner on your home screen\n\
 On the iPad or iPhone, open the planner in Safari, tap Share and then Add to Home Screen. It then opens like an app, full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use Install app in the browser’s menu.\n\
+### Two devices side by side\n\
+Study with the planner on one iPad and ATPLQ on the other, and swap them whenever you like. Switch on Settings → Second screen once, and open the planner once in Safari on each iPad where you use ATPLQ (in Chrome on a laptop), signed in to the same account. From then on Prepare goes to the device where ATPLQ is in front, and says which one. You tap Start Test there. A few seconds after the test the result waits in the planner to be checked. Both devices need internet, and both pages have to stay in front: iPads pause what is in the background.\n\
 ### ATPLQ on the iPad or iPhone\n\
 Safari can do what the extension does on a laptop, with the free app Userscripts. Set it up once per device under Settings → iPad & iPhone. Then Prepare in ATPLQ on a set opens New Test filled in, and you still tap Start Test yourself. After a test, ATPLQ shows new results: add to planner at the bottom: tap it, check them and add them. It works in Safari, not in the ATPLQ app.\n\
 The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap new results: add to planner in Safari once, wait until it says they are on your Home Screen, then open the planner there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in Safari, too.\n\

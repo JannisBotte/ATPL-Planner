@@ -22,7 +22,7 @@ const PREPARED = 'preparedSet';
 const NEW_TEST = 'https://app.atplquestions.com/test';
 const ATPLQ_URL = /^https:\/\/([a-z0-9-]+\.)*atplquestions\.com\/[\w\-/]*$/i;
 /** Values another tab may have changed while this one was in the background. */
-const SHARED = ['pending', 'checked', 'refresh', 'questionLadder'];
+const SHARED = ['pending', 'checked', 'refresh', 'questionLadder', 'linkKey'];
 
 export function safariChrome(gm: GmApi, version: string) {
   const changed: OnChanged[] = [];
@@ -52,6 +52,11 @@ export function safariChrome(gm: GmApi, version: string) {
       await gm.setValue(PREPARED, { ...msg.set, at: Date.now() });
       const url = await gm.getValue('newTestUrl');
       await gm.openInTab(typeof url === 'string' && ATPLQ_URL.test(url) ? url : NEW_TEST);
+      return { ok: true };
+    }
+    // prepared on another device (link.ts)
+    if (msg.kind === 'prepared-put' && msg.set) {
+      await gm.setValue(PREPARED, msg.set);
       return { ok: true };
     }
     if (msg.kind === 'prepared-get') return { set: (await gm.getValue(PREPARED)) ?? undefined };

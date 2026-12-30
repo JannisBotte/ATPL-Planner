@@ -1,8 +1,8 @@
 /**
  * The reminder service: a Cloudflare Worker (wrangler.jsonc) that looks every 5 minutes which devices are due
  * and sends them today's open sets. One Durable Object does the work and remembers what was sent, so each
- * message goes out once. Its web address answers only the planner's assistant (POST /ask, src/assistant/);
- * reminders are started by the timer alone.
+ * message goes out once. Its web address answers the planner's assistant (POST /ask, src/assistant/) and passes sets
+ * and results between a user's own devices (POST /link, src/link/); reminders are started by the timer alone.
  *
  * The free plan allows little computing time per run, so a run first reads the small reminder settings only,
  * loads a plan only when a device is due, and keeps its record after every message: a run that is cut off is
@@ -16,6 +16,9 @@ import { book, dayOf, settle, type Day } from '../assistant/budget';
 import { verifyIdToken } from '../assistant/idToken';
 import type { Ai } from '../assistant/models';
 import { handleAsk, type Booked } from '../assistant/service';
+import { Box, nobody } from '../link/box';
+import { handleLink } from '../link/service';
+import type { BankCall, PlannerCall } from '../link/protocol';
 import { unpackState } from '../sync/cloudData';
 import { accessToken, accessWith, emulatorAccess, parseServiceAccount, readPlanner, readPushSettings, type Access } from './firestore';
 import { parsePushFile } from './pushFile';
@@ -23,7 +26,7 @@ import { localTime, recentKeys } from './reminder';
 import { remind } from './run';
 
 interface Env {
-  REMINDERS: { getByName(name: string): Pick<Reminders, 'tick' | 'book' | 'settle'> };
+  REMINDERS: { getByName(name: string): Pick<Reminders, 'tick' | 'book' | 'settle' | 'planner' | 'bank'> };
   AI: Ai;
   FIREBASE_SERVICE_ACCOUNT?: string;
   FIRESTORE_EMULATOR_HOST?: string;
@@ -74,6 +77,15 @@ export class Reminders extends DurableObject<Env> {
     return { left: r.left, save: r.save, date: r.day.date };
   }
 
+  private live = nobody();
+  /** An account's box for its devices (src/link/), each in an object of its own. */
+  async planner(c: PlannerCall, made?: { id: string; hash: string }) {
+    return new Box(this.ctx.storage, this.live).planner(c, Date.now(), made);
+  }
+  async bank(c: BankCall, who: { id: string; hash: string }) {
+    return new Box(this.ctx.storage, this.live).bank(c, who, Date.now());
+  }
+
   async settle(date: string, estimate: number, real: number): Promise<void> {
     await this.ctx.storage.put('day', settle(dayOf(await this.ctx.storage.get<Day>('day'), new Date()), date, estimate, real));
   }
@@ -83,6 +95,15 @@ const PROJECT = 'atpl-planner';
 
 export default {
   fetch(req: Request, env: Env): Promise<Response> {
+    if (new URL(req.url).pathname === '/link') {
+      const box = (uid: string) => env.REMINDERS.getByName(`link:${uid}`);
+      return handleLink(req, {
+        verify: (token) => verifyIdToken(token, env.FIREBASE_PROJECT ?? PROJECT),
+        planner: (uid, c, made) => box(uid).planner(c, made),
+        bank: (uid, c, who) => box(uid).bank(c, who),
+        log: console.log,
+      });
+    }
     // a record of its own, apart from the reminders'
     const day = env.REMINDERS.getByName('assistant');
     return handleAsk(req, {
