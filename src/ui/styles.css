@@ -10639,6 +10639,36 @@ label.bm-auto input {
 .bm-list li.off > p {
   opacity: 0.6;
 }
+/* the way of a wrong question, in the guide: three steps in a row, below each other on a phone */
+.flag-way {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+  padding: 0;
+}
+.flag-way li {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border-top: 3px solid var(--warn);
+}
+.flag-way li b {
+  display: block;
+}
+.flag-way li:nth-child(2) {
+  border-color: var(--accent);
+}
+.flag-way li:nth-child(3) {
+  border-color: var(--go);
+}
+@media (max-width: 599px) {
+  .flag-way {
+    grid-template-columns: 1fr;
+  }
+}
 .bm-name {
   display: flex;
   align-items: center;

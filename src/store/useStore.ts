@@ -98,6 +98,7 @@ const pick = (s: Store): PlannerState => ({
   ...(s.historyFrom ? { historyFrom: s.historyFrom } : {}),
   ...(s.notes ? { notes: s.notes } : {}),
   ...(s.lessonTopics ? { lessonTopics: s.lessonTopics } : {}),
+  ...(s.openQuestions ? { openQuestions: s.openQuestions } : {}),
   ...(s.changed ? { changed: s.changed } : {}),
 });
 export const snapshot = pick;

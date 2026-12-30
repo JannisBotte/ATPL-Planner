@@ -6,7 +6,7 @@ import { examPct, isExamMode } from './mockResult';
 import { weakSubtopics } from './subtopicScores';
 import { holds } from './memory';
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
-import type { Bank, ISODate, Mode, PlannerState, ResultLog, SubjectCode } from '../domain/types';
+import type { Bank, ISODate, Mode, OpenQuestions, PlannerState, ResultLog, SubjectCode } from '../domain/types';
 import { freetasPoolTotal } from '../domain/freetasPts';
 
 /** How much of a set counts as new coverage: reviews start with wrong answers, so only part is unseen. */
@@ -49,6 +49,8 @@ export interface TopicModel {
   fresh?: { questions: number; pct: number };
   /** Factor on the gaps between reviews, from how long the topic stays with you (memory.ts); 1 when not set. */
   hold?: number;
+  /** Questions right only once since they were wrong, when there are enough of them (ATPLQ only). */
+  open?: OpenQuestions;
 }
 
 export interface Mock {
@@ -288,6 +290,8 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
         wrongOpen: 0,
         score: null,
       };
+      const open = bank === 'atplq' ? state.openQuestions?.[t.id] : undefined;
+      if (open) m.open = open;
       topics[t.id] = m;
     }
   const mocks: Record<string, Mock[]> = {};

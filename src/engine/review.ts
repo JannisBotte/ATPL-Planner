@@ -4,7 +4,8 @@
  * that came late (twice the gap or more) earns one step extra. Under the keep mark it goes back one
  * step, or starts again if set so. Practice long before a review is due changes the score but not
  * the step, so daily practice does not push a topic away too fast. Before an exam the gaps shrink
- * so every topic of the subject comes back in time. The gaps follow how long each topic stays with you (memory.ts). A practice without a result counts as passed.
+ * so every topic of the subject comes back in time. A topic with many questions right only once since they were wrong
+ * comes back earlier, after half its gap at the soonest (openQuestions.ts). The gaps follow how long each topic stays with you (memory.ts). A practice without a result counts as passed.
  */
 import { addDays, daysBetween } from '../domain/dates';
 import { reviewConfig, type ReviewConfig } from '../domain/defaults';
@@ -33,6 +34,8 @@ export interface DueReview {
   /** A lesson happened after the last practice: review the new material first. */
   afterLesson: ISODate | null;
   dueDate: ISODate;
+  /** So many questions were right only once so far, and brought it back earlier. */
+  open?: number;
 }
 
 /**
@@ -44,7 +47,7 @@ export function nextDue(
   lesson: ISODate | null,
   cfg: ReviewConfig = STANDARD,
   exam: ISODate | null = null,
-): { date: ISODate; step: number; afterLesson: ISODate | null } | null {
+): { date: ISODate; step: number; afterLesson: ISODate | null; open?: number } | null {
   if (lesson && (!m.lastPractice || lesson > m.lastPractice)) return { date: addDays(lesson, 1), step: 0, afterLesson: lesson };
   if (!m.lastPractice) return null;
   const step = stepOf(m, cfg);
@@ -53,7 +56,14 @@ export function nextDue(
     const left = daysBetween(m.lastPractice, exam);
     gap = Math.max(1, Math.min(gap, Math.floor(left / 2), left - 2));
   }
-  return { date: addDays(m.lastPractice, gap), step, afterLesson: null };
+  const date = addDays(m.lastPractice, gap);
+  // practised since they were counted (a test read without its answers): then nobody knows how they stand
+  if (m.open && m.open.last >= m.lastPractice && gap > 3) {
+    const half = addDays(m.lastPractice, Math.ceil(gap / 2));
+    const early = m.open.again > half ? m.open.again : half;
+    if (early < date) return { date: early, step, afterLesson: null, open: m.open.n };
+  }
+  return { date, step, afterLesson: null };
 }
 
 export function dueOn(
@@ -67,7 +77,14 @@ export function dueOn(
   if (!n || n.date > date) return null;
   // a lesson today is reviewed tomorrow, not today
   if (n.afterLesson && n.afterLesson >= date) return null;
-  return { topic: m.id, step: n.step, overdue: daysBetween(n.date, date), afterLesson: n.afterLesson, dueDate: n.date };
+  return {
+    topic: m.id,
+    step: n.step,
+    overdue: daysBetween(n.date, date),
+    afterLesson: n.afterLesson,
+    dueDate: n.date,
+    ...(n.open ? { open: n.open } : {}),
+  };
 }
 
 /** Questions for a review: the open wrong answers plus a few unseen, more after a weak score. */

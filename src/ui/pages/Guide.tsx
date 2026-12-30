@@ -211,8 +211,8 @@ export default function Guide() {
                 exam (“counts a lot in the LBA” on the set).
               </li>
               <li>
-                <b>Bookmarks in ATPLQ</b>, set while you answer, keep what the score does not show: guesses, formulas and traps. The steps
-                of a set say when to open them again. See{' '}
+                <b>Bookmarks in ATPLQ</b>, set while you answer, keep what the score does not show: your guesses. The steps of a set say
+                when to open them again. See{' '}
                 <a href="#bookmarks" onClick={(e) => jump(e, 'bookmarks')}>
                   Bookmarks in ATPLQ
                 </a>
@@ -326,65 +326,100 @@ export default function Guide() {
 
           <SetCard id="bookmarks" title="4. Bookmarks in ATPLQ">
             <p>
-              Save a question with the bookmark in ATPLQ <b>right while you answer it</b>. Wrong answers need none: ATPLQ remembers them,
-              and the planner sends you back through <i>Incorrectly answered</i>. Bookmarks are for what ATPLQ cannot see. Each category
-              answers one question: when do I need this again?
+              You mark only one thing yourself: a question you <b>guessed</b>. Everything else happens by itself.
             </p>
-            <h3>Set up once</h3>
-            <p>
-              <b>Review later</b> comes with ATPLQ. Create the others there as your own categories; under{' '}
-              <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link> you copy each name with one tap. Rename them or leave some out:
-              the steps of your sets follow. No time? Start with <b>Trap</b> and <b>By heart</b>.
-            </p>
-            <dl>
-              {BOOKMARK_CATEGORIES.map((c) => (
-                <Fragment key={c.id}>
-                  <dt>{c.name}</dt>
-                  <dd>
-                    {c.set} <b>Again:</b> {c.again.charAt(0).toLowerCase() + c.again.slice(1)}.
-                  </dd>
-                </Fragment>
-              ))}
+            <h3>What you do</h3>
+            <dl className="flag-do">
+              <dt>Right, and you knew it</dt>
+              <dd>Nothing.</dd>
+              <dt>Wrong</dt>
+              <dd>Nothing. Read the explanation; ATPLQ remembers it.</dd>
+              <dt>Right, but guessed or unsure</dt>
+              <dd>
+                Tap the bookmark and choose <b>Review later</b>.
+              </dd>
             </dl>
-            <h3>While you learn</h3>
-            <p>
-              You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance,
-              By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under{' '}
-              <b>Saved Tests › Question Bookmarks</b>, sorted by subject and topic.
-            </p>
-            <h3>Safe is right on two days</h3>
-            <p>
-              Answer a wrong question right once and it leaves <i>Incorrectly answered</i>, even if you were lucky. So a question is only
-              done when you get it right on a second day:
-            </p>
-            <ol>
-              <li>Wrong: do nothing, ATPLQ keeps it.</li>
+            <h3>What happens by itself</h3>
+            <ol className="flag-way" aria-label="The way of a wrong question">
               <li>
-                Right in the next review, but not quite sure: save it in <b>Review later</b>.
+                <b>Wrong</b> waits for the next review
               </li>
-              <li>The review after that starts with these. Right again: take it off. Wrong: it stays.</li>
               <li>
-                Still open after a mock: move it to <b>Last look</b>.
+                <b>Right once</b> goes into Review later
+              </li>
+              <li>
+                <b>Right on a second day</b> is safe and leaves it
               </li>
             </ol>
-            <p>
-              With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and
-              your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a
-              small note at the bottom right says after your answer what to do. Tick <b>Set Review later and Last look for me</b> under{' '}
-              <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets and removes these two bookmarks itself. After
-              three wrong answers a question needs three days. In an exam it only counts and says nothing.
-            </p>
-            <div className="tip">
-              <b>Keep it short</b>
+            <ul>
+              <li>
+                <b>A test with Incorrectly answered?</b> Every question you get right there goes into Review later, unless it is safe
+                already.
+              </li>
+              <li>
+                <b>Guesses</b> leave Review later once you get them right on another day.
+              </li>
+              <li>
+                <b>Wrong three times?</b> The question goes into Last look and is safe only after three days right. When several in one
+                subtopic do this, your next set there says what to read first.
+              </li>
+              <li>
+                <b>Many right only once?</b> The topic comes back earlier.
+              </li>
+              <li>
+                <b>In an exam</b> answers are only counted. Nothing is said or marked.
+              </li>
+            </ul>
+            <h3>When you see them again</h3>
+            <dl>
+              <dt>Every review</dt>
+              <dd>
+                The set starts with <b>Review later</b>. In ATPLQ: Saved Tests › Question Bookmarks.
+              </dd>
+              <dt>The evening before an exam</dt>
+              <dd>
+                You read <b>Last look</b>, nothing else.
+              </dd>
+            </dl>
+            <h3>Set up once</h3>
+            <ol>
+              <li>
+                In ATPLQ, create a bookmark category called <b>Last look</b>. Review later is there already.
+              </li>
+              <li>
+                Tick <b>Set Review later and Last look for me</b> under <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>. It
+                needs the extension, or on iPad and iPhone the Safari script.
+              </li>
+            </ol>
+            <details className="set-fine">
+              <summary>Extra categories, if you like</summary>
+              <p>
+                Skip these at first. If one helps you, create it in ATPLQ under the name in{' '}
+                <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>. Your sets name only those that fit the subject. You set and
+                remove them yourself.
+              </p>
+              <dl>
+                {BOOKMARK_CATEGORIES.filter((c) => c.extra).map((c) => (
+                  <Fragment key={c.id}>
+                    <dt>{c.name}</dt>
+                    <dd>
+                      {c.set} <b>Again:</b> {c.again.charAt(0).toLowerCase() + c.again.slice(1)}.
+                    </dd>
+                  </Fragment>
+                ))}
+              </dl>
+            </details>
+            <details className="set-fine">
+              <summary>Without the extension or script</summary>
+              <p>Then you do three things yourself:</p>
               <ul>
-                <li>By heart and Trap may stay until the exam; everything else goes once it is safe.</li>
-                <li>More than about one in ten questions of a topic? You are saving too much; keep only real gaps.</li>
                 <li>
-                  Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still
-                  open.
+                  A wrong question right again, but you were not sure: save it in Review later. It leaves Incorrectly answered at once.
                 </li>
+                <li>Right again from Review later on another day: take it off.</li>
+                <li>Wrong for the third time, or still open after a mock: save it in Last look.</li>
               </ul>
-            </div>
+            </details>
           </SetCard>
 
           <SetCard id="pages" title="5. What each page does">

@@ -12,6 +12,8 @@ import { desc, press, visible } from './newTestForm';
 export interface MarkResult {
   ok: boolean;
   log: string[];
+  /** Something was set or taken out; false when all was as wanted already. */
+  changed?: boolean;
 }
 
 export interface MarkEnv {
@@ -112,6 +114,7 @@ export async function setBookmarks(doc: Document, ops: MarkOp[], env: MarkEnv): 
   }
 
   let ok = true;
+  let changed = false;
   for (const op of ops) {
     const el = entry(doc, op.name);
     if (!el) {
@@ -136,9 +139,10 @@ export async function setBookmarks(doc: Document, ops: MarkOp[], env: MarkEnv): 
       return env.saves() > n || (e && ticked(e) === op.on);
     }, 2000);
     log.push(done ? 'confirmed' : 'not confirmed');
-    if (!done) ok = false;
+    if (done) changed = true;
+    else ok = false;
   }
   // leave the page as it was
   if (!wasOpen && menu() && env.same()) press(button);
-  return { ok, log };
+  return { ok, log, changed };
 }

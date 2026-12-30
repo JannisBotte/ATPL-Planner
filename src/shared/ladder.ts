@@ -78,6 +78,16 @@ export function addToLadder(
   return trim(out);
 }
 
+/**
+ * Questions of a test made of "Incorrectly answered": each was wrong before, also those from the time before the count
+ * began. They get one wrong answer of an unknown day (the first there is, test 0), the same on every device.
+ */
+export function knownWrong(ladder: Ladder, ids: string[], places: Record<string, string | undefined> = {}): Ladder {
+  const missing = ids.filter((id) => !ladder[id]);
+  if (!missing.length) return ladder;
+  return addToLadder(ladder, '0', new Date(START).toISOString().slice(0, 10), Object.fromEntries(missing.map((id) => [id, false])), places);
+}
+
 /** Two devices' counts together: every test once per question. The order does not matter. */
 export function mergeLadders(a: Ladder, b: Ladder): Ladder {
   const out = { ...a };

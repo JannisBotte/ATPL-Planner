@@ -28,9 +28,9 @@ export function usePlanner(): PlannerState {
   const s = useStore();
   return useMemo(() => {
     const had = shared;
-    const parts = ['updatedAt', 'settings', 'logs', 'exams', 'timetable', 'plans', 'subjectStatus', 'bankStats'] as const;
+    const parts = ['updatedAt', 'settings', 'logs', 'exams', 'timetable', 'plans', 'subjectStatus', 'bankStats', 'openQuestions'] as const;
     return had && parts.every((k) => had[k] === s[k]) ? had : (shared = snapshot(s));
-  }, [s.updatedAt, s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [s.updatedAt, s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats, s.openQuestions]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 const JOURNEYS = new WeakMap<PlannerState, { date: string; plan?: DayPlan; way: Journey }>();
@@ -55,7 +55,7 @@ const FORECASTS = new WeakMap<object, Map<string, Forecast>>();
  * from, so a change that touches none of them keeps it.
  */
 export function cachedForecast(s: PlannerState, from: string, days: number): Forecast {
-  const parts: object[] = [s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.bankStats ?? FORECASTS];
+  const parts: object[] = [s.settings, s.logs, s.exams, s.timetable, s.plans, s.subjectStatus, s.openQuestions ?? FORECASTS, s.bankStats ?? FORECASTS]; // prettier-ignore
   let map: WeakMap<object, unknown> = FORECASTS as WeakMap<object, unknown>;
   for (const p of parts.slice(0, -1)) {
     let next = map.get(p) as WeakMap<object, unknown> | undefined;

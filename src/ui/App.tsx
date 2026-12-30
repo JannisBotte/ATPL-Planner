@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useSyncExternalStore, type ReactNode, useState } from 'react';
 import { HashRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTopOfPage } from './hooks';
 import { useChoices, useFolds, useMark } from './motion';
@@ -6,6 +6,7 @@ import { readLadder, mergeLadders, sameLadder } from '../shared/ladder';
 import { MESSAGE_TYPE, QUESTIONS_TYPE, isSyncPayload, type QuestionsMessage, type SyncMessage } from '../shared/schema';
 import { useQuestions } from '../sync/questions';
 import { bookmarkName } from '../engine/bookmarks';
+import { openQuestions } from '../engine/openQuestions';
 import { followOtherTabs, usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
 import Icon from './components/Icon';
@@ -182,15 +183,24 @@ function useExtensionBridge() {
 function useLivePlan() {
   const updatedAt = useStore((s) => s.updatedAt);
   const refresh = useStore((s) => s.refreshToday);
+  const open = useStore((s) => s.openQuestions);
   useEffect(() => {
     const id = setTimeout(refresh, 250);
     return () => clearTimeout(id);
-  }, [updatedAt, refresh]);
+  }, [updatedAt, open, refresh]);
+  // the count per question, as far as the plan needs it: worked out here on each device, so no change to pass on
+  const ladder = useQuestions((s) => s.ladder);
+  const [now, setNow] = useState(today);
+  useEffect(() => {
+    const next = openQuestions(ladder, now);
+    if (JSON.stringify(next) !== JSON.stringify(useStore.getState().openQuestions ?? {})) useStore.setState({ openQuestions: next });
+  }, [ladder, now, open]);
   useEffect(() => {
     let day = today();
     const check = () => {
       if (document.visibilityState === 'hidden') return;
       day = today();
+      setNow(day);
       refresh();
     };
     const id = setInterval(() => today() !== day && check(), 60_000);

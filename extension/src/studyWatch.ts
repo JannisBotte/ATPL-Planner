@@ -5,9 +5,20 @@
  * left), reads it and closes it again, once per test.
  */
 import type { Attempt } from '../../src/shared/schema';
-import { addToLadder, adviceFor, MARK_NAMES, marksOf, readLadder, type Advice, type Ladder, type MarkNames } from '../../src/shared/ladder';
+import {
+  addToLadder,
+  adviceFor,
+  knownWrong,
+  MARK_NAMES,
+  marksOf,
+  readLadder,
+  type Advice,
+  type Ladder,
+  type MarkNames,
+} from '../../src/shared/ladder';
 import { savesBookmark, setBookmarks } from './autoMark';
 import { hideHint, showHint } from './hint';
+import { asksWrong, startsTest } from './newTestForm';
 import {
   analyticsPanel,
   foldedTopics,
@@ -111,6 +122,34 @@ const dayOf = (iso?: string) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
+const STARTS = 'startsWrong';
+const WRONG = 'wrongTests';
+/** From Start Test to the test on screen. */
+const START_MS = 2 * 60_000;
+
+/** On New Test: remembers whether the test you start is one of "Incorrectly answered". */
+export function watchStart() {
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!(e.target instanceof Element) || !startsTest(e.target)) return;
+      const wrong = asksWrong(document);
+      later(() => chrome.storage.local.set({ [STARTS]: wrong ? Date.now() : 0 }));
+    },
+    true,
+  );
+}
+const wrongTests = async () => ((await chrome.storage.local.get(WRONG))[WRONG] ?? []) as string[];
+/** The first test opened after that is the one. */
+function noteStarted(test: string) {
+  later(async () => {
+    const at = ((await chrome.storage.local.get(STARTS))[STARTS] ?? 0) as number;
+    if (!at) return;
+    await chrome.storage.local.set({ [STARTS]: 0 });
+    if (Date.now() - at < START_MS) await chrome.storage.local.set({ [WRONG]: [test, ...(await wrongTests())].slice(0, KEEP) });
+  });
+}
+
 /** Counts answers per question; `then` gets the state afterwards. */
 function count(
   test: string,
@@ -121,7 +160,10 @@ function count(
 ) {
   later(async () => {
     const codes = ((await chrome.storage.local.get(CODES))[CODES] ?? {}) as Record<string, string>;
-    const next = addToLadder(await storedLadder(), test, dayOf(at), answers, placesOf(q, codes));
+    const places = placesOf(q, codes);
+    const old = await storedLadder();
+    const known = (await wrongTests()).includes(test) ? knownWrong(old, Object.keys(answers), places) : old;
+    const next = addToLadder(known, test, dayOf(at), answers, places);
     await chrome.storage.local.set({ [LADDER]: next });
     then?.(next);
   });
@@ -133,13 +175,33 @@ let open: { id: string; exam: boolean | null; saved: Set<string> } | null = null
 /** Bookmarks the site saved since this page was opened. */
 let bookmarkSaves = 0;
 
+const MARKED = 'markedOn';
+/** The day a question got a bookmark on this device: what was guessed today is not known the same day. */
+const markedOn = async () => ((await chrome.storage.local.get(MARKED))[MARKED] ?? {}) as Record<string, string>;
+function noteMarked(qid: string) {
+  later(async () => {
+    const { [qid]: _, ...old } = await markedOn();
+    await chrome.storage.local.set({ [MARKED]: Object.fromEntries([...Object.entries(old), [qid, dayOf()]].slice(-500)) });
+  });
+}
+
+/** A guess you bookmarked is right again on another day: out of "Review later". Says something only when it was in there. */
+async function guessKnown(qid: string, later: string, here: () => boolean) {
+  if ((await markedOn())[qid] === dayOf() || !here()) return;
+  const r = await setBookmarks(document, [{ name: later, on: false }], { saves: () => bookmarkSaves, same: here, saved: true });
+  if (!r.ok || !r.changed) return;
+  const text = `No longer in ${later}.`;
+  if (here()) showHint({ tone: 'safe', title: 'Right again', text, ops: [], done: text });
+}
+
 /** Says what to do with the question just answered, or does it when you want that. */
-async function advise(l: Ladder, qid: string, test: string) {
+async function advise(l: Ladder, qid: string, test: string, right: boolean) {
   const here = () => open?.id === test && open.exam === false && lastQuestion?.qid === qid && studyIdOf(location.pathname) === test;
   if (!here()) return;
   const { names, auto } = await markConfig();
   const saved = open!.saved.has(qid);
   const a: Advice | null = adviceFor(marksOf(l[qid]), saved, names);
+  if (!l[qid] && right && saved && auto && names.later) return guessKnown(qid, names.later, here);
   if (!a || !here()) return;
   if (!auto || !a.ops.length) return showHint(a);
   const r = await setBookmarks(document, a.ops, { saves: () => bookmarkSaves, same: here, saved });
@@ -155,13 +217,17 @@ let lastQuestion: { qid: string; place: QuestionPlace; test: string } | null = n
 /** Data the site loaded: the subject tree, a test's questions, the answer just given, a test's report. */
 export function noteStudyData(url: string, data: unknown) {
   const path = url.toLowerCase();
-  if (savesBookmark(path) && !(data && typeof data === 'object' && 'success' in data && data.success === false)) bookmarkSaves++;
+  if (savesBookmark(path) && !(data && typeof data === 'object' && 'success' in data && data.success === false)) {
+    bookmarkSaves++;
+    if (lastQuestion) noteMarked(lastQuestion.qid);
+  }
   if (path.endsWith('/getuserdata')) {
     const codes = lessonCodes(data);
     if (codes) later(() => chrome.storage.local.set({ [CODES]: codes }));
   } else if (path.endsWith('/gettestdetail')) {
     const t = testQuestions(data);
     if (t) {
+      noteStarted(t.testId);
       open = { id: t.testId, exam: t.exam, saved: new Set(t.saved) };
       addAnswers({ id: t.testId, q: t.q });
     }
@@ -176,7 +242,7 @@ export function noteStudyData(url: string, data: unknown) {
     const q = lastQuestion;
     if (right == null || !q || q.test !== studyIdOf(location.pathname)) return;
     // counted before the answer is kept, so the first count of all does not find today's answer already there
-    count(q.test, undefined, { [q.qid]: right }, { [q.qid]: q.place }, (l) => void advise(l, q.qid, q.test));
+    count(q.test, undefined, { [q.qid]: right }, { [q.qid]: q.place }, (l) => void advise(l, q.qid, q.test, right));
     addAnswers({ id: q.test, answers: { [q.qid]: right } });
   } else if (path.endsWith('/getreportdetail')) {
     const r = reportAnswers(data);
