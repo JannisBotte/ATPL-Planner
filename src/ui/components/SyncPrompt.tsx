@@ -139,10 +139,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
           Close
         </button>
       </div>
-      <p className="sm mut">
-        Read by the extension. Tests from the bank’s history are added on the day and at the time you took them. Tick what you want to add.
-        Answers you leave out are not offered again; your figures in the bank are updated either way.
-      </p>
+      <p className="sm mut">Untick what you do not want: it is not offered again. Each test counts on the day you did it.</p>
 
       {proposal.baseline.map((b) => (
         <label key={b.bank} className="chk">
@@ -189,7 +186,7 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
                       <div className="sm mut">
                         {r.attempt ? `done ${r.date === today() ? '' : dayName(r.date) + ', '}${clock(r.at)}` : `read ${when(r.at)}`}
                       </div>
-                      {r.attempt && <PartsLine bank={r.bank} parts={r.attempt.parts} />}
+                      {r.attempt && <PartsLine parts={r.attempt.parts} />}
                       {r.big && <div className="sm bad">Many answers at once: tick it if you really did this many.</div>}
                     </td>
                     <td className="r">{r.answered}</td>
@@ -225,6 +222,10 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
         </div>
       )}
 
+      {proposal.rows.some((r) => r.bank === 'atplq' && r.attempt && !hasSubtopics(r.attempt.parts)) && (
+        <p className="sm mut">Scores per subtopic were not read for every test. You can add them later under History › Edit.</p>
+      )}
+
       {proposal.totals.length > 0 && totals.view}
 
       {proposal.exams.length > 0 && (
@@ -248,18 +249,20 @@ function Review({ proposal, onDone, onClose }: { proposal: Proposal; onDone: (c:
           {count ? `Add ${plural(count, 'answer')}` : 'Save'}
         </button>
         {proposal.rows.length > 0 && (
-          <button onClick={() => onDone({ ...choice(), rows: {}, exams: false, timetable: false })}>Don’t add any answers</button>
+          <button className="ghost" onClick={() => onDone({ ...choice(), rows: {}, exams: false, timetable: false })}>
+            Add none
+          </button>
         )}
       </div>
     </section>
   );
 }
 
+const hasSubtopics = (parts?: ResultPart[]) => !!parts?.some((p) => p.id.split('-').length === 3);
+
 /** A quiz's answers per subtopic (and what stayed on a topic), to check before it is added. */
-function PartsLine({ bank, parts }: { bank: Bank; parts?: ResultPart[] }) {
-  const subs = parts?.filter((p) => p.id.split('-').length === 3) ?? [];
-  if (!subs.length)
-    return bank === 'atplq' ? <div className="sm mut imp-parts">No subtopic scores read (add them later under History › Edit).</div> : null;
+function PartsLine({ parts }: { parts?: ResultPart[] }) {
+  if (!hasSubtopics(parts)) return null;
   return (
     <ul className="sm imp-parts" aria-label="Per subtopic">
       {parts!.map((p) => {
