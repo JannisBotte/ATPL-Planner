@@ -2,7 +2,7 @@ import { SUBJECT, examTime, subtopicById, topicById } from '../domain/syllabus';
 import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 import type { PreparedSet } from '../shared/schema';
-import { bookmarkName, eveStep, mockStep, reviewStep, saveStep } from './bookmarks';
+import { bookmarkName, eveStep, mockStep, placeMarks, reviewStep, saveStep } from './bookmarks';
 
 const topicLabel = (id: string) => {
   const t = topicById(id);
@@ -74,6 +74,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
   const filters = `Filters: ${[atplqCountriesOf(settings).join(', '), settings.atplqFilter].filter(Boolean).join(' + ')}`;
   const later = bookmarkName(settings, 'later');
   const marks = markSteps(task, settings);
+  const placed = (xs: string[]) => placeMarks(xs, marks);
   switch (task.mode) {
     case 'preview':
       return [
@@ -101,7 +102,7 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
         ...marks,
       ];
     case 'wrong':
-      return [open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`, ...marks];
+      return placed([open, where, filters, 'My progress: Incorrectly answered', `${task.questions} questions`]);
     case 'mixed':
       if (task.timed)
         return [
@@ -116,14 +117,13 @@ export function stepsFor(task: Omit<Task, 'steps' | 'id'>, settings: Settings, w
     case 'review':
     case 'afterLesson': {
       const w = Math.min(task.questions, wrongEstimate);
-      return [
+      return placed([
         open,
         where,
         filters,
         `Test 1 · My progress: Incorrectly answered, all of them${w ? ` (about ${w})` : ' (maybe none yet)'}`,
         secondTest('My progress: Previously unseen questions', task.questions, w),
-        ...marks,
-      ];
+      ]);
     }
     default:
       return [

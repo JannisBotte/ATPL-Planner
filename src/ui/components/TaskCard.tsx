@@ -14,7 +14,7 @@ import { replacedBy } from '../../engine/results';
 import TopicNotes from './TopicNotes';
 import Unfold from './Unfold';
 import { roundsOf } from '../../engine/rounds';
-import { isMarkStep } from '../../engine/bookmarks';
+import { isMarkStep, placeMarks } from '../../engine/bookmarks';
 import { markSteps, preparedSet, quickLine, secondTestSize, stepsAfter, twoTests } from '../../engine/clickpath';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
@@ -407,26 +407,24 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   // the bookmarks have a line of their own, with the names you use now
   const marks = markSteps(task, settings);
   const plain = task.steps.filter((x) => !isMarkStep(x));
-  const mark = marks[0] && (
+  const withLink = (x: string) => (
     <>
-      {marks[0]}{' '}
-      <Link to="/guide#bookmarks" className="mark-how">
-        How it works
-      </Link>
+      {x}{' '}
+      {x === marks.at(-1) && (
+        <Link to="/guide#bookmarks" className="mark-how">
+          How it works
+        </Link>
+      )}
     </>
   );
+  const shown = started && log && twoTests(task) ? stepsAfter(plain, task.questions, log.questions) : plain;
   const steps = (
     <ol className="steps">
-      {(started && log && twoTests(task) ? stepsAfter(plain, task.questions, log.questions) : plain).map((s, i) => (
+      {(folded ? shown : placeMarks(shown, marks)).map((s, i) => (
         <li key={i}>
-          <span>{s}</span>
+          <span>{marks.includes(s) ? withLink(s) : s}</span>
         </li>
       ))}
-      {mark && !folded && (
-        <li>
-          <span>{mark}</span>
-        </li>
-      )}
     </ol>
   );
   const why = (
@@ -515,7 +513,13 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             )}
             {folded ? (
               <>
-                {mark && <p className="sm mark-line">{mark}</p>}
+                {marks.length > 0 && (
+                  <div className="sm mark-line">
+                    {marks.map((x) => (
+                      <p key={x}>{withLink(x)}</p>
+                    ))}
+                  </div>
+                )}
                 <details className="why-fold steps-fold">
                   <summary>What it fills in, step by step</summary>
                   {steps}
