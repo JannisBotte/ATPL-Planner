@@ -470,6 +470,20 @@ describe('wrong answers by topic', () => {
     expect(top.set.steps.join(' ')).toMatch(/062-01/);
   });
 
+  it('leaves FreeTAS out once the last progress test is over, and subjects the LBA has asked', () => {
+    const s = base();
+    const exam = (kind: 'pt' | 'lba', date: string, subjects: ('050' | '061')[]) => ({ id: date, kind, name: kind, date, endDate: date, subjects, prepDays: 0 }); // prettier-ignore
+    s.exams = [exam('pt', '2027-01-06', ['061'])];
+    const ids = (d: string) => wrongTopics(s, d).map((x) => x.id);
+    expect(ids('2027-01-06')).toContain('033-01');
+    // lessons go on: another test may come
+    expect(ids('2027-01-07')).toContain('033-01');
+    s.exams = [...s.exams, exam('lba', '2027-01-08', ['050']), exam('lba', '2027-01-09', ['061'])];
+    expect(ids('2027-01-06')).toContain('033-01');
+    expect(ids('2027-01-07')).toEqual(['050-07', '061-02']);
+    expect(ids('2027-01-09')).toEqual(['061-02']);
+  });
+
   it('counts a wrong-answers set as fixing what it got right', () => {
     const s = base();
     s.logs.push(log('050-07', 100, 20, { date: '2027-01-05', mode: 'wrong', id: 'fix' }));

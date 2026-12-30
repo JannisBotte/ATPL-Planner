@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
-import { reviewConfig } from '../domain/defaults';
+import { defaultState, reviewConfig } from '../domain/defaults';
 import type { TopicModel } from './model';
-import { AFTER_LESSON_DAYS, dueOn, recentLesson, reviewSize } from './review';
+import { AFTER_LESSON_DAYS, dueOn, recentLesson, reviewsPaused, reviewSize } from './review';
 
 const D0 = '2027-01-04';
 
@@ -91,5 +91,16 @@ describe('reviewConfig', () => {
     expect(reviewConfig({ review: { preset: 'standard', keepMark: 40 } }).keepMark).toBe(60);
     expect(reviewConfig({ review: { preset: 'standard', afterMiss: 'restart' } }).afterMiss).toBe('restart');
     expect(reviewConfig({ review: { preset: 'standard', beforeExams: false } }).beforeExams).toBe(false);
+  });
+});
+
+describe('reviewsPaused', () => {
+  it('from the mock weeks on, when the plan holds mocks instead of reviews', () => {
+    const s = defaultState();
+    s.exams = [{ id: 'l', kind: 'lba', name: 'LBA', date: '2027-06-01', endDate: '2027-06-04', subjects: [], prepDays: 0 }];
+    expect(reviewsPaused(s, '2027-03-08')).toBe(false);
+    expect(reviewsPaused(s, '2027-05-25')).toBe(true);
+    expect(reviewsPaused(s, '2027-06-10')).toBe(true);
+    expect(reviewsPaused(defaultState(), '2027-05-25')).toBe(false);
   });
 });

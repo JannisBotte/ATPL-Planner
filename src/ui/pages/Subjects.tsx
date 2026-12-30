@@ -5,9 +5,9 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, topicById } from '../../domain
 import type { SubjectCode, SubjectStatus } from '../../domain/types';
 import { buildModel, coverageOf } from '../../engine/model';
 import { scoreTrend, TREND_DAYS, weakTopics } from '../../engine/insights';
-import { hadSoFar, hadSubs, onlyTaught, practice, subjectStatusOn, taughtTopics } from '../../engine/phases';
+import { hadSoFar, hadSubs, onlyTaught, practice, subjectStatusOn, taughtTopics, phaseOf } from '../../engine/phases';
 import { availableTopics } from '../../engine/planner';
-import { reviewForecast } from '../../engine/review';
+import { reviewForecast, reviewsPaused } from '../../engine/review';
 import { subtopicScores } from '../../engine/subtopicScores';
 import { useStore } from '../../store/useStore';
 import Hero from '../components/Hero';
@@ -103,6 +103,8 @@ export default function Subjects() {
     scrollWhenThere(`topic-${topic}`, 'center');
   };
   const weak = useMemo(() => weakTopics(s, 5, m, today()), [s, m]);
+  const paused = reviewsPaused(s, today());
+  const after = phaseOf(today(), s).phase === 'after';
   const coming = useMemo(() => reviewForecast(s, today(), 7), [s]);
   const [allComing, setAllComing] = useState(false);
   const seen = SUBJECTS.reduce((a, x) => a + m.subjects[x.code].seen, 0);
@@ -546,7 +548,18 @@ export default function Subjects() {
             )}
             <WrongCard />
           </div>
-          <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} onShow={show} />
+          {paused ? (
+            <section className="card" id="find-reviews">
+              <h2>Coming reviews</h2>
+              <p className="sm mut">
+                {after
+                  ? 'All exams are written: nothing to repeat.'
+                  : 'They pause in the mock weeks: mocks and your wrong answers take their place.'}
+              </p>
+            </section>
+          ) : (
+            <ComingReviews coming={coming} all={allComing} onAll={() => setAllComing(true)} onShow={show} />
+          )}
           <YourNotes onShow={show} />
         </>
       )}

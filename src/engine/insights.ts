@@ -20,6 +20,8 @@ import {
   notHadYet,
   progressTests,
   subjectStatusOn,
+  LESSONS_OVER,
+  phaseOf,
 } from './phases';
 import { availableTopics, forecast, minutesFor, minutesPerQuestion } from './planner';
 import type { PaceSet } from './pace';
@@ -637,17 +639,21 @@ export interface WrongTopic {
 
 /**
  * The topics with the most open wrong answers, in either bank, most first: the bank's own count where the
- * extension read one, else the planner's estimate from your scores.
+ * extension read one, else the planner's estimate from your scores. FreeTAS trains for the progress tests: its topics leave
+ * the list once the lessons and the last test are over, and a subject the LBA has asked leaves it for good.
  */
 export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: Partial<Record<Bank, Model>>): WrongTopic[] {
   const out: WrongTopic[] = [];
   const had = hadSoFar(state, date);
-  for (const bank of ['atplq', 'freetas'] as const) {
+  const written = writtenSubjects(state, date);
+  // while lessons go on, another test may still be entered
+  const ptsOver = LESSONS_OVER.includes(phaseOf(date, state).phase) && !state.exams.some((e) => e.kind === 'pt' && e.endDate >= date);
+  for (const bank of ptsOver ? (['atplq'] as const) : (['atplq', 'freetas'] as const)) {
     const m = models?.[bank] ?? buildModel(state, addDays(date, 1), bank);
     for (const t of Object.values(m.topics)) {
       const own = state.bankStats[bank]?.[t.id]?.wrongOpen;
       const wrong = Math.round(own ?? t.wrongOpen);
-      if (wrong < WRONG_MIN || had.closed.has(t.id)) continue;
+      if (wrong < WRONG_MIN || had.closed.has(t.id) || written.has(t.subject)) continue;
       const questions = Math.min(WRONG_SET_MAX, wrong);
       const task = {
         bank,
