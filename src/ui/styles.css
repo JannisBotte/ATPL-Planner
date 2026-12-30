@@ -1609,6 +1609,9 @@ button.link.del-result {
 .hist-all {
   justify-self: center;
 }
+.foot .link {
+  font-size: inherit;
+}
 .foot {
   max-width: 1200px;
   margin: -40px auto 0;
@@ -5594,6 +5597,43 @@ th span[data-tip] {
 .tour-icon .icon {
   width: 28px;
   height: 28px;
+}
+.news-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.news-head .tour-icon {
+  flex: none;
+}
+.news-head small {
+  color: var(--mut);
+  font-weight: 600;
+}
+.news-head h2 {
+  margin: 0;
+  font-size: 20px;
+  text-wrap: balance;
+}
+.news-do {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+.news-do h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.news-do ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  line-height: 1.45;
 }
 .tour-dots {
   display: flex;

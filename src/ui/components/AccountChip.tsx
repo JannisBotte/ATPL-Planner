@@ -7,6 +7,7 @@ import { syncNow, useSyncStatus } from '../../sync/autoSync';
 import { accountsAvailable } from '../../sync/firebaseConfig';
 import { shownName, signOutHere, useAccountRun } from '../account';
 import { ago } from '../time';
+import { openNews } from '../news';
 import { openSignIn, openTour } from '../welcome';
 import Icon from './Icon';
 import SyncBadge from './SyncBadge';
@@ -104,6 +105,9 @@ export default function AccountChip() {
           </Link>
           <button type="button" onClick={() => (close(), openTour())}>
             <Icon name="info" /> How the planner works
+          </button>
+          <button type="button" onClick={() => (close(), openNews())}>
+            <Icon name="bell" /> What’s new
           </button>
           <Link to="/guide" className="btn" onClick={close}>
             <Icon name="guide" /> Guide

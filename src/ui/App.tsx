@@ -16,6 +16,8 @@ import StreakChip from './components/StreakChip';
 import SyncBadge from './components/SyncBadge';
 import AccountChip from './components/AccountChip';
 import Welcome from './components/Welcome';
+import WhatsNew from './components/WhatsNew';
+import { openNews } from './news';
 import { accountsAvailable } from '../sync/firebaseConfig';
 import Logo from './components/Logo';
 import ThemeToggle from './components/ThemeToggle';
@@ -240,6 +242,10 @@ function Footer() {
     <footer className="foot">
       ATPL Planner {builtLabel(BUILD)}
       {ext && ` · ${safari ? 'Safari script' : 'extension'} ${ext}`}
+      {' · '}
+      <button type="button" className="link" onClick={openNews}>
+        What’s new
+      </button>
     </footer>
   );
 }
@@ -308,6 +314,7 @@ export default function App() {
       <GagScreen />
       <SyncPrompt />
       <Welcome />
+      <WhatsNew />
       <TopOfPage />
       <Suspense
         fallback={
