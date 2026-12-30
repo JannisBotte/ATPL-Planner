@@ -79,6 +79,13 @@ async function post(key: string, call: BankCall, last = false): Promise<{ status
   }
 }
 
+let tryNow = async () => {};
+/** Sends what waits here now; true once it is out. */
+export async function sendNow(): Promise<boolean> {
+  await tryNow();
+  return !(await chrome.storage.local.get(LINK_FAILED))[LINK_FAILED];
+}
+
 export function startLink(page: LinkPage) {
   let key: string | null = null;
   let counts = new Counts();
@@ -193,6 +200,11 @@ export function startLink(page: LinkPage) {
   }
   const failed = async (v: boolean) => {
     if (!!(await chrome.storage.local.get(LINK_FAILED))[LINK_FAILED] !== v) await chrome.storage.local.set({ [LINK_FAILED]: v });
+  };
+
+  tryNow = async () => {
+    while (running) await new Promise((r) => setTimeout(r, 100));
+    await round();
   };
 
   const use = (v: unknown) => {
