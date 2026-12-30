@@ -32,9 +32,11 @@ const toB64 = (b: Uint8Array) => {
 };
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
+export const zipText = async (text: string) => toB64(await pipe(new TextEncoder().encode(text), new CompressionStream('gzip')));
+export const unzipText = async (data: string) => new TextDecoder().decode(await pipe(fromB64(data), new DecompressionStream('gzip')));
+
 export async function packState(state: PlannerState, now = new Date()): Promise<CloudDoc> {
-  const gz = await pipe(new TextEncoder().encode(exportState(state)), new CompressionStream('gzip'));
-  const data = toB64(gz);
+  const data = await zipText(exportState(state));
   if (data.length > MAX_DATA) throw new Error('Your planner data is too large for the account. Export a backup and remove old results.');
   return { v: 1, data, updatedAt: state.updatedAt, writtenAt: now.toISOString() };
 }
@@ -43,6 +45,5 @@ export async function unpackState(doc: unknown): Promise<PlannerState | null> {
   if (!doc || typeof doc !== 'object') return null;
   const d = doc as Partial<CloudDoc>;
   if (d.v !== 1 || typeof d.data !== 'string') throw new Error('The account holds data from a newer planner: reload the page.');
-  const text = new TextDecoder().decode(await pipe(fromB64(d.data), new DecompressionStream('gzip')));
-  return importState(text);
+  return importState(await unzipText(d.data));
 }

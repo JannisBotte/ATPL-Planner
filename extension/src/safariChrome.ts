@@ -22,7 +22,7 @@ const PREPARED = 'preparedSet';
 const NEW_TEST = 'https://app.atplquestions.com/test';
 const ATPLQ_URL = /^https:\/\/([a-z0-9-]+\.)*atplquestions\.com\/[\w\-/]*$/i;
 /** Values another tab may have changed while this one was in the background. */
-const SHARED = ['pending', 'checked', 'refresh'];
+const SHARED = ['pending', 'checked', 'refresh', 'questionLadder'];
 
 export function safariChrome(gm: GmApi, version: string) {
   const changed: OnChanged[] = [];

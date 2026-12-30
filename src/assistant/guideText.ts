@@ -93,6 +93,7 @@ Answer a wrong question right once and it leaves Incorrectly answered, even if y
 - Right in the next review, but not quite sure: save it in Review later.\n\
 - The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
 - Still open after a mock: move it to Last look.\n\
+With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and your account keeps the count for all your devices (each one catches up when you open the planner in the same browser). In a study test a small note at the bottom right says after your answer what to do. Tick Set Review later and Last look for me under Settings → Bookmarks, and it sets and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and says nothing.\n\
 Keep it short\n\
 - By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\

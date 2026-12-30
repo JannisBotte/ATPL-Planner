@@ -367,6 +367,14 @@ export default function Guide() {
                 Still open after a mock: move it to <b>Last look</b>.
               </li>
             </ol>
+            <p>
+              With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and
+              your account keeps the count for all your devices (each one catches up when you open the planner in the same browser). In a
+              study test a small note at the bottom right says after your answer what to do. Tick{' '}
+              <b>Set Review later and Last look for me</b> under <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets
+              and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and
+              says nothing.
+            </p>
             <div className="tip">
               <b>Keep it short</b>
               <ul>

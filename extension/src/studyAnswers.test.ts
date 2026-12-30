@@ -34,7 +34,7 @@ describe('subtopics counted from the answers ATPLQ saves', () => {
           { id: 2, subLessonId: 2202 },
         ],
       }),
-    ).toEqual({ testId: '900', q: { '1': { third: 220201, sub: 2202 }, '2': { third: undefined, sub: 2202 } } });
+    ).toEqual({ testId: '900', q: { '1': { third: 220201, sub: 2202 }, '2': { third: undefined, sub: 2202 } }, exam: null, saved: [] });
     expect(loadedQuestion({ question: { id: 3, subLessonId: 2202, thirdSubLessonId: 220204 } })).toEqual({
       qid: '3',
       place: { third: 220204, sub: 2202 },
@@ -42,6 +42,20 @@ describe('subtopics counted from the answers ATPLQ saves', () => {
     expect(savedAnswer({ answer: true, hasAnswered: true, selectOption: 'B', trueOption: 'B', success: true })).toBe(true);
     expect(savedAnswer({ answer: false, hasAnswered: true, selectOption: 'A', trueOption: 'C', success: true })).toBe(false);
     expect(savedAnswer({ ok: true })).toBeNull();
+  });
+
+  it('knows an exam from a study test, and which questions have a bookmark', () => {
+    const t = (userTest: object) =>
+      testQuestions({
+        userTest: { id: 900, ...userTest },
+        questionList: [
+          { id: 1, bookmarkCategoryIds: [4] },
+          { id: 2, bookmarkCategoryIds: [] },
+        ],
+      });
+    expect(t({ isExam: false })).toMatchObject({ exam: false, saved: ['1'] });
+    expect(t({ isExam: true })?.exam).toBe(true);
+    expect(t({ isExam: false, isSecureExam: true })?.exam).toBe(true);
   });
 
   it('takes every answered question from the report, not the unanswered ones', () => {

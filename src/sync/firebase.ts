@@ -8,6 +8,7 @@ import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import type { CloudDoc } from './cloudData';
 import type { CloudStore } from './accountSync';
+import type { QuestionsDoc, QuestionsStore } from './questions';
 import { FIREBASE_CONFIG, FIREBASE_EMULATOR } from './firebaseConfig';
 
 interface Fb {
@@ -153,6 +154,28 @@ export async function pushStore(): Promise<{
   };
 }
 
+/** How well each question sits (questions.ts), beside the planner data. */
+export async function questionsStore(): Promise<QuestionsStore> {
+  const { auth, db, f } = await fb();
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not signed in.');
+  const ref = f.doc(db, 'users', user.uid, 'data', 'questions');
+  return {
+    read: async () => {
+      const s = await f.getDoc(ref);
+      return s.exists() ? (s.data() as QuestionsDoc) : null;
+    },
+    write: (doc, seen) =>
+      f.runTransaction(db, async (t) => {
+        const now = await t.get(ref);
+        if ((now.exists() ? (now.data() as QuestionsDoc).writtenAt : undefined) !== seen) return false;
+        t.set(ref, doc);
+        return true;
+      }),
+    remove: () => f.deleteDoc(ref),
+  };
+}
+
 /** Deletes the planner data in the account, then the account itself. */
 export async function deleteAccount() {
   const { a, auth } = await fb();
@@ -160,6 +183,7 @@ export async function deleteAccount() {
   if (!user) throw new Error('Not signed in.');
   await (await cloudStore()).remove();
   await (await pushStore()).remove();
+  await (await questionsStore()).remove();
   await a.deleteUser(user);
 }
 
