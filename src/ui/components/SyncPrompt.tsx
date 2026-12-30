@@ -7,6 +7,7 @@ import type { Bank, ResultPart } from '../../domain/types';
 import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
 import { snapshot, useStore, usePending } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import { passedOn, useSyncStatus } from '../../sync/autoSync';
 import { useAccount } from '../../sync/accountSession';
 import { standalone } from '../push';
 import { useExtensionInfo } from '../version';
@@ -109,6 +110,8 @@ export default function SyncPrompt() {
 function HomeScreenHint() {
   const safari = useExtensionInfo((x) => x.safari);
   const user = useAccount((a) => a.user);
+  // shown anew after each round
+  const sync = useSyncStatus((x) => x.state);
   if (!safari || standalone()) return null;
   return user === null ? (
     <span className="sm mut hs-hint">
@@ -119,7 +122,13 @@ function HomeScreenHint() {
       too, and they also show up there.
     </span>
   ) : (
-    <span className="sm mut hs-hint">Review them here, or in the planner on your Home Screen.</span>
+    <span className="sm mut hs-hint" role="status">
+      {passedOn()
+        ? 'Also on your Home Screen now: switch to the planner there, or review them here.'
+        : sync === 'offline' || sync === 'error'
+          ? 'Could not reach your account: they show up on your Home Screen later.'
+          : 'Passing them on to your Home Screen… stay here a moment.'}
+    </span>
   );
 }
 

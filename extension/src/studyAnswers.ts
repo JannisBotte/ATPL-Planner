@@ -10,6 +10,7 @@
  *
  * Only ids and right or wrong are kept: no question text, no names. Pure: the glue is in studyWatch.ts.
  */
+import { isoOf } from './atplqTests';
 import { idFromCode } from './parse';
 import type { StudyBreakdown } from './studyAnalytics';
 
@@ -54,14 +55,22 @@ export function lessonCodes(data: unknown): Record<string, string> | null {
 
 const placeOf = (q: Record<string, unknown>): QuestionPlace => ({ third: num(q.thirdSubLessonId), sub: num(q.subLessonId) });
 
-/** A test's questions and where they belong, from `gettestdetail`. */
-export function testQuestions(data: unknown): { testId: string; q: Record<string, QuestionPlace> } | null {
+/** A test's questions and where they belong, from `gettestdetail`; whether it is an exam, and which have a bookmark. */
+export function testQuestions(
+  data: unknown,
+): { testId: string; q: Record<string, QuestionPlace>; exam: boolean | null; saved: string[] } | null {
   if (!isObj(data) || !isObj(data.userTest) || !Array.isArray(data.questionList)) return null;
   const testId = key(data.userTest.id);
   if (!testId) return null;
   const q: Record<string, QuestionPlace> = {};
-  for (const x of data.questionList) if (isObj(x) && key(x.id)) q[key(x.id)!] = placeOf(x);
-  return { testId, q };
+  const saved: string[] = [];
+  for (const x of data.questionList) {
+    if (!isObj(x) || !key(x.id)) continue;
+    q[key(x.id)!] = placeOf(x);
+    if (Array.isArray(x.bookmarkCategoryIds) && x.bookmarkCategoryIds.length) saved.push(key(x.id)!);
+  }
+  const { isExam, isSecureExam } = data.userTest;
+  return { testId, q, exam: isExam === true || isSecureExam === true ? true : isExam === false ? false : null, saved };
 }
 
 /** The question just loaded, from `getquestion`. */
@@ -86,7 +95,7 @@ export function savedAnswer(data: unknown): boolean | null {
 /** Every answered question of a finished test, right or wrong, from `getreportdetail`. */
 export function reportAnswers(
   data: unknown,
-): { testId: string; answers: Record<string, boolean>; q: Record<string, QuestionPlace> } | null {
+): { testId: string; answers: Record<string, boolean>; q: Record<string, QuestionPlace>; at?: string } | null {
   if (!isObj(data) || !isObj(data.test) || !Array.isArray(data.questionList)) return null;
   const testId = key(data.test.id);
   if (!testId) return null;
@@ -99,7 +108,7 @@ export function reportAnswers(
     const p = placeOf(x);
     if (p.third || p.sub) q[key(x.id)!] = p;
   }
-  return { testId, answers, q };
+  return { testId, answers, q, at: isoOf(data.test.endDate) ?? isoOf(data.test.startDate) };
 }
 
 /** Two reads of the same test together: the later one wins per question, places fill in. */

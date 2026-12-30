@@ -78,7 +78,7 @@ Calendars often only name the subject. The planner then estimates the topic of e
 Save a question with the bookmark in ATPLQ right while you answer it. Wrong answers need none: ATPLQ remembers them, and the planner sends you back through Incorrectly answered. Bookmarks are for what ATPLQ cannot see. Each category answers one question: when do I need this again?\n\
 ### Set up once\n\
 Review later comes with ATPLQ. Create the others there as your own categories; under Settings → Bookmarks you copy each name with one tap. Rename them or leave some out: the steps of your sets follow. No time? Start with Trap and By heart.\n\
-- Review later: You guessed, or do not understand it yet, even if the answer was right. Again: at the end of the next review of the topic.\n\
+- Review later: You guessed, or got a wrong one right again without being sure. Again: at the start of the next review of the topic, until you know it on a second day.\n\
 - Calculation: The way to the answer took too long, or you lost it halfway. Again: in reviews: do two or three again on paper.\n\
 - Chart: You misread a graph, table, map or weather chart, or did not know where to start. Again: in reviews: do two or three again with the chart in hand.\n\
 - By heart: A limit, number, definition or formula you simply have to know. Again: after every mock and last-100 set.\n\
@@ -87,8 +87,15 @@ Review later comes with ATPLQ. Create the others there as your own categories; u
 - Last look: What still will not stick after a mock. At most 20 per subject. Again: the day before the exam, from your exam sheet.\n\
 ### While you learn\n\
 You never choose from all seven. Each set names the three or four that fit its subject: Calculation and Chart in Performance, By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under Saved Tests › Question Bookmarks, sorted by subject and topic.\n\
+### Safe is right on two days\n\
+Answer a wrong question right once and it leaves Incorrectly answered, even if you were lucky. So a question is only done when you get it right on a second day:\n\
+- Wrong: do nothing, ATPLQ keeps it.\n\
+- Right in the next review, but not quite sure: save it in Review later.\n\
+- The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
+- Still open after a mock: move it to Last look.\n\
+With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a small note at the bottom right says after your answer what to do. Tick Set Review later and Last look for me under Settings → Bookmarks, and it sets and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and says nothing.\n\
 Keep it short\n\
-- Answered surely the next time? Take the bookmark off. By heart and Trap may stay until the exam.\n\
+- By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
 - Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still open.\n\
 \n\
@@ -140,7 +147,7 @@ Everything comes over by itself: dates, exams, timetable, calendar link, results
 On the iPad or iPhone, open the planner in Safari, tap Share and then Add to Home Screen. It then opens like an app, full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use Install app in the browser’s menu.\n\
 ### ATPLQ on the iPad or iPhone\n\
 Safari can do what the extension does on a laptop, with the free app Userscripts. Set it up once per device under Settings → iPad & iPhone. Then Prepare in ATPLQ on a set opens New Test filled in, and you still tap Start Test yourself. After a test, ATPLQ shows new results: add to planner at the bottom: tap it, check them and add them. It works in Safari, not in the ATPLQ app.\n\
-The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap new results: add to planner in Safari once, then open the planner on your Home Screen. The tests wait there to be checked. For this, sign in to the same account in Safari, too.\n\
+The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap new results: add to planner in Safari once, wait until it says they are on your Home Screen, then open the planner there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in Safari, too.\n\
 ### Without a network\n\
 Once you have opened the planner on a device, it also opens and works there without a network, on a plane or with poor school Wi-Fi. A small Offline sign shows in the bar. Everything you save stays on the device; sync with your other devices catches up as soon as you are online again.\n\
 ### Enter results on the iPad or iPhone\n\

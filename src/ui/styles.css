@@ -6341,6 +6341,12 @@ a.panel-part {
   border-left: 3px solid var(--line);
   max-width: 75ch;
 }
+.mark-line p {
+  margin: 0;
+}
+.mark-line p + p {
+  margin-top: 6px;
+}
 @media (min-width: 1080px) {
   .today-side .week .week-figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10581,6 +10587,17 @@ body:has(.save-bar) .timer-pill {
 }
 
 /* Settings: the bookmark categories in ATPLQ */
+label.bm-auto {
+  align-items: flex-start;
+  margin-top: 12px;
+  max-width: 75ch;
+}
+label.bm-auto input {
+  margin-top: 4px;
+}
+.bm-auto span > span {
+  display: block;
+}
 .bm-list {
   list-style: none;
   margin: 12px 0 0;

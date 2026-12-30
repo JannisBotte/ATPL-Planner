@@ -58,6 +58,19 @@ export interface SyncPayload {
   attempts?: Attempt[];
 }
 
+/**
+ * How well each question sits (src/shared/ladder.ts), both ways: the extension hands over what it counted, the planner
+ * what the account knows from other devices, with your names for the bookmark categories and whether to set them for you.
+ */
+export const QUESTIONS_TYPE = 'atpl-planner/questions';
+export interface QuestionsMessage {
+  type: typeof QUESTIONS_TYPE;
+  from: 'extension' | 'planner';
+  questions: Record<string, string>;
+  names?: { later: string | null; last: string | null };
+  auto?: boolean;
+}
+
 export interface SyncMessage {
   type: typeof MESSAGE_TYPE;
   payloads: SyncPayload[];

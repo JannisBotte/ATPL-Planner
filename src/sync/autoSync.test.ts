@@ -6,6 +6,7 @@ import type { SyncPayload } from '../shared/schema';
 import { planDay } from '../engine/planner';
 import { packState, type CloudDoc } from './cloudData';
 import type { InboxDoc } from './inbox';
+import type { QuestionsDoc } from './questions';
 
 // a browser's storage and window, as far as the store and the sync use them
 const kept = new Map<string, string>();
@@ -18,8 +19,16 @@ vi.stubGlobal('window', { localStorage, addEventListener: () => {}, removeEventL
 
 let doc: CloudDoc | null = null;
 let box: InboxDoc | null = null;
+let questions: QuestionsDoc | null = null;
 vi.mock('./firebase', () => ({
   accountError: String,
+  questionsStore: async () => ({
+    read: async () => questions,
+    write: async (d: QuestionsDoc) => {
+      questions = d;
+      return true;
+    },
+  }),
   cloudStore: async () => ({
     read: async () => doc,
     write: async (d: CloudDoc) => {
@@ -117,5 +126,50 @@ describe('results from Safari for the planner on the Home Screen', () => {
     pending.getState().clear();
     await sync.syncNow();
     expect(box).toBeNull();
+  });
+
+  it('sends counts per question that come in while a round runs, and what waits when you switch away', async () => {
+    const { useQuestions } = await import('./questions');
+    const { addToLadder } = await import('../shared/ladder');
+    const { usePending: pending } = await import('../store/useStore');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const heard: Record<string, () => void> = {};
+    const page = {
+      visibilityState: 'visible',
+      addEventListener: (k: string, f: () => void) => (heard[k] = f),
+      removeEventListener: () => {},
+    };
+    vi.stubGlobal('document', page);
+    try {
+      doc = await packState(mine());
+      box = questions = null;
+      store.getState().reset();
+      store.getState().updateSettings({ safariScript: true });
+      account.saveAccount({ uid: 'u' });
+      const stop = sync.startAutoSync();
+      // the first round reads an empty account; the script hands over its counts just after
+      await vi.waitFor(() => expect(sync.useSyncStatus.getState().state).toBe('ok'));
+      await sync.syncNow();
+      useQuestions.getState().set(addToLadder({}, '901', t, { '1': false }));
+      pending.getState().add({ ...read, attempts: [{ ...read.attempts![0], id: 'q9' }] });
+      expect(questions).toBeNull();
+      expect(sync.passedOn()).toBe(false);
+      // off to the planner on the Home Screen before the half second is over
+      page.visibilityState = 'hidden';
+      heard.visibilitychange();
+      await sync.syncNow();
+      expect(questions).not.toBeNull();
+      expect(sync.passedOn()).toBe(true);
+      // and by itself when you stay
+      useQuestions.getState().set(addToLadder({}, '902', t, { '2': false }));
+      const before = questions;
+      await vi.advanceTimersByTimeAsync(600);
+      await sync.syncNow();
+      expect(questions).not.toBe(before);
+      stop();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
 });

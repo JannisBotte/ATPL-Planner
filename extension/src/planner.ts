@@ -1,8 +1,19 @@
 /**
  * Runs on the planner page: hands the pending payloads to the page and clears them once the page confirms.
  */
-import { FETCH_TYPE, MESSAGE_TYPE, PREPARE_TYPE, type FetchRequest, type PrepareRequest, type SyncMessage } from '../../src/shared/schema';
+import { mergeLadders, readLadder, sameLadder } from '../../src/shared/ladder';
+import {
+  FETCH_TYPE,
+  MESSAGE_TYPE,
+  PREPARE_TYPE,
+  QUESTIONS_TYPE,
+  type FetchRequest,
+  type QuestionsMessage,
+  type PrepareRequest,
+  type SyncMessage,
+} from '../../src/shared/schema';
 import type { Bank } from '../../src/domain/types';
+import { storedLadder } from './studyWatch';
 import { clearPending, getPending, lastChecked } from './storage';
 
 /** Built as the Safari user script (extension/safari.mjs), not as the extension. */
@@ -21,6 +32,26 @@ async function send() {
   window.postMessage(msg, location.origin);
 }
 
+/** Hands over how well each question sits; the planner keeps it in the account and answers with what other devices know. */
+async function sendQuestions() {
+  const msg: QuestionsMessage = { type: QUESTIONS_TYPE, from: 'extension', questions: await storedLadder() };
+  window.postMessage(msg, location.origin);
+}
+
+/** Takes in what the planner knows: writes only what is new, so the two do not answer each other for ever. */
+async function takeQuestions(m: QuestionsMessage) {
+  if (m.names)
+    await chrome.storage.local.set({
+      markConfig: {
+        names: { later: m.names.later?.slice(0, 60) ?? null, last: m.names.last?.slice(0, 60) ?? null },
+        auto: m.auto === true,
+      },
+    });
+  const mine = await storedLadder();
+  const all = mergeLadders(mine, readLadder(m.questions));
+  if (!sameLadder(mine, all)) await chrome.storage.local.set({ questionLadder: all });
+}
+
 /** Tells the page which version of the extension runs (so it can ask for an update) and when each bank was last looked at. */
 const hello = async () =>
   window.postMessage(
@@ -33,7 +64,9 @@ window.addEventListener('message', (ev) => {
   if (ev.data.type === MESSAGE_TYPE + '/ready') {
     void hello();
     void send();
+    void sendQuestions();
   }
+  if (ev.data.type === QUESTIONS_TYPE && ev.data.from === 'planner') void takeQuestions(ev.data as QuestionsMessage);
   if (ev.data.type === MESSAGE_TYPE + '/ack') void clearPending(sent);
   if (ev.data.type === MESSAGE_TYPE + '/refresh') {
     chrome.runtime.sendMessage({ kind: 'refresh-banks' }, (r?: { tabs?: number; woken?: number }) => {
@@ -69,7 +102,9 @@ window.addEventListener('message', (ev) => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes.pending) void send();
   if (area === 'local' && changes.checked) void hello();
+  if (area === 'local' && changes.questionLadder) void sendQuestions();
 });
 // the page may have loaded before this script
 void hello();
 void send();
+void sendQuestions();

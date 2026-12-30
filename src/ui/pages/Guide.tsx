@@ -352,10 +352,32 @@ export default function Guide() {
               By heart in Air Law; Ask fits everywhere. When it is time to open one, the set says so. You find them in ATPLQ under{' '}
               <b>Saved Tests › Question Bookmarks</b>, sorted by subject and topic.
             </p>
+            <h3>Safe is right on two days</h3>
+            <p>
+              Answer a wrong question right once and it leaves <i>Incorrectly answered</i>, even if you were lucky. So a question is only
+              done when you get it right on a second day:
+            </p>
+            <ol>
+              <li>Wrong: do nothing, ATPLQ keeps it.</li>
+              <li>
+                Right in the next review, but not quite sure: save it in <b>Review later</b>.
+              </li>
+              <li>The review after that starts with these. Right again: take it off. Wrong: it stays.</li>
+              <li>
+                Still open after a mock: move it to <b>Last look</b>.
+              </li>
+            </ol>
+            <p>
+              With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and
+              your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a
+              small note at the bottom right says after your answer what to do. Tick <b>Set Review later and Last look for me</b> under{' '}
+              <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets and removes these two bookmarks itself. After
+              three wrong answers a question needs three days. In an exam it only counts and says nothing.
+            </p>
             <div className="tip">
               <b>Keep it short</b>
               <ul>
-                <li>Answered surely the next time? Take the bookmark off. By heart and Trap may stay until the exam.</li>
+                <li>By heart and Trap may stay until the exam; everything else goes once it is safe.</li>
                 <li>More than about one in ten questions of a topic? You are saving too much; keep only real gaps.</li>
                 <li>
                   Used flags until now? Leave them. Before the exam, go once through your red ones (My markings) and bookmark what is still
@@ -561,8 +583,9 @@ export default function Guide() {
             <p>
               The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window
               opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap{' '}
-              <b>new results: add to planner</b> in Safari once, then open the planner on your Home Screen. The tests wait there to be
-              checked. For this, sign in to the same account in Safari, too.
+              <b>new results: add to planner</b> in Safari once, wait until it says they are on your Home Screen, then open the planner
+              there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in
+              Safari, too.
             </p>
             <h3>Without a network</h3>
             <p>

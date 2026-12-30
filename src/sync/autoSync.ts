@@ -10,6 +10,7 @@ import { accountRound, dataOwner, loadAccount, saveAccount, setDataOwner } from 
 import { loadGistConfig, saveGistConfig, SyncError, syncRound } from './gistSync';
 import { inboxRound, keyOf, loadSeen, saveSeen } from './inbox';
 import { mergeStates } from './merge';
+import { questionsRound, useQuestions } from './questions';
 
 /** Sync is on: an account is signed in on this device, or a gist is connected. */
 export const syncOn = () => !!loadAccount() || !!loadGistConfig();
@@ -70,7 +71,7 @@ async function round() {
   const acc = loadAccount();
   if (acc) {
     try {
-      const { cloudStore, inboxStore } = await import('./firebase');
+      const { cloudStore, inboxStore, questionsStore } = await import('./firebase');
       // another account used this browser last: its data is not taken into this one
       const owner = dataOwner();
       const adopt = !acc.syncedAt && !!owner && owner !== acc.uid;
@@ -92,6 +93,11 @@ async function round() {
           (p) => usePending.getState().add(p),
         ).then(saveSeen, () => {});
       }
+      // the planner data is safe already: without this, the counts just wait for the next round
+      await questionsStore()
+        .then((q) => questionsRound(q, adopt))
+        .catch(() => {});
+      if (loadAccount()?.uid !== acc.uid) return;
       pulled ||= !!r.state;
       pushed ||= r.pushed;
       // the account holds everything now: GitHub gist sync, from before accounts, ends on this device
@@ -127,6 +133,9 @@ async function round() {
   }
 }
 
+/** The results waiting here are in the account: the planner on the Home Screen can show them. */
+export const passedOn = () => keyOf(usePending.getState().payloads) === loadSeen()?.key;
+
 /** Results to check go through the account: only with the Safari script is there a planner that cannot see them itself. */
 const passesOn = () => !!loadAccount() && !!useStore.getState().settings.safariScript;
 
@@ -136,26 +145,26 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 export function startAutoSync(): () => void {
   const soon = (ms = AFTER_CHANGE_MS) => {
     clearTimeout(timer);
-    timer = setTimeout(() => void syncNow(), ms);
+    timer = setTimeout(() => {
+      timer = undefined;
+      void syncNow();
+    }, ms);
   };
   // coming back to the planner: a round, unless one just ran
   const fresh = () => {
     const at = useSyncStatus.getState().at;
-    return !!at && Date.now() - Date.parse(at) < 20_000;
+    return !!at && Date.now() - Date.parse(at) < 5_000;
   };
   const onShow = () => {
     if (document.visibilityState === 'visible') {
       if (!fresh()) void syncNow();
     }
     // leaving the page: send what is still waiting
-    else if (timer && (syncedUpdatedAt() !== useStore.getState().updatedAt || unsent())) {
+    else if (timer) {
       clearTimeout(timer);
+      timer = undefined;
       void syncNow();
     }
-  };
-  const unsent = () => {
-    const key = keyOf(usePending.getState().payloads);
-    return passesOn() && !!key && key !== loadSeen()?.key;
   };
   const onOnline = () => void syncNow();
   const onFocus = () => !fresh() && void syncNow();
@@ -169,6 +178,8 @@ export function startAutoSync(): () => void {
   const unsubPending = usePending.subscribe((s, prev) => {
     if (s.payloads !== prev.payloads && passesOn()) soon(500);
   });
+  // answers counted on this device: the others hear of it, also when they come in while a round runs
+  const unsubQuestions = useQuestions.subscribe(() => syncOn() && soon(500));
   const every = setInterval(() => document.visibilityState === 'visible' && void syncNow(), EVERY_MS);
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('online', onOnline);
@@ -177,6 +188,7 @@ export function startAutoSync(): () => void {
   return () => {
     unsub();
     unsubPending();
+    unsubQuestions();
     clearInterval(every);
     clearTimeout(timer);
     document.removeEventListener('visibilitychange', onShow);
