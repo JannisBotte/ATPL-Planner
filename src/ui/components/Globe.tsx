@@ -785,10 +785,13 @@ export default function Globe({ way, level, onChoose }: Props) {
         );
         const wide = stamp.wide;
         const x = Math.max(wide / 2 + 6, Math.min(w - wide / 2 - 6, d.x));
-        const y = d.y + 18;
+        // the ends of today's flight: on the side the line does not leave to
+        const leg = ahead.find((l) => l.from === d.a || l.to === d.a);
+        const down = leg && at(vecOf(leg.from === d.a ? leg.to : leg.from)).y > d.y + 24 ? -20 : 18;
+        const y = d.y + down;
         if (taken.some((t) => Math.abs(t.x - x) < (t.w + wide) / 2 + 12 && Math.abs(t.y - y) < 21)) continue;
         taken.push({ x, y, w: wide });
-        put(d.a.code, vecOf(d.a), x - wide / 2 - d.x, 18, stamp);
+        put(d.a.code, vecOf(d.a), x - wide / 2 - d.x, down, stamp);
       }
 
       // countries and seas, where there is room between the airports
@@ -798,12 +801,12 @@ export default function Globe({ way, level, onChoose }: Props) {
           const p = at(x.v);
           if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
           const stamp = x.water
-            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(176,212,250,.7)', 'rgba(6,24,54,.3)', '0.06em')
+            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(190,221,252,.85)', 'rgba(6,24,54,.45)', '0.06em')
             : nameOf(
                 x.name.toUpperCase(),
                 `600 ${x.rank <= 2 ? 12 : 11}px Inter, system-ui, sans-serif`,
-                'rgba(255,255,255,.62)',
-                'rgba(6,18,40,.35)',
+                'rgba(255,255,255,.82)',
+                'rgba(6,18,40,.6)',
                 '0.16em',
               );
           const wide = stamp.wide;
@@ -1657,7 +1660,7 @@ export default function Globe({ way, level, onChoose }: Props) {
         <p className="gl-dim gl-by">
           {plain
             ? 'This browser cannot show the Earth itself, only the flights.'
-            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Not for navigation.'}{' '}
+            : 'Day and night as they are right now. Pictures: NASA; © ESA WorldCover 2021, contains modified Copernicus Sentinel data. Heights: Terrain Tiles (Mapzen) from USGS, NOAA, Copernicus EU-DEM and others. Not for navigation.'}{' '}
           Aircraft:{' '}
           <a href={MODELS} target="_blank" rel="noreferrer">
             models of the FlightGear project

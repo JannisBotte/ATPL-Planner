@@ -2,11 +2,19 @@
 
 Loaded only when the globe is opened. Public domain unless said otherwise:
 
-- `day.webp`: the whole world. Colours of NASA's Blue Marble, relief, rivers and land cover of Natural Earth II, coasts
-  and lakes of Natural Earth 1:10m, towns a little lighter.
+- `day.webp`: the whole world. The land is a satellite picture (ESA WorldCover, see `near/`), its brightness led by NASA's
+  Blue Marble, with light and shade worked out from heights; the sea is coloured by its depth. Ice too bright to be measured is painted white,
+  coasts out at sea are Natural Earth's 1:10m. Heights and depths: Terrain Tiles on AWS (Mapzen, format terrarium), from SRTM and
+  GMTED2010 (U.S. Geological Survey), ETOPO1 (U.S. National Oceanic and Atmospheric Administration), EU-DEM (produced using Copernicus data and
+  information funded by the European Union), ArcticDEM (created from DigitalGlobe, Inc., imagery and funded under National Science Foundation
+  awards 1043681, 1559691 and 1542736), and the national models of Australia (© Commonwealth of Australia, Geoscience Australia, 2017),
+  Austria (© offene Daten Österreichs, Digitales Geländemodell), Canada (contains information licensed under the Open Government
+  Licence - Canada), Mexico (INEGI, Continental relief, 2016), New Zealand (Copyright 2011 Crown copyright (c) Land Information New Zealand and
+  the New Zealand Government), Norway (© Kartverket) and the United Kingdom (© Environment Agency copyright and/or database right 2015).
 - `tiles/`: the same picture at 16384 x 8192, cut into 16 x 8 pieces of 1024 pixels, numbered row by row from the north
-  west. Pieces of open sea are left out. The globe loads the ones in view once you come closer.
-- `near/`: satellite pictures for closer views, 1024 pixels each: `a/` a 64 x 32 grid of the world (about 600 m a pixel;
+  west. The globe loads the ones in view once you come closer.
+- `near/`: satellite pictures for closer views, 1024 pixels each: `m/` a 32 x 16 grid of the picture above at
+  32768 x 16384 (1.2 km a pixel, wherever there is land), `a/` a 64 x 32 grid of the world (about 600 m a pixel;
   nearly all land north of 34° S up to 56° N in the Americas and Asia, Europe, and around the airports elsewhere), `b/` the surroundings of each airport (0.65 degrees, about 70 m), `c/` the airport
   itself (11 to 17 m). From the ESA WorldCover Sentinel-2 composite of 2021, **CC-BY 4.0**: © ESA WorldCover project 2021 /
   Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Changed: colours matched to

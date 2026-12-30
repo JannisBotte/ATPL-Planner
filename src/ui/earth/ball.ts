@@ -15,12 +15,13 @@ const MID = Array.from({ length: COLS * ROWS }, (_, k) =>
 );
 
 /**
- * Still closer: satellite pictures, each 1024 pixels wide. `a` pieces of a 64 x 32 grid, about 600 m a pixel; `b` the
+ * Still closer: satellite pictures, each 1024 pixels wide. `m` pieces of a 32 x 16 grid, 1.2 km a pixel, all land there
+ * is; `a` pieces of a 64 x 32 grid, about 600 m; `b` the
  * surroundings of an airport, about 70 m; `c` the airport itself, 11 to 17 m, so its runways can be seen.
  */
 const CLOSER = import.meta.glob<string>('./near/*/*.webp', { eager: true, query: '?url', import: 'default' });
 export interface Near {
-  level: 'a' | 'b' | 'c';
+  level: 'm' | 'a' | 'b' | 'c';
   url: string;
   /** North and west edge, height and width in degrees. */
   n: number;
@@ -31,16 +32,22 @@ export interface Near {
   /** Where nothing joins on: its edge fades out (west, east, north, south). */
   fade: [number, number, number, number];
 }
-const GRID = 360 / 64;
+/** The coarse ones first. */
+const ORDER = { m: 0, a: 1, b: 2, c: 3 };
 /** Height of the surroundings of an airport in degrees. */
 const AROUND = 0.65;
 export const NEAR: Near[] = Object.entries(CLOSER).map(([path, url]) => {
   const [, level, name] = /(\w)\/(\w+)\.webp$/.exec(path)! as unknown as [string, Near['level'], string];
-  let [n, w, high, wide] = [0, 0, GRID, GRID];
+  const grid = 360 / (level === 'm' ? 32 : 64);
+  let [n, w, high, wide] = [0, 0, grid, grid];
   let fade: Near['fade'] = [1, 1, 1, 1];
-  if (level === 'a') {
+  if (level === 'm') {
+    // cut from the same picture as what lies under it: no edge to hide
+    [n, w] = [90 - Math.floor(+name / 32) * grid, (+name % 32) * grid - 180];
+    fade = [0, 0, 0, 0];
+  } else if (level === 'a') {
     const [row, col] = [Math.floor(+name / 64), +name % 64];
-    [n, w] = [90 - row * GRID, col * GRID - 180];
+    [n, w] = [90 - row * grid, col * grid - 180];
     const none = (r: number, c: number) => (CLOSER[`./near/a/${r * 64 + ((c + 64) % 64)}.webp`] ? 0 : 1);
     fade = [none(row, col - 1), none(row, col + 1), none(row - 1, col), none(row + 1, col)];
   } else {
@@ -57,11 +64,13 @@ export function deepest({ lat, lon }: Spot): number {
     Math.abs(lat - p.n + p.high / 2) < (p.high / 2) * by &&
     Math.abs(((((lon - p.w - p.wide / 2 + 180) % 360) + 360) % 360) - 180) < (p.wide / 2) * by;
   let best = 14;
-  for (const p of NEAR) if (inside(p, p.level === 'a' ? 1 : 0.95)) best = Math.max(best, { a: 45, b: 260, c: 1000 }[p.level]);
+  for (const p of NEAR)
+    if (inside(p, p.level < 'b' || p.level === 'm' ? 1 : 0.95)) best = Math.max(best, { m: 24, a: 45, b: 260, c: 1000 }[p.level]);
   return best;
 }
-/** From this radius of the ball in pixels on, the next pieces are sharper than what is there. */
-const FROM = { a: 5200, b: 20000, c: 130000 };
+/** From this radius of the ball in pixels on, the next pieces are sharper than what is there; on a finer screen later. */
+const FROM = { m: 2300, a: 4800, b: 15000, c: 100000 };
+const fineness = () => Math.max(1, Math.min(3, window.devicePixelRatio || 1) * 0.7);
 
 const VERTEX = `#version 300 es
 in vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
@@ -91,7 +100,7 @@ void main() {
   // the air around the ball: a fine bright line and a soft glow, a little stronger where the light comes from
   float lit = smoothstep(-1.2, 1.2, dot(vec2(-.45, .7), q));
   float out1 = max(d - 1., 0.);
-  float halo = exp(-out1 * 70.) * (.35 + .4 * lit) + exp(-out1 * 11.) * (.10 + .22 * lit);
+  float halo = exp(-out1 * 60.) * (.42 + .45 * lit) + exp(-out1 * 14.) * (.10 + .26 * lit);
   if (inside == 0.) {
     vec3 dir = normalize(right * (gl_FragCoord.x - mid.x) + up * (gl_FragCoord.y - mid.y) - front * dpr * 900.);
     vec3 s = stars(dir) * (1. - halo);
@@ -130,27 +139,23 @@ void main() {
   }
   float city = textureGrad(lights, vec2(u, v), dx, dy).r;
   float far = 1. - low;
-  // the sea: one calm blue, lighter over the shallows, instead of every ridge on its floor; snow is bluish, but bright
-  float water = smoothstep(.0, .10, land.b - max(land.r, land.g * .82)) * (1. - smoothstep(.5, .68, land.r));
-  // seen blurred, so the coasts get a soft light seam and the ridges go
-  vec2 wide = vec2(max(length(dx), .0035), 0.);
-  vec3 around = textureGrad(day, vec2(u, v), wide, wide.yx * 2.).rgb;
-  float deep = smoothstep(.06, .40, dot(around, vec3(.25, .45, .3)));
-  vec3 sea = mix(vec3(.040, .165, .340), vec3(.130, .400, .590), deep);
-  // the land: lighter in the shadows, its colours a little closer together
-  vec3 soft = pow(land, vec3(.80));
-  soft = mix(vec3(dot(soft, vec3(.3, .59, .11))), soft, 1.08) * vec3(.99, 1., .95);
-  vec3 ground = mix(land, mix(soft, sea, water), .88 * far);
+  float water = smoothstep(.08, .22, land.b - land.r) * (1. - smoothstep(.6, .8, land.r));
   // the light comes from over your left shoulder, so the ball is round and no part of it is lost in the dark
   float shape = max(dot(vec3(q, z), normalize(vec3(-.42, .52, .85))), 0.);
-  vec3 c = ground * mix(.56 + .52 * shape, 1.05, max(low, close * .7));
-  c += far * (1. - close) * water * pow(shape, 26.) * vec3(.10, .13, .16);
-  // where it is night now: a blue veil and the lights of the towns
-  float night = 1. - smoothstep(-.20, .16, dot(n, sun));
-  vec3 veil = c * mix(vec3(.52, .62, .80), vec3(.64, .70, .84), low) + vec3(.004, .010, .030);
-  c = mix(c, veil + pow(city, 1.25) * vec3(1., .80, .50) * glow * 1.1, night);
+  vec3 c = clamp(mix(vec3(dot(land, vec3(.3, .59, .11))), land, 1. + .14 * far), 0., 1.);
+  c *= mix(.58 + .62 * shape, 1.03, max(low, close * .75));
+  // the sun on the sea: a wide soft sheen with a small bright middle
+  c += far * (1. - close * .8) * water * (pow(shape, 14.) * vec3(.05, .09, .13) + pow(shape, 90.) * vec3(.13, .14, .13));
+  // where it is night now: a blue veil and the lights of the towns, with a warm seam where the sun rises and sets
+  float high = dot(n, sun);
+  float night = 1. - smoothstep(-.18, .12, high);
+  c *= mix(vec3(1.), vec3(1.10, .97, .86), far * exp(-pow((high - .05) * 11., 2.)) * .8);
+  vec3 veil = c * mix(vec3(.46, .55, .76), vec3(.60, .66, .82), max(low, close * .5)) + vec3(.004, .010, .030);
+  c = mix(c, veil + pow(city, 1.15) * vec3(1., .78, .46) * glow * 1.15, night);
   c = mix(vec3(.05, .15, .31) * (.5 + .6 * shape), c, ready);
-  c = mix(c, air * (.55 + .45 * lit), pow(1. - z, 3.2) * .60 * (1. - .6 * close));
+  // looking through more and more air towards the edge
+  float haze = pow(1. - z, 2.4);
+  c = mix(c, vec3(.34, .60, .98) * (.50 + .55 * lit), haze * .72 * (1. - .6 * close));
   color = vec4(mix(air * halo, c, inside), mix(halo, 1., inside));
 }`;
 
@@ -167,7 +172,7 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
   if (!gl) return null;
   const phone = Math.min(window.screen.width, window.screen.height) < 700;
   const slots = phone ? 12 : 24;
-  const places = phone ? 14 : 22;
+  const places = phone ? 16 : 26;
   const program = gl.createProgram();
   for (const [kind, source] of [
     [gl.VERTEX_SHADER, VERTEX],
@@ -312,7 +317,7 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
   const place = new Int32Array(COLS * ROWS);
   /** The pieces in view, the middle first, once the whole picture is no longer sharp enough. */
   const choose = (r: number, view: ReturnType<typeof viewOf>) => {
-    if (!ready || r < 700) return (sharp.wanted = near.wanted = []);
+    if (!ready || r < 520) return (sharp.wanted = near.wanted = []);
     const [w, h] = [canvas.width / 2 / r, canvas.height / 2 / r];
     // a piece reaches about 16 degrees from its middle
     const reach = 0.28;
@@ -321,16 +326,20 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       .sort((a, b) => b.z - a.z)
       .slice(0, slots)
       .map((t) => t.k);
-    // the coarse satellite pictures first, then the finer ones; a piece out of the picture is not fetched
+    // the coarse satellite pictures first, then the finer ones; a piece out of the picture is not fetched. Where finer
+    // ones come, only the middle ones of the coarser, so there is room for all
+    const at = r / fineness();
+    const left = { m: at > FROM.a ? 6 : places, a: at > FROM.b ? 6 : places, b: places, c: places };
     near.wanted =
-      r < FROM.a
+      at < FROM.m
         ? []
         : NEAR.map((p, k) => ({ p, k, ...look(p.mid, view) }))
             .filter(({ p, x, y, seen }) => {
               const [half, side] = [(p.high * Math.PI) / 360, ((p.wide * Math.PI) / 360) * Math.hypot(p.mid[0], p.mid[1]) * 1.06];
-              return seen && r > FROM[p.level] && Math.abs(x) < w + side && Math.abs(y) < h + half;
+              return seen && at > FROM[p.level] && Math.abs(x) < w + side && Math.abs(y) < h + half;
             })
-            .sort((a, b) => (a.p.level < b.p.level ? -1 : a.p.level > b.p.level ? 1 : Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)))
+            .sort((a, b) => ORDER[a.p.level] - ORDER[b.p.level] || Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+            .filter(({ p }) => left[p.level]-- > 0)
             .slice(0, places)
             .map((t) => t.k);
     near.fetch();
@@ -358,11 +367,12 @@ export function makeBall(canvas: HTMLCanvasElement, onReady: () => void): Ball |
       const since = (x: { since: number } | null) => (x ? Math.min(1, (now - x.since) / 350) : 0);
       gl.uniform1fv(where.shown, sharp.held.map(since));
       // what is there of the satellite pictures, coarse ones first
+      const at = r / fineness();
       const there = near.held
         .map((x, slot) => ({ x, slot }))
-        .filter(({ x }) => x && r > FROM[NEAR[x.k].level] * 0.8)
-        .map(({ x, slot }) => ({ p: NEAR[x!.k], slot, on: since(x) * Math.min(1, (r / FROM[NEAR[x!.k].level] - 0.8) * 5) }))
-        .sort((a, b) => (a.p.level < b.p.level ? -1 : a.p.level > b.p.level ? 1 : 0));
+        .filter(({ x }) => x && at > FROM[NEAR[x.k].level] * 0.8)
+        .map(({ x, slot }) => ({ p: NEAR[x!.k], slot, on: since(x) * Math.min(1, (at / FROM[NEAR[x!.k].level] - 0.8) * 5) }))
+        .sort((a, b) => ORDER[a.p.level] - ORDER[b.p.level]);
       gl.uniform1i(where.many, there.length);
       if (there.length) {
         const turn = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
