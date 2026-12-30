@@ -71,12 +71,25 @@ export async function deploy(dir, key, site = key.project_id) {
   const need = await post(`${name}:populateFiles`, { files: Object.fromEntries(files.map((f) => [f.path, f.hash])) }, 'Listing the files');
   const wanted = new Set(need.uploadRequiredHashes ?? []);
   const missing = files.filter((f) => wanted.delete(f.hash));
-  for (const f of missing)
-    await ask(
-      `${need.uploadUrl}/${f.hash}`,
-      { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: f.body },
-      `Uploading ${f.path}`,
-    );
+  // several at once, and a second and third try each: new pictures can be a thousand files
+  const send = async (f) => {
+    for (let left = 2; ; left--)
+      try {
+        return await ask(
+          `${need.uploadUrl}/${f.hash}`,
+          { method: 'POST', headers: { ...headers, 'Content-Type': 'application/octet-stream' }, body: f.body },
+          `Uploading ${f.path}`,
+        );
+      } catch (e) {
+        if (!left) throw e;
+      }
+  };
+  const queue = [...missing];
+  await Promise.all(
+    Array.from({ length: 10 }, async () => {
+      for (let f = queue.shift(); f; f = queue.shift()) await send(f);
+    }),
+  );
   await ask(
     `${API}/${name}?update_mask=status`,
     { method: 'PATCH', headers, body: JSON.stringify({ status: 'FINALIZED' }) },
