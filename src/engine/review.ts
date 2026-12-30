@@ -12,7 +12,7 @@ import { PASS_MARK, SUBJECT, SUBJECTS } from '../domain/syllabus';
 import type { ISODate, PlannerState } from '../domain/types';
 import { climb, gapFor } from './memory';
 import { buildModel, type TopicModel } from './model';
-import { nextExamFor, notHadYet, taughtTopics } from './phases';
+import { nextExamFor, notHadYet, taughtTopics, phaseOf } from './phases';
 
 const STANDARD = reviewConfig({});
 
@@ -90,6 +90,10 @@ export interface ComingReview {
   lastPct: number | null;
   afterLesson: boolean;
 }
+
+/** In the mock weeks and on exam days no reviews are planned: mocks and your wrong answers take their place. */
+export const reviewsPaused = (state: PlannerState, date: ISODate): boolean =>
+  ['mock', 'eve', 'lba', 'after'].includes(phaseOf(date, state).phase);
 
 /**
  * Reviews coming in the next days if nothing else is practised: due topics per day (overdue ones count on
