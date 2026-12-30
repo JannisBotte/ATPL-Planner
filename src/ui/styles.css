@@ -1426,6 +1426,10 @@ a.entry-main {
   align-items: center;
   flex-wrap: wrap;
 }
+.hs-hint {
+  display: block;
+  margin-top: 2px;
+}
 .syncbar .callout .icon {
   margin-top: 0;
 }

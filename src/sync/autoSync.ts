@@ -5,9 +5,10 @@
  */
 import { create } from 'zustand';
 import type { PlannerState } from '../domain/types';
-import { snapshot, useStore } from '../store/useStore';
+import { snapshot, usePending, useStore } from '../store/useStore';
 import { accountRound, dataOwner, loadAccount, saveAccount, setDataOwner } from './accountSync';
 import { loadGistConfig, saveGistConfig, SyncError, syncRound } from './gistSync';
+import { inboxRound, keyOf, loadSeen, saveSeen } from './inbox';
 import { mergeStates } from './merge';
 import { questionsRound, useQuestions } from './questions';
 
@@ -70,7 +71,7 @@ async function round() {
   const acc = loadAccount();
   if (acc) {
     try {
-      const { cloudStore, questionsStore } = await import('./firebase');
+      const { cloudStore, inboxStore, questionsStore } = await import('./firebase');
       // another account used this browser last: its data is not taken into this one
       const owner = dataOwner();
       const adopt = !acc.syncedAt && !!owner && owner !== acc.uid;
@@ -79,6 +80,19 @@ async function round() {
       if (r.state) r.cfg.syncedUpdatedAt = takeIn(r.state, adopt);
       saveAccount(r.cfg);
       setDataOwner(acc.uid);
+      // what still waited here belongs to whoever used this browser before
+      if (adopt) usePending.getState().clear();
+      if (passesOn()) {
+        const box = await inboxStore();
+        if (loadAccount()?.uid !== acc.uid) return;
+        // the planner data is safe already: without this, the results just wait here
+        await inboxRound(
+          box,
+          loadSeen(),
+          () => usePending.getState().payloads,
+          (p) => usePending.getState().add(p),
+        ).then(saveSeen, () => {});
+      }
       // the planner data is safe already: without this, the counts just wait for the next round
       await questionsStore()
         .then((q) => questionsRound(q, adopt))
@@ -119,26 +133,36 @@ async function round() {
   }
 }
 
+/** The results waiting here are in the account: the planner on the Home Screen can show them. */
+export const passedOn = () => keyOf(usePending.getState().payloads) === loadSeen()?.key;
+
+/** Results to check go through the account: only with the Safari script is there a planner that cannot see them itself. */
+const passesOn = () => !!loadAccount() && !!useStore.getState().settings.safariScript;
+
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** Starts automatic sync for this page. Returns a function that stops it. */
 export function startAutoSync(): () => void {
   const soon = (ms = AFTER_CHANGE_MS) => {
     clearTimeout(timer);
-    timer = setTimeout(() => void syncNow(), ms);
+    timer = setTimeout(() => {
+      timer = undefined;
+      void syncNow();
+    }, ms);
   };
   // coming back to the planner: a round, unless one just ran
   const fresh = () => {
     const at = useSyncStatus.getState().at;
-    return !!at && Date.now() - Date.parse(at) < 20_000;
+    return !!at && Date.now() - Date.parse(at) < 5_000;
   };
   const onShow = () => {
     if (document.visibilityState === 'visible') {
       if (!fresh()) void syncNow();
     }
-    // leaving the page: send a change that is still waiting
-    else if (timer && syncedUpdatedAt() !== useStore.getState().updatedAt) {
+    // leaving the page: send what is still waiting
+    else if (timer) {
       clearTimeout(timer);
+      timer = undefined;
       void syncNow();
     }
   };
@@ -150,8 +174,12 @@ export function startAutoSync(): () => void {
     if (s.updatedAt === syncedUpdatedAt()) return;
     soon();
   });
-  // answers counted on this device: the others hear of it
-  const unsubQuestions = useQuestions.subscribe(() => syncOn() && !running && soon());
+  // new results to check, or checked: the other devices hear of it
+  const unsubPending = usePending.subscribe((s, prev) => {
+    if (s.payloads !== prev.payloads && passesOn()) soon(500);
+  });
+  // answers counted on this device: the others hear of it, also when they come in while a round runs
+  const unsubQuestions = useQuestions.subscribe(() => syncOn() && soon(500));
   const every = setInterval(() => document.visibilityState === 'visible' && void syncNow(), EVERY_MS);
   document.addEventListener('visibilitychange', onShow);
   window.addEventListener('online', onOnline);
@@ -159,6 +187,7 @@ export function startAutoSync(): () => void {
   void syncNow();
   return () => {
     unsub();
+    unsubPending();
     unsubQuestions();
     clearInterval(every);
     clearTimeout(timer);

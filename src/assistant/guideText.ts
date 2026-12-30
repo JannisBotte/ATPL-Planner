@@ -93,7 +93,7 @@ Answer a wrong question right once and it leaves Incorrectly answered, even if y
 - Right in the next review, but not quite sure: save it in Review later.\n\
 - The review after that starts with these. Right again: take it off. Wrong: it stays.\n\
 - Still open after a mock: move it to Last look.\n\
-With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and your account keeps the count for all your devices (each one catches up when you open the planner in the same browser). In a study test a small note at the bottom right says after your answer what to do. Tick Set Review later and Last look for me under Settings → Bookmarks, and it sets and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and says nothing.\n\
+With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a small note at the bottom right says after your answer what to do. Tick Set Review later and Last look for me under Settings → Bookmarks, and it sets and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and says nothing.\n\
 Keep it short\n\
 - By heart and Trap may stay until the exam; everything else goes once it is safe.\n\
 - More than about one in ten questions of a topic? You are saving too much; keep only real gaps.\n\
@@ -147,7 +147,7 @@ Everything comes over by itself: dates, exams, timetable, calendar link, results
 On the iPad or iPhone, open the planner in Safari, tap Share and then Add to Home Screen. It then opens like an app, full screen, with its own icon, and updates itself. On Android and in Chrome on a computer, use Install app in the browser’s menu.\n\
 ### ATPLQ on the iPad or iPhone\n\
 Safari can do what the extension does on a laptop, with the free app Userscripts. Set it up once per device under Settings → iPad & iPhone. Then Prepare in ATPLQ on a set opens New Test filled in, and you still tap Start Test yourself. After a test, ATPLQ shows new results: add to planner at the bottom: tap it, check them and add them. It works in Safari, not in the ATPLQ app.\n\
-The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari.\n\
+The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap new results: add to planner in Safari once, wait until it says they are on your Home Screen, then open the planner there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in Safari, too.\n\
 ### Without a network\n\
 Once you have opened the planner on a device, it also opens and works there without a network, on a plane or with poor school Wi-Fi. A small Offline sign shows in the bar. Everything you save stays on the device; sync with your other devices catches up as soon as you are online again.\n\
 ### Enter results on the iPad or iPhone\n\

@@ -369,11 +369,10 @@ export default function Guide() {
             </ol>
             <p>
               With the extension or the Safari script you need not remember any of this. It counts every question you once got wrong, and
-              your account keeps the count for all your devices (each one catches up when you open the planner in the same browser). In a
-              study test a small note at the bottom right says after your answer what to do. Tick{' '}
-              <b>Set Review later and Last look for me</b> under <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets
-              and removes these two bookmarks itself. After three wrong answers a question needs three days. In an exam it only counts and
-              says nothing.
+              your account keeps the count for all your devices (on iPad and iPhone the planner on your Home Screen, too). In a study test a
+              small note at the bottom right says after your answer what to do. Tick <b>Set Review later and Last look for me</b> under{' '}
+              <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>, and it sets and removes these two bookmarks itself. After
+              three wrong answers a question needs three days. In an exam it only counts and says nothing.
             </p>
             <div className="tip">
               <b>Keep it short</b>
@@ -583,7 +582,10 @@ export default function Guide() {
             </p>
             <p>
               The planner on your Home Screen opens ATPLQ in Safari, too, once you have an account and Safari is set up. If a small window
-              opens instead, tap the compass in it to move the page to Safari.
+              opens instead, tap the compass in it to move the page to Safari. Your results come back through your account: tap{' '}
+              <b>new results: add to planner</b> in Safari once, wait until it says they are on your Home Screen, then open the planner
+              there. The tests wait there to be checked, and the count per question comes along. For this, sign in to the same account in
+              Safari, too.
             </p>
             <h3>Without a network</h3>
             <p>

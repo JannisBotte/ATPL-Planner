@@ -8,6 +8,7 @@ import type { Auth, User } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore/lite';
 import type { CloudDoc } from './cloudData';
 import type { CloudStore } from './accountSync';
+import type { InboxDoc, InboxStore } from './inbox';
 import type { QuestionsDoc, QuestionsStore } from './questions';
 import { FIREBASE_CONFIG, FIREBASE_EMULATOR } from './firebaseConfig';
 
@@ -154,6 +155,22 @@ export async function pushStore(): Promise<{
   };
 }
 
+/** Results waiting for your yes (inbox.ts), beside the planner data. */
+export async function inboxStore(): Promise<InboxStore> {
+  const { auth, db, f } = await fb();
+  const user = auth.currentUser;
+  if (!user) throw new Error('Not signed in.');
+  const ref = f.doc(db, 'users', user.uid, 'data', 'inbox');
+  return {
+    read: async () => {
+      const s = await f.getDoc(ref);
+      return s.exists() ? (s.data() as InboxDoc) : null;
+    },
+    write: (d) => f.setDoc(ref, d),
+    remove: () => f.deleteDoc(ref),
+  };
+}
+
 /** How well each question sits (questions.ts), beside the planner data. */
 export async function questionsStore(): Promise<QuestionsStore> {
   const { auth, db, f } = await fb();
@@ -183,6 +200,7 @@ export async function deleteAccount() {
   if (!user) throw new Error('Not signed in.');
   await (await cloudStore()).remove();
   await (await pushStore()).remove();
+  await (await inboxStore()).remove();
   await (await questionsStore()).remove();
   await a.deleteUser(user);
 }

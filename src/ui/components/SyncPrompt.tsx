@@ -7,6 +7,11 @@ import type { Bank, ResultPart } from '../../domain/types';
 import { acceptAll, proposeSync, type Choice, type Proposal } from '../../import/extensionBridge';
 import { snapshot, useStore, usePending } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import { passedOn, useSyncStatus } from '../../sync/autoSync';
+import { useAccount } from '../../sync/accountSession';
+import { standalone } from '../push';
+import { useExtensionInfo } from '../version';
+import { openSignIn } from '../welcome';
 import Icon from './Icon';
 import { useTotalsPick } from './TotalsPick';
 
@@ -75,6 +80,7 @@ export default function SyncPrompt() {
           <Icon name="upload" />
           <div className="grow">
             <b>New from {banks.map((b) => BANK_LABEL[b]).join(' and ') || 'the extension'}:</b> {parts.join(', ')}. Add to your planner?
+            <HomeScreenHint />
           </div>
           <div className="row">
             <button className="pri" onClick={() => setOpen(true)}>
@@ -97,6 +103,32 @@ export default function SyncPrompt() {
         />
       )}
     </div>
+  );
+}
+
+/** In Safari with the script: the planner on the Home Screen gets the results through the account. */
+function HomeScreenHint() {
+  const safari = useExtensionInfo((x) => x.safari);
+  const user = useAccount((a) => a.user);
+  // shown anew after each round
+  const sync = useSyncStatus((x) => x.state);
+  if (!safari || standalone()) return null;
+  return user === null ? (
+    <span className="sm mut hs-hint">
+      Planner on your Home Screen?{' '}
+      <button type="button" className="linkish" onClick={openSignIn}>
+        Sign in here
+      </button>{' '}
+      too, and they also show up there.
+    </span>
+  ) : (
+    <span className="sm mut hs-hint" role="status">
+      {passedOn()
+        ? 'Also on your Home Screen now: switch to the planner there, or review them here.'
+        : sync === 'offline' || sync === 'error'
+          ? 'Could not reach your account: they show up on your Home Screen later.'
+          : 'Passing them on to your Home Screen… stay here a moment.'}
+    </span>
   );
 }
 
