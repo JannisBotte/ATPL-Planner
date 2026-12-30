@@ -801,12 +801,12 @@ export default function Globe({ way, level, onChoose }: Props) {
           const p = at(x.v);
           if (!p.seen || p.x < 0 || p.x > w || p.y < 0 || p.y > h) continue;
           const stamp = x.water
-            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(176,212,250,.7)', 'rgba(6,24,54,.3)', '0.06em')
+            ? nameOf(x.name, 'italic 500 13px Inter, system-ui, sans-serif', 'rgba(190,221,252,.85)', 'rgba(6,24,54,.45)', '0.06em')
             : nameOf(
                 x.name.toUpperCase(),
                 `600 ${x.rank <= 2 ? 12 : 11}px Inter, system-ui, sans-serif`,
-                'rgba(255,255,255,.62)',
-                'rgba(6,18,40,.35)',
+                'rgba(255,255,255,.82)',
+                'rgba(6,18,40,.6)',
                 '0.16em',
               );
           const wide = stamp.wide;
