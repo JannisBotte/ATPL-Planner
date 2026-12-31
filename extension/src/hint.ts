@@ -4,6 +4,32 @@ import type { Advice } from '../../src/shared/ladder';
 const ID = 'atpl-planner-hint';
 const COLOR: Record<Advice['tone'], string> = { save: '#1d4f91', keep: '#3d4757', safe: '#0f5132', hard: '#8a3b12' };
 
+/** A short question with Yes and No, in the same place. */
+export function askHint(title: string, text: string, answer: (yes: boolean) => void) {
+  showHint({ tone: 'keep', title, text, ops: [], done: '' });
+  const box = document.getElementById(ID);
+  if (!box) return;
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;margin-top:10px';
+  for (const [label, yes] of [
+    ['Yes', true],
+    ['No', false],
+  ] as const) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText =
+      'flex:1;min-height:40px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;font:inherit;font-weight:600;cursor:pointer';
+    b.onclick = (e) => {
+      e.stopPropagation();
+      hideHint();
+      answer(yes);
+    };
+    row.append(b);
+  }
+  box.append(row);
+}
+
 export const hideHint = () => document.getElementById(ID)?.remove();
 
 /** `text` replaces what to do yourself; `details`: what an automatic bookmark found, to copy when it did not work. */

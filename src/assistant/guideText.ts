@@ -84,7 +84,7 @@ You mark only one thing yourself: a question you guessed. Everything else happen
 - Wrong waits for the next review\n\
 - Right once goes into Review later\n\
 - Right on a second day is safe and leaves it\n\
-- A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already.\n\
+- A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already. If the extension did not see how the test started, it asks once: tap Yes.\n\
 - Guesses leave Review later once you get them right on another day.\n\
 - Wrong three times? The question goes into Last look and is safe only after three days right. When several in one subtopic do this, your next set there says what to read first.\n\
 - Many right only once? The topic comes back earlier.\n\

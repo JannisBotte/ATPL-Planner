@@ -138,15 +138,15 @@ export const startsTest = (el: Element | null): boolean => {
   return !!b && START.test(text(b));
 };
 
-/** Whether the form asks for "Incorrectly answered", also while its filters are folded away again. */
-export function asksWrong(doc: Document): boolean {
+/** Whether the form asks for "Incorrectly answered"; null while the page does not hold that filter (ATPLQ takes folded filters out of the page). */
+export function asksWrong(doc: Document): boolean | null {
   const re = /^Incorrectly answered/i;
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>('label, span, div, p, td, li'))) {
     if (!re.test(text(el)) || text(el).length > 60 || Array.from(el.children).some((c) => re.test(text(c)))) continue;
     const b = boxFor(el);
     if (b) return checked(b);
   }
-  return false;
+  return null;
 }
 
 /** The subject choice of the New Test page ("050 - Meteorology"), there before any topics show. */
@@ -154,7 +154,7 @@ const subjectSelect = (doc: Document) =>
   Array.from(doc.querySelectorAll('select')).find((s) => Array.from(s.options).some((o) => /^\d{3}\s*-\s/.test(o.text.trim())));
 
 /** ATPLQ's New Test page: app.atplquestions.com/test. */
-const TEST_PATH = /^\/(?:new-?)?test\/?$/i;
+export const TEST_PATH = /^\/(?:new-?)?test\/?$/i;
 
 /**
  * The New Test page, also before its topics show (the form fills in what is missing): its subject choice, with
