@@ -79,12 +79,12 @@ You mark only one thing yourself: a question you guessed. Everything else happen
 ### What you do\n\
 - Right, and you knew it: Nothing.\n\
 - Wrong: Nothing. Read the explanation; ATPLQ remembers it.\n\
-- Right, but guessed or unsure: Tap the bookmark and choose Review later.\n\
+- Right, but guessed or unsure: Tap the bookmark and choose Review later, best before you answer: ATPLQ goes on at once when you are right.\n\
 ### What happens by itself\n\
 - Wrong waits for the next review\n\
 - Right once goes into Review later\n\
-- Right on a second day is safe and leaves it\n\
-- A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already. If the extension did not see how the test started, it asks once: tap Yes.\n\
+- Right on a second day is safe and leaves it when you next see it\n\
+- A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already. If the extension did not see how the test started, it asks once: tap Yes. The bookmark is there before you answer and goes again if you are wrong.\n\
 - Guesses leave Review later once you get them right on another day.\n\
 - Wrong three times? The question goes into Last look and is safe only after three days right. When several in one subtopic do this, your next set there says what to read first.\n\
 - Many right only once? The topic comes back earlier.\n\

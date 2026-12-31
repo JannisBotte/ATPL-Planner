@@ -55,22 +55,24 @@ export function lessonCodes(data: unknown): Record<string, string> | null {
 
 const placeOf = (q: Record<string, unknown>): QuestionPlace => ({ third: num(q.thirdSubLessonId), sub: num(q.subLessonId) });
 
-/** A test's questions and where they belong, from `gettestdetail`; whether it is an exam, and which have a bookmark. */
+/** A test's questions and where they belong, from `gettestdetail`; whether it is an exam, which have a bookmark and which an answer. */
 export function testQuestions(
   data: unknown,
-): { testId: string; q: Record<string, QuestionPlace>; exam: boolean | null; saved: string[] } | null {
+): { testId: string; q: Record<string, QuestionPlace>; exam: boolean | null; saved: string[]; answered: string[] } | null {
   if (!isObj(data) || !isObj(data.userTest) || !Array.isArray(data.questionList)) return null;
   const testId = key(data.userTest.id);
   if (!testId) return null;
   const q: Record<string, QuestionPlace> = {};
   const saved: string[] = [];
+  const answered: string[] = [];
   for (const x of data.questionList) {
     if (!isObj(x) || !key(x.id)) continue;
     q[key(x.id)!] = placeOf(x);
     if (Array.isArray(x.bookmarkCategoryIds) && x.bookmarkCategoryIds.length) saved.push(key(x.id)!);
+    if (x.answer != null) answered.push(key(x.id)!);
   }
   const { isExam, isSecureExam } = data.userTest;
-  return { testId, q, exam: isExam === true || isSecureExam === true ? true : isExam === false ? false : null, saved };
+  return { testId, q, exam: isExam === true || isSecureExam === true ? true : isExam === false ? false : null, saved, answered };
 }
 
 /** The question just loaded, from `getquestion`. */

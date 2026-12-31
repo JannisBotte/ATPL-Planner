@@ -26,52 +26,98 @@ const form = (html: string) => {
   history.pushState(null, '', '/test');
   document.body.innerHTML = html;
 };
-/** A test on screen: question 7 answered right. */
-async function answerRight(test: number, qid = 7) {
+/** ATPLQ's question page: its bookmark link opens the categories; `marks` holds what each question is in. */
+let marks: Record<number, Set<string>> = {};
+function draw(qid: number) {
+  document.body.innerHTML = `<a id="questionBookmarkButton" class="bookmark-trigger"><i class="bi bi-bookmark"></i></a>
+    <button id="bookmarkPanelButton" class="bookmark-fab"></button><div id="menu"></div>`;
+  const menu = document.getElementById('menu')!;
+  document.getElementById('questionBookmarkButton')!.addEventListener('click', () => {
+    if (menu.innerHTML) return void (menu.innerHTML = '');
+    for (const n of ['Review later', 'Last look']) {
+      const row = document.createElement('label');
+      const set = (marks[qid] ??= new Set());
+      row.innerHTML = `<input type="checkbox" ${set.has(n) ? 'checked' : ''}><span>${n}</span>`;
+      row.addEventListener('change', () => void (set.has(n) ? set.delete(n) : set.add(n)));
+      menu.append(row);
+    }
+  });
+}
+function start(test: number, ids: number[]) {
   history.pushState(null, '', `/study/${test}`);
-  document.body.innerHTML = '';
   noteStudyData('/svc/api/test/gettestdetail', {
     userTest: { id: test, isExam: false },
-    questionList: [{ id: qid, bookmarkCategoryIds: [] }],
+    questionList: ids.map((id) => ({ id, answer: null, bookmarkCategoryIds: marks[id]?.size ? [1] : [] })),
   });
-  noteStudyData('/svc/api/question/getquestion', { question: { id: qid } });
-  noteStudyData('/svc/api/test/saveAnswer', { selectOption: 'A', trueOption: 'A' });
-  await wait();
 }
+function load(qid: number) {
+  noteStudyData('/svc/api/question/getquestion', { question: { id: qid } });
+  draw(qid);
+}
+const answer = (right: boolean) => noteStudyData('/svc/api/test/saveAnswer', { selectOption: right ? 'A' : 'B', trueOption: 'A' });
+const button = (name: string) => [...hint()!.querySelectorAll('button')].find((b) => b.textContent === name);
+const inLater = () => Object.keys(marks).filter((q) => marks[+q].has('Review later'));
+const AUTO = { markConfig: { auto: true, names: { later: 'Review later', last: 'Last look' } } };
 
 describe('a test of "Incorrectly answered"', () => {
-  beforeEach(() => void (store = {}));
+  beforeEach(() => {
+    store = structuredClone(AUTO);
+    marks = {};
+  });
 
-  it('is known also when the filters were folded away before Start Test', async () => {
+  it('bookmarks what you get right although the next question comes at once, and nothing you get wrong', async () => {
     form(OPEN);
     tap(document.getElementById('w'));
     await wait(200);
+    // folded away before Start Test
     document.body.innerHTML = FOLDED;
     tap(document.getElementById('go'));
-    await answerRight(5101);
-    expect(hint()?.textContent).toMatch(/Right on 1 of 2 days/);
+    start(5101, [7, 8, 9]);
+    load(7);
+    await wait(500);
+    answer(true);
+    load(8);
+    await wait(500);
+    answer(false);
+    await wait(100);
+    expect(inLater()).toEqual(['7']);
+    load(9);
+    await wait(500);
+    answer(true);
+    await wait(100);
+    expect(inLater()).toEqual(['7', '9']);
+    expect(hint()?.textContent).toMatch(/Right on 1 of 2 days.*Saved in Review later/);
   });
 
-  it('says nothing in a test seen to be another one', async () => {
+  it('says and marks nothing in a test seen to be another one', async () => {
     form(OPEN);
     tap(document.getElementById('go'));
-    await answerRight(5102);
+    start(5102, [7]);
+    load(7);
+    await wait(500);
     expect(hint()).toBeNull();
+    answer(true);
+    await wait(100);
+    expect([hint(), inLater()]).toEqual([null, []]);
   });
 
   it('asks when the start says nothing, and goes on with the answer', async () => {
-    await answerRight(5103);
-    expect(hint()?.textContent).toMatch(/Incorrectly answered/);
-    tap([...hint()!.querySelectorAll('button')].find((b) => b.textContent === 'Yes'));
-    await wait();
-    expect(hint()?.textContent).toMatch(/Right on 1 of 2 days/);
-    await answerRight(5103, 8);
-    expect(hint()?.textContent).toMatch(/Right on 1 of 2 days/);
-    await answerRight(5104);
-    // 7 is known by now, 9 is not
-    await answerRight(5104, 9);
-    tap([...hint()!.querySelectorAll('button')].find((b) => b.textContent === 'No'));
-    await answerRight(5104, 10);
+    start(5103, [7, 8]);
+    load(7);
+    await wait(500);
+    tap(button('Yes'));
+    await wait(500);
+    expect(inLater()).toEqual(['7']);
+    answer(true);
+    load(8);
+    await wait(500);
+    expect(inLater()).toEqual(['7', '8']);
+    start(5104, [9, 10]);
+    load(9);
+    await wait(500);
+    tap(button('No'));
+    load(10);
+    await wait(500);
     expect(hint()).toBeNull();
   });
 
@@ -82,7 +128,38 @@ describe('a test of "Incorrectly answered"', () => {
     document.querySelector('.row')!.remove();
     tap(document.querySelector('.sf-item'));
     tap(document.getElementById('go'));
-    await answerRight(5105);
+    start(5105, [7]);
+    load(7);
+    await wait(500);
     expect(hint()?.textContent).toMatch(/Is this an/);
+  });
+
+  it('takes a safe question out of Review later the next time it is on screen', async () => {
+    marks = { 7: new Set(['Review later']) };
+    store.questionLadder = { 7: '022-02|a-1,c+2' };
+    store.plainTests = ['5106', '5107'];
+    start(5106, [7, 8]);
+    load(7);
+    await wait(500);
+    answer(true);
+    load(8);
+    await wait(500);
+    expect(inLater()).toEqual(['7']);
+    start(5107, [7]);
+    load(7);
+    await wait(500);
+    expect(inLater()).toEqual([]);
+  });
+
+  it('leaves answered questions and exams alone', async () => {
+    store.questionLadder = { 7: '022-02|a-1' };
+    start(5108, [7]);
+    noteStudyData('/svc/api/test/gettestdetail', { userTest: { id: 5108, isExam: false }, questionList: [{ id: 7, answer: true }] });
+    load(7);
+    await wait(500);
+    noteStudyData('/svc/api/test/gettestdetail', { userTest: { id: 5108, isExam: true }, questionList: [{ id: 7, answer: null }] });
+    load(7);
+    await wait(500);
+    expect(inLater()).toEqual([]);
   });
 });

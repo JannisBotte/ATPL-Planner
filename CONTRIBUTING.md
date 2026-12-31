@@ -23,7 +23,7 @@ Thanks for helping. These rules keep the planner working for everyone who relies
 
 - Never commit login data, tokens, `.env` files, or pages saved from ATPLQ/FreeTAS. Put page snapshots for parser work in `samples/` (ignored by git) and turn anything needed for a test into a small fixture with made-up data.
 - The extension only reads pages the user has open and only talks to the planner page. It never sends data anywhere else and never stores passwords. Keep it that way; new host permissions in `extension/public/manifest.json` need a reason in the pull request.
-- Respect the terms of use of ATPLQ and FreeTAS: read only what the logged-in user can see, no bulk downloading, and no automated clicking except filling in New Test for a set you prepared and, once you switched it on, setting your own bookmark on the question you just answered. It never answers, starts or finishes a test.
+- Respect the terms of use of ATPLQ and FreeTAS: read only what the logged-in user can see, no bulk downloading, and no automated clicking except filling in New Test for a set you prepared and, once you switched it on, setting your own bookmark on the question on screen. It never answers, starts or finishes a test.
 
 ## Working with Claude or another AI assistant
 

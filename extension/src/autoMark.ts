@@ -42,10 +42,21 @@ const says = (el: Element) => NAMES.map((a) => el.getAttribute(a) ?? '').join(' 
 
 /** The question's bookmark button: null when there is none, or more than one it could be. */
 export function bookmarkButton(doc: Document, log: string[] = []): HTMLElement | null {
+  // ATPLQ's own: the link beside the question (its round button opens the list of all bookmarks instead)
+  const own = Array.from(doc.querySelectorAll<HTMLElement>('#questionBookmarkButton, .bookmark-trigger')).filter(visible);
+  if (own.length === 1) {
+    log.push(`button: ${desc(own[0])}`);
+    return own[0];
+  }
   const found = new Set<HTMLElement>();
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>('button, a, i, svg, img, span, [role=button]'))) {
     const s = says(el);
-    if (!/bookmark/i.test(s) || /journal-bookmark/i.test(s) || el.closest('nav, header, footer, [id^="atpl-planner"]')) continue;
+    if (
+      !/bookmark/i.test(s) ||
+      /journal-bookmark/i.test(s) ||
+      el.closest('nav, header, footer, [id^="atpl-planner"], .bookmark-fab, .bookmark-dot')
+    )
+      continue;
     const b = el.closest<HTMLElement>('button, a, [role=button]') ?? el.closest<HTMLElement>('span, div') ?? el;
     // a link that leads to another page is not it
     const href = b.getAttribute('href');
@@ -58,7 +69,7 @@ export function bookmarkButton(doc: Document, log: string[] = []): HTMLElement |
 }
 
 /** The entry of a category in the open menu: the smallest element that says just its name (a count may follow). */
-function entry(doc: Document, name: string): HTMLElement | null {
+function entry(doc: Document, name: string, log?: string[]): HTMLElement | null {
   const want = name.trim().toLowerCase();
   const hits = Array.from(doc.querySelectorAll<HTMLElement>('label, button, li, a, span, div, p, [role^=menuitem], [role=option]')).filter(
     (el) =>
@@ -69,7 +80,16 @@ function entry(doc: Document, name: string): HTMLElement | null {
       visible(el),
   );
   const inner = hits.filter((el) => !hits.some((o) => o !== el && el.contains(o)));
-  if (inner.length !== 1) return null;
+  if (inner.length !== 1) {
+    if (inner.length)
+      log?.push(
+        `several: ${inner
+          .slice(0, 5)
+          .map((el) => `${desc(el.parentElement)}>${desc(el)}`)
+          .join(', ')}`,
+      );
+    return null;
+  }
   const row = inner[0].closest<HTMLElement>('label, button, li, a, [role^=menuitem], [role=option]');
   return row && hits.includes(row) ? row : inner[0];
 }
@@ -110,13 +130,14 @@ export async function setBookmarks(doc: Document, ops: MarkOp[], env: MarkEnv): 
   if (!menu()) {
     // some buttons save at once, into ATPLQ's own category: that is what was wanted, or it is left to you
     if (open && ops.length === 1 && ops[0].on && /^review later$/i.test(ops[0].name)) return { ok: true, log: [...log, 'saved at once'] };
-    return give(open ? 'the button saved at once' : 'no category with that name');
+    for (const o of ops) entry(doc, o.name, log);
+    return give(open ? 'the button saved at once' : env.same() ? 'no category with that name' : 'next question');
   }
 
   let ok = true;
   let changed = false;
   for (const op of ops) {
-    const el = entry(doc, op.name);
+    const el = entry(doc, op.name, log);
     if (!el) {
       log.push('category: not there');
       // nothing to take out of a category that does not exist
