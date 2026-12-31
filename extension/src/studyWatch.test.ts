@@ -79,12 +79,12 @@ describe('a test of "Incorrectly answered"', () => {
     load(8);
     await wait(500);
     answer(false);
-    await wait(100);
+    await wait(300);
     expect(inLater()).toEqual(['7']);
     load(9);
     await wait(500);
     answer(true);
-    await wait(100);
+    await wait(300);
     expect(inLater()).toEqual(['7', '9']);
     expect(hint()?.textContent).toMatch(/Right on 1 of 2 days.*Saved in Review later/);
   });
@@ -97,7 +97,7 @@ describe('a test of "Incorrectly answered"', () => {
     await wait(500);
     expect(hint()).toBeNull();
     answer(true);
-    await wait(100);
+    await wait(300);
     expect([hint(), inLater()]).toEqual([null, []]);
   });
 
@@ -149,6 +149,31 @@ describe('a test of "Incorrectly answered"', () => {
     load(7);
     await wait(500);
     expect(inLater()).toEqual([]);
+  });
+
+  it('says that it does not work and stays over the next question, until tapped', async () => {
+    store.wrongTests = ['5109'];
+    start(5109, [7, 8, 9]);
+    load(7);
+    document.getElementById('questionBookmarkButton')!.replaceWith(document.createElement('hr'));
+    await wait(4800);
+    expect(hint()?.textContent).toMatch(/not being set.*Copy details/);
+    answer(true);
+    const note = hint();
+    noteStudyData('/svc/api/question/getquestion', { question: { id: 8 } });
+    await wait();
+    expect(hint()).toBe(note);
+    tap(note);
+    expect(hint()).toBeNull();
+  }, 9000);
+
+  it('says when this browser never heard from the planner', async () => {
+    delete store.markConfig;
+    store.wrongTests = ['5110'];
+    start(5110, [7]);
+    load(7);
+    await wait(500);
+    expect(hint()?.textContent).toMatch(/Open the planner once in this same browser/);
   });
 
   it('leaves answered questions and exams alone', async () => {

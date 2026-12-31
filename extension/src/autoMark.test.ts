@@ -52,6 +52,38 @@ describe('bookmarks set in ATPLQ', () => {
       expect(p.menu.innerHTML).toBe('');
     }
   });
+  it('waits for the button, ignores the closed list of all bookmarks and takes a changed icon as done', async () => {
+    let on = false;
+    document.body.innerHTML = `<aside style="opacity:0"><span>Review later</span></aside><aside><div>Review later 4</div></aside><div id="q"></div>`;
+    setTimeout(() => {
+      document.getElementById('q')!.innerHTML = '<a id="questionBookmarkButton"><i class="bi-bookmark"></i></a>';
+      const b = document.getElementById('questionBookmarkButton')!;
+      b.addEventListener('click', () => {
+        const pop = document.querySelector('.pop');
+        if (pop) return pop.remove();
+        document.body.insertAdjacentHTML('beforeend', '<div class="pop"><div class="cat"><i></i> Review later ✓</div></div>');
+        document.querySelector('.cat')!.addEventListener('click', () => {
+          on = !on;
+          b.firstElementChild!.className = 'bi-bookmark-fill';
+        });
+      });
+    }, 250);
+    const r = await setBookmarks(document, [{ name: 'Review later', on: true }], { ...env(), saves: () => 0, sleep: undefined });
+    expect([r.ok, on, r.log.at(-1)]).toEqual([true, true, 'confirmed: button changed']);
+    expect(document.querySelector('.pop')).toBeNull();
+  });
+  it('uses a menu that is open already, and leaves it open', async () => {
+    const p = page('ticks');
+    document.getElementById('bm')!.click();
+    expect((await setBookmarks(document, [{ name: 'Review later', on: true }], env())).ok).toBe(true);
+    expect([[...p.set], p.menu.children.length]).toEqual([['Review later'], 3]);
+  });
+  it('describes what opened without its words when the category is not found', async () => {
+    page('plain');
+    const r = await setBookmarks(document, [{ name: 'Nochmal', on: true }], env());
+    expect(r.log.join('\n')).toMatch(/button t12/);
+    expect(r.log.join('\n')).not.toMatch(/Trap|Last look/);
+  });
   it('takes it out only of the categories it is in', async () => {
     const p = page('ticks', ['Review later', 'Trap']);
     const r = await setBookmarks(
@@ -77,6 +109,8 @@ describe('bookmarks set in ATPLQ', () => {
     expect(savesBookmark('/svc/api/question/saveQuestionBookmark')).toBe(true);
     expect(savesBookmark('/svc/api/question/getbookmarkcategories')).toBe(false);
     expect(savesBookmark('/svc/api/question/bookmarkcategories')).toBe(false);
+    expect(savesBookmark('/svc/api/bookmark/save')).toBe(true);
+    expect(savesBookmark('/svc/api/bookmark/list')).toBe(false);
   });
   it('does not touch the next question', async () => {
     const p = page('ticks');

@@ -56,7 +56,7 @@ export const NEWS: News[] = [
     title: 'Bookmarks set for you, now in time',
     what: 'ATPLQ goes on at once after a right answer. So the bookmark is set before you answer, and taken back if you are wrong.',
     todo: [
-      'Update the extension, or the script in Safari, to 0.9.13 on every device.',
+      'Update the extension, or the script in Safari, to 0.9.14 on every device.',
       'Guessing? Save the question in Review later before you tap your answer.',
     ],
     link: { to: '/settings#set-ios', label: 'iPad and iPhone' },
