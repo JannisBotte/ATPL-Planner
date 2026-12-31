@@ -39,6 +39,11 @@ describe('bookmarks set in ATPLQ', () => {
     document.querySelector('.tools')!.insertAdjacentHTML('beforeend', '<button title="Bookmark all"></button>');
     expect(bookmarkButton(document)).toBeNull();
   });
+  it('takes ATPLQ’s own button beside the question, not the one that opens all bookmarks', () => {
+    document.body.innerHTML = `<a id="questionBookmarkButton" class="bookmark-trigger"><i class="bi bi-bookmark"></i></a>
+      <button id="bookmarkPanelButton" class="bookmark-fab"><i class="bi bi-bookmarks"></i></button><span class="bookmark-dot"></span><span class="bookmark-dot"></span>`;
+    expect(bookmarkButton(document)?.id).toBe('questionBookmarkButton');
+  });
   it('saves into the category, says so once confirmed and closes the menu', async () => {
     for (const kind of ['ticks', 'plain'] as const) {
       const p = page(kind);

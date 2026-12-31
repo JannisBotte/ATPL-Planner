@@ -91,8 +91,8 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
           <span>
             <b>Set {listed(auto)} for me</b>
             <span className="sm mut">
-              The extension or Safari script does it in ATPLQ after your answer, in study tests only. Questions leave them again once they
-              are safe.
+              The extension or Safari script does it in ATPLQ, in study tests only. Review later is set before you answer and taken back if
+              you are wrong.
             </span>
           </span>
         </label>

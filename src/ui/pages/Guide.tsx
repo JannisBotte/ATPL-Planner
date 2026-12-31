@@ -336,7 +336,7 @@ export default function Guide() {
               <dd>Nothing. Read the explanation; ATPLQ remembers it.</dd>
               <dt>Right, but guessed or unsure</dt>
               <dd>
-                Tap the bookmark and choose <b>Review later</b>.
+                Tap the bookmark and choose <b>Review later</b>, best before you answer: ATPLQ goes on at once when you are right.
               </dd>
             </dl>
             <h3>What happens by itself</h3>
@@ -348,13 +348,14 @@ export default function Guide() {
                 <b>Right once</b> goes into Review later
               </li>
               <li>
-                <b>Right on a second day</b> is safe and leaves it
+                <b>Right on a second day</b> is safe and leaves it when you next see it
               </li>
             </ol>
             <ul>
               <li>
                 <b>A test with Incorrectly answered?</b> Every question you get right there goes into Review later, unless it is safe
-                already. If the extension did not see how the test started, it asks once: tap <b>Yes</b>.
+                already. If the extension did not see how the test started, it asks once: tap <b>Yes</b>. The bookmark is there before you
+                answer and goes again if you are wrong.
               </li>
               <li>
                 <b>Guesses</b> leave Review later once you get them right on another day.

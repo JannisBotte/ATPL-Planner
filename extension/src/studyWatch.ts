@@ -15,8 +15,9 @@ import {
   type Advice,
   type Ladder,
   type MarkNames,
+  type MarkOp,
 } from '../../src/shared/ladder';
-import { savesBookmark, setBookmarks } from './autoMark';
+import { savesBookmark, setBookmarks, type MarkResult } from './autoMark';
 import { askHint, hideHint, showHint } from './hint';
 import { asksWrong, startsTest, TEST_PATH } from './newTestForm';
 import {
@@ -189,7 +190,7 @@ function count(
 }
 
 /** The test on screen: only in one known to be no exam is anything said about an answer. */
-let open: { id: string; exam: boolean | null; saved: Set<string> } | null = null;
+let open: { id: string; exam: boolean | null; saved: Set<string>; answered: Set<string> } | null = null;
 
 /** Bookmarks the site saved since this page was opened. */
 let bookmarkSaves = 0;
@@ -204,12 +205,86 @@ function noteMarked(qid: string) {
   });
 }
 
+/**
+ * ATPLQ goes to the next question the moment an answer is right, so a bookmark cannot wait for the answer: a question that
+ * needs one once it is right gets it as soon as it is on screen, and loses it again when the answer is wrong (then ATPLQ
+ * keeps it under "Incorrectly answered"). What is to leave a category goes the next time the question is on screen.
+ */
+const early = new Set<string>();
+const OFF = 'markOff';
+const toTakeOff = async () => ((await chrome.storage.local.get(OFF))[OFF] ?? {}) as Record<string, string[]>;
+const noteTakeOff = (qid: string, names: string[] | null) =>
+  later(async () => {
+    const { [qid]: _, ...rest } = await toTakeOff();
+    await chrome.storage.local.set({ [OFF]: Object.fromEntries([...Object.entries(rest), ...(names ? [[qid, names]] : [])].slice(-500)) });
+  });
+
+/** One bookmark after the other: two at work on the same menu would close it for each other. */
+let marking: Promise<unknown> = Promise.resolve();
+function mark(ops: MarkOp[], qid: string, same: () => boolean): Promise<MarkResult> {
+  const run = async (): Promise<MarkResult> => {
+    if (!same()) return { ok: false, log: ['next question'] };
+    const r = await setBookmarks(document, ops, { saves: () => bookmarkSaves, same, saved: !!open?.saved.has(qid) });
+    if (r.ok) {
+      if (ops[0].on) open?.saved.add(qid);
+      else open?.saved.delete(qid);
+    }
+    return r;
+  };
+  const p = marking.then(run, run);
+  marking = p.catch(() => undefined);
+  return p;
+}
+const showing = (qid: string, test: string) => () =>
+  open?.id === test && open.exam === false && lastQuestion?.qid === qid && studyIdOf(location.pathname) === test;
+
+/** For ATPLQ to draw the question it just loaded. */
+const DRAW_MS = 350;
+
+/** A question comes on screen: asks what kind of test this is if that is not known, and sets its bookmark ahead of the answer. */
+async function prepareMark(qid: string, test: string) {
+  const here = showing(qid, test);
+  await sleep(DRAW_MS);
+  await chain;
+  if (!here() || open!.answered.has(qid)) return;
+  const { names, auto } = await markConfig();
+  const off = (await toTakeOff())[qid];
+  if (off && auto) {
+    if (
+      !open!.saved.has(qid) ||
+      (
+        await mark(
+          off.map((name) => ({ name, on: false })),
+          qid,
+          here,
+        )
+      ).ok
+    )
+      noteTakeOff(qid, null);
+    return;
+  }
+  if (!names.later || open!.saved.has(qid)) return;
+  let l = await storedLadder();
+  if (!l[qid]) {
+    if (!(await wrongTests()).includes(test)) return askKind(qid, test, here);
+    l = knownWrong(l, [qid]);
+  }
+  if (!auto) return;
+  // as if it were right
+  const a = adviceFor([...marksOf(l[qid]).filter((m) => m[2] !== test), [dayOf(), 1, test]], false, names);
+  if (a?.tone !== 'save') return;
+  const r = await mark(a.ops, qid, here);
+  if (r.ok) early.add(`${test}:${qid}`);
+  else if (here()) showHint(a, `Could not save it by itself. Right? Then save it in ${names.later}.`, r.log);
+}
+
 /** A guess you bookmarked is right again on another day: out of "Review later". Says something only when it was in there. */
-async function guessKnown(qid: string, later: string, here: () => boolean) {
-  if ((await markedOn())[qid] === dayOf() || !here()) return;
-  const r = await setBookmarks(document, [{ name: later, on: false }], { saves: () => bookmarkSaves, same: here, saved: true });
+async function guessKnown(qid: string, name: string, here: () => boolean) {
+  if ((await markedOn())[qid] === dayOf()) return;
+  const r = await mark([{ name, on: false }], qid, here);
+  if (!r.ok && !here()) return void noteTakeOff(qid, [name]);
   if (!r.ok || !r.changed) return;
-  const text = `No longer in ${later}.`;
+  const text = `No longer in ${name}.`;
   if (here()) showHint({ tone: 'safe', title: 'Right again', text, ops: [], done: text });
 }
 
@@ -217,41 +292,49 @@ async function guessKnown(qid: string, later: string, here: () => boolean) {
 const asked = new Map<string, number>();
 
 /**
- * A right answer to a question never seen wrong, in a test whose start was not seen (folded filters, a saved filter, a
- * test gone on with): only you know whether it is one of "Incorrectly answered".
+ * A question never seen wrong, in a test whose start was not seen (folded filters, a saved filter, a test gone on with):
+ * only you know whether it is one of "Incorrectly answered".
  */
 async function askKind(qid: string, test: string, here: () => boolean) {
-  if ([...(await wrongTests()), ...(await listed(PLAIN))].includes(test)) return;
+  if ((await listed(PLAIN)).includes(test)) return;
   const n = asked.get(test) ?? 0;
   if (n >= 3 || !here()) return;
   asked.set(test, n + 1);
   askHint('Is this an “Incorrectly answered” test?', 'Then what you get right here is kept for another look.', (yes) => {
     later(async () => {
       await enlist(yes ? WRONG : PLAIN, test);
-      const t = yes ? (await storedAnswers()).find((x) => x.id === test) : undefined;
+      if (!yes) return;
       // the answers given before the question count, too
-      if (t) count(test, undefined, t.answers, t.q, (l) => void advise(l, qid, test, true));
+      const t = (await storedAnswers()).find((x) => x.id === test);
+      if (t && Object.keys(t.answers).length) count(test, undefined, t.answers, t.q);
+      if (here()) void prepareMark(qid, test);
     });
   });
 }
 
 /** Says what to do with the question just answered, or does it when you want that. */
 async function advise(l: Ladder, qid: string, test: string, right: boolean) {
-  const here = () => open?.id === test && open.exam === false && lastQuestion?.qid === qid && studyIdOf(location.pathname) === test;
-  if (!here()) return;
+  if (open?.id !== test || open.exam !== false) return;
+  const here = showing(qid, test);
+  // a bookmark on its way comes first
+  await marking;
   const { names, auto } = await markConfig();
-  const saved = open!.saved.has(qid);
-  const a: Advice | null = adviceFor(marksOf(l[qid]), saved, names);
+  if (open?.id !== test) return;
+  const ahead = early.delete(`${test}:${qid}`);
+  if (ahead && !right && names.later) await mark([{ name: names.later, on: false }], qid, here);
+  const saved = open.saved.has(qid);
   if (!l[qid] && right && saved && auto && names.later) return guessKnown(qid, names.later, here);
-  if (!l[qid] && right && !saved && names.later) return askKind(qid, test, here);
-  if (!a || !here()) return;
-  if (!auto || !a.ops.length) return showHint(a);
-  const r = await setBookmarks(document, a.ops, { saves: () => bookmarkSaves, same: here, saved });
-  if (r.ok) {
-    if (a.ops[0].on) open?.saved.add(qid);
-    else open?.saved.delete(qid);
-  }
+  const a: Advice | null = adviceFor(marksOf(l[qid]), saved && !ahead, names);
+  if (!a) return;
+  if (ahead && right) return here() ? showHint(a, a.done) : undefined;
+  if (!auto || !a.ops.length) return here() ? showHint(a) : undefined;
+  const r = await mark(a.ops, qid, here);
   if (here()) showHint(a, r.ok ? a.done : a.text, r.ok ? undefined : r.log);
+  else if (!r.ok && !a.ops[0].on)
+    noteTakeOff(
+      qid,
+      a.ops.map((o) => o.name),
+    );
 }
 
 let lastQuestion: { qid: string; place: QuestionPlace; test: string } | null = null;
@@ -270,7 +353,7 @@ export function noteStudyData(url: string, data: unknown) {
     const t = testQuestions(data);
     if (t) {
       noteStarted(t.testId);
-      open = { id: t.testId, exam: t.exam, saved: new Set(t.saved) };
+      open = { id: t.testId, exam: t.exam, saved: new Set(t.saved), answered: new Set(t.answered) };
       addAnswers({ id: t.testId, q: t.q });
     }
   } else if (path.endsWith('/getquestion')) {
@@ -278,11 +361,15 @@ export function noteStudyData(url: string, data: unknown) {
     const test = studyIdOf(location.pathname);
     lastQuestion = q && test ? { ...q, test } : null;
     hideHint();
-    if (q && test) addAnswers({ id: test, q: { [q.qid]: q.place } });
+    if (q && test) {
+      addAnswers({ id: test, q: { [q.qid]: q.place } });
+      void prepareMark(q.qid, test);
+    }
   } else if (path.endsWith('/saveanswer')) {
     const right = savedAnswer(data);
     const q = lastQuestion;
     if (right == null || !q || q.test !== studyIdOf(location.pathname)) return;
+    open?.answered.add(q.qid);
     // counted before the answer is kept, so the first count of all does not find today's answer already there
     count(q.test, undefined, { [q.qid]: right }, { [q.qid]: q.place }, (l) => void advise(l, q.qid, q.test, right));
     addAnswers({ id: q.test, answers: { [q.qid]: right } });
