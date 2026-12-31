@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { fmtMinutes } from '../../domain/dates';
 import type { ISODate } from '../../domain/types';
 import { phaseOf, usualMinutes } from '../../engine/phases';
+import { doneIds } from '../../engine/setDone';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 
@@ -19,6 +20,10 @@ export default function DayTime({ date, label = 'Other time today', folded }: { 
   const set = rest ? null : s.settings.dayMinutes?.[date];
   const usual = usualMinutes(date, { ...s, settings: { ...s.settings, restDays: [] } }, info);
   const choices = CHOICES.filter((m) => m !== usual);
+  // the time is for the whole day: say how much of it is used, so 30 min after an hour of sets is no surprise
+  const sets = s.plans[date]?.tasks ?? [];
+  const ids = doneIds(s.logs, date, sets);
+  const done = sets.filter((t) => ids.has(t.id)).reduce((a, t) => a + t.minutes, 0);
   const pressed = (v: number | 'rest' | 'usual') => (v === 'rest' ? rest : v === 'usual' ? !rest && set == null : set === v);
   const pick = (v: number | 'rest' | 'usual') => {
     if (pressed(v)) return;
@@ -52,6 +57,7 @@ export default function DayTime({ date, label = 'Other time today', folded }: { 
           As usual · {fmtMinutes(usual)}
         </button>
       </div>
+      {done > 0 && !rest && <span className="sm mut">For the whole day, with the {fmtMinutes(done)} you have done.</span>}
       {(rest || set != null) && <span className="sm mut">The next days take up what is left.</span>}
     </div>
   );

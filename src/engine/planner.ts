@@ -1625,6 +1625,39 @@ function onlyOpen(t: Task, had: Had, answered: number, state: PlannerState): Tas
   return { ...next, steps: stepsFor(next, state.settings, answered) };
 }
 
+/** The reason of a review with only these topics in it: "Spaced repetition: …. 021-09: …; 021-11: …." */
+function whyOnly(reason: string, topics: string[]): string {
+  const at = reason.search(/\b\d{3}-\d{2}: /);
+  if (at < 0) return reason;
+  const own = reason
+    .slice(at)
+    .replace(/\.$/, '')
+    .split(/; (?=\d{3}-\d{2}: )/);
+  return `${reason.slice(0, at)}${own.filter((x) => topics.includes(x.slice(0, 6))).join('; ')}.`;
+}
+
+/**
+ * A review without the topics already reviewed today (another time chosen for the day puts topics together in new sets):
+ * null when nothing is left of it.
+ */
+function notAgain(t: Task, kept: Task[], state: PlannerState): Task | null {
+  if (t.mode !== 'review' && t.mode !== 'afterLesson' && t.mode !== 'wrong') return t;
+  const had = new Set(kept.filter((x) => x.bank === t.bank && x.mode === t.mode).flatMap((x) => x.topics));
+  const topics = t.topics.filter((x) => !had.has(x));
+  if (topics.length === t.topics.length) return t;
+  if (!topics.length) return null;
+  const questions = Math.max(5, down5((t.questions * topics.length) / t.topics.length));
+  const next = {
+    ...t,
+    topics,
+    subtopics: t.subtopics?.filter((x) => topics.includes(x.slice(0, 6))),
+    questions,
+    minutes: Math.round((t.minutes * questions) / t.questions),
+    reason: whyOnly(t.reason, topics),
+  };
+  return withTests({ ...next, steps: stepsFor(next, state.settings) });
+}
+
 const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}${t.timed ? '|timed' : ''}`;
 const sameDay = (a: DayPlan, b: DayPlan) =>
   JSON.stringify({ ...a, createdAt: '', changes: undefined }) === JSON.stringify({ ...b, createdAt: '', changes: undefined });
@@ -1674,7 +1707,9 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
     kept.reduce((a, t) => a + t.minutes, 0) -
     Math.round(outside);
   const open: Task[] = [];
-  for (const t of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
+  for (const whole of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
+    const t = notAgain(whole, kept, state);
+    if (!t) continue;
     // a done set counts against the day: what no longer fits is cut to the time left, or left out
     if (kept.length + Math.round(outside) > 0 && t.minutes > room) {
       const cut = shrunk(t, room, state);
