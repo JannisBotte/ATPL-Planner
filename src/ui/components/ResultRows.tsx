@@ -10,6 +10,9 @@ import { scoreClass } from './SyncPrompt';
 
 const time = (l: ResultLog) => (l.at ? new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
 
+/** Topics a row names; more than that are counted, the opened result lists them all. */
+const MOST = 3;
+
 /** The results of a day, one row each: what, how much, the score. The whole row opens the result to correct it. */
 export default function ResultRows({ date, items }: { date: string; items: ResultLog[] }) {
   const plan = useStore((s) => s.plans[date]);
@@ -40,7 +43,12 @@ export default function ResultRows({ date, items }: { date: string; items: Resul
                   })}
                 </span>
               ) : (
-                refs.length > 0 && <span className="hist-refs">{refs.map(refLabel).join(' · ')}</span>
+                refs.length > 0 && (
+                  <span className="hist-refs" title={refs.length > MOST ? refs.map(refLabel).join(' · ') : undefined}>
+                    {(refs.length > MOST ? refs.slice(0, MOST - 1) : refs).map(refLabel).join(' · ')}
+                    {refs.length > MOST && ` · ${refs.length - MOST + 1} more`}
+                  </span>
+                )
               )}
               <span className="mut">
                 {l.at && `${time(l)} · `}
@@ -51,7 +59,12 @@ export default function ResultRows({ date, items }: { date: string; items: Resul
                 <span data-tip={BANK_TIP[l.bank]}>{BANK_LABEL[l.bank]}</span>
                 {', '}
                 <span className="nw">
-                  {l.questions} question{l.questions === 1 ? '' : 's'}
+                  {l.questions}
+                  <span className="wide"> question{l.questions === 1 ? '' : 's'}</span>
+                  <span className="narrow" aria-hidden="true">
+                    {' '}
+                    Q
+                  </span>
                 </span>
                 {l.correct != null && (
                   <>

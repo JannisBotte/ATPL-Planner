@@ -576,8 +576,8 @@ export default function SettingsPage() {
                     value={String(st.timerBreaks ?? 50)}
                     onChange={(e) => set({ timerBreaks: Number(e.target.value) as 0 | 25 | 50 })}
                   >
-                    <option value="50">10 min after 50 min</option>
-                    <option value="25">5 min after 25 min</option>
+                    <option value="50">50 + 10 min</option>
+                    <option value="25">25 + 5 min</option>
                     <option value="0">No break reminders</option>
                   </select>
                 </label>

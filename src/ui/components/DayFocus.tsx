@@ -53,7 +53,7 @@ export default function DayFocus({ date, folded }: { date: ISODate; folded?: boo
             Off
           </button>
           <button type="button" aria-pressed={focus?.share === 'most'} onClick={() => pick('most')}>
-            Mostly · {Math.round(FOCUS_MOST * 100)} %
+            Mostly
           </button>
           <button type="button" aria-pressed={focus?.share === 'all'} onClick={() => pick('all')}>
             All day
@@ -64,7 +64,7 @@ export default function DayFocus({ date, folded }: { date: ISODate; folded?: boo
         <span className="sm mut">
           {focus.share === 'all'
             ? `Only ${SUBJECT[focus.subject].short} on this day; the other subjects and their reviews move to the next days.`
-            : `Most of the day goes to ${SUBJECT[focus.subject].short}; the rest keeps the other subjects going.`}
+            : `About ${Math.round(FOCUS_MOST * 100)} % of the day goes to ${SUBJECT[focus.subject].short}; the rest keeps the other subjects going.`}
         </span>
       )}
     </div>
