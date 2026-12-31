@@ -28,7 +28,7 @@ export default function SignInForm({ first = 'link' }: { first?: Mode }) {
       <p className="or sm mut">
         <span>or with your email</span>
       </p>
-      <div className="seg" role="group" aria-label="How to sign in">
+      <div className="seg seg-fit" role="group" aria-label="How to sign in">
         {(
           [
             ['link', 'Email link'],

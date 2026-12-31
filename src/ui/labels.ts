@@ -46,6 +46,20 @@ export const LESSON_LABEL: Record<LessonKind, string> = {
   other: 'Other',
 };
 
+/** Topics in short: three or more in a row as "050-01 to 050-08". */
+export function topicSpans(ids: string[]): string[] {
+  const n = (id: string) => +id.slice(4, 6);
+  const out: string[] = [];
+  for (let i = 0; i < ids.length;) {
+    let j = i;
+    while (j + 1 < ids.length && ids[j + 1].slice(0, 3) === ids[i].slice(0, 3) && n(ids[j + 1]) === n(ids[j]) + 1) j++;
+    if (j - i >= 2) out.push(`${ids[i]} to ${ids[j]}`);
+    else out.push(...ids.slice(i, j + 1));
+    i = j + 1;
+  }
+  return out;
+}
+
 /** "050-09-01 Icing" for a topic or subtopic id. */
 export function refLabel(id: string): string {
   const title = subtopicById(id)?.subtopic.title ?? topicById(id)?.topic.title;

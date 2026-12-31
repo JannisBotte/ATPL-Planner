@@ -76,7 +76,7 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
     </ul>
   );
   return (
-    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={settings.autoBookmark ? 'set for you' : 'you set them yourself'}>
+    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={settings.autoBookmark ? 'set for you' : 'by hand'}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Guessed? Bookmark the question in ATPLQ as Review later. That is all you mark yourself.{' '}
         <Link to="/guide#bookmarks">How it works</Link>

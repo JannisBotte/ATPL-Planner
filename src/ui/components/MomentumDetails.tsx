@@ -240,12 +240,18 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
           </div>
           <Logbook weeks={weeks} />
           <p className="mo-key sm mut">
-            <i className="s1" />
-            <i className="s2" />
-            <i className="s3" />
-            <i className="s4" /> more questions
-            <i className="gold" /> every set done
-            <i className="rest" /> rest day
+            <span>
+              <i className="s1" />
+              <i className="s2" />
+              <i className="s3" />
+              <i className="s4" /> more questions
+            </span>
+            <span>
+              <i className="gold" /> every set done
+            </span>
+            <span>
+              <i className="rest" /> rest day
+            </span>
           </p>
         </section>
         <section className="card">

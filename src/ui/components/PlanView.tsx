@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { today } from '../../domain/dates';
 import { SUBJECT } from '../../domain/syllabus';
 import type { DayPlan, ISODate, TimetableEntry } from '../../domain/types';
 import { entriesOn } from '../../engine/phases';
+import { untoldSubjects } from '../../engine/planner';
 import { useStore } from '../../store/useStore';
 import { usePlanner } from '../hooks';
 import { LESSON_LABEL } from '../labels';
@@ -114,7 +116,15 @@ function Notes({ notes, fold }: { notes: string[]; fold: boolean }) {
           <Icon name="info" />
           <div>
             {shown.map((n) => (
-              <p key={n}>{n}</p>
+              <p key={n}>
+                {n}
+                {untoldSubjects(n).map((c) => (
+                  <span key={c}>
+                    {' '}
+                    <Link to={`/subjects?open=${c}`}>Open {SUBJECT[c].short}</Link>
+                  </span>
+                ))}
+              </p>
             ))}
           </div>
         </div>

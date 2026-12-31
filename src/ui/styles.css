@@ -1239,7 +1239,7 @@ a.entry-main {
   .entry-main {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 8px;
-    padding: 6px 4px;
+    padding: 6px 0;
   }
   .entry-main .time {
     grid-column: 1;
@@ -1562,6 +1562,21 @@ a.entry-main {
   min-width: 48px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.hist-what .narrow {
+  display: none;
+}
+@media (max-width: 480px) {
+  .hist-what .narrow {
+    display: inline;
+  }
+  .hist-what .wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 /* the whole result opens to be corrected */
 .hist-list li {
@@ -4865,19 +4880,24 @@ html.xmas .week.year {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 12px;
   margin: 10px 0 0;
+}
+.mo-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* one line, each as wide as its words */
+.seg-fit button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 .mo-key i {
   width: 12px;
   height: 12px;
   border-radius: 3px;
-}
-.mo-key .s4 {
-  margin-right: 3px;
-}
-.mo-key .rest {
-  margin: 0 3px 0 10px;
 }
 /* the next badges fill a ring; the earned ones are patches with a gold rim */
 .mo-goals {
@@ -6129,6 +6149,18 @@ button.linkish {
 .day-tools > :not(.link):not(:has(> .day-time-open)) {
   flex: 1 1 100%;
   min-width: 0;
+}
+/* on a phone two and two, so none is left alone on a line */
+@media (max-width: 480px) {
+  .day-tools {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    justify-items: start;
+  }
+  .day-tools > :not(.link):not(:has(> .day-time-open)) {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
 }
 .day-tools .link {
   min-height: 36px;
@@ -10269,9 +10301,6 @@ body:has(.save-bar) .timer-pill {
 }
 .mo-cal .saved {
   border: 1.5px solid var(--gold);
-}
-.mo-key .gold {
-  margin: 0 3px 0 10px;
 }
 @media (prefers-reduced-motion: reduce) {
   .fly-goal i i {

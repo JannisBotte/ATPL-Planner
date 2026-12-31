@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, fmtMinutes, today } from '../../domain/dates';
 import { SUBJECT, SUBJECTS, examMinutesPerQuestion, subtopicById, topicById } from '../../domain/syllabus';
@@ -25,8 +25,21 @@ import { perQuestion } from '../time';
 const WEEK = 7;
 const sets = (n: number) => `${n} set${n === 1 ? '' : 's'}`;
 
+/** Rows a list shows before "Show all". */
+const FEW = 4;
+
+function More({ n, onClick }: { n: number; onClick: () => void }) {
+  return (
+    <button type="button" className="link" onClick={onClick}>
+      Show all {n}
+    </button>
+  );
+}
+
 /** What the planner has learned from your results and plans, and what of it the plan uses. */
 export default function HowYouStudy({ state }: { state: PlannerState }) {
+  const [allPlaces, setAllPlaces] = useState(false);
+  const [allStay, setAllStay] = useState(false);
   const h = useMemo(() => logHabits(state), [state]);
   const weeks = useMemo(() => weekdayShares(state, today()), [state]);
   const on = learnSwitches(state);
@@ -44,7 +57,8 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
   const apart = (x: { subject: SubjectCode; by: number }) => usual(x.subject) * (x.by - 1);
   const places = useMemo(() => paceExtremes(state), [state]);
   // the ones furthest off, the slowest first
-  const extremes = places.slice(0, 7).sort((a, b) => b.by - a.by);
+  const placed = places.slice(0, 7);
+  const extremes = placed.slice(0, allPlaces ? 7 : FEW).sort((a, b) => b.by - a.by);
   // where the reviews come clearly sooner or later than the ladder says, the quickest forgotten first
   const stay = useMemo(() => {
     const ts = Object.values(buildModel(state, addDays(today(), 1)).topics);
@@ -122,6 +136,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
                   </li>
                 ))}
               </ul>
+              {extremes.length < placed.length && <More n={placed.length} onClick={() => setAllPlaces(true)} />}
               <p className="sm mut">Time per question against your usual in that subject. Set sizes follow it.</p>
             </>
           ) : (
@@ -135,7 +150,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
           <div>
             <h3>How long it stays{off(on.memory)}</h3>
             <ul className="weak">
-              {stay.map((x) => (
+              {(allStay || stay.length <= FEW ? stay : [...stay.slice(0, FEW / 2), ...stay.slice(-FEW / 2)]).map((x) => (
                 <li key={x.id} title={`from ${x.questions} reviewed questions`}>
                   <b className={x.days < WEEK ? 'warn' : 'ok'}>{x.days} d</b>
                   <span>
@@ -144,6 +159,7 @@ export default function HowYouStudy({ state }: { state: PlannerState }) {
                 </li>
               ))}
             </ul>
+            {!allStay && stay.length > FEW && <More n={stay.length} onClick={() => setAllStay(true)} />}
             <p className="sm mut">When the {WEEK}-day review comes, by how well you still knew the topic in earlier reviews.</p>
           </div>
         )}

@@ -15,7 +15,7 @@ import DateInput from '../components/DateInput';
 import { usePlanner } from '../hooks';
 import { combineLogs } from '../../domain/taskResult';
 import { logsWithSubtopics, partsWithSubtopics } from '../../domain/subtopicParts';
-import { BANK_LABEL, MODE_LABEL, refLabel } from '../labels';
+import { BANK_LABEL, MODE_LABEL, refLabel, topicSpans } from '../labels';
 import { doneIds } from '../../engine/setDone';
 
 const MODES = (Object.keys(MODE_LABEL) as Mode[]).filter((m) => m !== 'preview');
@@ -253,7 +253,7 @@ function AddForm() {
 
   const topics = SUBJECT[d.subject].topics;
   const setLine = (t: Task) =>
-    `${BANK_LABEL[t.bank]} · ${t.questions} questions · ${t.topics.length === 1 ? refLabel(t.topics[0]) : t.topics.length ? t.topics.join(', ') : 'all topics'}`;
+    `${BANK_LABEL[t.bank]} · ${t.questions} questions · ${t.topics.length === 1 ? refLabel(t.topics[0]) : t.topics.length ? topicSpans(t.topics).join(', ') : 'all topics'}`;
 
   if (step === 'pick')
     return (
@@ -565,7 +565,7 @@ function AddForm() {
                     <option value="">Extra practice</option>
                     {tasks.map((t) => (
                       <option key={t.id} value={t.id}>
-                        Planned set: {MODE_LABEL[t.mode]}, {t.topics.join(', ') || 'all topics'}, {t.questions} questions
+                        Planned set: {MODE_LABEL[t.mode]}, {topicSpans(t.topics).join(', ') || 'all topics'}, {t.questions} questions
                       </option>
                     ))}
                   </select>
