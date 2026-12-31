@@ -34,7 +34,13 @@ describe('subtopics counted from the answers ATPLQ saves', () => {
           { id: 2, subLessonId: 2202 },
         ],
       }),
-    ).toEqual({ testId: '900', q: { '1': { third: 220201, sub: 2202 }, '2': { third: undefined, sub: 2202 } }, exam: null, saved: [], answered: [] });
+    ).toEqual({
+      testId: '900',
+      q: { '1': { third: 220201, sub: 2202 }, '2': { third: undefined, sub: 2202 } },
+      exam: null,
+      saved: [],
+      answered: [],
+    });
     expect(loadedQuestion({ question: { id: 3, subLessonId: 2202, thirdSubLessonId: 220204 } })).toEqual({
       qid: '3',
       place: { third: 220204, sub: 2202 },
