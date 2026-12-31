@@ -506,5 +506,7 @@ describe('starting a test', () => {
     expect(asksWrong(document)).toBe(true);
     form(false);
     expect(asksWrong(document)).toBe(false);
+    document.body.innerHTML = '<button class="ntf-more">Show More Filters</button><button>Start Test</button>';
+    expect(asksWrong(document)).toBeNull();
   });
 });

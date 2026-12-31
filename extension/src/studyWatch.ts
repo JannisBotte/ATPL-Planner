@@ -17,8 +17,8 @@ import {
   type MarkNames,
 } from '../../src/shared/ladder';
 import { savesBookmark, setBookmarks } from './autoMark';
-import { hideHint, showHint } from './hint';
-import { asksWrong, startsTest } from './newTestForm';
+import { askHint, hideHint, showHint } from './hint';
+import { asksWrong, startsTest, TEST_PATH } from './newTestForm';
 import {
   analyticsPanel,
   foldedTopics,
@@ -124,29 +124,48 @@ const dayOf = (iso?: string) => {
 
 const STARTS = 'startsWrong';
 const WRONG = 'wrongTests';
+/** Tests known not to be one. */
+const PLAIN = 'plainTests';
 /** From Start Test to the test on screen. */
 const START_MS = 2 * 60_000;
 
-/** On New Test: remembers whether the test you start is one of "Incorrectly answered". */
+/**
+ * On New Test: remembers whether the test you start is one of "Incorrectly answered". The filter leaves the page when the
+ * filters are folded away, so what it said last counts; a saved filter you pick can change it unseen.
+ */
 export function watchStart() {
+  let seen: boolean | null = null;
+  const look = () => {
+    if (!TEST_PATH.test(location.pathname)) seen = null;
+    else seen = asksWrong(document) ?? seen;
+  };
   document.addEventListener(
     'click',
     (e) => {
-      if (!(e.target instanceof Element) || !startsTest(e.target)) return;
-      const wrong = asksWrong(document);
-      later(() => chrome.storage.local.set({ [STARTS]: wrong ? Date.now() : 0 }));
+      if (!(e.target instanceof Element)) return;
+      look();
+      if (e.target.closest('.sf-item')) seen = null;
+      if (startsTest(e.target)) {
+        const wrong = seen;
+        later(() => chrome.storage.local.set({ [STARTS]: { at: Date.now(), wrong } }));
+      }
+      // the tap itself may tick the filter
+      window.setTimeout(look, 150);
     },
     true,
   );
 }
-const wrongTests = async () => ((await chrome.storage.local.get(WRONG))[WRONG] ?? []) as string[];
+const listed = async (key: string) => ((await chrome.storage.local.get(key))[key] ?? []) as string[];
+const enlist = async (key: string, test: string) =>
+  chrome.storage.local.set({ [key]: [test, ...(await listed(key)).filter((t) => t !== test)].slice(0, KEEP) });
+const wrongTests = () => listed(WRONG);
 /** The first test opened after that is the one. */
 function noteStarted(test: string) {
   later(async () => {
-    const at = ((await chrome.storage.local.get(STARTS))[STARTS] ?? 0) as number;
-    if (!at) return;
-    await chrome.storage.local.set({ [STARTS]: 0 });
-    if (Date.now() - at < START_MS) await chrome.storage.local.set({ [WRONG]: [test, ...(await wrongTests())].slice(0, KEEP) });
+    const s = (await chrome.storage.local.get(STARTS))[STARTS] as { at?: number; wrong?: boolean | null } | undefined;
+    if (!s?.at) return;
+    await chrome.storage.local.set({ [STARTS]: null });
+    if (Date.now() - s.at < START_MS && s.wrong != null) await enlist(s.wrong ? WRONG : PLAIN, test);
   });
 }
 
@@ -194,6 +213,28 @@ async function guessKnown(qid: string, later: string, here: () => boolean) {
   if (here()) showHint({ tone: 'safe', title: 'Right again', text, ops: [], done: text });
 }
 
+/** How often a test was asked about: not more than three times when you do not answer. */
+const asked = new Map<string, number>();
+
+/**
+ * A right answer to a question never seen wrong, in a test whose start was not seen (folded filters, a saved filter, a
+ * test gone on with): only you know whether it is one of "Incorrectly answered".
+ */
+async function askKind(qid: string, test: string, here: () => boolean) {
+  if ([...(await wrongTests()), ...(await listed(PLAIN))].includes(test)) return;
+  const n = asked.get(test) ?? 0;
+  if (n >= 3 || !here()) return;
+  asked.set(test, n + 1);
+  askHint('Is this an “Incorrectly answered” test?', 'Then what you get right here is kept for another look.', (yes) => {
+    later(async () => {
+      await enlist(yes ? WRONG : PLAIN, test);
+      const t = yes ? (await storedAnswers()).find((x) => x.id === test) : undefined;
+      // the answers given before the question count, too
+      if (t) count(test, undefined, t.answers, t.q, (l) => void advise(l, qid, test, true));
+    });
+  });
+}
+
 /** Says what to do with the question just answered, or does it when you want that. */
 async function advise(l: Ladder, qid: string, test: string, right: boolean) {
   const here = () => open?.id === test && open.exam === false && lastQuestion?.qid === qid && studyIdOf(location.pathname) === test;
@@ -202,6 +243,7 @@ async function advise(l: Ladder, qid: string, test: string, right: boolean) {
   const saved = open!.saved.has(qid);
   const a: Advice | null = adviceFor(marksOf(l[qid]), saved, names);
   if (!l[qid] && right && saved && auto && names.later) return guessKnown(qid, names.later, here);
+  if (!l[qid] && right && !saved && names.later) return askKind(qid, test, here);
   if (!a || !here()) return;
   if (!auto || !a.ops.length) return showHint(a);
   const r = await setBookmarks(document, a.ops, { saves: () => bookmarkSaves, same: here, saved });

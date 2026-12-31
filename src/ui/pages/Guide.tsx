@@ -354,7 +354,7 @@ export default function Guide() {
             <ul>
               <li>
                 <b>A test with Incorrectly answered?</b> Every question you get right there goes into Review later, unless it is safe
-                already.
+                already. If the extension did not see how the test started, it asks once: tap <b>Yes</b>.
               </li>
               <li>
                 <b>Guesses</b> leave Review later once you get them right on another day.
