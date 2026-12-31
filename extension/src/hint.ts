@@ -6,6 +6,7 @@ const COLOR: Record<Advice['tone'], string> = { save: '#1d4f91', keep: '#3d4757'
 
 /** A short question with Yes and No, in the same place. */
 export function askHint(title: string, text: string, answer: (yes: boolean) => void) {
+  hideHint(true);
   showHint({ tone: 'keep', title, text, ops: [], done: '' });
   const box = document.getElementById(ID);
   if (!box) return;
@@ -30,15 +31,21 @@ export function askHint(title: string, text: string, answer: (yes: boolean) => v
   box.append(row);
 }
 
-export const hideHint = () => document.getElementById(ID)?.remove();
+/** One that is to stay goes only when tapped, not with the next question. */
+export const hideHint = (all = false) => {
+  const box = document.getElementById(ID);
+  if (box && (all || !box.dataset.stays)) box.remove();
+};
 
-/** `text` replaces what to do yourself; `details`: what an automatic bookmark found, to copy when it did not work. */
-export function showHint(a: Advice, text = a.text, details?: string[]) {
-  hideHint();
-  if (!document.body) return;
+/** `text` replaces what to do yourself; `details`: what an automatic bookmark found, to copy when it did not work.
+ * `onClose`: the note stays over the next questions until it is tapped. */
+export function showHint(a: Advice, text = a.text, details?: string[], onClose?: () => void) {
+  hideHint(!!onClose);
+  if (!document.body || document.getElementById(ID)) return;
   const box = document.createElement('div');
   box.id = ID;
   box.title = 'Hide';
+  if (onClose) box.dataset.stays = '1';
   // the left corner is the site's own score
   box.style.cssText =
     'position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483645;max-width:min(300px,calc(100vw - 112px));' +
@@ -70,6 +77,9 @@ export function showHint(a: Advice, text = a.text, details?: string[]) {
     box.append(copy);
   }
 
-  box.onclick = hideHint;
+  box.onclick = () => {
+    hideHint(true);
+    onClose?.();
+  };
   document.body.append(box);
 }

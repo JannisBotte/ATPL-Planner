@@ -117,6 +117,8 @@ async function markConfig(): Promise<MarkConfig> {
   return (v.markConfig as MarkConfig | undefined) ?? { names: MARK_NAMES, auto: false };
 }
 
+const heardOfPlanner = async () => !!(await chrome.storage.local.get('markConfig')).markConfig;
+
 /** The local day of a time, YYYY-MM-DD. */
 const dayOf = (iso?: string) => {
   const d = iso ? new Date(iso) : new Date();
@@ -221,10 +223,10 @@ const noteTakeOff = (qid: string, names: string[] | null) =>
 
 /** One bookmark after the other: two at work on the same menu would close it for each other. */
 let marking: Promise<unknown> = Promise.resolve();
-function mark(ops: MarkOp[], qid: string, same: () => boolean): Promise<MarkResult> {
+function mark(ops: MarkOp[], qid: string, same: () => boolean, mine = false): Promise<MarkResult> {
   const run = async (): Promise<MarkResult> => {
     if (!same()) return { ok: false, log: ['next question'] };
-    const r = await setBookmarks(document, ops, { saves: () => bookmarkSaves, same, saved: !!open?.saved.has(qid) });
+    const r = await setBookmarks(document, ops, { saves: () => bookmarkSaves, same, saved: !!open?.saved.has(qid), mine });
     if (r.ok) {
       if (ops[0].on) open?.saved.add(qid);
       else open?.saved.delete(qid);
@@ -235,18 +237,40 @@ function mark(ops: MarkOp[], qid: string, same: () => boolean): Promise<MarkResu
   marking = p.catch(() => undefined);
   return p;
 }
+/** What happened with the bookmarks in this test, for the details to copy: steps only, no words from the page. */
+let trace: string[] = [];
+const note = (s: string) => void (trace = [...trace, s].slice(-12));
+/** Right answers in a row that should have a bookmark and got none. */
+let missed = 0;
+/** Tests in which you tapped the note away. */
+const quiet = new Set<string>();
+
+/**
+ * It did not work: says so once per test, and stays, as ATPLQ goes on to the next question at once.
+ */
+function tellFailed(test: string, text: string, log: string[]) {
+  if (quiet.has(test) || open?.id !== test || open.exam !== false) return;
+  const title = 'Bookmarks are not being set';
+  showHint({ tone: 'hard', title, text, ops: [], done: '' }, text, [...log, '--', ...trace], () => quiet.add(test));
+}
+
 const showing = (qid: string, test: string) => () =>
   open?.id === test && open.exam === false && lastQuestion?.qid === qid && studyIdOf(location.pathname) === test;
 
 /** For ATPLQ to draw the question it just loaded. */
-const DRAW_MS = 350;
+const DRAW_MS = 200;
 
 /** A question comes on screen: asks what kind of test this is if that is not known, and sets its bookmark ahead of the answer. */
 async function prepareMark(qid: string, test: string) {
   const here = showing(qid, test);
   await sleep(DRAW_MS);
   await chain;
-  if (!here() || open!.answered.has(qid)) return;
+  if (!here() || open!.answered.has(qid)) {
+    note(
+      `left alone: ${!open ? 'test not seen' : open.id !== test ? 'other test' : open.exam !== false ? `exam ${open.exam}` : open.answered.has(qid) ? 'answered' : 'next question'}`,
+    );
+    return;
+  }
   const { names, auto } = await markConfig();
   const off = (await toTakeOff())[qid];
   if (off && auto) {
@@ -263,19 +287,33 @@ async function prepareMark(qid: string, test: string) {
       noteTakeOff(qid, null);
     return;
   }
-  if (!names.later || open!.saved.has(qid)) return;
+  if (!names.later || open!.saved.has(qid)) return note(names.later ? 'has a bookmark' : 'Review later not used');
   let l = await storedLadder();
   if (!l[qid]) {
     if (!(await wrongTests()).includes(test)) return askKind(qid, test, here);
     l = knownWrong(l, [qid]);
   }
-  if (!auto) return;
+  if (!auto) {
+    note('not switched on');
+    // never heard from the planner: it is not switched off, it is not known
+    if (!(await heardOfPlanner()))
+      tellFailed(
+        test,
+        'This browser does not know your planner yet. Open the planner once in this same browser, signed in, then reload this page.',
+        [],
+      );
+    return;
+  }
   // as if it were right
   const a = adviceFor([...marksOf(l[qid]).filter((m) => m[2] !== test), [dayOf(), 1, test]], false, names);
-  if (a?.tone !== 'save') return;
+  if (a?.tone !== 'save') return note('needs none');
   const r = await mark(a.ops, qid, here);
-  if (r.ok) early.add(`${test}:${qid}`);
-  else if (here()) showHint(a, `Could not save it by itself. Right? Then save it in ${names.later}.`, r.log);
+  note(r.ok ? 'set' : (r.log.at(-1) ?? 'failed'));
+  if (r.ok) {
+    early.add(`${test}:${qid}`);
+    missed = 0;
+  } else if (!r.log.at(-1)?.startsWith('next question'))
+    tellFailed(test, `Until this is fixed: right? Save it in ${names.later} yourself.`, r.log);
 }
 
 /** A guess you bookmarked is right again on another day: out of "Review later". Says something only when it was in there. */
@@ -321,8 +359,10 @@ async function advise(l: Ladder, qid: string, test: string, right: boolean) {
   const { names, auto } = await markConfig();
   if (open?.id !== test) return;
   const ahead = early.delete(`${test}:${qid}`);
-  if (ahead && !right && names.later) await mark([{ name: names.later, on: false }], qid, here);
+  if (ahead && !right && names.later) await mark([{ name: names.later, on: false }], qid, here, true);
   const saved = open.saved.has(qid);
+  if (right && !ahead && !saved && auto && names.later && (await wrongTests()).includes(test) && ++missed === 3)
+    tellFailed(test, 'The last three right answers have no bookmark.', []);
   if (!l[qid] && right && saved && auto && names.later) return guessKnown(qid, names.later, here);
   const a: Advice | null = adviceFor(marksOf(l[qid]), saved && !ahead, names);
   if (!a) return;
@@ -353,6 +393,7 @@ export function noteStudyData(url: string, data: unknown) {
     const t = testQuestions(data);
     if (t) {
       noteStarted(t.testId);
+      if (open?.id !== t.testId) [trace, missed] = [[], 0];
       open = { id: t.testId, exam: t.exam, saved: new Set(t.saved), answered: new Set(t.answered) };
       addAnswers({ id: t.testId, q: t.q });
     }
