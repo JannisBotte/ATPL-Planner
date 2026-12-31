@@ -168,9 +168,17 @@ describe('PDF import', () => {
   const L = (y: number, ...items: [number, string][]): PdfLine => ({ page: 1, y, items: items.map(([x, str]) => ({ x, str })) });
 
   it('finds dates with and without year', () => {
-    expect(datesIn('Mo 04.01.2027', 2026).map((d) => d.date)).toEqual(['2027-01-04']);
-    expect(datesIn('05.01. Air Law', 2027).map((d) => d.date)).toEqual(['2027-01-05']);
-    expect(datesIn('08.00-09.30', 2027)).toEqual([]);
+    expect(datesIn('Mo 04.01.2027', '2026-12-17').map((d) => d.date)).toEqual(['2027-01-04']);
+    expect(datesIn('05.01. Air Law', '2027-01-02').map((d) => d.date)).toEqual(['2027-01-05']);
+    expect(datesIn('08.00-09.30', '2027-01-02')).toEqual([]);
+  });
+
+  it('takes the closest year where none is given', () => {
+    const on = (text: string, near: string) => datesIn(text, near)[0].date;
+    expect(on('Mo 04.01. Air Law', '2026-12-31')).toBe('2027-01-04');
+    expect(on('Do 17.12. Air Law', '2027-01-02')).toBe('2026-12-17');
+    expect(on('Do 17.12. Air Law', '2026-12-31')).toBe('2026-12-17');
+    expect(on('Mi 10.03. Air Law', '2027-07-01')).toBe('2027-03-10');
   });
 
   it('reads a week grid', () => {
@@ -180,7 +188,7 @@ describe('PDF import', () => {
         L(680, [0, '08:00-09:30'], [100, 'MET Climatology'], [300, 'Air Law']),
         L(660, [0, '10:00-11:30'], [200, 'Ferien']),
       ],
-      2027,
+      '2027-01-02',
     );
     expect(rows.map((r) => [r.date, r.start, r.kind, r.subject])).toEqual([
       ['2027-01-04', '08:00', 'class', '050'],
@@ -192,7 +200,7 @@ describe('PDF import', () => {
   it('reads a list', () => {
     const rows = rowsFromPdfLines(
       [L(700, [0, 'Montag, 04.01.2027']), L(680, [0, '08:00 - 11:30 Meteorology 050-08']), L(660, [0, 'Lunch'])],
-      2027,
+      '2027-01-02',
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ date: '2027-01-04', start: '08:00', end: '11:30', subject: '050', topics: ['050-08'] });

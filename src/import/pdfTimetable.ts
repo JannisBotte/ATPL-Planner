@@ -39,18 +39,25 @@ const MONTHS: Record<string, number> = {
 };
 const TIME = /\b(\d{1,2})[:.](\d{2})\s*(?:[-–—]|bis|to)\s*(\d{1,2})[:.](\d{2})\b|\b(\d{1,2}):(\d{2})\b/;
 
-/** Dates in a text, with a year guessed from `year` when it is missing. */
-export function datesIn(text: string, year: number): { date: ISODate; index: number; length: number }[] {
+/** The year that brings a day closest to `near`: in December, "04.01." is next January. */
+function yearOf(mo: number, d: number, near: ISODate): number {
+  const y = +near.slice(0, 4);
+  const at = (y: number) => Math.abs(Date.UTC(y, mo - 1, d) - Date.parse(near));
+  return [y, y + 1, y - 1].reduce((a, b) => (at(b) < at(a) ? b : a));
+}
+
+/** Dates in a text; one without a year is taken as the closest to `near`. */
+export function datesIn(text: string, near: ISODate): { date: ISODate; index: number; length: number }[] {
   const out: { date: ISODate; index: number; length: number }[] = [];
   for (const m of text.matchAll(DATE)) {
     let y: number, mo: number, d: number;
     if (m[1]) [y, mo, d] = [+m[1], +m[2], +m[3]];
     else if (m[4]) {
       [d, mo] = [+m[4], +m[5]];
-      y = m[6] ? (m[6].length === 2 ? 2000 + +m[6] : +m[6]) : year;
+      y = m[6] ? (m[6].length === 2 ? 2000 + +m[6] : +m[6]) : yearOf(mo, d, near);
     } else {
       [d, mo] = [+m[7], MONTHS[m[8].toLowerCase().slice(0, 3)]];
-      y = m[9] ? +m[9] : year;
+      y = m[9] ? +m[9] : yearOf(mo, d, near);
     }
     if (!(mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) continue;
     out.push({ date: `${y}-${pad(mo)}-${pad(d)}`, index: m.index ?? 0, length: m[0].length });
@@ -73,8 +80,8 @@ const textOf = (items: PdfItem[]) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** Rows from the lines of a PDF. Only lines that look like a lesson, free day or exam become rows. */
-export function rowsFromPdfLines(lines: PdfLine[], year: number, map?: Record<string, LessonCorrection>): ImportRow[] {
+/** Rows from the lines of a PDF, read on the day `near`. Only lines that look like a lesson, free day or exam become rows. */
+export function rowsFromPdfLines(lines: PdfLine[], near: ISODate, map?: Record<string, LessonCorrection>): ImportRow[] {
   const rows: ImportRow[] = [];
   const add = (date: ISODate, text: string) => {
     const { start, end, rest } = timeIn(text);
@@ -92,11 +99,11 @@ export function rowsFromPdfLines(lines: PdfLine[], year: number, map?: Record<st
       columns = null;
     }
     const text = textOf(line.items);
-    const ds = datesIn(text, year);
+    const ds = datesIn(text, near);
     // a header with several dates: a week grid
     if (ds.length >= 3) {
       columns = line.items
-        .map((it) => ({ x: it.x, d: datesIn(it.str, year)[0] }))
+        .map((it) => ({ x: it.x, d: datesIn(it.str, near)[0] }))
         .filter((c) => c.d)
         .map((c) => ({ x: c.x, date: c.d!.date }));
       if (columns.length < 3) columns = null;
