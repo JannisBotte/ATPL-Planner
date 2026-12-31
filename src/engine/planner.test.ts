@@ -903,6 +903,24 @@ describe('lessons without topics', () => {
         .tasks.filter((t) => t.bank === 'freetas')
         .flatMap((t) => t.topics);
     expect(topics(s)).toContain('010-09');
+    // begun and not finished: the set stays as it is, and does not come a second time
+    const plan = planDay(on, s);
+    const set = plan.tasks.find((t) => t.bank === 'freetas' && t.topics.includes('010-09'))!;
+    const part = log({
+      id: 'half',
+      subject: '010',
+      topics: set.topics,
+      date: on,
+      questions: Math.ceil(set.questions / 3),
+      skipped: set.questions - Math.ceil(set.questions / 3),
+      pct: 60,
+      bank: 'freetas',
+      source: 'extension',
+      taskId: set.id,
+    });
+    const after = refreshPlan(plan, { ...s, plans: { [on]: plan }, logs: [...s.logs, part] });
+    const same = after.tasks.filter((t) => t.bank === 'freetas' && t.mode === set.mode && t.topics.join() === set.topics.join());
+    expect(same.map((t) => [t.id, t.questions])).toEqual([[set.id, set.questions]]);
     // unless you said you have not had it
     const no = { ...s, settings: { ...s.settings, ...withHad(s.settings, '010-09', [], on) } };
     expect(topics(no)).not.toContain('010-09');
