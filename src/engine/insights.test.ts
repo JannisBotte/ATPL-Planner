@@ -704,5 +704,10 @@ describe('the year in figures', () => {
     expect(y.topSubject).toEqual({ subject: '010', questions: 50 });
     expect(y.bestDay).toEqual({ date: '2026-03-10', questions: 40 });
     expect(yearReview(s, 2024)).toBeNull();
+    // a day a joker made up for does not end it, as on Today; the days of the year before do not count
+    const days = [...Array(9)].map((_, i) => `2026-04-0${i + 1}`).filter((d) => d !== '2026-04-08');
+    s.logs = ['2025-12-31', '2026-01-01', ...days].map((date, i) => log('050-01', 80, 10, { id: `j${i}`, date }));
+    expect(yearReview(s, 2026)!.longestStreak).toBe(8);
+    expect(yearReview(s, 2025)!.longestStreak).toBe(1);
   });
 });

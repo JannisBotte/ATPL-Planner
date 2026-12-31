@@ -26,6 +26,7 @@ import {
 import { availableTopics, forecast, minutesFor, minutesPerQuestion } from './planner';
 import type { PaceSet } from './pace';
 import { stepsFor } from './clickpath';
+import { runOf } from './momentum';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
 
@@ -920,7 +921,7 @@ export interface YearReview {
   /** Minutes: timed where you logged them, else estimated from your pace. */
   minutes: number;
   studyDays: number;
-  /** Most days in a row with a result; rest days in between do not break it. */
+  /** Most days in a row with a result, counted as the run on Today: rest days and jokers in between do not break it. */
   longestStreak: number;
   /** The subject with the most questions. */
   topSubject: { subject: SubjectCode; questions: number } | null;
@@ -939,13 +940,9 @@ export function yearReview(state: PlannerState, year: number): YearReview | null
     perSubject.set(l.subject, (perSubject.get(l.subject) ?? 0) + l.questions);
   }
   const days = [...perDay.keys()].sort();
-  const rest = new Set(state.settings.restDays);
-  let longestStreak = 0;
-  let run = 0;
-  for (let d = days[0]; d <= days[days.length - 1]; d = addDays(d, 1)) {
-    if (perDay.has(d)) longestStreak = Math.max(longestStreak, ++run);
-    else if (!rest.has(d)) run = 0;
-  }
+  // the same run as on Today, with its jokers; only the days of this year count
+  const { at } = runOf(state, days[days.length - 1]);
+  const longestStreak = Math.max(...days.map((d, i) => Math.min(at.get(d) ?? 0, i + 1)));
   const top = [...perSubject].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
   const best = [...perDay].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
   return {
