@@ -640,6 +640,30 @@ describe('following the course', () => {
     expect(t?.reason).toMatch(/Today’s lesson/);
   });
 
+  it('fills the time you chose for a short day with a longer set, not with a rest left empty', () => {
+    // one slow subject and nothing due: half the day for the lesson, and the rest too short for a set of its own
+    const day = (m: number, speed: number) =>
+      planDay(
+        D0,
+        fixture((x) => {
+          x.logs = [];
+          x.timetable = [{ id: 'p', date: D0, kind: 'class', subject: '032', topics: ['032-01'], start: '09:00' }];
+          x.settings.dayMinutes = { [D0]: m };
+          x.settings.speed = speed;
+        }),
+      );
+    for (const speed of [1, 1.15, 1.3])
+      for (const m of [30, 45, 60, 90]) {
+        const p = day(m, speed);
+        const sum = p.tasks.reduce((a, t) => a + t.minutes, 0);
+        const what = `${m} min: ${p.tasks.map((t) => `${t.mode} ${t.topics} ${t.questions}q ${t.minutes}m`).join(', ')}`;
+        expect(sum, what).toBeGreaterThanOrEqual(m * 0.85);
+        expect(sum, what).toBeLessThanOrEqual(m + 1);
+      }
+    // still one set, not two tiny ones
+    expect(day(30, 1.15).tasks).toHaveLength(1);
+  });
+
   it('plans no question set for tomorrow’s lesson: the preview is a short read', () => {
     const s = fixture((x) => {
       x.timetable.push({ id: 'n', date: addDays(D0, 1), kind: 'class', subject: '010', topics: ['010-04'], start: '09:00' });

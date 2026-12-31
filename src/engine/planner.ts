@@ -572,6 +572,62 @@ function mixedFill(ctx: Ctx, bank: Bank = 'atplq') {
     );
 }
 
+/** Time left that is worth filling: this share of the day, and at least so many minutes. */
+const REST_SHARE = 0.1;
+const REST_LEAST = 4;
+
+/**
+ * A rest too short for a set of its own makes a planned set longer, so the day is as long as you chose: the first set
+ * of new questions with some left, else a mixed one, else a review. Matters most on short days, where a rest is half the day.
+ */
+function fillRest(ctx: Ctx) {
+  const day = ctx.budget + ctx.tasks.reduce((a, t) => a + t.minutes, 0);
+  if (ctx.budget < Math.max(REST_LEAST, day * REST_SHARE)) return;
+  const { state } = ctx;
+  const spare = (t: Task) => {
+    if (t.timed) return 0;
+    if (t.mode === 'mixed') return MIXED_MAX - t.questions;
+    const model = t.bank === 'atplq' ? ctx.atplq : ctx.freetas;
+    if (t.mode === 'review' || t.mode === 'afterLesson')
+      return t.topics.reduce((a, id) => a + (t.mode === 'review' ? model.topics[id].seen : model.topics[id].total), 0) - t.questions;
+    if (t.mode !== 'unseen') return 0;
+    const left = t.topics.reduce((a, id) => a + unseenLeft(model.topics[id]), 0) - t.questions;
+    // a lesson's FreeTAS set only has the questions of the subtopics taught
+    return Math.floor(t.bank === 'freetas' ? Math.min(left, t.more ?? 0) : left);
+  };
+  const rank = (t: Task) => (t.mode === 'unseen' ? 0 : t.mode === 'mixed' ? 1 : 2);
+  for (const t of [...ctx.tasks].sort((a, b) => rank(a) - rank(b))) {
+    const per = t.minutes / t.questions;
+    const fits = Math.min(spare(t), Math.floor(ctx.budget / per + 1e-6));
+    const was = t.questions;
+    // whole fives from 10 on in ATPLQ, as in every set there
+    const n = (t.bank === 'atplq' && was + fits >= 10 ? down5(was + fits) : was + fits) - was;
+    if (n < 1) continue;
+    const extra = Math.round((was + n) * per) - t.minutes;
+    t.questions += n;
+    t.minutes += extra;
+    ctx.budget -= extra;
+    if (t.mode === 'unseen') {
+      if (t.bank === 'freetas') {
+        t.more = t.more! - n || undefined;
+        t.reason = t.reason
+          .replace(`(${was} of the ${t.questions} not`, `(all ${t.questions} not`)
+          .replace(`(${was} of the `, `(${t.questions} of the `);
+      }
+      // the subtopics planned may be too few for it now
+      const m = (t.bank === 'atplq' ? ctx.atplq : ctx.freetas).topics[t.topics[0]];
+      const inSubs = t.subtopics?.reduce((a, id) => a + Math.max(0, (m.subTotal[id] ?? 0) - (m.subSeen[id] ?? 0)), 0);
+      if (t.topics.length === 1 && t.subtopics?.length && inSubs! < t.questions)
+        t.subtopics = setSubtopics(
+          { topics: t.topics, subtopics: [...new Set([...t.subtopics, ...subtopicsFor(m, t.questions)])] },
+          ctx.had,
+        );
+    }
+    t.steps = stepsFor(t, state.settings);
+    if (ctx.budget < REST_LEAST) return;
+  }
+}
+
 /* ---------- the course: today's lessons and tomorrow's ---------- */
 
 /** Unseen questions on the topics taught today, while the lesson is fresh. Uses up to `share` of the budget. */
@@ -1013,6 +1069,7 @@ function standardDay(ctx: Ctx, sprint: boolean) {
   for (let i = 0; i < 2 && ctx.budget >= 15; i++) if (!unseenFor(ctx, ctx.budget)) break;
   joinSmall(ctx);
   mixedFill(ctx);
+  fillRest(ctx);
   lessonsFirst(ctx);
 }
 
