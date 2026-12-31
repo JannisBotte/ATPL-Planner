@@ -1582,7 +1582,18 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
   const todays = state.logs.filter((l) => l.date === fresh.date && l.mode !== 'preview');
   const doneIds = new Set(todays.map((l) => l.taskId).filter((id): id is string => !!id && old.tasks.some((t) => t.id === id)));
   // a set only started (test 1 of 2 read) still follows what you say you have had
-  const had = hadSoFar(state, fresh.date);
+  const half = old.tasks.some(
+    (t) =>
+      doneIds.has(t.id) &&
+      !setDone(
+        t,
+        todays.filter((l) => l.taskId === t.id),
+      ),
+  );
+  const had =
+    half && fresh.phase === 'ptPrep'
+      ? hadForTest(state, fresh.date, buildModel(state, fresh.date, 'freetas'))
+      : hadSoFar(state, fresh.date);
   const ended = new Set<string>();
   const kept = old.tasks
     .filter((t) => doneIds.has(t.id))
