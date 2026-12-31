@@ -408,7 +408,7 @@ function ImportCard({ onRows }: { onRows: (rows: ImportRow[], source: ImportSour
                 if (f)
                   run(async () => {
                     const lines = await pdfLines(f);
-                    onRows(rowsFromPdfLines(lines, new Date().getFullYear(), settings.lessonMap), 'pdf');
+                    onRows(rowsFromPdfLines(lines, today(), settings.lessonMap), 'pdf');
                   });
               }}
             />

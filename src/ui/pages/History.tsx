@@ -1,7 +1,7 @@
 import { reviewYear } from '../../domain/season';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { fmtDate, today } from '../../domain/dates';
+import { addDays, fmtDate, today } from '../../domain/dates';
 import { doubles } from '../../import/doubles';
 import { SUBJECT, SUBJECTS } from '../../domain/syllabus';
 import type { Bank, ResultLog, SubjectCode } from '../../domain/types';
@@ -23,13 +23,13 @@ const PERIODS: [string, number][] = [
   ['All', 0],
 ];
 
-/** "Tue 15 Dec", with the year only for another year than this one. */
+/** "Tue 15 Dec", with the year only for days more than half a year ago. */
 const dayTitle = (d: string) =>
   new Date(d + 'T12:00:00').toLocaleDateString('en-GB', {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
-    ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }),
+    ...(d > addDays(today(), -183) ? {} : { year: 'numeric' }),
   });
 
 /** Weighted average of results that have one. */
