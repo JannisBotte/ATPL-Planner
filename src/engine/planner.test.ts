@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addDays } from '../domain/dates';
 import { REVIEW_PRESETS, defaultState, reviewConfig, validIntervals } from '../domain/defaults';
 import { examTime, SUBJECT, SUBJECTS } from '../domain/syllabus';
-import type { Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
+import type { DayPlan, Mode, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { buildModel, subjectTotalOf, topicTotalOf } from './model';
 import {
   lbaEntries,
@@ -2070,6 +2070,43 @@ describe('weak exam results in the plan', () => {
 });
 
 describe('today’s plan follows every change', () => {
+  it('does not review a topic twice when another time is chosen after a review', () => {
+    const review = (topics: string[], questions: number): Task => ({
+      id: 't1',
+      bank: 'atplq',
+      subject: '050',
+      mode: 'review',
+      topics,
+      questions,
+      minutes: questions,
+      steps: [],
+      reason: `Spaced repetition: they come back. ${topics.map((t) => `${t}: 80 % last time, review 1 of 5`).join('; ')}.`,
+    });
+    const plan = (tasks: Task[]): DayPlan => ({
+      date: D0,
+      phase: 'course',
+      dayType: 'off',
+      minutesAvailable: 90,
+      tasks,
+      notes: [],
+      createdAt: '2027-01-05T08:00:00.000Z',
+    });
+    const s = fixture((x) => {
+      x.logs = [
+        log({ id: 'r', date: D0, subject: '050', topics: ['050-01', '050-02'], mode: 'review', questions: 20, pct: 80, taskId: 't1' }),
+      ];
+    });
+    const old = plan([review(['050-01', '050-02'], 20)]);
+    // the fresh plan puts one of them together with a third topic
+    const mixed = refreshPlan(old, s, plan([review(['050-02', '050-03'], 20)])).tasks;
+    expect(mixed.map((t) => [t.topics.join(), t.questions])).toEqual([
+      ['050-01,050-02', 20],
+      ['050-03', 10],
+    ]);
+    expect(mixed[1].reason).toBe('Spaced repetition: they come back. 050-03: 80 % last time, review 1 of 5.');
+    expect(refreshPlan(old, s, plan([review(['050-02'], 10)])).tasks).toHaveLength(1);
+  });
+
   const day = '2027-02-16';
 
   it('stays the same when nothing changed', () => {
