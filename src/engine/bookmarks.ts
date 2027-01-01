@@ -138,7 +138,7 @@ export function reviewStep(settings: Settings, subject: SubjectCode, topics: num
   const parts = [...later.map((x) => `${x}${count}`), ...(again.length ? [`two or three from ${listed(again)}`] : [])];
   const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
   return [
-    `First · ${SAVED}: ${parts.join(', then ')}, in ${where}${count ? '' : ' (if any)'}${auto ? '' : '. Right again? Take it off'}`,
+    `First · ${SAVED}: ${parts.join(', then ')}, in ${where}${count ? '' : ' (none there? skip this)'}${auto ? '' : '. Right again? Take it off'}`,
     ...(auto ? [] : later).map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
   ];
 }
