@@ -87,6 +87,7 @@ You mark only one thing yourself: a question you guessed. Everything else happen
 - A test with Incorrectly answered? Every question you get right there goes into Review later, unless it is safe already. If the extension did not see how the test started, it asks once: tap Yes. The bookmark is there before you answer and goes again if you are wrong.\n\
 - Guesses leave Review later once you get them right on another day.\n\
 - Wrong three times? The question goes into Last look and is safe only after three days right. When several in one subtopic do this, your next set there says what to read first.\n\
+- A calculation or chart you got wrong also goes into Calculation or Chart, if you switch that on. The extension goes by given values and the words of the question, and leaves out what is not clear.\n\
 - Many right only once? The topic comes back earlier.\n\
 - In an exam answers are only counted. Nothing is said or marked.\n\
 ### When you see them again\n\
@@ -95,8 +96,9 @@ You mark only one thing yourself: a question you guessed. Everything else happen
 ### Set up once\n\
 - In ATPLQ, create a bookmark category called Last look. Review later is there already.\n\
 - Tick Set Review later and Last look for me under Settings → Bookmarks. It needs the extension, or on iPad and iPhone the Safari script.\n\
+- If you like: create Calculation and Chart in ATPLQ and tick Sort wrong answers in the same place.\n\
 Extra categories, if you like\n\
-Skip these at first. If one helps you, create it in ATPLQ under the name in Settings → Bookmarks. Your sets name only those that fit the subject. You set and remove them yourself.\n\
+Skip these at first. If one helps you, create it in ATPLQ under the name in Settings → Bookmarks. Your sets name only those that fit the subject. You set and remove them yourself, except Calculation and Chart when those are sorted for you.\n\
 - Calculation: The way to the answer took too long, or you lost it halfway. Again: in reviews: do two or three again on paper.\n\
 - Chart: You misread a graph, table, map or weather chart, or did not know where to start. Again: in reviews: do two or three again with the chart in hand.\n\
 - By heart: A limit, number, definition or formula you simply have to know. Again: after every mock and last-100 set.\n\

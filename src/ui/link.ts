@@ -3,7 +3,7 @@
  * has ATPLQ in front, sends sets there and takes in finished tests and the counts per question. Off unless you switch it on.
  */
 import { create } from 'zustand';
-import { bookmarkName } from '../engine/bookmarks';
+import { markConfigOf } from '../engine/bookmarks';
 import { LINK_URL } from '../link/address';
 import { Counts } from '../link/counts';
 import { LINK_SINCE, LINK_TYPE, type LinkConfig, type PlannerCall, type PlannerReply, type Screen } from '../link/protocol';
@@ -62,12 +62,10 @@ function poke(ms = 0) {
 /** The names of the bookmark categories, when this planner knows them better than the box. */
 function config(box: LinkConfig | undefined): LinkConfig | undefined {
   const { settings, updatedAt } = useStore.getState();
-  const mine = {
-    names: { later: bookmarkName(settings, 'later'), last: bookmarkName(settings, 'last') },
-    auto: settings.autoBookmark === true,
-  };
+  const mine = markConfigOf(settings);
   const at = updatedAt || '0';
-  if (box && (box.at >= at || JSON.stringify({ names: box.names, auto: box.auto }) === JSON.stringify(mine))) return undefined;
+  if (box && (box.at >= at || JSON.stringify({ names: box.names, auto: box.auto, sort: box.sort }) === JSON.stringify(mine)))
+    return undefined;
   return { ...mine, at };
 }
 let boxConfig: LinkConfig | undefined;

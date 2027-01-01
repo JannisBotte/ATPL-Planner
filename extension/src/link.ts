@@ -163,10 +163,10 @@ export function startLink(page: LinkPage) {
         if (counts.missing(all)) again = true;
       }
       if (b.config) {
-        const { names, auto } = b.config;
-        const text = JSON.stringify({ names, auto });
+        const { names, auto, sort } = b.config;
+        const text = JSON.stringify({ names, auto, sort });
         const old = (await chrome.storage.local.get('markConfig')).markConfig;
-        if (JSON.stringify(old) !== text) await chrome.storage.local.set({ markConfig: { names, auto } });
+        if (JSON.stringify(old) !== text) await chrome.storage.local.set({ markConfig: JSON.parse(text) });
       }
       if (news.length) {
         await chrome.storage.local.set({ [SENT]: { ...kept, ...Object.fromEntries(news.map((p) => [p.source, contentKey(p)])) } });

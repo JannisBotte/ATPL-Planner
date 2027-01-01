@@ -13,6 +13,7 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
   const ladder = useQuestions((s) => s.ladder);
   const q = useMemo(() => ladderCounts(ladder), [ladder]);
   const auto = [bookmarkName(settings, 'later'), bookmarkName(settings, 'last')].filter((x): x is string => !!x);
+  const sort = [bookmarkName(settings, 'calc'), bookmarkName(settings, 'chart')].filter((x): x is string => !!x);
   const save = (id: string, v: string | false | undefined) => onChange({ bookmarks: { ...settings.bookmarks, [id]: v } });
   const copy = async (c: BookmarkCategory) => {
     try {
@@ -76,7 +77,7 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
     </ul>
   );
   return (
-    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={settings.autoBookmark ? 'set for you' : 'by hand'}>
+    <SetCard id="set-bookmarks" title="Bookmarks in ATPLQ" now={settings.autoBookmark || settings.autoSort ? 'set for you' : 'by hand'}>
       <p className="sm mut" style={{ maxWidth: '75ch' }}>
         Guessed? Bookmark the question in ATPLQ as Review later. That is all you mark yourself.{' '}
         <Link to="/guide#bookmarks">How it works</Link>
@@ -93,6 +94,18 @@ export default function BookmarksCard({ settings, onChange }: { settings: Settin
             <span className="sm mut">
               The extension or Safari script does it in ATPLQ, in study tests only. Review later is set before you answer and taken back if
               you are wrong.
+            </span>
+          </span>
+        </label>
+      )}
+      {sort.length > 0 && (
+        <label className="chk bm-auto">
+          <input type="checkbox" checked={!!settings.autoSort} onChange={(e) => onChange({ autoSort: e.target.checked || undefined })} />
+          <span>
+            <b>Sort wrong answers into {listed(sort)}</b>
+            <span className="sm mut">
+              Only what you get wrong in Mass & Balance, Performance, Flight Planning and General Navigation, charts also in Meteorology.
+              Out again once it is safe. Create {sort.length > 1 ? 'both categories' : 'the category'} in ATPLQ first.
             </span>
           </span>
         </label>

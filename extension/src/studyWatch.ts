@@ -12,11 +12,14 @@ import {
   MARK_NAMES,
   marksOf,
   readLadder,
+  standing,
   type Advice,
   type Ladder,
   type MarkNames,
   type MarkOp,
+  type SortNames,
 } from '../../src/shared/ladder';
+import { questionKind, type Kind } from './questionKind';
 import { savesBookmark, setBookmarks, type MarkResult } from './autoMark';
 import { askHint, hideHint, showHint } from './hint';
 import { asksWrong, startsTest, TEST_PATH } from './newTestForm';
@@ -111,6 +114,8 @@ const placesOf = (q: Record<string, QuestionPlace>, codes: Record<string, string
 export interface MarkConfig {
   names: MarkNames;
   auto: boolean;
+  /** Where calculations and charts you get wrong go; missing: nowhere. */
+  sort?: SortNames;
 }
 async function markConfig(): Promise<MarkConfig> {
   const v = await chrome.storage.local.get('markConfig');
@@ -213,12 +218,15 @@ function noteMarked(qid: string) {
  * keeps it under "Incorrectly answered"). What is to leave a category goes the next time the question is on screen.
  */
 const early = new Set<string>();
+/** Questions in Calculation or Chart, by this: a bookmark they have says nothing about Review later. */
+const sorted = new Set<string>();
 const OFF = 'markOff';
 const toTakeOff = async () => ((await chrome.storage.local.get(OFF))[OFF] ?? {}) as Record<string, string[]>;
 const noteTakeOff = (qid: string, names: string[] | null) =>
   later(async () => {
-    const { [qid]: _, ...rest } = await toTakeOff();
-    await chrome.storage.local.set({ [OFF]: Object.fromEntries([...Object.entries(rest), ...(names ? [[qid, names]] : [])].slice(-500)) });
+    const { [qid]: old = [], ...rest } = await toTakeOff();
+    const now = names && [...new Set([...old, ...names])];
+    await chrome.storage.local.set({ [OFF]: Object.fromEntries([...Object.entries(rest), ...(now ? [[qid, now]] : [])].slice(-500)) });
   });
 
 /** One bookmark after the other: two at work on the same menu would close it for each other. */
@@ -229,7 +237,7 @@ function mark(ops: MarkOp[], qid: string, same: () => boolean, mine = false): Pr
     const r = await setBookmarks(document, ops, { saves: () => bookmarkSaves, same, saved: !!open?.saved.has(qid), mine });
     if (r.ok) {
       if (ops[0].on) open?.saved.add(qid);
-      else open?.saved.delete(qid);
+      else if (!sorted.has(qid)) open?.saved.delete(qid);
     }
     return r;
   };
@@ -261,7 +269,7 @@ const showing = (qid: string, test: string) => () =>
 const DRAW_MS = 200;
 
 /** A question comes on screen: asks what kind of test this is if that is not known, and sets its bookmark ahead of the answer. */
-async function prepareMark(qid: string, test: string) {
+async function prepareMark(qid: string, test: string, kind: KindOf = () => Promise.resolve(null)) {
   const here = showing(qid, test);
   await sleep(DRAW_MS);
   await chain;
@@ -271,9 +279,9 @@ async function prepareMark(qid: string, test: string) {
     );
     return;
   }
-  const { names, auto } = await markConfig();
+  const { names, auto, sort } = await markConfig();
   const off = (await toTakeOff())[qid];
-  if (off && auto) {
+  if (off && (auto || sort)) {
     if (
       !open!.saved.has(qid) ||
       (
@@ -287,7 +295,15 @@ async function prepareMark(qid: string, test: string) {
       noteTakeOff(qid, null);
     return;
   }
-  if (!names.later || open!.saved.has(qid)) return note(names.later ? 'has a bookmark' : 'Review later not used');
+  if (!names.later) return note('Review later not used');
+  const had = open!.saved.has(qid);
+  if (had) {
+    // in Calculation or Chart since it was wrong: once right it needs Review later as well
+    const k = sort && (await kind());
+    const counted = !!(await storedLadder())[qid] || (await wrongTests()).includes(test);
+    if (!auto || !k || !sort[k] || !counted) return note('has a bookmark');
+    sorted.add(qid);
+  }
   let l = await storedLadder();
   if (!l[qid]) {
     if (!(await wrongTests()).includes(test)) return askKind(qid, test, here);
@@ -308,6 +324,7 @@ async function prepareMark(qid: string, test: string) {
   const a = adviceFor([...marksOf(l[qid]).filter((m) => m[2] !== test), [dayOf(), 1, test]], false, names);
   if (a?.tone !== 'save') return note('needs none');
   const r = await mark(a.ops, qid, here);
+  if (had && !(r.ok && r.changed)) return note('has a bookmark');
   note(r.ok ? 'set' : (r.log.at(-1) ?? 'failed'));
   if (r.ok) {
     early.add(`${test}:${qid}`);
@@ -345,9 +362,16 @@ async function askKind(qid: string, test: string, here: () => boolean) {
       // the answers given before the question count, too
       const t = (await storedAnswers()).find((x) => x.id === test);
       if (t && Object.keys(t.answers).length) count(test, undefined, t.answers, t.q);
-      if (here()) void prepareMark(qid, test);
+      if (here()) void prepareMark(qid, test, lastQuestion?.kind);
     });
   });
+}
+
+/** After an answer: Review later and Last look first, then Calculation and Chart. */
+async function answered(l: Ladder, qid: string, test: string, right: boolean, kind: KindOf) {
+  const was = open?.id === test && open.saved.has(qid);
+  await advise(l, qid, test, right);
+  await sortOut(l, qid, test, right, kind, was);
 }
 
 /** Says what to do with the question just answered, or does it when you want that. */
@@ -377,7 +401,54 @@ async function advise(l: Ladder, qid: string, test: string, right: boolean) {
     );
 }
 
-let lastQuestion: { qid: string; place: QuestionPlace; test: string } | null = null;
+/** The kind of a question, once its topic is looked up. */
+type KindOf = () => Promise<Kind | null>;
+
+/** Tests in which it was said that a category is missing. */
+const toldSort = new Set<string>();
+
+/**
+ * A calculation or chart you got wrong goes into that category, and out of it once it is safe. `was`: it had a
+ * bookmark before this answer.
+ */
+async function sortOut(l: Ladder, qid: string, test: string, right: boolean, kindOf: KindOf, was: boolean) {
+  const { sort } = await markConfig();
+  if (!sort || open?.id !== test || open.exam !== false) return;
+  const kind = await kindOf();
+  note(`kind: ${kind ?? 'none'}`);
+  const name = kind && sort[kind];
+  if (!name) return;
+  const here = showing(qid, test);
+  if (right) {
+    if (!was || standing(marksOf(l[qid])).stage !== 'safe') return;
+    const r = await mark([{ name, on: false }], qid, here);
+    if (r.ok) sorted.delete(qid);
+    else if (!here()) noteTakeOff(qid, [name]);
+    return;
+  }
+  const r = await mark([{ name, on: true }], qid, here);
+  if (r.ok) sorted.add(qid);
+  if (!here() || document.getElementById('atpl-planner-hint')) return;
+  const title = kind === 'calc' ? 'A calculation' : 'A chart question';
+  if (r.ok) {
+    if (r.changed !== false) showHint({ tone: 'save', title, text: `Saved in ${name}.`, ops: [], done: '' });
+  } else if (!was && !toldSort.has(test)) {
+    toldSort.add(test);
+    showHint(
+      {
+        tone: 'hard',
+        title,
+        text: `Could not be saved in ${name}. Is there a category with exactly this name in ATPLQ?`,
+        ops: [],
+        done: '',
+      },
+      undefined,
+      [...r.log, '--', ...trace],
+    );
+  }
+}
+
+let lastQuestion: { qid: string; place: QuestionPlace; test: string; kind: KindOf } | null = null;
 
 /** Data the site loaded: the subject tree, a test's questions, the answer just given, a test's report. */
 export function noteStudyData(url: string, data: unknown) {
@@ -400,11 +471,16 @@ export function noteStudyData(url: string, data: unknown) {
   } else if (path.endsWith('/getquestion')) {
     const q = loadedQuestion(data);
     const test = studyIdOf(location.pathname);
-    lastQuestion = q && test ? { ...q, test } : null;
+    // where it belongs is looked up when needed; the question itself goes with the next one
+    const kind: KindOf = async () => {
+      const codes = ((await chrome.storage.local.get(CODES))[CODES] ?? {}) as Record<string, string>;
+      return q && questionKind(data, placesOf({ [q.qid]: q.place }, codes)[q.qid]);
+    };
+    lastQuestion = q && test ? { ...q, test, kind } : null;
     hideHint();
     if (q && test) {
       addAnswers({ id: test, q: { [q.qid]: q.place } });
-      void prepareMark(q.qid, test);
+      void prepareMark(q.qid, test, kind);
     }
   } else if (path.endsWith('/saveanswer')) {
     const right = savedAnswer(data);
@@ -412,7 +488,7 @@ export function noteStudyData(url: string, data: unknown) {
     if (right == null || !q || q.test !== studyIdOf(location.pathname)) return;
     open?.answered.add(q.qid);
     // counted before the answer is kept, so the first count of all does not find today's answer already there
-    count(q.test, undefined, { [q.qid]: right }, { [q.qid]: q.place }, (l) => void advise(l, q.qid, q.test, right));
+    count(q.test, undefined, { [q.qid]: right }, { [q.qid]: q.place }, (l) => void answered(l, q.qid, q.test, right, q.kind));
     addAnswers({ id: q.test, answers: { [q.qid]: right } });
   } else if (path.endsWith('/getreportdetail')) {
     const r = reportAnswers(data);

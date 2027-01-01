@@ -47,6 +47,7 @@ async function takeQuestions(m: QuestionsMessage) {
       markConfig: {
         names: { later: m.names.later?.slice(0, 60) ?? null, last: m.names.last?.slice(0, 60) ?? null },
         auto: m.auto === true,
+        ...(m.sort ? { sort: { calc: m.sort.calc?.slice(0, 60) ?? null, chart: m.sort.chart?.slice(0, 60) ?? null } } : {}),
       },
     });
   const mine = await storedLadder();

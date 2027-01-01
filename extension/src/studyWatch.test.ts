@@ -34,7 +34,7 @@ function draw(qid: number) {
   const menu = document.getElementById('menu')!;
   document.getElementById('questionBookmarkButton')!.addEventListener('click', () => {
     if (menu.innerHTML) return void (menu.innerHTML = '');
-    for (const n of ['Review later', 'Last look']) {
+    for (const n of ['Review later', 'Last look', 'Calculation']) {
       const row = document.createElement('label');
       const set = (marks[qid] ??= new Set());
       row.innerHTML = `<input type="checkbox" ${set.has(n) ? 'checked' : ''}><span>${n}</span>`;
@@ -50,13 +50,19 @@ function start(test: number, ids: number[]) {
     questionList: ids.map((id) => ({ id, answer: null, bookmarkCategoryIds: marks[id]?.size ? [1] : [] })),
   });
 }
-function load(qid: number) {
-  noteStudyData('/svc/api/question/getquestion', { question: { id: qid } });
+function load(qid: number, more: object = {}) {
+  noteStudyData('/svc/api/question/getquestion', { question: { id: qid, ...more } });
   draw(qid);
 }
 const answer = (right: boolean) => noteStudyData('/svc/api/test/saveAnswer', { selectOption: right ? 'A' : 'B', trueOption: 'A' });
 const button = (name: string) => [...hint()!.querySelectorAll('button')].find((b) => b.textContent === name);
 const inLater = () => Object.keys(marks).filter((q) => marks[+q].has('Review later'));
+const within = (name: string) => Object.keys(marks).filter((q) => marks[+q].has(name));
+/** A made-up calculation in 061-02. */
+const CALC = {
+  subLessonId: 5,
+  detail: { title: 'Given: TAS 120 kt, wind 240/30 kt. Find the ground speed.', optionA: '90 kt', optionB: '95 kt', optionC: '99 kt' },
+};
 const AUTO = { markConfig: { auto: true, names: { later: 'Review later', last: 'Last look' } } };
 
 describe('a test of "Incorrectly answered"', () => {
@@ -187,4 +193,77 @@ describe('a test of "Incorrectly answered"', () => {
     await wait(500);
     expect(inLater()).toEqual([]);
   });
+});
+
+describe('calculations and charts you get wrong', () => {
+  const SORT = { markConfig: { ...AUTO.markConfig, sort: { calc: 'Calculation', chart: 'Chart' } }, atplqLessons: { 5: '061-02' } };
+  beforeEach(() => {
+    store = structuredClone(SORT);
+    marks = {};
+  });
+
+  it('go into their category when wrong, not when right, and not in an exam', async () => {
+    store.plainTests = ['5201'];
+    start(5201, [7, 8, 9]);
+    load(7, CALC);
+    await wait(400);
+    answer(false);
+    await wait(400);
+    expect(within('Calculation')).toEqual(['7']);
+    expect(hint()?.textContent).toMatch(/A calculation.*Saved in Calculation/);
+    load(8, CALC);
+    await wait(400);
+    answer(true);
+    await wait(400);
+    load(9, { subLessonId: 5, detail: { title: 'What is a rhumb line?', optionA: 'a', optionB: 'b', optionC: 'c' } });
+    await wait(400);
+    answer(false);
+    await wait(400);
+    expect(within('Calculation')).toEqual(['7']);
+    noteStudyData('/svc/api/test/gettestdetail', { userTest: { id: 5201, isExam: true }, questionList: [{ id: 8, answer: null }] });
+    load(8, CALC);
+    await wait(300);
+    answer(false);
+    await wait(400);
+    expect(within('Calculation')).toEqual(['7']);
+  });
+
+  it('still get Review later once right, and leave both when safe', async () => {
+    marks = { 7: new Set(['Calculation']) };
+    store.questionLadder = { 7: '061-02|a-1' };
+    store.wrongTests = ['5202'];
+    start(5202, [7]);
+    load(7, CALC);
+    await wait(500);
+    expect([...marks[7]]).toEqual(['Calculation', 'Review later']);
+    answer(false);
+    await wait(500);
+    expect([...marks[7]]).toEqual(['Calculation']);
+    marks = { 8: new Set(['Calculation', 'Review later']) };
+    store.questionLadder = { 8: '061-02|a-1,c+2' };
+    start(5203, [8]);
+    load(8, CALC);
+    await wait(500);
+    answer(true);
+    await wait(800);
+    expect([...marks[8]]).toEqual([]);
+  });
+
+  it('say so once when the category is missing, and do nothing when not switched on', async () => {
+    store.markConfig = { ...SORT.markConfig, sort: { calc: 'Rechnen', chart: null } };
+    store.plainTests = ['5204', '5205'];
+    start(5204, [7]);
+    load(7, CALC);
+    await wait(400);
+    answer(false);
+    await wait(3000);
+    expect(hint()?.textContent).toMatch(/Could not be saved in Rechnen/);
+    store = structuredClone({ ...SORT, ...AUTO, plainTests: ['5205'] });
+    start(5205, [8]);
+    load(8, CALC);
+    await wait(400);
+    answer(false);
+    await wait(400);
+    expect([hint(), within('Calculation')]).toEqual([null, []]);
+  }, 9000);
 });
