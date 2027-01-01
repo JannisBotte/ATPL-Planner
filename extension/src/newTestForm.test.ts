@@ -510,3 +510,71 @@ describe('starting a test', () => {
     expect(asksWrong(document)).toBeNull();
   });
 });
+
+/** The made-up form with ATPLQ's "Bookmarked questions": ticked, it holds every category as a chip, and only topics with one are listed. */
+function bookmarks(own: string[], withSome: string[]) {
+  page('050 - Meteorology');
+  const group = document.createElement('div');
+  group.innerHTML = `<h5>My markings</h5><div class="g"><div class="row"><input type="checkbox" id="bm"><label for="bm">Bookmarked questions</label><b>NEW</b></div><div id="sel"></div></div>`;
+  document.getElementById('more')!.before(group);
+  const sel = document.getElementById('sel')!;
+  let chosen: string[] = [];
+  const asked: string[][] = [];
+  const draw = () => {
+    sel.innerHTML = `<ng-select><div class="ng-select-container">${chosen
+      .map((c) => `<div class="ng-value"><span><i></i>${c}</span><span class="ng-value-icon right">×</span></div>`)
+      .join('')}<input role="combobox"></div><span class="ng-clear-wrapper"><span class="ng-clear">×</span></span></ng-select>`;
+    sel.querySelector('.ng-clear')!.addEventListener('click', () => ((chosen = []), draw()));
+    sel.querySelectorAll('.ng-value-icon').forEach((x, i) =>
+      x.addEventListener('click', () => {
+        chosen.splice(i, 1);
+        asked.push([...chosen]);
+        draw();
+      }),
+    );
+  };
+  const box = document.getElementById('bm') as HTMLInputElement;
+  box.addEventListener('click', () => {
+    chosen = box.checked ? [...own] : [];
+    if (box.checked) draw();
+    else sel.innerHTML = '';
+    const tree = document.getElementById('tree')!;
+    for (const g of Array.from(tree.querySelectorAll('.group')))
+      if (box.checked && !withSome.some((t) => g.textContent!.includes(`${t} - `))) g.remove();
+    const n = box.checked ? withSome.length * 3 : 999;
+    document.querySelector('.count span:nth-of-type(2)')!.textContent = `questions of ${n}`;
+    document.getElementById('n')!.setAttribute('max', String(n));
+    document.getElementById('slider')!.setAttribute('max', String(n));
+  });
+  return { chosen: () => chosen, box, asked };
+}
+const MARKED = { progress: 'Bookmarked questions', realExam: false, questions: 8 } as const;
+
+describe('a test over your bookmarks', () => {
+  const OWN = ['Easy', 'Review later', 'Hard', 'Last look', 'Calculation', 'By Heart'];
+  it('keeps only the categories of the set, and its topics that have some', async () => {
+    const b = bookmarks(OWN, ['050-01', '050-02']);
+    const r = await fillNewTest(document, set({ ...MARKED, bookmarks: ['Review later', 'calculation', 'Chart'] }), fast);
+    expect(b.chosen()).toEqual(['Review later', 'Calculation']);
+    expect(ticked().filter((x) => x.split('-').length === 2)).toEqual(['050-01']);
+    expect(r.todo).toEqual([]);
+    expect(r.done.join()).toMatch(/Bookmarked questions: Review later, calculation.*no bookmarks in 050-06/);
+    expect((document.getElementById('n') as HTMLInputElement).value).toBe('6');
+  }, 15000);
+  it('says so when nothing is saved there, and never empties the field', async () => {
+    const b = bookmarks(OWN, ['050-02']);
+    const r = await fillNewTest(document, set({ ...MARKED, bookmarks: ['Review later'] }), fast);
+    expect(r.todo).toEqual([expect.stringMatching(/No bookmarks saved here/)]);
+    expect(b.asked.every((x) => x.length)).toBe(true);
+    const c = bookmarks(['Easy', 'Hard'], ['050-01', '050-06']);
+    const q = await fillNewTest(document, set({ ...MARKED, bookmarks: ['Review later'] }), fast);
+    expect(c.chosen()).toEqual(['Easy', 'Hard']);
+    expect(q.todo.join()).toMatch(/keep only Review later/);
+  }, 15000);
+  it('takes the filter off again for the next set', async () => {
+    const b = bookmarks(OWN, ['050-01']);
+    b.box.click();
+    await fillNewTest(document, set(), fast);
+    expect(b.box.checked).toBe(false);
+  }, 15000);
+});

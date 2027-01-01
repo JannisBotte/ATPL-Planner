@@ -120,6 +120,8 @@ export interface ResultLog {
   name?: string;
   /** Correct answers, when known (questions are the answered ones). */
   correct?: number;
+  /** A test over your bookmarks before the set's own tests: its answers count, but it is none of those tests. */
+  marked?: boolean;
   /** Questions of the test left unanswered (not counted as done). */
   skipped?: number;
   /** Answers per topic or subtopic, when the bank reports them (a finished ATPLQ test does). */

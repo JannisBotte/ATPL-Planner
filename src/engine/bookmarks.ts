@@ -142,10 +142,10 @@ export function reviewStep(settings: Settings, subject: SubjectCode, topics: num
   // set and taken off for you: then there is nothing to remember
   const auto = settings.autoBookmark === true;
   const count = waiting ? ` (about ${waiting})` : '';
-  const parts = [...later.map((x) => `${x}${count}`), ...(again.length ? [`two or three from ${listed(again)}`] : [])];
+  const parts = [...later.map((x) => `${x}${count}`), ...again];
   const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
   return [
-    `First · ${SAVED}: ${parts.join(', then ')}, in ${where}${count ? '' : ' (none there? skip this)'}${auto ? '' : '. Right again? Take it off'}`,
+    `First · ${SAVED}: ${listed(parts)}, in ${where}${count ? '' : ' (none there? skip this)'}${auto ? '' : '. Right again? Take it off'}`,
     ...(auto ? [] : later).map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
   ];
 }
@@ -165,6 +165,9 @@ export const isMarkStep = (s: string) =>
   /^(Flag|Bookmark) as you go|^Guessed\? Bookmark|^First · Read up on|^Right this time, but not sure|Question Bookmarks:|My markings:/.test(
     s,
   );
+
+/** The step that is a test of its own: the bookmarks a review starts with. */
+export const isMarkTest = (s: string) => s.startsWith(`First · ${SAVED}:`);
 
 /** The steps of a set with those about bookmarks in their place: "First" once ATPLQ is open, the next right after test 1, others at the end. */
 export function placeMarks(steps: string[], marks: string[]): string[] {

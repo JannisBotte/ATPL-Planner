@@ -63,6 +63,8 @@ export interface ProposalRow {
     subtopics?: string[];
     correct?: number;
     skipped?: number;
+    /** A test over your bookmarks. */
+    marked?: boolean;
     parts?: ResultPart[];
   };
   /** A result you entered by hand for the same quiz: the quiz takes its place, so nothing counts twice. */
@@ -163,9 +165,10 @@ const KIND_MODE: Record<NonNullable<Attempt['kind']>, Mode> = {
  * no more tests than it has; a test stopped early leaves room for one more.
  */
 function matchAttempt(tasks: Task[], bank: Bank, a: Attempt, done: Set<string>, tests: Map<string, number>): Task | undefined {
-  const open = (t: Task) => !done.has(t.id) && (tests.get(t.id) ?? 0) < testsFor(t);
+  const open = (t: Task) => !done.has(t.id) && (a.marked || (tests.get(t.id) ?? 0) < testsFor(t));
   const fits = tasks.filter((t) => t.bank === bank && t.subject === a.subject && t.mode !== 'preview' && open(t));
   const topics = a.topics ?? [];
+  if (a.marked) return fits.find((t) => ['review', 'afterLesson', 'wrong'].includes(t.mode) && t.topics.some((x) => topics.includes(x)));
   const shares = (t: Task) => t.topics.some((x) => topics.includes(x)) || !!t.subtopics?.some((x) => a.subtopics?.includes(x));
   if (a.kind === 'exam') return fits.find((t) => t.mode === 'mock' || t.mode === 'last100');
   return fits.find(shares) ?? fits.find((t) => !t.topics.length && !t.subtopics?.length) ?? (topics.length ? undefined : fits[0]);
@@ -244,7 +247,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
     if (!testsCache.has(d)) {
       const m = new Map<string, number>();
       for (const l of state.logs)
-        if (l.date === d && l.taskId && l.source === 'extension' && !l.skipped) m.set(l.taskId, (m.get(l.taskId) ?? 0) + 1);
+        if (l.date === d && l.taskId && l.source === 'extension' && !l.skipped && !l.marked) m.set(l.taskId, (m.get(l.taskId) ?? 0) + 1);
       testsCache.set(d, m);
     }
     return testsCache.get(d)!;
@@ -324,7 +327,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
         const task =
           matchAttempt(tasksOf(day), p.source, quiz, doneOf(day), testsOf(day)) ??
           (topics.length ? matchAttempt(extrasOf(day), p.source, quiz, new Set(), testsOf(day)) : undefined);
-        if (task && !(whole(a.skipped) && a.skipped > 0)) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
+        if (task && !a.marked && !(whole(a.skipped) && a.skipped > 0)) testsOf(day).set(task.id, (testsOf(day).get(task.id) ?? 0) + 1);
         rows.push({
           key: `${p.source}:a:${a.id}`,
           bank: p.source,
@@ -341,6 +344,7 @@ export function proposeSync(state: PlannerState, payloads: SyncPayload[], date: 
             id: logId,
             name: a.name,
             minutes: a.minutes,
+            marked: a.marked === true || undefined,
             topics,
             subtopics: subtopics.length ? subtopics : undefined,
             correct: whole(a.correct) && a.correct <= a.questions ? a.correct : undefined,
@@ -471,6 +475,7 @@ export function acceptSync(state: PlannerState, proposal: Proposal, choice: Choi
         parts: r.attempt.parts,
         minutes: r.attempt.minutes,
         taskId: task?.id,
+        ...(r.attempt.marked ? { marked: true } : {}),
         ...(own ? takenFrom(own, { questions: r.answered, minutes: r.attempt.minutes }) : {}),
         name: r.attempt.name,
         source: 'extension',

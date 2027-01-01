@@ -24,7 +24,7 @@ export function setDone(task: Omit<SetOf, 'id'>, logs: ResultLog[]): boolean {
   if (logs.reduce((a, l) => a + l.questions, 0) >= task.questions * (task.tests ? MOST : 1)) return true;
   // a mock the clock ended is done, with some questions open
   if (isExamMode(task.mode) && logs.some((l) => !stoppedEarly(l))) return true;
-  const finished = logs.filter((l) => !l.skipped).length;
+  const finished = logs.filter((l) => !l.skipped && !l.marked).length;
   return finished >= testsFor(task);
 }
 

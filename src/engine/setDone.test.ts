@@ -21,6 +21,14 @@ describe('when a set is done', () => {
     expect(setDone(task('unseen'), [])).toBe(false);
   });
 
+  it('the bookmarks before a review count with their questions, not as one of its two tests', () => {
+    const marks = log(12, { marked: true });
+    expect(setDone(task('review'), [marks, log(11)])).toBe(false);
+    expect(setDone(task('review'), [marks, log(11), log(30)])).toBe(true);
+    expect(setDone(task('wrong'), [marks])).toBe(false);
+    expect(setDone(task('review'), [marks, log(68)])).toBe(true);
+  });
+
   it('a review done as two ATPLQ tests needs both: test 1 alone only starts it', () => {
     expect(setDone(task('review'), [log(11)])).toBe(false);
     expect(setDone(task('review'), [log(11), log(30)])).toBe(true);

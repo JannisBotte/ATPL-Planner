@@ -41,6 +41,7 @@ export function decodeSet(text: string): PreparedSet | null {
     (v.questions as number) >= 0 &&
     (v.questions as number) <= 2000 &&
     short(v.progress, 40) &&
+    (v.bookmarks === undefined || (Array.isArray(v.bookmarks) && v.bookmarks.length <= 10 && v.bookmarks.every((c) => short(c, 60)))) &&
     typeof v.realExam === 'boolean' &&
     (v.countries === undefined || (Array.isArray(v.countries) && v.countries.length <= 10 && v.countries.every((c) => short(c, 60)))) &&
     (v.kind === 'study' || v.kind === 'exam') &&
@@ -54,6 +55,7 @@ export function decodeSet(text: string): PreparedSet | null {
     ...(v.subtopics ? { subtopics: v.subtopics as string[] } : {}),
     questions: v.questions as number,
     progress: v.progress as string,
+    ...(v.bookmarks ? { bookmarks: v.bookmarks as string[] } : {}),
     realExam: v.realExam as boolean,
     ...(v.countries ? { countries: v.countries as string[] } : {}),
     kind: v.kind as 'study' | 'exam',

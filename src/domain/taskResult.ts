@@ -15,6 +15,7 @@ export function combineLogs(logs: ResultLog[]): ResultLog | undefined {
   const subtopics = [...new Set(logs.flatMap((l) => l.subtopics ?? []))];
   return {
     ...logs[0],
+    marked: logs.every((l) => l.marked) || undefined,
     topics: [...new Set(logs.flatMap((l) => l.topics))],
     subtopics: subtopics.length ? subtopics : undefined,
     questions: logs.reduce((a, l) => a + l.questions, 0),
