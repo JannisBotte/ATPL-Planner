@@ -18,7 +18,7 @@ export default function PtProgress({ date, show, note }: { date: ISODate; show: 
     return (
       <p className="sm mut pt-line">
         <Icon name="exams" /> FreeTAS for {name} starts on {fmtDate(st.start, { weekday: 'short', day: 'numeric', month: 'short' })}. Until
-        then ATPLQ only.
+        then only for your lessons.
       </p>
     );
   const share = st.total ? st.seen / st.total : 0;
@@ -26,8 +26,8 @@ export default function PtProgress({ date, show, note }: { date: ISODate; show: 
     <Link to="/exams" className="pt-progress" data-tip={note} aria-label={`${name}: ${st.seen} of ${st.total} FreeTAS questions done`}>
       <span>
         <b>{name}</b>
-        {st.wrong != null ? ` · ${st.wrong} wrong answers open` : ''} · {st.seen.toLocaleString('en-GB')} of{' '}
-        {st.total.toLocaleString('en-GB')} <span className="pt-more">FreeTAS questions</span>
+        {st.wrong != null ? ` · ${st.wrong} wrong` : ''} · {st.seen.toLocaleString('en-GB')} of {st.total.toLocaleString('en-GB')}{' '}
+        <span className="pt-more">FreeTAS questions</span>
         {st.pct != null ? ` · ${st.pct}\u00a0%\u00a0right` : ''}
       </span>
       <div className="progress" aria-hidden="true">
