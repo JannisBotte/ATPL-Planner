@@ -495,6 +495,14 @@ describe('a review done as two ATPLQ tests', () => {
     const p = proposeSync(state(), [pay([quiz('t2', 9), quiz('t3', 10)])], '2027-01-05')!;
     expect(p.rows.map((r) => r.taskId)).toEqual(['r1', 'u1']);
   });
+  it('a test over your bookmarks belongs to the review and takes the place of none of its tests', () => {
+    const p = proposeSync(state(), [pay([{ ...quiz('b1', 8), marked: true }, quiz('t2', 9), quiz('t3', 10)])], '2027-01-05')!;
+    expect(p.rows.map((r) => [r.taskId, !!r.attempt?.marked])).toEqual([
+      ['r1', true],
+      ['r1', false],
+      ['u1', false],
+    ]);
+  });
 });
 
 describe('a quiz read again, more fully', () => {

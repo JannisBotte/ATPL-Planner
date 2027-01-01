@@ -36,7 +36,7 @@ describe('bookmark categories', () => {
     }
   });
   it('send you back to calculations and charts in reviews, to facts and traps after mocks', () => {
-    expect(reviewStep(st, '032', 1)[0]).toMatch(/Review later, then two or three from Calculation and Chart, in this topic/);
+    expect(reviewStep(st, '032', 1)[0]).toMatch(/Review later, Calculation and Chart, in this topic/);
     expect(reviewStep(st, '070', 2)[0]).toMatch(/: Review later, in these topics/);
     expect(mockStep(st, '070')[0]).toMatch(/read By heart and Trap in this subject; .*Last look/);
   });

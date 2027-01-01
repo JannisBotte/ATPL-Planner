@@ -139,8 +139,11 @@ export const startsTest = (el: Element | null): boolean => {
 };
 
 /** Whether the form asks for "Incorrectly answered"; null while the page does not hold that filter (ATPLQ takes folded filters out of the page). */
-export function asksWrong(doc: Document): boolean | null {
-  const re = /^Incorrectly answered/i;
+export const asksWrong = (doc: Document) => asks(doc, /^Incorrectly answered/i);
+/** The same for "Bookmarked questions". */
+export const asksMarked = (doc: Document) => asks(doc, /^Bookmarked questions/i);
+
+function asks(doc: Document, re: RegExp): boolean | null {
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>('label, span, div, p, td, li'))) {
     if (!re.test(text(el)) || text(el).length > 60 || Array.from(el.children).some((c) => re.test(text(c)))) continue;
     const b = boxFor(el);
@@ -356,7 +359,81 @@ function total(doc: Document): number | null {
 }
 
 /** What the planner picks under My progress, by its words in ATPLQ (preparedSet). */
-const PROGRESS = ['Previously unseen', 'Incorrectly answered', 'Last Real Exam Questions'];
+const PROGRESS = ['Previously unseen', 'Incorrectly answered', 'Last Real Exam Questions', 'Bookmarked questions'];
+
+const CROSS = /^[×✕✖⨯xX]$/;
+/** A category's name as the page shows it: without the cross, a dot or its count. */
+const category = (s: string) =>
+  s
+    .replace(/[×✕✖⨯]/g, ' ')
+    .replace(/\s+\d+\s*$/, '')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .trim()
+    .toLowerCase();
+
+/**
+ * Under "Bookmarked questions" ATPLQ puts in all your categories once it is ticked: takes out those the set does not name.
+ * The last one is never taken out, as none may well mean all. Returns the named ones that are in, or null without the field.
+ */
+async function chooseBookmarks(doc: Document, label: HTMLElement, names: string[], wait: Wait, log: (s: string) => void) {
+  const want = names.map((n) => n.trim().toLowerCase());
+  const next = () => byText(doc, /^(Previously unseen|My progress)/i)[0];
+  // the part of the page around the label that holds the field, and nothing of the next group
+  const area = () => {
+    for (let el = label.parentElement; el; el = el.parentElement) {
+      const stop = next();
+      if (stop && el.contains(stop)) return null;
+      if (crosses(el).length || el.querySelector('ng-select, [role=combobox], select[multiple]')) return el;
+    }
+    return null;
+  };
+  const crosses = (root: Element) =>
+    Array.from(root.querySelectorAll<HTMLElement>('*')).filter(
+      (x) => !x.children.length && (CROSS.test(text(x)) || x.matches('.ng-value-icon, .btn-close, .bi-x')) && visible(x),
+    );
+  const chips = () => {
+    const root = area();
+    return (root ? crosses(root) : []).flatMap((x) => {
+      // the chip: the nearest element around the cross that says more than the cross
+      let el = x.parentElement;
+      while (el && el !== root && !category(text(el))) el = el.parentElement;
+      // one that stands for several clears them all
+      return el && el !== root && crosses(el).length === 1 ? [{ name: category(text(el)), x }] : [];
+    });
+  };
+  await until(() => chips().length > 0, wait, 2000);
+  const field = area();
+  log(`bookmarks: ${desc(field?.querySelector('ng-select, [role=combobox]') ?? field)} ${chips().length} in`);
+  if (!field) return null;
+  const has = () => want.filter((n) => chips().some((c) => c.name === n));
+  if (has().length < want.length) {
+    const opener = field.querySelector<HTMLElement>(
+      '.ng-select-container, [role=combobox], .dropdown-btn, .dropdown-toggle, [aria-haspopup], input:not([type=checkbox]):not([type=radio])',
+    );
+    for (const n of want.filter((x) => !has().includes(x))) {
+      if (opener && !optionsIn(doc).length) press(opener);
+      const option = await until(() => optionsIn(doc).find((o) => category(text(o)) === n), wait, 1000);
+      log(`bookmark category: ${option ? desc(option) : 'not in the list'}`);
+      if (option) press(option);
+      await wait(200);
+    }
+    if (opener && optionsIn(doc).length) {
+      key(opener.querySelector('input') ?? opener, 'Escape');
+      if (optionsIn(doc).length) press(doc.querySelector<HTMLElement>('h1, h2') ?? doc.body);
+    }
+  }
+  if (has().length)
+    for (let i = 0; i < 20; i++) {
+      const all = chips();
+      const other = all.find((c) => !want.includes(c.name));
+      if (!other) break;
+      press(other.x);
+      if (!(await until(() => chips().length < all.length, wait, 1500))) break;
+    }
+  const left = chips().filter((c) => !want.includes(c.name)).length;
+  log(`bookmarks now: ${has().length} of ${want.length}, others ${left}`);
+  return { chosen: names.filter((n) => has().includes(n.trim().toLowerCase())), left };
+}
 
 export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = sleep): Promise<FillReport> {
   const done: string[] = [];
@@ -411,6 +488,15 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
     }
     return b;
   };
+  if (set.bookmarks) {
+    // every bookmark counts, not only those from real exams
+    const label = realLabel(doc);
+    const b = (doc.getElementById('onlyRealExam') as HTMLInputElement | null) ?? (label && boxFor(label));
+    if (b && checked(b)) {
+      b.click();
+      await settle(doc, wait);
+    }
+  }
   if (set.realExam) {
     const b = await tickReal();
     if (b) done.push('Only real exam questions');
@@ -460,13 +546,22 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
       label = (await until(() => byText(doc, want)[0], wait, 1500)) ?? undefined!;
     }
     const b = label && boxFor(label);
+    const was = totalText(doc);
     if (b) {
       if (!checked(b)) {
         b.click();
         await settle(doc, wait);
       }
-      done.push(`My progress: ${set.progress}`);
-    } else todo.push(`Under My progress, pick ${set.progress}`);
+      if (!set.bookmarks) done.push(`My progress: ${set.progress}`);
+      else {
+        const r = await chooseBookmarks(doc, label, set.bookmarks, wait, log);
+        // ATPLQ asks its server which topics have some
+        await until(() => totalText(doc) !== was, wait, 3000);
+        await settle(doc, wait);
+        if (r?.chosen.length && !r.left) done.push(`Bookmarked questions: ${r.chosen.join(', ')}`);
+        else todo.push(`Under Bookmarked questions, keep only ${set.bookmarks.join(', ')}`);
+      }
+    } else todo.push(set.bookmarks ? `Under My markings, tick ${set.progress}` : `Under My progress, pick ${set.progress}`);
     log(`progress: ${desc(b)}`);
   }
 
@@ -484,6 +579,8 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
     await settle(doc, wait, 2000);
   };
   let rows = topicRows(doc);
+  // with this filter ATPLQ lists only topics that have a bookmark
+  const none = !!set.bookmarks && !todo.length && wanted.size > 0 && ![...rows.keys()].some((id) => isWanted(id) || parentOfWanted(id));
   if (wanted.size) {
     // everything off: the "Subjects" box when it is on, then any box still on that should not be
     const all =
@@ -518,13 +615,16 @@ export async function fillNewTest(doc: Document, set: PreparedSet, wait: Wait = 
       log('topics ticked again for the total');
     }
     if (!missing.length && !extra.length) done.push(`Topics ${[...wanted].join(', ')}`);
-    for (const id of missing) todo.push(`Tick ${id}`);
+    if (none) todo.push('No bookmarks saved here: nothing to repeat. Go on in the planner with the set itself');
+    else if (set.bookmarks && missing.some((id) => rows.has(id)) === false && missing.length)
+      done.push(`Topics ${[...wanted].filter((id) => !missing.includes(id)).join(', ')} (no bookmarks in ${missing.join(', ')})`);
+    else for (const id of missing) todo.push(`Tick ${id}`);
     if (extra.length) todo.push(`Untick ${extra.map(([id]) => id).join(', ')}`);
   }
 
   // 6. number of questions: the field next to "Contains … questions of N", never more than the N ATPLQ has;
   // for "all that match" (0) it is set to N when it holds more
-  {
+  if (!none) {
     const box = countBox(doc);
     await settle(doc, wait);
     const last = total(doc);

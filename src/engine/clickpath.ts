@@ -3,7 +3,7 @@ import { atplqCountriesOf } from '../domain/defaults';
 import type { Settings, Task } from '../domain/types';
 import type { PreparedSet } from '../shared/schema';
 import { hardest, type Now } from './openQuestions';
-import { bookmarkName, eveStep, mockStep, placeMarks, readStep, reviewStep, saveStep } from './bookmarks';
+import { bookmarkName, bookmarksFor, eveStep, isMarkTest, mockStep, placeMarks, readStep, reviewStep, saveStep } from './bookmarks';
 
 const topicLabel = (id: string) => {
   const t = topicById(id);
@@ -196,23 +196,38 @@ export const stepsAfter = (steps: string[], questions: number, first: number) =>
         : s,
   );
 
+/** The bookmarks a review starts with, as a test of their own; null where there are none to repeat. */
+export function bookmarkNames(task: Pick<Task, 'bank' | 'mode' | 'subject' | 'reason'>, settings: Settings): string[] | null {
+  if (task.bank !== 'atplq' || !['review', 'afterLesson', 'wrong'].includes(task.mode) || task.reason.endsWith(LIGHT)) return null;
+  const names = bookmarksFor(settings, task.subject, ['later', 'calc', 'chart']).map((b) => b.name);
+  return names.length ? names : null;
+}
+
+/** A step of a set that starts with its bookmarks, counted with them: they are test 1, the wrong answers test 2, the new questions test 3. */
+export const countMarkTest = (step: string) =>
+  isMarkTest(step)
+    ? step.replace(/^First/, 'Test 1')
+    : step.replace(/\bTest ([12])\b/g, (_, n: string) => `Test ${+n + 1}`).replace(/\(done: (\d+)\)$/, '(done, $1 questions so far)');
+
 /**
  * What the extension needs to fill in ATPLQ's New Test form for this set. A review is two tests:
- * part 1 every wrong answer, part 2 new questions for the rest.
+ * part 1 every wrong answer, part 2 new questions for the rest; part 0 your bookmarks in its topics, before either.
  */
 export function preparedSet(
   task: Omit<Task, 'id' | 'steps'> & { steps?: string[] },
   settings: Settings,
   at: number,
-  part: 1 | 2 = 1,
+  part: 0 | 1 | 2 = 1,
   first?: number,
 ): PreparedSet {
   const sub = SUBJECT[task.subject];
   const whole = task.mode === 'mock' || task.mode === 'last100';
+  const marks = part === 0 ? bookmarkNames(task, settings) : null;
   const second = part === 2 && twoTests(task);
-  const firstWrong = !second && twoTests(task);
-  const progress =
-    task.mode === 'unseen' || second
+  const firstWrong = !marks && !second && twoTests(task);
+  const progress = marks
+    ? 'Bookmarked questions'
+    : task.mode === 'unseen' || second
       ? 'Previously unseen'
       : task.mode === 'wrong' || firstWrong
         ? 'Incorrectly answered'
@@ -220,8 +235,17 @@ export function preparedSet(
           ? 'Last Real Exam Questions'
           : '';
   const ids = whole ? [] : task.subtopics?.length ? task.subtopics : task.topics;
-  const questions = whole || firstWrong ? 0 : second ? secondTestSize(task, first) : task.questions;
+  // the bookmarks count towards the set: at most half of it, so wrong answers and new questions keep their place
+  const questions = marks
+    ? Math.max(5, Math.round(task.questions / 2))
+    : whole || firstWrong
+      ? 0
+      : second
+        ? secondTestSize(task, first)
+        : task.questions;
   const countries = atplqCountriesOf(settings);
+  const before = bookmarkNames(task, settings) ? 1 : 0;
+  const of = before + (twoTests(task) ? 2 : 1);
   return {
     bank: 'atplq',
     subject: task.subject,
@@ -229,19 +253,22 @@ export function preparedSet(
     ...(!whole && task.subtopics?.length ? { subtopics: task.subtopics } : {}),
     questions,
     progress,
-    realExam: /real exam/i.test(settings.atplqFilter),
-    ...(countries.length ? { countries } : {}),
+    ...(marks ? { bookmarks: marks } : {}),
+    realExam: !marks && /real exam/i.test(settings.atplqFilter),
+    ...(countries.length && !marks ? { countries } : {}),
     kind: task.mode === 'mock' ? 'exam' : 'study',
     label: `${sub.short} ${ids.length ? ids.join(', ') : 'all topics'} · ${
-      firstWrong
-        ? 'test 1 of 2: every wrong answer'
-        : second
-          ? `test 2 of 2: ${questions} new questions`
-          : questions
-            ? `${questions} questions`
-            : task.mode === 'mock'
-              ? 'exam'
-              : 'all questions'
+      marks
+        ? `test 1 of ${of}: bookmarks`
+        : firstWrong
+          ? `test ${before + 1} of ${of}: every wrong answer`
+          : second
+            ? `test ${of} of ${of}: ${questions} new questions`
+            : questions
+              ? `${questions} questions`
+              : task.mode === 'mock'
+                ? 'exam'
+                : 'all questions'
     }`,
     at,
   };

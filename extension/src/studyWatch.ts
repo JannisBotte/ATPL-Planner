@@ -22,7 +22,7 @@ import {
 import { questionKind, type Kind } from './questionKind';
 import { savesBookmark, setBookmarks, type MarkResult } from './autoMark';
 import { askHint, hideHint, showHint } from './hint';
-import { asksWrong, startsTest, TEST_PATH } from './newTestForm';
+import { asksMarked, asksWrong, startsTest, TEST_PATH } from './newTestForm';
 import {
   analyticsPanel,
   foldedTopics,
@@ -134,6 +134,8 @@ const STARTS = 'startsWrong';
 const WRONG = 'wrongTests';
 /** Tests known not to be one. */
 const PLAIN = 'plainTests';
+/** Tests over your bookmarks: they come on top of a set's own tests. */
+const MARKED_TESTS = 'markedTests';
 /** From Start Test to the test on screen. */
 const START_MS = 2 * 60_000;
 
@@ -143,19 +145,23 @@ const START_MS = 2 * 60_000;
  */
 export function watchStart() {
   let seen: boolean | null = null;
+  let marked: boolean | null = null;
   const look = () => {
-    if (!TEST_PATH.test(location.pathname)) seen = null;
-    else seen = asksWrong(document) ?? seen;
+    if (!TEST_PATH.test(location.pathname)) seen = marked = null;
+    else {
+      seen = asksWrong(document) ?? seen;
+      marked = asksMarked(document) ?? marked;
+    }
   };
   document.addEventListener(
     'click',
     (e) => {
       if (!(e.target instanceof Element)) return;
       look();
-      if (e.target.closest('.sf-item')) seen = null;
+      if (e.target.closest('.sf-item')) seen = marked = null;
       if (startsTest(e.target)) {
-        const wrong = seen;
-        later(() => chrome.storage.local.set({ [STARTS]: { at: Date.now(), wrong } }));
+        const [wrong, over] = [seen, marked];
+        later(() => chrome.storage.local.set({ [STARTS]: { at: Date.now(), wrong, marked: over } }));
       }
       // the tap itself may tick the filter
       window.setTimeout(look, 150);
@@ -170,10 +176,13 @@ const wrongTests = () => listed(WRONG);
 /** The first test opened after that is the one. */
 function noteStarted(test: string) {
   later(async () => {
-    const s = (await chrome.storage.local.get(STARTS))[STARTS] as { at?: number; wrong?: boolean | null } | undefined;
+    const s = (await chrome.storage.local.get(STARTS))[STARTS] as
+      { at?: number; wrong?: boolean | null; marked?: boolean | null } | undefined;
     if (!s?.at) return;
     await chrome.storage.local.set({ [STARTS]: null });
-    if (Date.now() - s.at < START_MS && s.wrong != null) await enlist(s.wrong ? WRONG : PLAIN, test);
+    if (Date.now() - s.at >= START_MS) return;
+    if (s.marked) await enlist(MARKED_TESTS, test);
+    if (s.wrong != null) await enlist(s.wrong ? WRONG : PLAIN, test);
   });
 }
 
@@ -508,6 +517,8 @@ export async function allBreakdowns(): Promise<StudyBreakdown[]> {
 export async function addSubtopics(attempts: Attempt[] | undefined): Promise<Attempt[] | undefined> {
   if (!attempts?.length) return attempts;
   await chain;
+  const over = await listed(MARKED_TESTS);
+  attempts = attempts.map((a) => (over.includes(a.id.split(':')[0]) ? { ...a, marked: true } : a));
   const kept = await allBreakdowns();
   // the newest tests, and why each got its subtopics or not
   const notes = [...attempts]

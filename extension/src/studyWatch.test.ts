@@ -13,7 +13,7 @@ vi.stubGlobal('chrome', {
 // jsdom draws nothing: every element counts as visible
 Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
 
-const { noteStudyData, watchStart } = await import('./studyWatch');
+const { addSubtopics, noteStudyData, watchStart } = await import('./studyWatch');
 watchStart();
 
 const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
@@ -266,4 +266,20 @@ describe('calculations and charts you get wrong', () => {
     await wait(400);
     expect([hint(), within('Calculation')]).toEqual([null, []]);
   }, 9000);
+});
+
+it('tells the planner which test was over your bookmarks', async () => {
+  store = structuredClone(AUTO);
+  form(`<div class="row"><input id="b" type="checkbox"><label for="b">Bookmarked questions</label></div>${OPEN}`);
+  tap(document.getElementById('b'));
+  await wait(200);
+  tap(document.getElementById('go'));
+  start(5301, [7]);
+  await wait();
+  const a = { at: '2027-01-01T10:00:00Z', subject: '061', questions: 1 } as const;
+  const r = await addSubtopics([
+    { ...a, id: '5301' },
+    { ...a, id: '5302' },
+  ]);
+  expect(r!.map((x) => !!x.marked)).toEqual([true, false]);
 });

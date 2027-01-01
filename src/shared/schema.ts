@@ -40,6 +40,8 @@ export interface Attempt {
   skipped?: number;
   /** Answers per topic or subtopic (EASA ids), if the bank tells them. */
   parts?: ResultPart[];
+  /** A test over your bookmarks: it comes on top of a set's own tests. */
+  marked?: boolean;
   /** Only the summary was seen (e.g. a list of recent tests): a full record of the same quiz replaces it. */
   partial?: boolean;
 }
@@ -157,6 +159,8 @@ export interface PreparedSet {
   questions: number;
   /** What to pick under My progress, by its words in ATPLQ; empty for none. */
   progress: string;
+  /** With progress "Bookmarked questions": only these categories. */
+  bookmarks?: string[];
   /** Tick "Only Real Exam Questions". */
   realExam: boolean;
   /** Countries and authorities to choose, as Settings names them (e.g. 'Germany (LBA)'). */

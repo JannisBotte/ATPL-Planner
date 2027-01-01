@@ -379,7 +379,8 @@ export default function Guide() {
             <dl>
               <dt>Every review</dt>
               <dd>
-                The set starts with <b>Review later</b>. In ATPLQ: Saved Tests › Question Bookmarks.
+                Your bookmarks are <b>test 1</b> of the set: Review later, and Calculation and Chart where they fit. <b>Prepare</b> fills in
+                ATPLQ’s filter for them. Then come wrong answers and new questions. Nothing saved there? Skip test 1.
               </dd>
               <dt>The evening before an exam</dt>
               <dd>

@@ -61,6 +61,18 @@ export const NEWS: News[] = [
     ],
     link: { to: '/settings#set-ios', label: 'iPad and iPhone' },
   },
+  {
+    n: 5,
+    icon: 'check',
+    title: 'Your bookmarks are test 1 of a review',
+    what: 'Prepare now fills in your bookmarks first, then wrong answers, then new questions. Wrong calculations and charts can be bookmarked for you.',
+    todo: [
+      'Update the extension, or the script in Safari, to 0.9.16 on every device.',
+      'For calculations and charts: create both categories in ATPLQ and tick Sort wrong answers in Settings.',
+      'No bookmarks in a topic? Skip test 1, the set still counts as done.',
+    ],
+    link: { to: '/settings#set-bookmarks', label: 'Settings' },
+  },
 ];
 
 /** More than this at once nobody reads: after a long break only the newest. */
