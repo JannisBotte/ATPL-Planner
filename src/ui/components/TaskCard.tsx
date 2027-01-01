@@ -58,18 +58,15 @@ function useNow(on: boolean) {
 
 export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'https://freetas.ai.studio/' } as const;
 
-/** The set at a glance and one tap into the bank. The timer is yours to start, once you begin. */
-/** Which test of a two-test set to prepare next, kept for the browser session. */
+/** Which test of a two-test set to prepare next, kept for the browser session. A new key starts afresh. */
 function usePart(key: string, first: 1 | 2): [1 | 2, (p: 1 | 2) => void] {
-  const [part, setPart] = useState<1 | 2>(() => {
-    const kept = sessionStorage.getItem(key);
-    return kept === '2' ? 2 : kept === '1' ? 1 : first;
-  });
+  const [picked, setPicked] = useState<{ key: string; part: 1 | 2 } | null>(null);
+  const kept = picked?.key === key ? picked.part : sessionStorage.getItem(key);
   return [
-    part,
+    +(kept ?? 0) === 2 ? 2 : +(kept ?? 0) === 1 ? 1 : first,
     (p) => {
       sessionStorage.setItem(key, String(p));
-      setPart(p);
+      setPicked({ key, part: p });
     },
   ];
 }
@@ -85,6 +82,7 @@ function useCanPrepare(task: Task) {
   return { viaExt, viaLink, canPrepare: viaExt || viaLink };
 }
 
+/** The set at a glance and one tap into the bank. The timer is yours to start, once you begin. */
 function GoBar({
   task: whole,
   date,
@@ -100,8 +98,8 @@ function GoBar({
   // a long set is prepared round by round
   const rounds = two ? null : roundsOf(whole);
   const task = rounds ? { ...whole, questions: Math.max(5, Math.min(rounds.each, whole.questions - (answered ?? 0))) } : whole;
-  // test 1 already read for this set: test 2 is next
-  const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}`, two && started ? 2 : 1);
+  // the result of test 1 is in, also when it comes while this is on screen: test 2 is next, whatever was picked before
+  const [part, setPart] = usePart(`atplPlanner.part:${date}:${task.id}${started ? ':started' : ''}`, two && started ? 2 : 1);
   // until the result of test 1 is in, you can say how many questions it had, so test 2 gets the rest
   const firstKey = `atplPlanner.first:${date}:${task.id}`;
   const [typed, setTyped] = useState(() => sessionStorage.getItem(firstKey) ?? '');
@@ -222,14 +220,14 @@ function GoBar({
         >
           {state === 'sent' ? (
             `ATPLQ opens with the form filled in. Check it, click Start Test, and start the timer here when you begin.${
-              two && done === 1 ? ' When test 1 is finished, come back and prepare test 2.' : ''
+              two && done === 1 && !started ? ' When test 1 is finished, come back and prepare test 2.' : ''
             }`
           ) : state === 'other' ? (
             !mine || mine.state === 'sending' ? (
               `Sending it to ${mine?.to.name ?? 'your other device'}…`
             ) : mine.state === 'taken' ? (
               `${mine.to.name} fills in the form. Check it there, tap Start Test, and start the timer here when you begin.${
-                two && done === 1 ? ' When test 1 is finished, prepare test 2 here.' : ' The result comes back here by itself.'
+                two && done === 1 && !started ? ' When test 1 is finished, prepare test 2 here.' : ' The result comes back here by itself.'
               }`
             ) : (
               `${mine.to.name} did not answer. Is ATPLQ open there, in front, with internet? Then press Prepare again.`
