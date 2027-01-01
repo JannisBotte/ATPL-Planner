@@ -319,7 +319,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       const pct = part ? (part.correct / part.questions) * 100 : log.pct;
       // coverage: only this bank
       const counts = log.bank === bank;
-      if (counts && COVERAGE[log.mode] > 0) {
+      if (counts && !log.marked && COVERAGE[log.mode] > 0) {
         if (part) {
           for (const [sid, n] of part.subs) addCoverage(m, [sid], n * COVERAGE[log.mode]);
           if (part.whole > 0) addCoverage(m, Object.keys(m.subTotal), part.whole * COVERAGE[log.mode]);
@@ -336,8 +336,9 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       // wrong answers still open, in this bank: a set of them and the first test of a review go over the open ones,
       // and those answered right are done; new questions and mocks add theirs
       if (counts && pct != null) {
-        const redone = log.mode === 'wrong' ? per : isReview(log.mode) ? Math.min(m.wrongOpen, per) : 0;
-        const added = log.mode === 'unseen' || log.mode === 'mock' ? per : isReview(log.mode) ? per - redone : 0;
+        // bookmarks were right last time: only those wrong now are open again
+        const redone = log.marked ? 0 : log.mode === 'wrong' ? per : isReview(log.mode) ? Math.min(m.wrongOpen, per) : 0;
+        const added = log.marked || log.mode === 'unseen' || log.mode === 'mock' ? per : isReview(log.mode) ? per - redone : 0;
         m.wrongOpen = Math.max(0, m.wrongOpen - redone * (pct / 100) + added * (1 - pct / 100));
       }
       if (log.mode === 'wrong') continue;

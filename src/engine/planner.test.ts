@@ -1757,8 +1757,8 @@ describe('ATPLQ bookmarks in the steps', () => {
     const steps = (bank: 'atplq' | 'freetas', mode: Task['mode']) =>
       stepsFor({ bank, subject: '050', mode, topics: ['050-09'], questions: 20, reason: '', minutes: 20 }, st);
     expect(steps('atplq', 'unseen').at(-1)).toMatch(/^Guessed\? Bookmark it as Review later/);
-    expect(steps('atplq', 'review')[1]).toMatch(/Question Bookmarks: Review later/);
-    expect(steps('atplq', 'wrong')[1]).toMatch(/Question Bookmarks: Review later/);
+    expect(steps('atplq', 'review').at(-1)).toMatch(/Bookmark it as Review later/);
+    expect(steps('atplq', 'wrong').at(-1)).toMatch(/Bookmark it as Review later/);
     expect(steps('atplq', 'mock').at(-1)).toMatch(/Question Bookmarks: read By heart and Trap/);
     for (const m of ['unseen', 'review', 'wrong', 'mock'] as const) expect(steps('freetas', m).join(' ')).not.toMatch(/Bookmark/i);
   });

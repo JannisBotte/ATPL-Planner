@@ -147,6 +147,11 @@ export interface Task {
   timed?: boolean;
   /** Finished tests it takes when that is more than one: a long set in rounds. Missing: one. */
   tests?: number;
+  /**
+   * What an ATPLQ review found in its topics that day, which decides its tests (engine/reviewMix.ts): questions right
+   * only once that are due again (null: not counted), wrong answers open, new ones left.
+   */
+  mix?: { due: number | null; wrong: number; left: number };
 }
 
 export interface DayPlan {

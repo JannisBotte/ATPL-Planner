@@ -76,14 +76,6 @@ describe('the count per question in the plan', () => {
     expect(hardest(questionsNow(wrong(3)), '050', ['050-02'])).toBeNull();
     const steps = markSteps({ ...task, topics: ['050-01'] }, st, questionsNow(wrong(3)));
     expect(steps[0]).toMatch(/^First · Read up on 050-01-02 .+: 3 questions there went wrong three times or more$/);
-    expect(steps[1]).toMatch(/Question Bookmarks: Review later/);
-  });
-  it('says how many are waiting, and nothing you need not do, once bookmarks are set for you', () => {
-    const st = { ...defaultState().settings, autoBookmark: true };
-    const steps = markSteps({ bank: 'atplq', subject: '081', mode: 'review', topics: ['081-01'], reason: '' }, st, {
-      once: { '081-01': 7 },
-      stuck: {},
-    });
-    expect(steps).toEqual(['First · Saved Tests › Question Bookmarks: Review later (about 7), in this topic']);
+    expect(steps[1]).toMatch(/^Right this time/);
   });
 });

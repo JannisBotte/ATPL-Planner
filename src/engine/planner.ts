@@ -35,6 +35,7 @@ import {
   taughtTopics,
 } from './phases';
 import { withTests } from './rounds';
+import { withMix } from './reviewMix';
 import { holdNote } from './memory';
 import { examPct, isExamMode } from './mockResult';
 import { dueOn, reviewSize, type DueReview } from './review';
@@ -1493,7 +1494,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
       phase: info.phase,
       dayType,
       minutesAvailable: minutes,
-      tasks: ctx.tasks.map(withTests),
+      tasks: ctx.tasks.map((t) => withMix(withTests(t), state, date, ctx.atplq)),
       notes: ctx.notes,
       createdAt: new Date().toISOString(),
       ...(share !== 1 ? { learnedShare: share } : {}),
@@ -1640,7 +1641,7 @@ function whyOnly(reason: string, topics: string[]): string {
  * A review without the topics already reviewed today (another time chosen for the day puts topics together in new sets):
  * null when nothing is left of it.
  */
-function notAgain(t: Task, kept: Task[], state: PlannerState): Task | null {
+function notAgain(t: Task, kept: Task[], state: PlannerState, date: ISODate): Task | null {
   if (t.mode !== 'review' && t.mode !== 'afterLesson' && t.mode !== 'wrong') return t;
   const had = new Set(kept.filter((x) => x.bank === t.bank && x.mode === t.mode).flatMap((x) => x.topics));
   const topics = t.topics.filter((x) => !had.has(x));
@@ -1655,7 +1656,7 @@ function notAgain(t: Task, kept: Task[], state: PlannerState): Task | null {
     minutes: Math.round((t.minutes * questions) / t.questions),
     reason: whyOnly(t.reason, topics),
   };
-  return withTests({ ...next, steps: stepsFor(next, state.settings) });
+  return withTests(withMix({ ...next, steps: stepsFor(next, state.settings) }, state, date));
 }
 
 const taskKey = (t: Task) => `${t.bank}|${t.subject}|${t.mode}|${t.topics.join()}${t.timed ? '|timed' : ''}`;
@@ -1708,7 +1709,7 @@ export function refreshPlan(old: DayPlan | undefined, state: PlannerState, fresh
     Math.round(outside);
   const open: Task[] = [];
   for (const whole of fresh.tasks.filter((x) => !keptKeys.has(taskKey(x)))) {
-    const t = notAgain(whole, kept, state);
+    const t = notAgain(whole, kept, state, fresh.date);
     if (!t) continue;
     // a done set counts against the day: what no longer fits is cut to the time left, or left out
     if (kept.length + Math.round(outside) > 0 && t.minutes > room) {

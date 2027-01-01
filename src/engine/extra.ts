@@ -2,6 +2,7 @@ import { daysBetween } from '../domain/dates';
 import { SAFE_MARK, SUBJECT } from '../domain/syllabus';
 import type { ISODate, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { stepsFor } from './clickpath';
+import { withMix } from './reviewMix';
 import { restingSubjects, weakTopics, wrongTopics } from './insights';
 import { hadSoFar, nextExamFor, setSubtopics } from './phases';
 import { forecast, minutesFor } from './planner';
@@ -184,7 +185,7 @@ export function extraSets(state: PlannerState, date: ISODate, today: Task[], don
     perSubject.set(t.subject, (perSubject.get(t.subject) ?? 0) + 1);
     const subtopics = setSubtopics(t, had);
     const named = subtopics === t.subtopics ? t : { ...t, subtopics };
-    const set = cut(named === t ? t : { ...named, steps: stepsFor(named, state.settings) }, max, state);
+    const set = cut(withMix(named === t ? t : { ...named, steps: stepsFor(named, state.settings) }, state, date), max, state);
     // the exam is named once, not under every set
     const exam = c.score == null ? '' : examLine(t.subject);
     out.push({ task: { ...set, id: idOf(date, set) }, why: exam && !out.some((x) => x.why.endsWith(exam)) ? c.why + exam : c.why });
