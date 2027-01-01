@@ -6150,9 +6150,12 @@ button.linkish {
   flex: 1 1 100%;
   min-width: 0;
 }
-/* on a phone two and two, so none is left alone on a line */
+/* on a phone three fit on one line; four go two and two, so none is left alone */
 @media (max-width: 480px) {
   .day-tools {
+    column-gap: 18px;
+  }
+  .day-tools:has(> :nth-child(4)) {
     display: grid;
     grid-template-columns: max-content 1fr;
     justify-items: start;

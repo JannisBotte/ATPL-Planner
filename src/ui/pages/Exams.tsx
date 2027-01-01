@@ -250,7 +250,9 @@ function PtPace({ b, start, model }: { b: PtBlock; start: string | null; model: 
   const t = today();
   const f = useMemo(() => ptForecast(s, t, { from: b.from, subjects: b.subjects, name: b.name }, model), [s, t, b, model]);
   if (start !== t)
-    return start ? <p className="sm mut pt-pace">FreeTAS for it starts around {fmtDate(start)}. Until then ATPLQ only.</p> : null;
+    return start ? (
+      <p className="sm mut pt-pace">FreeTAS for it starts around {fmtDate(start)}. Until then only for your lessons.</p>
+    ) : null;
   if (!f) return null;
   const rows = f.rows.filter((r) => r.status === 'onTrack' || r.status === 'behind');
   if (!rows.length) return null;
