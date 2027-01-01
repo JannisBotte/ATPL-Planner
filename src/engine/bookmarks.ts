@@ -129,26 +129,13 @@ export function saveStep(settings: Settings, subject: SubjectCode): string[] {
   return [`Guessed? Bookmark it as ${later}, even if it was right${more && `. If you like, also: ${more}`}`];
 }
 
-/**
- * The steps of a review: first the guesses of its topics, while nothing is fresh yet, and two or three to do again in
- * subjects with calculations or charts. Then, in the test of the wrong answers: a question answered right leaves
- * "Incorrectly answered" for good, so one that was not sure is saved for a second time (by itself with autoBookmark).
- * `waiting`: how many the count per question knows to be right only once.
- */
-export function reviewStep(settings: Settings, subject: SubjectCode, topics: number, waiting = 0): string[] {
-  const later = names(settings, subject, ['later']);
-  const again = names(settings, subject, ['calc', 'chart']);
-  if (!later.length && !again.length) return [];
-  // set and taken off for you: then there is nothing to remember
-  const auto = settings.autoBookmark === true;
-  const count = waiting ? ` (about ${waiting})` : '';
-  const parts = [...later.map((x) => `${x}${count}`), ...again];
-  const where = topics > 1 ? 'these topics' : topics ? 'this topic' : 'this subject';
-  return [
-    `First · ${SAVED}: ${listed(parts)}, in ${where}${count ? '' : ' (none there? skip this)'}${auto ? '' : '. Right again? Take it off'}`,
-    ...(auto ? [] : later).map((x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered`),
-  ];
-}
+/** What to mark by hand in a review; nothing when Review later is filled for you. The bookmarks themselves are a test of the set (clickpath.ts). */
+export const reviewStep = (settings: Settings, subject: SubjectCode): string[] =>
+  settings.autoBookmark
+    ? []
+    : names(settings, subject, ['later']).map(
+        (x) => `Right this time, but not sure? Bookmark it as ${x}: it leaves Incorrectly answered. Right again? Take it off`,
+      );
 
 /** The step before a review where questions keep going wrong: answering them once more does not help, reading does. */
 export const readStep = (h: { id: string; title: string; n: number } | null): string[] =>
@@ -165,9 +152,6 @@ export const isMarkStep = (s: string) =>
   /^(Flag|Bookmark) as you go|^Guessed\? Bookmark|^First · Read up on|^Right this time, but not sure|Question Bookmarks:|My markings:/.test(
     s,
   );
-
-/** The step that is a test of its own: the bookmarks a review starts with. */
-export const isMarkTest = (s: string) => s.startsWith(`First · ${SAVED}:`);
 
 /** The steps of a set with those about bookmarks in their place: "First" once ATPLQ is open, the next right after test 1, others at the end. */
 export function placeMarks(steps: string[], marks: string[]): string[] {

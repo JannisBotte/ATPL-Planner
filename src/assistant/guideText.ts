@@ -91,7 +91,8 @@ You mark only one thing yourself: a question you guessed. Everything else happen
 - Many right only once? The topic comes back earlier.\n\
 - In an exam answers are only counted. Nothing is said or marked.\n\
 ### When you see them again\n\
-- Every review: Your bookmarks are test 1 of the set: Review later, and Calculation and Chart where they fit. Prepare fills in ATPLQ’s filter for them. Then come wrong answers and new questions. Nothing saved there? Skip test 1.\n\
+- Every review: Each set gets only the tests it needs that day. Bookmarks come when at least five questions in a topic are due again: three days after you got them right once, all of them in the ten days before an exam. Wrong answers come from three on. New questions fill up the rest. Why today on the set says what was found.\n\
+- Guesses you saved yourself: These are not counted. Tap Bookmarks here too? on a set when you want them.\n\
 - The evening before an exam: You read Last look, nothing else.\n\
 ### Set up once\n\
 - In ATPLQ, create a bookmark category called Last look. Review later is there already.\n\

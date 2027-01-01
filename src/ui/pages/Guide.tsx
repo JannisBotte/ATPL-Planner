@@ -379,8 +379,14 @@ export default function Guide() {
             <dl>
               <dt>Every review</dt>
               <dd>
-                Your bookmarks are <b>test 1</b> of the set: Review later, and Calculation and Chart where they fit. <b>Prepare</b> fills in
-                ATPLQ’s filter for them. Then come wrong answers and new questions. Nothing saved there? Skip test 1.
+                Each set gets only the tests it needs that day. <b>Bookmarks</b> come when at least five questions in a topic are due again:
+                three days after you got them right once, all of them in the ten days before an exam. <b>Wrong answers</b> come from three
+                on.
+                <b> New questions</b> fill up the rest. <b>Why today</b> on the set says what was found.
+              </dd>
+              <dt>Guesses you saved yourself</dt>
+              <dd>
+                These are not counted. Tap <b>Bookmarks here too?</b> on a set when you want them.
               </dd>
               <dt>The evening before an exam</dt>
               <dd>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtMinutes } from '../../domain/dates';
 import { SUBJECT, examTime, topicById } from '../../domain/syllabus';
-import type { ISODate, ResultLog, Task, Settings } from '../../domain/types';
+import type { ISODate, ResultLog, Task } from '../../domain/types';
 import { useStore } from '../../store/useStore';
 import { BANK_LABEL, MODE_LABEL, topicSpans } from '../labels';
 import Icon from './Icon';
@@ -13,20 +13,12 @@ import { offerUndo } from '../undo';
 import { replacedBy } from '../../engine/results';
 import TopicNotes from './TopicNotes';
 import Unfold from './Unfold';
+import { mixWhy } from '../../engine/reviewMix';
 import { roundsOf } from '../../engine/rounds';
-import { isMarkStep, isMarkTest, placeMarks } from '../../engine/bookmarks';
+import { isMarkStep, placeMarks } from '../../engine/bookmarks';
 import { questionsNow } from '../../engine/openQuestions';
 import { useQuestions } from '../../sync/questions';
-import {
-  bookmarkNames,
-  countMarkTest,
-  markSteps,
-  preparedSet,
-  quickLine,
-  secondTestSize,
-  stepsAfter,
-  twoTests,
-} from '../../engine/clickpath';
+import { bookmarkNames, markSteps, preparedSet, quickLine, stepsAfter, testParts, type Part, twoTests } from '../../engine/clickpath';
 import { otherScreen, sendSet, useLink } from '../link';
 import { PREPARE_SINCE, PREPARE_TYPE } from '../../shared/schema';
 import { encodeSet } from '../../shared/prepareCode';
@@ -67,14 +59,11 @@ function useNow(on: boolean) {
 
 export const BANK_URL = { atplq: 'https://app.atplquestions.com/', freetas: 'https://freetas.ai.studio/' } as const;
 
-/** A test of a set: your bookmarks (0), the wrong answers or the only test (1), the new questions (2). */
-type Part = 0 | 1 | 2;
-/** The tests a set is done in, in order. */
-const partsOf = (task: Task, settings: Settings): Part[] => [
-  ...(bookmarkNames(task, settings) ? [0 as const] : []),
-  1,
-  ...(twoTests(task) ? [2 as const] : []),
-];
+/** The test after the results so far: the first, after the bookmarks the first without them, after that the last. */
+const nextPart = (parts: Part[], started: boolean, marked?: boolean): Part => {
+  const own = parts.filter((p) => p);
+  return started ? own[own.length - 1] : marked ? own[0] : parts[0];
+};
 
 /** Which test of a set to prepare next, kept for the browser session. A new key starts afresh. */
 function usePart(key: string, parts: Part[], first: Part): [Part, (p: Part) => void] {
@@ -115,13 +104,14 @@ function GoBar({
 }) {
   const started = answered != null && !marked;
   const settings = useStore((x) => x.settings);
-  const two = twoTests(whole);
+  const review = twoTests(whole);
   // a long set is prepared round by round
-  const rounds = two ? null : roundsOf(whole);
+  const rounds = review ? null : roundsOf(whole);
   const task = rounds ? { ...whole, questions: Math.max(5, Math.min(rounds.each, whole.questions - (answered ?? 0))) } : whole;
-  const parts = partsOf(whole, settings);
+  const parts = testParts(whole).map((x) => x.part);
+  const names = bookmarkNames(whole, settings);
   // a result that came in moves on to the test after it, also while this is on screen and whatever was picked before
-  const after: Part = started ? (two ? 2 : 1) : marked ? 1 : parts[0];
+  const after = nextPart(parts, started, marked);
   const [part, setPart] = usePart(`atplPlanner.test:${date}:${task.id}${started ? ':started' : marked ? ':marked' : ''}`, parts, after);
   const at = parts.indexOf(part);
   // until the results are in, you can say how many questions you had so far, so the last test gets the rest
@@ -185,16 +175,20 @@ function GoBar({
     window.postMessage({ type: PREPARE_TYPE, set: preparedSet(task, settings, Date.now(), part, first) }, location.origin);
   };
   const doneAt = done == null ? -1 : parts.indexOf(done);
-  const waits = done === 0 ? answered == null : done === 1 && !started;
-  const then = waits && parts[doneAt + 1] ? ` When test ${doneAt + 1} is finished, come back and prepare test ${doneAt + 2}.` : '';
+  const waits = done === 0 ? answered == null : !started;
+  const then =
+    waits && doneAt >= 0 && parts[doneAt + 1] ? ` When test ${doneAt + 1} is finished, come back and prepare test ${doneAt + 2}.` : '';
+  const count = preparedSet(task, settings, 0, part, first).questions;
   const what =
     part === 0
       ? 'bookmarks'
       : part === 2
-        ? `${secondTestSize(task, first)} new`
-        : two
-          ? 'wrong answers'
-          : `${rounds ? 'a round of ' : ''}${task.questions} questions`;
+        ? `${count} new`
+        : part === 3
+          ? `${count} you had before`
+          : review
+            ? 'wrong answers'
+            : `${count} questions`;
   return (
     <div className="go-bar">
       {canPrepare && (
@@ -204,7 +198,9 @@ function GoBar({
             ? `Prepare test ${at + 1} of ${parts.length}: ${what}`
             : rounds
               ? `Prepare a round: ${task.questions} questions`
-              : 'Prepare in ATPLQ'}
+              : review
+                ? `Prepare in ATPLQ: ${what}`
+                : 'Prepare in ATPLQ'}
         </button>
       )}
       {screen && (
@@ -233,7 +229,7 @@ function GoBar({
           {at === parts.length - 1 ? `Back to test ${at}` : `No ${part === 0 ? 'bookmarks' : 'wrong answers'}? Go to test ${at + 2}`}
         </button>
       )}
-      {two && part === 2 && !started && (
+      {parts.length > 1 && part > 1 && !started && (
         <label className="sm go-first">
           Questions done so far
           <input
@@ -255,6 +251,12 @@ function GoBar({
         <Link className="sm go-safari" to="/settings#set-ios">
           Have it filled in for you
         </Link>
+      )}
+      {/* a guess you saved yourself is not counted, so nothing plans it: one tap when you want them */}
+      {canPrepare && names && review && !parts.includes(0) && answered == null && (
+        <button type="button" className="link sm" onClick={() => (screen ? prepareThere : prepare)(0)}>
+          Bookmarks here too?
+        </button>
       )}
       {state && (
         <span
@@ -490,34 +492,38 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const ladder = useQuestions((x) => x.ladder);
   const now = questionsNow(ladder);
   const marks = markSteps(task, settings, now);
-  const parts = partsOf(task, settings);
+  const parts = testParts(task).map((x) => x.part);
   const plain = task.steps.filter((x) => !isMarkStep(x));
   const withLink = (x: string, says = x) => (
     <>
       {says}{' '}
-      {x === (folded ? beside : marks).at(-1) && (
+      {x === marks.at(-1) && (
         <Link to="/guide#bookmarks" className="mark-how">
           How it works
         </Link>
       )}
     </>
   );
-  const shown = started && log && !log.marked && twoTests(task) ? stepsAfter(plain, task.questions, log.questions) : plain;
-  // the bookmarks are a test of the set like the others
-  const says = (x: string) => (parts[0] === 0 ? countMarkTest(x) : x);
-  const beside = marks.filter((x) => !isMarkTest(x));
+  const shown = started && log && !log.marked && twoTests(task) ? stepsAfter(task, plain, log.questions) : plain;
   const steps = (
     <ol className="steps">
-      {placeMarks(shown, folded ? marks.filter(isMarkTest) : marks).map((s, i) => (
+      {(folded ? shown : placeMarks(shown, marks)).map((s, i) => (
         <li key={i}>
-          <span>{marks.includes(s) && !folded ? withLink(s, says(s)) : says(s)}</span>
+          <span>{marks.includes(s) ? withLink(s) : s}</span>
         </li>
       ))}
     </ol>
   );
+  const mix = mixWhy(task, testParts(task));
   const why = (
     <p className="why">
       <b>Why today:</b> {task.reason}
+      {mix && (
+        <>
+          {' '}
+          <b>Why these tests:</b> {mix}.
+        </>
+      )}
       {task.when && (
         <>
           {' '}
@@ -570,12 +576,11 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
           {note && !log && <span className="task-note sm mut">{note}</span>}
           {started && log && (
             <span className="saved started">
-              {parts.length > 1 && (log.marked || twoTests(task))
-                ? `Test ${parts.indexOf(log.marked ? 0 : 1) + 1} of ${parts.length} done: `
+              {log.marked || parts.filter((p) => p).length > 1
+                ? `Test ${parts.length > 1 ? parts.indexOf(nextPart(parts, false, !log.marked)) + 1 : 1} of ${parts.length} done: `
                 : 'Started: '}
               {log.questions} of {task.questions} questions{log.pct != null ? ` at ${log.pct} %` : ''}
               {log.skipped ? `, ${log.skipped} left unanswered` : ''}
-              {twoTests(task) && !log.marked && `. Test ${parts.length}: ${secondTestSize(task, log.questions)} new questions`}
             </span>
           )}
           {finished && log && (
@@ -603,9 +608,9 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
             )}
             {folded ? (
               <>
-                {beside.length > 0 && (
+                {marks.length > 0 && (
                   <div className="sm mark-line">
-                    {beside.map((x) => (
+                    {marks.map((x) => (
                       <p key={x}>{withLink(x, x.replace(/^First · /, 'Before Prepare · '))}</p>
                     ))}
                   </div>

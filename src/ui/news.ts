@@ -64,14 +64,22 @@ export const NEWS: News[] = [
   {
     n: 5,
     icon: 'check',
-    title: 'Your bookmarks are test 1 of a review',
-    what: 'Prepare now fills in your bookmarks first, then wrong answers, then new questions. Wrong calculations and charts can be bookmarked for you.',
+    title: 'Prepare fills in your bookmarks',
+    what: 'Bookmarks are a test of a review set, and Prepare sets the filter for them in ATPLQ. Wrong calculations and charts can be bookmarked for you.',
     todo: [
       'Update the extension, or the script in Safari, to 0.9.16 on every device.',
       'For calculations and charts: create both categories in ATPLQ and tick Sort wrong answers in Settings.',
       'No bookmarks in a topic? Skip test 1, the set still counts as done.',
     ],
     link: { to: '/settings#set-bookmarks', label: 'Settings' },
+  },
+  {
+    n: 6,
+    icon: 'check',
+    title: 'Each review gets the tests it needs',
+    what: 'Bookmarks, wrong answers and new questions are planned by your numbers: what is due comes, what is not worth a test is left out.',
+    todo: ['Nothing to change. Why today on a set says what was found.'],
+    link: { to: '/guide#bookmarks', label: 'How it works' },
   },
 ];
 

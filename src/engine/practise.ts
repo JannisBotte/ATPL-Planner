@@ -2,6 +2,7 @@ import { subtopicById, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, PlannerState, Task } from '../domain/types';
 import { addDays } from '../domain/dates';
 import { stepsFor } from './clickpath';
+import { withMix } from './reviewMix';
 import { EXTRA_PREFIX } from './extra';
 import { buildModel, type Model } from './model';
 import { hadSoFar, setSubtopics } from './phases';
@@ -92,5 +93,5 @@ export function practiseSet(
   const used = new Set(state.logs.filter((l) => l.date === date).map((l) => l.taskId));
   let id = base;
   for (let n = 2; used.has(id); n++) id = `${base}.${n}`;
-  return { ...set, id, steps: stepsFor(set, state.settings, pick.wrong) };
+  return withMix({ ...set, id, steps: stepsFor(set, state.settings, pick.wrong) }, state, date);
 }
