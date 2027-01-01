@@ -5,7 +5,7 @@ import { useChoices, useFolds, useMark } from './motion';
 import { readLadder, mergeLadders, sameLadder } from '../shared/ladder';
 import { MESSAGE_TYPE, QUESTIONS_TYPE, isSyncPayload, type QuestionsMessage, type SyncMessage } from '../shared/schema';
 import { useQuestions } from '../sync/questions';
-import { bookmarkName } from '../engine/bookmarks';
+import { markConfigOf } from '../engine/bookmarks';
 import { openQuestions } from '../engine/openQuestions';
 import { followOtherTabs, usePending, useStore } from '../store/useStore';
 import { today } from '../domain/dates';
@@ -137,14 +137,14 @@ function useExtensionBridge() {
         type: QUESTIONS_TYPE,
         from: 'planner',
         questions: useQuestions.getState().ladder,
-        names: { later: bookmarkName(settings, 'later'), last: bookmarkName(settings, 'last') },
-        auto: settings.autoBookmark === true,
+        ...markConfigOf(settings),
       };
       window.postMessage(msg, location.origin);
     };
     const unsubQuestions = useQuestions.subscribe(tell);
     const unsubSettings = useStore.subscribe((s, p) => {
-      if (s.settings.bookmarks !== p.settings.bookmarks || s.settings.autoBookmark !== p.settings.autoBookmark) tell();
+      const keys = ['bookmarks', 'autoBookmark', 'autoSort'] as const;
+      if (keys.some((k) => s.settings[k] !== p.settings[k])) tell();
     });
     const onMsg = (ev: MessageEvent) => {
       if (ev.source !== window || ev.origin !== location.origin) return;

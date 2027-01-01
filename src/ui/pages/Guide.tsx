@@ -365,6 +365,10 @@ export default function Guide() {
                 subtopic do this, your next set there says what to read first.
               </li>
               <li>
+                <b>A calculation or chart you got wrong</b> also goes into Calculation or Chart, if you switch that on. The extension goes
+                by given values and the words of the question, and leaves out what is not clear.
+              </li>
+              <li>
                 <b>Many right only once?</b> The topic comes back earlier.
               </li>
               <li>
@@ -391,13 +395,16 @@ export default function Guide() {
                 Tick <b>Set Review later and Last look for me</b> under <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>. It
                 needs the extension, or on iPad and iPhone the Safari script.
               </li>
+              <li>
+                If you like: create <b>Calculation</b> and <b>Chart</b> in ATPLQ and tick <b>Sort wrong answers</b> in the same place.
+              </li>
             </ol>
             <details className="set-fine">
               <summary>Extra categories, if you like</summary>
               <p>
                 Skip these at first. If one helps you, create it in ATPLQ under the name in{' '}
                 <Link to="/settings#set-bookmarks">Settings → Bookmarks</Link>. Your sets name only those that fit the subject. You set and
-                remove them yourself.
+                remove them yourself, except Calculation and Chart when those are sorted for you.
               </p>
               <dl>
                 {BOOKMARK_CATEGORIES.filter((c) => c.extra).map((c) => (

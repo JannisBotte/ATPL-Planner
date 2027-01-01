@@ -79,7 +79,13 @@ function configOf(v: unknown): LinkConfig | undefined {
   const n = raw(o?.names);
   const at = str(o?.at, 40);
   if (!o || !n || !at) return undefined;
-  return { names: { later: str(n.later, 60) ?? null, last: str(n.last, 60) ?? null }, auto: o.auto === true, at };
+  const s = raw(o.sort);
+  return {
+    names: { later: str(n.later, 60) ?? null, last: str(n.last, 60) ?? null },
+    auto: o.auto === true,
+    ...(s ? { sort: { calc: str(s.calc, 60) ?? null, chart: str(s.chart, 60) ?? null } } : {}),
+    at,
+  };
 }
 
 export function parsePlanner(v: unknown): PlannerCall | null {

@@ -7,7 +7,7 @@
  * sees the plan, scores or anything else in the account, and stops working when you switch this off.
  */
 import type { SyncPayload } from '../shared/schema';
-import type { Ladder, MarkNames } from '../shared/ladder';
+import type { Ladder, MarkNames, SortNames } from '../shared/ladder';
 
 /** Between the planner's page and the extension or Safari script on the same device: its key, or null to forget it. */
 export const LINK_TYPE = 'atpl-planner/link';
@@ -20,6 +20,8 @@ export const KEY = /^L1~([\w-]{1,128})~([a-z0-9]{8})~([a-f0-9]{64})$/;
 export interface LinkConfig {
   names: MarkNames;
   auto: boolean;
+  /** Where wrong calculations and charts go; missing: nowhere. */
+  sort?: SortNames;
   /** When the planner's data with these settings was last changed: the newer one stays. */
   at: string;
 }

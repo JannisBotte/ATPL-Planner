@@ -251,6 +251,8 @@ export interface Settings {
   bookmarks?: Partial<Record<string, string | false>>;
   /** The extension sets "Review later" and "Last look" in ATPLQ for you (off unless true). */
   autoBookmark?: boolean;
+  /** The extension puts calculations and charts you get wrong into those categories (off unless true). */
+  autoSort?: boolean;
   /** Where the flight of each study day goes (airport code): chosen before the first set, else kept once it took off. */
   flights?: Record<ISODate, string>;
   /** Missions done: the Monday of the week and the day it was done. Each brought a joker (engine/mission.ts). */

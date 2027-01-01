@@ -10,11 +10,13 @@ import {
   isMarkStep,
   listed,
   mockStep,
+  markConfigOf,
   placeMarks,
   reviewStep,
   saveStep,
 } from './bookmarks';
 import { LIGHT, markSteps, stepsFor } from './clickpath';
+import { parsePlanner } from '../link/service';
 
 const st = defaultState().settings;
 
@@ -79,4 +81,14 @@ describe('bookmark categories', () => {
     expect(placeMarks(['a', 'b'], ['Afterwards · x'])).toEqual(['a', 'b', 'Afterwards · x']);
   });
   it('lists names', () => expect(listed(['A', 'B', 'C'])).toBe('A, B and C'));
+  it('tell the extension where wrong calculations and charts go, only when you want that', () => {
+    expect(markConfigOf(st)).not.toHaveProperty('sort');
+    const on: Settings = { ...st, autoSort: true, bookmarks: { chart: false, calc: 'Rechnen' } };
+    expect(markConfigOf(on).sort).toEqual({ calc: 'Rechnen', chart: null });
+    expect(parsePlanner({ as: 'planner', config: { ...markConfigOf(on), at: '2027-01-01' } })?.config?.sort).toEqual({
+      calc: 'Rechnen',
+      chart: null,
+    });
+    expect(saveStep(on, '061').join()).not.toMatch(/Rechnen/);
+  });
 });

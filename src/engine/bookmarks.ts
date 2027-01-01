@@ -98,6 +98,13 @@ export function bookmarkName(settings: Pick<Settings, 'bookmarks'>, id: Bookmark
   return own?.trim() || CATEGORY[id].name;
 }
 
+/** What the extension needs to know to set bookmarks for you. */
+export const markConfigOf = (s: Pick<Settings, 'bookmarks' | 'autoBookmark' | 'autoSort'>) => ({
+  names: { later: bookmarkName(s, 'later'), last: bookmarkName(s, 'last') },
+  auto: s.autoBookmark === true,
+  ...(s.autoSort ? { sort: { calc: bookmarkName(s, 'calc'), chart: bookmarkName(s, 'chart') } } : {}),
+});
+
 /** The names to use in a subject, of these categories, in this order: those you use and that fit the subject. */
 export function bookmarksFor(settings: Pick<Settings, 'bookmarks'>, subject: SubjectCode, ids: BookmarkId[]) {
   return ids.flatMap((id) => {
@@ -115,7 +122,7 @@ const names = (settings: Settings, subject: SubjectCode, ids: BookmarkId[]) => b
 /** The step of a set of new questions: what to save, as it comes up. At most four, those of the subject. */
 export function saveStep(settings: Settings, subject: SubjectCode): string[] {
   const later = bookmarkName(settings, 'later');
-  const more = bookmarksFor(settings, subject, ['calc', 'chart', 'heart', 'trap'])
+  const more = bookmarksFor(settings, subject, settings.autoSort ? ['heart', 'trap'] : ['calc', 'chart', 'heart', 'trap'])
     .map((b) => `${b.name} (${b.short})`)
     .join(' · ');
   if (!later) return more ? [`Bookmark as you go: ${more}`] : [];

@@ -69,6 +69,8 @@ export interface QuestionsMessage {
   questions: Record<string, string>;
   names?: { later: string | null; last: string | null };
   auto?: boolean;
+  /** Where wrong calculations and charts go; missing: nowhere. */
+  sort?: { calc: string | null; chart: string | null };
 }
 
 export interface SyncMessage {

@@ -150,6 +150,11 @@ export interface MarkNames {
   later: string | null;
   last: string | null;
 }
+/** Your names for the categories wrong calculations and charts go into, when you want that (Settings.autoSort). */
+export interface SortNames {
+  calc: string | null;
+  chart: string | null;
+}
 export const MARK_NAMES: MarkNames = { later: 'Review later', last: 'Last look' };
 
 const nth = (n: number) => {
