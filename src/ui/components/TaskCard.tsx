@@ -388,9 +388,11 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const rounds = finished ? null : roundsOf(task);
   // a long set is saved round by round: the next one, or what is left
   const roundSize = (answered: number) => String(rounds ? Math.max(1, Math.min(rounds.each, task.questions - answered)) : task.questions);
-  const [n, setN] = useState(kept ? String(kept.questions) : roundSize(log?.questions ?? 0));
-  const [pct, setPct] = useState(kept?.pct != null ? String(kept.pct) : '');
-  const [min, setMin] = useState(kept?.minutes ? String(kept.minutes) : '');
+  // what you typed; until then the fields follow the set and its result, also when those change while the card is there
+  const [typed, setTyped] = useState<{ n?: string; pct?: string; min?: string }>({});
+  const n = typed.n ?? (kept ? String(kept.questions) : roundSize(log?.questions ?? 0));
+  const pct = typed.pct ?? (kept?.pct != null ? String(kept.pct) : '');
+  const min = typed.min ?? (kept?.minutes ? String(kept.minutes) : '');
   const sub = SUBJECT[task.subject];
   const { canPrepare } = useCanPrepare(task);
   const settings = useStore((s) => s.settings);
@@ -432,11 +434,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
       source: 'manual',
       ...round,
     });
-    if (rounds) {
-      setN(roundSize((log?.questions ?? 0) + q));
-      setPct('');
-      setMin('');
-    }
+    setTyped({});
     offerUndo(finished ? 'Result changed.' : rounds && !last ? `${sub.short} round saved.` : `${sub.short} set marked as done.`, () => {
       const { removeLogs, restoreLogs } = useStore.getState();
       removeLogs([id]);
@@ -451,9 +449,9 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
   const ladder = useQuestions((x) => x.ladder);
   const marks = markSteps(task, settings, questionsNow(ladder));
   const plain = task.steps.filter((x) => !isMarkStep(x));
-  const withLink = (x: string) => (
+  const withLink = (x: string, says = x) => (
     <>
-      {x}{' '}
+      {says}{' '}
       {x === marks.at(-1) && (
         <Link to="/guide#bookmarks" className="mark-how">
           How it works
@@ -560,7 +558,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
                 {marks.length > 0 && (
                   <div className="sm mark-line">
                     {marks.map((x) => (
-                      <p key={x}>{withLink(x)}</p>
+                      <p key={x}>{withLink(x, x.replace(/^First · /, 'Before Prepare · '))}</p>
                     ))}
                   </div>
                 )}
@@ -588,7 +586,14 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
               <form className={`save${preview ? ' two' : ''}`} onSubmit={save} aria-label={`Save set ${index + 1}`}>
                 <label>
                   {rounds ? 'Questions in it' : 'Questions done'}
-                  <input type="number" inputMode="numeric" min={0} max={999} value={n} onChange={(e) => setN(e.target.value)} />
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={999}
+                    value={n}
+                    onChange={(e) => setTyped({ ...typed, n: e.target.value })}
+                  />
                 </label>
                 {!preview && (
                   <label>
@@ -600,7 +605,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
                       max={100}
                       value={pct}
                       placeholder="e.g. 80"
-                      onChange={(e) => setPct(e.target.value)}
+                      onChange={(e) => setTyped({ ...typed, pct: e.target.value })}
                     />
                   </label>
                 )}
@@ -613,7 +618,7 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
                     max={600}
                     value={min}
                     placeholder={timerOn ? 'from timer' : 'optional'}
-                    onChange={(e) => setMin(e.target.value)}
+                    onChange={(e) => setTyped({ ...typed, min: e.target.value })}
                   />
                 </label>
                 <button className={finished ? '' : 'pri'} type="submit">
