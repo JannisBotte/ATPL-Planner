@@ -67,6 +67,26 @@ describe('the lesson preview for the evening before', () => {
     expect(item.asked.map((a) => a.id)).toEqual(['050-01-01']);
   });
 
+  it('leaves the evening to an exam that comes first or goes on', () => {
+    const s = state([lesson('2027-01-06', ['050-01'])]);
+    s.exams = [
+      {
+        id: 'p',
+        kind: 'pt',
+        name: 'PT 6',
+        date: '2027-01-05',
+        endDate: '2027-01-06',
+        subjects: [],
+        prepDays: 0,
+        noSchoolDuringPrep: false,
+      },
+    ];
+    expect(lessonPreview(s, '2027-01-04')).toBeNull();
+    expect(lessonPreview(s, '2027-01-05')).toBeNull();
+    s.exams[0].endDate = '2027-01-05';
+    expect(lessonPreview(s, '2027-01-05')?.date).toBe('2027-01-06');
+  });
+
   it('has nothing to show without lessons ahead', () => {
     expect(lessonPreview(state([]), '2027-01-04')).toBeNull();
   });

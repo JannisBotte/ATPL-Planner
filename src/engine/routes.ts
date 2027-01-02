@@ -42,7 +42,11 @@ function flown({ from, to }: Leg): Id[] {
     if (!x) return [];
     const own = other.code === 'EDDF' ? x.F : other.code === 'EDDM' ? x.M : [];
     // the A380 is at home in Munich
-    return own.length ? own : [...x.F, ...x.M].filter((id) => id !== 'A388' || other.code !== 'EDDF');
+    // and a freighter flies only between airports it serves
+    const cargo = FLOWN[other.code];
+    return own.length
+      ? own
+      : [...x.F, ...x.M].filter((id) => (id !== 'A388' || other.code !== 'EDDF') && (id !== 'B77F' || !!cargo?.F.includes(id)));
   });
 }
 /** No longer flown: the first time only, then the types of today. */

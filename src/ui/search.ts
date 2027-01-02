@@ -63,7 +63,7 @@ export const PLACES: Place[] = [
     title: 'Pace and habits',
     where: 'Progress',
     to: '/subjects?show=you',
-    words: 'speed time per question slow quick topics weeks chart score',
+    words: 'speed time per question slow quick topics weeks chart score on course mock weeks track behind',
   },
   { title: 'Coming reviews', where: 'Progress', to: '/subjects?show=work', id: 'find-reviews', words: 'spaced repetition due next week' },
   {

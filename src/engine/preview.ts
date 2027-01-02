@@ -51,6 +51,8 @@ export function lessonPreview(state: PlannerState, date: ISODate): LessonPreview
     // a short read: a guess from the lesson order is fine here
     const lessons = lessonTopicsOn(state, day, { estimate: true });
     if (!lessons.length) continue;
+    // with an exam day still before those lessons, the evening belongs to the exam
+    if (state.exams.some((e) => e.endDate > date && e.date <= day)) return null;
     const taught = taughtTopics(state, date, { estimate: true });
     const items = lessons.slice(0, PREVIEW_TOPICS).map(({ topic, entry }): PreviewItem => {
       const ref = topicById(topic);
