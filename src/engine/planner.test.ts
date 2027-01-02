@@ -587,6 +587,33 @@ describe('forecast', () => {
     }
   });
 
+  it('names a topic and a subtopic once in a set that gets a small rest of its own topic', () => {
+    const s = fixture((x) => {
+      x.subjectStatus = { '010': 'finished', '050': 'finished' };
+      x.timetable = [];
+      x.exams = x.exams.filter((e) => e.kind === 'lba');
+      x.settings.dayMinutes = { [D0]: 480 };
+      // new questions left per topic
+      const left = [20, 0, 30, 5, 30, 0, 20, 0, 30, 20, 0, 30, 10, 90, 20, 5, 5, 20, 5, 0, 0, 30];
+      x.logs = (['010', '050'] as const)
+        .flatMap((c) => SUBJECT[c].topics.map((t) => ({ c, id: t.id })))
+        .map(({ c, id }, i) =>
+          log({
+            date: addDays(D0, -1),
+            subject: c,
+            topics: [id],
+            mode: 'unseen',
+            questions: Math.max(0, topicTotalOf(x, id, 'atplq').v - left[i]),
+            pct: 90,
+          }),
+        );
+    });
+    for (const t of planDay(D0, s).tasks) {
+      expect(new Set(t.topics).size).toBe(t.topics.length);
+      expect(new Set(t.subtopics).size).toBe(t.subtopics?.length ?? 0);
+    }
+  });
+
   it('puts two small sets on lessons of the same subject into one test', () => {
     const topics = ['022-01', '022-02', '022-03', '022-04'];
     const s = fixture((x) => {
