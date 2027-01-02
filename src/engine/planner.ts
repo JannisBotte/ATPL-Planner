@@ -7,7 +7,8 @@ import { PASS_MARK, SAFE_MARK, SUBJECT, SUBJECTS, examMinutesPerQuestion, examTi
 import type { Bank, DayPlan, FocusDay, ISODate, Mode, PlanChange, PlannerState, ResultLog, SubjectCode, Task } from '../domain/types';
 import { reviewConfig } from '../domain/defaults';
 import { LIGHT, stepsFor } from './clickpath';
-import { buildModel, coverageOf, unseenLeft, type Model, type TopicModel } from './model';
+import { buildModel, coverageOf, unseenLeft, type Model, type SimLog, type TopicModel } from './model';
+import { plannedShare } from './reviewShare';
 import {
   dayTypeOf,
   entriesOn,
@@ -1552,7 +1553,7 @@ export function planDay(date: ISODate, state: PlannerState, extraLogs: ResultLog
 }
 
 /** Simulated results for a plan, used to forecast the next days. */
-export function simulateLogs(plan: DayPlan, state: PlannerState, extra: ResultLog[]): ResultLog[] {
+export function simulateLogs(plan: DayPlan, state: PlannerState, extra: ResultLog[]): SimLog[] {
   const m = buildModel(state, plan.date, 'atplq', extra);
   return plan.tasks.map((t) => {
     const scores = t.topics.map((id) => m.topics[id]?.score).filter((v): v is number => v != null);
@@ -1569,6 +1570,7 @@ export function simulateLogs(plan: DayPlan, state: PlannerState, extra: ResultLo
       questions: t.questions,
       pct,
       source: 'manual',
+      share: plannedShare(t),
     };
   });
 }

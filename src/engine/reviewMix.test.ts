@@ -34,6 +34,8 @@ describe('the tests of a review', () => {
     expect(parts({ due: 0, wrong: 2, left: 90 })).toBe('2:30');
     expect(parts({ due: 0, wrong: 0, left: 0 })).toBe('3:30');
     expect(parts({ due: 8, wrong: 0, left: 2 })).toBe('0:8 3:22');
+    // nor are new ones asked for when they fill less than half of their test
+    expect(parts({ due: 0, wrong: 0, left: 9 })).toBe('3:30');
     // a rest under five is no test of its own
     expect(parts({ due: 0, wrong: 27, left: 90 })).toBe('1:30');
     // too small a set to split

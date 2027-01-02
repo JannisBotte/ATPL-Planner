@@ -181,7 +181,7 @@ export function testParts(task: PartsOf): { part: Part; n: number }[] {
   if (!review) return [...out, { part: 1, n: rest }];
   const fill = rest - Math.min(wrong, rest);
   if (wrong) out.push({ part: 1, n: fill < REST_MIN ? rest : wrong });
-  if (!wrong || fill >= REST_MIN) out.push({ part: mix.left >= REST_MIN ? 2 : 3, n: fill });
+  if (!wrong || fill >= REST_MIN) out.push({ part: mix.left >= Math.max(REST_MIN, fill / 2) ? 2 : 3, n: fill });
   return out;
 }
 
