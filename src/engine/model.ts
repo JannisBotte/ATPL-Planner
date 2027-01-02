@@ -8,8 +8,9 @@ import { holds } from './memory';
 import { SUBJECT, SUBJECTS, topicById } from '../domain/syllabus';
 import type { Bank, ISODate, Mode, OpenQuestions, PlannerState, ResultLog, SubjectCode } from '../domain/types';
 import { freetasPoolTotal } from '../domain/freetasPts';
+import { reviewShares, type Share } from './reviewShare';
 
-/** How much of a set counts as new coverage: reviews start with wrong answers, so only part is unseen. */
+/** How much of a set counts as new coverage. A review whose tests are not known (reviewShare.ts): half, as it starts with wrong answers. */
 export const COVERAGE: Record<Mode, number> = {
   unseen: 1,
   afterLesson: 0.5,
@@ -20,6 +21,9 @@ export const COVERAGE: Record<Mode, number> = {
   last100: 0,
   preview: 0,
 };
+
+/** A result made up for a forecast: it says itself what its questions were, as its set is in no saved plan. */
+export type SimLog = ResultLog & { share?: Share };
 
 /** Two tests: the open wrong answers first, then new questions. */
 const isReview = (m: Mode) => m === 'review' || m === 'afterLesson';
@@ -297,6 +301,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
   const mocks: Record<string, Mock[]> = {};
   const all = [...logsBefore(state, upto), ...extraLogs.filter((l) => !upto || l.date < upto)];
 
+  const shares = reviewShares(state, all);
   for (const log of all) {
     // a preview skims questions with the answers shown: no coverage, no score, no review timing
     if (log.mode === 'preview') continue;
@@ -319,16 +324,18 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       const pct = part ? (part.correct / part.questions) * 100 : log.pct;
       // coverage: only this bank
       const counts = log.bank === bank;
-      if (counts && !log.marked && COVERAGE[log.mode] > 0) {
+      const went = shares.get(log.id) ?? (log as SimLog).share;
+      const cover = log.marked ? 0 : (went?.fresh ?? COVERAGE[log.mode]);
+      if (counts && cover > 0) {
         if (part) {
-          for (const [sid, n] of part.subs) addCoverage(m, [sid], n * COVERAGE[log.mode]);
-          if (part.whole > 0) addCoverage(m, Object.keys(m.subTotal), part.whole * COVERAGE[log.mode]);
+          for (const [sid, n] of part.subs) addCoverage(m, [sid], n * cover);
+          if (part.whole > 0) addCoverage(m, Object.keys(m.subTotal), part.whole * cover);
         } else {
           const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
-          addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * COVERAGE[log.mode]);
+          addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * cover);
         }
       }
-      if (counts && log.mode === 'unseen' && pct != null && per > 0) {
+      if (counts && !log.marked && (log.mode === 'unseen' || went?.fresh === 1) && pct != null && per > 0) {
         const old = m.fresh;
         const kept = old ? old.questions * Math.exp(-per / FRESH_MEMORY) : 0;
         m.fresh = { questions: kept + per, pct: ((old?.pct ?? 0) * kept + pct * per) / (kept + per) };
@@ -337,7 +344,15 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
       // and those answered right are done; new questions and mocks add theirs
       if (counts && pct != null) {
         // bookmarks were right last time: only those wrong now are open again
-        const redone = log.marked ? 0 : log.mode === 'wrong' ? per : isReview(log.mode) ? Math.min(m.wrongOpen, per) : 0;
+        const redone = log.marked
+          ? 0
+          : log.mode === 'wrong'
+            ? per
+            : went
+              ? per * went.wrong
+              : isReview(log.mode)
+                ? Math.min(m.wrongOpen, per)
+                : 0;
         const added = log.marked || log.mode === 'unseen' || log.mode === 'mock' ? per : isReview(log.mode) ? per - redone : 0;
         m.wrongOpen = Math.max(0, m.wrongOpen - redone * (pct / 100) + added * (1 - pct / 100));
       }
