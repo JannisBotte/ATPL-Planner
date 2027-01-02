@@ -37,7 +37,7 @@ export const PHASE_LABEL: Record<Phase, string> = {
   lba: 'LBA exams',
   after: 'Done',
 };
-export const DAY_LABEL: Record<DayType, string> = { school: 'school day', off: 'day off', study: 'study day' };
+export const DAY_LABEL: Record<DayType, string> = { school: 'school day', off: 'no school', study: 'study day' };
 export const LESSON_LABEL: Record<LessonKind, string> = {
   class: 'Class',
   selfStudy: 'Self-study',

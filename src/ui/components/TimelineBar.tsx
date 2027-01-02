@@ -132,13 +132,15 @@ export default function TimelineBar({ state }: { state: PlannerState }) {
   const kinds = [...new Set(t.sections.map((s) => s.kind))];
   const dayNo = daysBetween(t.start, now) + 1;
   const span = daysBetween(t.start, t.end) + 1;
+  // the course runs over New Year: without the year its two ends look like one month
+  const edge = (d: string) => (t.start.slice(0, 4) === t.end.slice(0, 4) ? short(d) : fmtDate(d, { month: 'short', year: 'numeric' }));
   return (
     <section className="card fp" aria-label="Flight plan of the course">
       <div className="fp-head">
         <div>
           <h2>Flight plan</h2>
           <p className="sm mut">
-            {short(t.start)} to {short(t.end)}
+            {edge(t.start)} to {edge(t.end)}
           </p>
         </div>
         {dayNo >= 1 && dayNo <= span ? (

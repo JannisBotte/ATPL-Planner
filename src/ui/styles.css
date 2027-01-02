@@ -2934,8 +2934,8 @@ button.wide {
   }
   .exam-item .exam-actions {
     position: absolute;
-    top: 12px;
-    right: 12px;
+    top: 14px;
+    right: 18px;
   }
   .exam-ready summary {
     flex-wrap: wrap;
@@ -4863,7 +4863,7 @@ html.xmas .week.year {
   border: 1.5px dotted var(--ok);
 }
 .mo-cal .open {
-  border: 2px solid var(--gold);
+  border: 2px solid var(--brand);
   color: var(--ink);
   font-weight: 700;
 }
@@ -5936,10 +5936,14 @@ button.linkish {
 }
 .tile-full {
   font-size: 13px;
+  line-height: 1.3;
   color: var(--mut);
+  /* long names take a second line instead of being cut off */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 .tile-score {
   text-align: right;
@@ -6583,10 +6587,14 @@ a.panel-part {
   align-items: flex-start;
   gap: 12px;
 }
+.fp-head p {
+  text-wrap: balance;
+}
 .fp-flown {
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
   line-height: 1.3;
 }
 .fp-flown b {
@@ -10311,7 +10319,7 @@ body:has(.save-bar) .timer-pill {
 .mo-cal .gold {
   color: #14213d;
 }
-.mo-cal .saved {
+:is(.mo-cal, .mo-key) .saved {
   border: 1.5px solid var(--gold);
 }
 @media (prefers-reduced-motion: reduce) {

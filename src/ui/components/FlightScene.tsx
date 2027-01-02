@@ -35,6 +35,9 @@ const CLOUD = { day: '255 255 255', low: '255 214 196', night: '96 116 160' };
 /** Where the light comes from, seen by you. */
 const SUN: Record<keyof typeof CLOUD, Vec> = { day: [0.35, 0.8, 0.55], low: [0.8, 0.3, 0.55], night: [0.1, 0.8, 0.5] };
 
+/** The last aircraft drawn, kept for the next visit to the page: drawing one costs more than all the rest of it. */
+let last: { key: string; picture: HTMLCanvasElement } | undefined;
+
 /**
  * The aircraft of a flight above the clouds. It is drawn once its model is there; only the browser's compositor moves the pictures, so the
  * page stays as light as before.
@@ -48,10 +51,20 @@ export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof 
     clouds(near.current!, 4711, CLOUD[sky]);
   }, [sky]);
   useEffect(() => {
-    const models = makeModels(() => draw());
-    if (!models) return;
     const { width: w, height: h } = plane.current!;
     const g = plane.current!.getContext('2d')!;
+    const key = `${type.id} ${sky}`;
+    if (last?.key === key) {
+      g.clearRect(0, 0, w, h);
+      g.drawImage(last.picture, 0, 0);
+      return;
+    }
+    let real = false;
+    const models = makeModels(() => {
+      real = true;
+      draw();
+    });
+    if (!models) return;
     // flying to the right and a little towards you, seen from slightly above
     const nose = unit([0.9, 0.07, 0.42]);
     const left = unit(cross([-0.05, 0.94, 0.3], nose));
@@ -68,6 +81,11 @@ export default function FlightScene({ type, sky }: { type: Aircraft; sky: keyof 
         0,
         (h - w) / 2 + h * 0.06,
       );
+      if (!real) return;
+      const picture = document.createElement('canvas');
+      [picture.width, picture.height] = [w, h];
+      picture.getContext('2d')!.drawImage(plane.current!, 0, 0);
+      last = { key, picture };
     };
     draw();
     return models.free;

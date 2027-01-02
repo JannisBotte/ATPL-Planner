@@ -664,7 +664,7 @@ function PastExams() {
   return (
     <details className="card past-exams">
       <summary>
-        Past exams ({past.length}){withScoresCount < past.length && <span className="sm mut"> · add your scores to see how you did</span>}
+        Past exams ({past.length}){withScoresCount < past.length && <span className="sm mut"> · add your scores</span>}
       </summary>
       <ul>
         {past.map((p) => {

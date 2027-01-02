@@ -4,7 +4,7 @@ import type { TotalChange } from '../../import/bankTotals';
 import { refLabel } from '../labels';
 
 /** Question counts a bank shows that differ from yours, to tick and take over. */
-export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS', named = false) {
+export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS', named = false, fresh = false) {
   const [pick, setPick] = useState<Record<string, boolean>>({});
   const on = (c: TotalChange) => pick[c.id] ?? !c.mine;
   return {
@@ -12,6 +12,7 @@ export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS', named 
     view: (
       <TotalsList
         source={named ? undefined : source}
+        fresh={fresh}
         changes={changes}
         on={on}
         set={(ids, v) => setPick((p) => ({ ...p, ...Object.fromEntries(ids.map((i) => [i, v])) }))}
@@ -22,12 +23,15 @@ export function useTotalsPick(changes: TotalChange[], source = 'FreeTAS', named 
 
 function TotalsList({
   source,
+  fresh,
   changes,
   on,
   set,
 }: {
   /** Left out where the text above names the bank already. */
   source?: string;
+  /** You have no counts of your own yet: nothing differs, they only replace estimates. */
+  fresh: boolean;
   changes: TotalChange[];
   on: (c: TotalChange) => boolean;
   set: (ids: string[], v: boolean) => void;
@@ -45,7 +49,7 @@ function TotalsList({
             <b>Question counts from {source}</b>:{' '}
           </>
         )}
-        {changes.length} differ from yours
+        {fresh ? `${changes.length} counts, in place of the estimates` : `${changes.length} differ from yours`}
         {n < changes.length && `, ${n} ticked to take over`}
         {mine
           ? mine > 1
@@ -53,7 +57,7 @@ function TotalsList({
             : ' (1 you typed yourself stays as it is unless you tick it)'
           : ''}
         .{' '}
-        <button type="button" className="ghost sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Hide list' : 'Show list'}
         </button>
       </p>
