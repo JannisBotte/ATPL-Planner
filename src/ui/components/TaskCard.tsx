@@ -505,11 +505,17 @@ export default function TaskCard({ task, index, date, log, done, canSave, open, 
     </>
   );
   const shown = started && log && !log.marked && twoTests(task) ? stepsAfter(task, plain, log.questions) : plain;
+  // a test you have done is no longer a step to take
+  const doneTests = started && log && parts.length > 1 ? parts.indexOf(nextPart(parts, !log.marked, log.marked)) : 0;
+  const ticked = (s: string) => +(/^Test (\d) · /.exec(s)?.[1] ?? 9) <= doneTests;
   const steps = (
     <ol className="steps">
       {(folded ? shown : placeMarks(shown, marks)).map((s, i) => (
-        <li key={i}>
-          <span>{marks.includes(s) ? withLink(s) : s}</span>
+        <li key={i} className={ticked(s) ? 'done' : undefined}>
+          <span>
+            {marks.includes(s) ? withLink(s) : s}
+            {ticked(s) && <span className="unseen"> (done)</span>}
+          </span>
         </li>
       ))}
     </ol>
