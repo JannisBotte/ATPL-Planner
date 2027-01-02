@@ -491,10 +491,10 @@ function unseenFor(ctx: Ctx, minutes: number, bank: Bank = 'atplq', only?: Subje
       const n = Math.min(down5(room / per + 1e-6), 50, left);
       if (n < 5) continue;
       // a small rest is not worth a set of its own: it joins the set before as one more topic
-      if (n < SMALL_SET && last && last.topics.length < 3) {
+      if (n < SMALL_SET && last && (last.topics.length < 3 || last.topics.includes(t))) {
         const extra = Math.round(n * per);
-        last.topics = [...last.topics, t];
-        if (bank === 'atplq') last.subtopics = [...(last.subtopics ?? []), ...subtopicsFor(m, n)];
+        last.topics = [...new Set([...last.topics, t])];
+        if (bank === 'atplq') last.subtopics = [...new Set([...(last.subtopics ?? []), ...subtopicsFor(m, n)])];
         last.subtopics = setSubtopics(last, ctx.had);
         last.questions += n;
         last.minutes += extra;
