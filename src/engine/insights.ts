@@ -26,6 +26,7 @@ import {
 import { availableTopics, forecast, minutesFor, minutesPerQuestion } from './planner';
 import type { PaceSet } from './pace';
 import { stepsFor } from './clickpath';
+import { withMix } from './reviewMix';
 import { runOf } from './momentum';
 import { ptPool, ptWindow, PT_LOOKAHEAD } from './ptPool';
 import { isCumulativePt, ptPoolOf } from '../domain/freetasPts';
@@ -510,7 +511,7 @@ export function restingSubjects(state: PlannerState, date: ISODate, planned: Sub
       minutes: minutesFor(state, { bank: 'atplq', subject: code, mode: 'review', topics: weakest, questions: RESTING_QUESTIONS }),
       reason: `Not practised for ${days} days`,
     };
-    out.push({ subject: code, last: at, days, set: { ...task, steps: stepsFor(task, state.settings) } });
+    out.push({ subject: code, last: at, days, set: withMix({ ...task, steps: stepsFor(task, state.settings) }, state, date) });
   }
   return out.sort((a, b) => b.days - a.days);
 }
@@ -672,7 +673,7 @@ export function wrongTopics(state: PlannerState, date: ISODate, n = 6, models?: 
         bank,
         wrong,
         source: own != null ? 'bank' : 'estimate',
-        set: { ...task, steps: stepsFor(task, state.settings, wrong) },
+        set: withMix({ ...task, steps: stepsFor(task, state.settings, wrong) }, state, date),
       });
     }
   }
