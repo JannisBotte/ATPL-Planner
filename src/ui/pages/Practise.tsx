@@ -156,7 +156,15 @@ export default function Practise() {
                   <button key={k} type="button" aria-pressed={kind === k} disabled={!max} onClick={() => go({ kind: k })}>
                     {KIND_LABEL[k]}
                     <small>
-                      {k === 'mixed' ? 'seen and new' : k === 'wrong' ? (max ? `about ${n(max)}` : 'none open') : `${n(max)} left`}
+                      {k === 'mixed'
+                        ? practiseMax(pick, 'unseen')
+                          ? 'seen and new'
+                          : 'seen before'
+                        : k === 'wrong'
+                          ? max
+                            ? `about ${n(max)}`
+                            : 'none open'
+                          : `${n(max)} left`}
                     </small>
                   </button>
                 );

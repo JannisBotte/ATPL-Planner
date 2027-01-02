@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultState } from '../domain/defaults';
 import type { Exam, PlannerState, ResultLog } from '../domain/types';
+import { testParts } from './clickpath';
 import {
   RESTING_DAYS,
   goalProgress,
@@ -342,6 +343,16 @@ describe('resting subjects', () => {
     expect(met.set.topics).toEqual(['050-07', '050-09']);
     expect(met.set.minutes).toBeGreaterThan(0);
     expect(met.set.steps[0]).toMatch(/ATPLQ/);
+  });
+
+  it('is made of the tests the topics need, like a planned review', () => {
+    const s = base();
+    s.settings = { ...s.settings, autoBookmark: true };
+    s.openQuestions = { '050-07': { n: 9, again: '2027-01-20', last: '2027-01-11' } };
+    const met = restingSubjects(s, date).find((x) => x.subject === '050')!;
+    expect(met.set.mix?.due).toBe(9);
+    expect(testParts(met.set)[0]).toMatchObject({ part: 0, n: 9 });
+    expect(met.set.steps.join(' ')).toMatch(/Test 1/);
   });
 
   it('leaves out subjects in today’s plan, practised lately, in class or never practised', () => {
