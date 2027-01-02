@@ -680,6 +680,17 @@ details > summary {
   background: var(--surface-2);
   color: var(--mut);
 }
+.steps li.done {
+  color: var(--mut);
+}
+.steps li.done::before {
+  content: '✓' / '';
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.day-card .wf.days b {
+  white-space: nowrap;
+}
 .why {
   font-size: 14px;
   color: var(--mut);
@@ -10081,15 +10092,13 @@ body:has(.paging) {
 
 /* today's three figures stay in one row on a phone too */
 .day-card.week .week-figs.three {
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) max-content;
+  column-gap: 10px;
+}
+.day-card.week .wf {
+  padding-left: 8px;
 }
 @media (max-width: 560px) {
-  .day-card.week .week-figs.three {
-    column-gap: 10px;
-  }
-  .day-card.week .wf {
-    padding-left: 8px;
-  }
   .day-card.week dd b {
     font-size: 17px;
     white-space: nowrap;
