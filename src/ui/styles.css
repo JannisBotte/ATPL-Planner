@@ -5939,10 +5939,10 @@ button.linkish {
   font-size: 13px;
   line-height: 1.3;
   color: var(--mut);
-  /* long names take a second line instead of being cut off */
+  /* long names take more lines instead of being cut off */
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   text-wrap: balance;
 }
@@ -6592,7 +6592,7 @@ a.panel-part {
   align-items: flex-start;
   gap: 12px;
 }
-.fp-head p {
+.fp-head > div p {
   text-wrap: balance;
 }
 .fp-flown {
@@ -7422,6 +7422,9 @@ details[open] > summary::before {
 }
 
 /* History: calm rows, the extension's results in one line when all is well */
+.hist-filter {
+  display: none;
+}
 .ext-check.fine {
   padding-block: 8px;
 }
@@ -7447,6 +7450,17 @@ details[open] > summary::before {
   .hist-main .filters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  /* the period stays in sight, the rest opens with Filter */
+  .hist-main .filters > .seg {
+    order: -2;
+  }
+  .hist-main .filters > .hist-filter {
+    display: inline-flex;
+    order: -1;
+  }
+  .hist-main .filters:not(.open) > select {
+    display: none;
   }
   .hist-main .filters > select {
     width: 100%;

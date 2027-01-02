@@ -35,6 +35,13 @@ describe('the aircraft of a route', () => {
     expect(usualFor(leg('LEPA', 'KJFK')).id).toBe('A359');
   });
 
+  it('has the freighter only where it has freight at both ends', () => {
+    expect(typesFor(leg('VVNB', 'EDDF')).usual).toContain('B77F');
+    expect(typesFor(leg('VVNB', 'KORD')).usual).not.toContain('B77F');
+    expect(typesFor(leg('VVNB', 'VOMM')).usual.length).toBeGreaterThan(0);
+    expect(typesFor(leg('VVNB', 'LQSA')).usual).not.toContain('B77F');
+  });
+
   it('suits every leg there is: not beyond its range, no jumbo on a hop, no single-aisle on long haul', () => {
     const wrong: string[] = [];
     for (const l of every) {

@@ -54,6 +54,7 @@ export default function Calendar() {
   const after = phaseOf(t, s).phase === 'after';
   const blocks = ptBlocks(s);
   const used = new Set(fc.flatMap((f) => f.plan.tasks.map((x) => x.mode)));
+  const nothing = !s.exams.length && !s.logs.length && !s.timetable.length && fc.every((f) => !f.plan.tasks.length);
   const cells = [];
   // the week's sum, written under each week of the grid
   let wk = { planned: 0, done: 0, scored: 0, points: 0 };
@@ -239,6 +240,14 @@ export default function Calendar() {
           <p className="callout">
             {after ? 'All exams are written' : 'The LBA is behind you by then'}: nothing is planned here. Go back with ‹ to see what you
             did.
+          </p>
+        )}
+        {!over && nothing && (
+          <p className="callout">
+            <Icon name="info" />
+            <span>
+              Your sets, lessons and exams appear here once the planner knows your course. <Link to="/">Set it up</Link>
+            </span>
           </p>
         )}
         {!over && (

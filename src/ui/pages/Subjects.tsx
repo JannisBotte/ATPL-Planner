@@ -417,7 +417,6 @@ export default function Subjects() {
       {part === 'subjects' && (
         <>
           <LbaTodayCard model={m} />
-          <CourseCard model={cfModel} />
           <section className="subjects">
             <div className="shd">
               <h2>Your subjects</h2>
@@ -565,6 +564,7 @@ export default function Subjects() {
       )}
       {part === 'you' && (
         <>
+          <CourseCard model={cfModel} />
           <ProgressCharts state={s} />
           <HowYouStudy state={s} />
         </>

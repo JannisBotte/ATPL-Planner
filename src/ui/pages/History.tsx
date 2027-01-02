@@ -128,6 +128,9 @@ export default function History() {
   const [bank, setBank] = useState<Bank | ''>('');
   const [days, setDays] = useState(30);
   const [all, setAll] = useState(false);
+  // on a phone the subject and the bank open with a tap, and stay while one is chosen
+  const [filter, setFilter] = useState(false);
+  const chosen = !!subject || !!bank;
 
   const shown = useMemo(() => {
     const from = days ? new Date(Date.now() - days * 864e5).toISOString().slice(0, 10) : '';
@@ -183,7 +186,12 @@ export default function History() {
             </div>
           </details>
           <div className="hist-main">
-            <div className="row filters">
+            <div className={`row filters${filter || chosen ? ' open' : ''}`}>
+              {!chosen && (
+                <button type="button" className="hist-filter" aria-expanded={filter} onClick={() => setFilter(!filter)}>
+                  Filter
+                </button>
+              )}
               <select
                 value={subject}
                 onChange={(e) => {
