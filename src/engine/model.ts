@@ -264,6 +264,20 @@ function spread(ms: (TopicModel | undefined)[] | null): number[] | null {
   return sum > 0 ? w.map((x) => x / sum) : null;
 }
 
+/** The same for one result's new questions: the bank draws them from all its topics (or the subtopics it names) together. */
+function newPerTopic(ms: (TopicModel | undefined)[], subtopics?: string[]): number[] | null {
+  const left = ms.map((m) => {
+    if (!m) return 0;
+    const named = subtopics?.filter((x) => x.startsWith(m.id)) ?? [];
+    return (named.length ? named : Object.keys(m.subTotal)).reduce(
+      (a, x) => a + Math.max(0, (m.subTotal[x] ?? 0) - (m.subSeen[x] ?? 0)),
+      0,
+    );
+  });
+  const sum = left.reduce((a, b) => a + b, 0);
+  return sum > 0 ? left.map((x) => x / sum) : null;
+}
+
 const weightedMean = (xs: [value: number, weight: number][]) => {
   const n = xs.reduce((a, [, w]) => a + w, 0);
   return n > 0 ? xs.reduce((a, [v, w]) => a + v * w, 0) / n : null;
@@ -316,6 +330,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
     const tids = parts ? [...parts.keys()] : log.topics.length ? log.topics : SUBJECT[log.subject].topics.map((t) => t.id);
     // a set on the whole subject draws its questions from where most are left, not evenly from every topic
     const share = parts ? null : spread(log.topics.length ? null : tids.map((t) => topics[t]));
+    const fresh = parts || log.bank !== bank ? null : newPerTopic(tids.map((t) => topics[t]), log.subtopics); // prettier-ignore
     for (const [i, tid] of tids.entries()) {
       const m = topics[tid];
       if (!m) continue;
@@ -332,7 +347,7 @@ export function buildModel(state: PlannerState, upto: ISODate | null, bank: Bank
           if (part.whole > 0) addCoverage(m, Object.keys(m.subTotal), part.whole * cover);
         } else {
           const subs = log.subtopics?.filter((s) => s.startsWith(tid)) ?? [];
-          addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), per * cover);
+          addCoverage(m, subs.length ? subs : Object.keys(m.subTotal), (fresh ? log.questions * fresh[i] : per) * cover);
         }
       }
       if (counts && !log.marked && (log.mode === 'unseen' || went?.fresh === 1) && pct != null && per > 0) {
