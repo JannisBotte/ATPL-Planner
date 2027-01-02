@@ -2933,9 +2933,10 @@ button.wide {
     position: relative;
   }
   .exam-item .exam-actions {
+    /* placed in its grid area, which ends where the card's content does */
     position: absolute;
     top: 14px;
-    right: 18px;
+    right: 0;
   }
   .exam-ready summary {
     flex-wrap: wrap;
@@ -6096,7 +6097,11 @@ button.linkish {
   grid-template-columns: 48px 72px minmax(0, 1fr) auto auto;
   align-items: center;
 }
-@media (max-width: 620px) {
+/* by the width of the list, not of the window: beside another card it is narrow on a tablet too */
+.weak:has(.weak-bar) {
+  container-type: inline-size;
+}
+@container (max-width: 620px) {
   /* score and topic; below them the bar, the date and the way to practise */
   .weak li:has(.weak-bar) {
     grid-template-columns: 48px minmax(0, 1fr) auto;
