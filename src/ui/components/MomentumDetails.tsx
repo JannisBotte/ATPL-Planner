@@ -252,6 +252,11 @@ export default function MomentumDetails({ plan, date }: { plan: DayPlan; date: I
             <span>
               <i className="rest" /> rest day
             </span>
+            {weeks.flat().some((d) => d.kind === 'saved') && (
+              <span>
+                <i className="saved" /> joker
+              </span>
+            )}
           </p>
         </section>
         <section className="card">

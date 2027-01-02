@@ -133,7 +133,7 @@ export default function Counts() {
           </p>
         </details>
 
-        <FromList key={bank} bank={bank} />
+        <FromList key={bank} bank={bank} fresh={!done} />
         {bank === 'freetas' && <FromFreetas />}
         {bank === 'freetas' && <QuickEntry />}
 
@@ -255,7 +255,7 @@ function QuickEntry() {
 }
 
 /** A question list kept in the app (FreeTAS: counted from the school's exports; ATPLQ: read from its overview), where it differs from yours. */
-function FromList({ bank }: { bank: Bank }) {
+function FromList({ bank, fresh }: { bank: Bank; fresh: boolean }) {
   const store = useStore();
   const update = useStore((s) => s.updateSettings);
   const state = snapshot(store);
@@ -264,7 +264,7 @@ function FromList({ bank }: { bank: Bank }) {
     () => bankTotalChanges(state, bank, bank === 'atplq' ? atplqListRows() : freetasListRows()),
     [store.settings, bank],
   );
-  const pick = useTotalsPick(changes, bank === 'atplq' ? 'ATPLQ' : 'FreeTAS', true);
+  const pick = useTotalsPick(changes, bank === 'atplq' ? 'ATPLQ' : 'FreeTAS', true, fresh);
   if (!changes.length) return null;
   return (
     <div className="from-bank">
